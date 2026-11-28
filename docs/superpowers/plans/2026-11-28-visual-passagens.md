@@ -159,7 +159,8 @@ nulo: nesse caso `left join` e os três campos nulos. `sectorColor` vem de `u.se
 
 - [ ] **Step 1: teste que falha** — casos: array vazio → `[]`; um dia; mesmo dia em páginas
   diferentes continua um grupo só por página; "Hoje"/"Ontem" e "{dia}, {d} {mês}" com `now`
-  injetado; virada de mês/ano; `pageWindow(1,20)` → `[1,2,3,"gap",20]`; `pageWindow(10,20)` →
+  injetado; virada de mês/ano; `pageWindow(1,20)` → `[1,2,3,4,5,"gap",20]` (regra do protótipo);
+  `pageWindow(10,20)` →
   `[1,"gap",9,10,11,"gap",20]`; 1, 2, 7 e 8 páginas; `activeFilterCount` com padrão 0, cada filtro
   e `range` cobrindo 7 dias; `avatarTilt` estável para a mesma chave e dentro de ±4°.
 
