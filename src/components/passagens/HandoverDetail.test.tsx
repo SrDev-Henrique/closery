@@ -318,9 +318,11 @@ describe("HandoverDetail", () => {
       await renderDetail(id);
 
       expect(screen.getByText("Rede de proteção")).toBeInTheDocument();
-      expect(screen.getByText("3 unidade")).toBeInTheDocument();
+      expect(screen.getByText("3", { selector: "span" })).toBeInTheDocument();
       expect(screen.getByText("Fita adesiva")).toBeInTheDocument();
-      expect(screen.getByText("1.234 rolo")).toBeInTheDocument();
+      expect(
+        screen.getByText("1.234", { selector: "span" }),
+      ).toBeInTheDocument();
       expect(screen.getByText("Pedir mais")).toBeInTheDocument();
 
       const summary = screen.getByText("Demais itens: 0 (1)");
@@ -417,7 +419,7 @@ describe("HandoverDetail", () => {
       await renderDetail(id);
 
       expect(screen.getByText("Rede de proteção")).toBeInTheDocument();
-      expect(screen.getByText("3 unidade")).toBeInTheDocument();
+      expect(screen.getByText("3", { selector: "span" })).toBeInTheDocument();
       expect(screen.queryByText("Rede nova")).not.toBeInTheDocument();
     });
   });

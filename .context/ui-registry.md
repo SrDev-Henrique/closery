@@ -1024,9 +1024,9 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Status:** ✅ pronto (2026-11-21)
 - **Local:** `src/components/passagens/SummaryItemList.tsx`
 - **Propósito:** lista de itens de uma seção do resumo da passagem (Controles ou Estoque).
-- **Como funciona:** server-safe; `<section aria-labelledby>` com `<h2>` e `<ul>`; cada linha mostra o nome, `{quantidade} {unidade}` à direita com `tabular-nums` (milhar em pt-BR) e a observação em `text-muted-foreground`; sem itens não escreve nada (nem o título).
-- **Usa:** tokens `border`, `muted-foreground`; `formatQuantity`.
-- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 9).
+- **Como funciona:** server-safe; `<section aria-labelledby>` em card `rounded-[32px]`, `bg-card`, padding 28/32 superior e 12/8 inferior (`max-md:` 22/8), `gap-1.5`; `<h2>` Satoshi 700 20px. Cada `<li>` tem borda no topo e padding 14px vertical; nome Satoshi 700 16px/1,3; observação 13.5px em `muted-foreground`; valor Satoshi 900 24px `tabular-nums` (milhar em pt-BR) e unidade 14px em `muted-foreground`, separados por 6px. Sem itens não escreve nada (nem o título).
+- **Usa:** tokens `card`, `border`, `muted-foreground`; `formatQuantity`.
+- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 9). 2026-11-29 — visual de passagem de turno (Task 9): card de 32px e tipografia do protótipo; 7 testes próprios e 447 de passagens verdes.
 
 ### CorrectionsTimeline
 - **Status:** ✅ pronto (2026-11-21)
