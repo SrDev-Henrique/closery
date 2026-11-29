@@ -13,6 +13,7 @@ import { GERAL_STATES } from "./geral";
 import { INICIO_STATES } from "./inicio";
 import { PASSAGEM_DE_TURNO_STATES } from "./passagem-de-turno";
 import { PASSAGENS_STATES } from "./passagens";
+import { SOLICITACOES_STATES } from "./solicitacoes";
 
 export type StateContext = { sector: string; now: Date };
 export type StateSeeder = (db: SeedDb, ctx: StateContext) => Promise<void>;
@@ -43,6 +44,7 @@ export const STATES: Record<string, StateSeeder> = Object.freeze({
   ...prefixed("geral", GERAL_STATES),
   ...prefixed("passagens", PASSAGENS_STATES),
   ...prefixed("passagem-de-turno", PASSAGEM_DE_TURNO_STATES),
+  ...prefixed("solicitacoes", SOLICITACOES_STATES),
 });
 
 /**
