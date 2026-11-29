@@ -130,6 +130,7 @@ describe("seedState", () => {
       "inicio:entregue",
       "inicio:primeiro",
       "inicio:sem-turnos",
+      "passagem-de-turno:preenchendo",
       "passagens:filtros-admin-escuro",
       "passagens:paginas-admin-escuro",
       "passagens:poucas-admin-claro",
