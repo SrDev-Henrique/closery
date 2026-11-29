@@ -281,7 +281,7 @@ export function avatarTilt(key: string): string {
   `src/app/(app)/passagens/page.tsx` (só quando a Task 12 integrar; aqui apenas a variante),
   `.context/ui-registry.md`
 
-**Interfaces:** `Pagination({ page, pageCount, pathname, params, variant?: "compact" | "numbered", total?, pageSize? })`.
+**Interfaces:** `Pagination({ page, pageCount, pathname, params, param?, label?, variant?: "compact" | "numbered", total?, pageSize? })` (`param`/`label` já existiam e foram mantidos).
 
 - [ ] **Step 1:** teste com `pageCount = 20` e `page = 10` para `1 … 9 10 11 … 20`; com 7 páginas,
   todas; com `page = 1`, "Anterior" desabilitada sem link; `aria-current="page"` na atual; variante

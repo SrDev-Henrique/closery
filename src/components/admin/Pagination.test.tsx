@@ -209,3 +209,62 @@ describe("Pagination", () => {
     );
   });
 });
+
+describe("Pagination variante numerada (opt-in)", () => {
+  const numbered = {
+    variant: "numbered" as const,
+    pathname: "/passagens",
+    params: {},
+    total: 200,
+    pageSize: 20,
+  };
+
+  it("na página 10 de 20 mostra 1 … 9 10 11 … 20 e marca a atual", () => {
+    render(<Pagination {...numbered} page={10} pageCount={20} />);
+
+    const nav = screen.getByRole("navigation", { name: "Paginação" });
+    expect(nav).toHaveTextContent("Mostrando 181–200 de 200");
+    for (const label of ["1", "9", "10", "11", "20"]) {
+      expect(
+        screen.getByRole("link", { name: `Página ${label}` }),
+      ).toBeInTheDocument();
+    }
+    expect(nav.querySelectorAll('span[aria-hidden="true"]')).toHaveLength(2);
+    expect(screen.getByRole("link", { name: "Página 10" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByRole("link", { name: "Página 10" })).toHaveClass(
+      "bg-primary",
+      "text-primary-foreground",
+    );
+  });
+
+  it("na primeira página mostra 1 2 3 4 5 … 20 e desabilita Anterior", () => {
+    render(<Pagination {...numbered} page={1} pageCount={20} />);
+    expect(screen.getByRole("button", { name: "Anterior" })).toBeDisabled();
+    expect(screen.getByText("1 de 20")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Página 6" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("os links preservam os outros parâmetros e a página 1 remove ?pagina", () => {
+    render(
+      <Pagination
+        {...numbered}
+        page={2}
+        pageCount={20}
+        params={{ setor: "abc-123" }}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "Página 1" })).toHaveAttribute(
+      "href",
+      "/passagens?setor=abc-123",
+    );
+    expect(screen.getByRole("link", { name: "Página 2" })).toHaveAttribute(
+      "href",
+      "/passagens?setor=abc-123&pagina=2",
+    );
+  });
+});
