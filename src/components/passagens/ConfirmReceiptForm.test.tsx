@@ -27,6 +27,20 @@ const submit = () =>
     name: /^Confirmar recebimento$|^Confirmando…$/,
   });
 
+describe("ConfirmReceiptForm — visual do handoff", () => {
+  it("usa o botão de 56px e a textarea em superfície de 84px", () => {
+    render(<ConfirmReceiptForm id="h1" />);
+    expect(
+      screen.getByRole("button", { name: "Confirmar recebimento" }),
+    ).toHaveClass("h-14", "rounded-full", "font-heading", "font-bold");
+    expect(
+      screen.getByRole("textbox", {
+        name: "Observação do recebimento (opcional)",
+      }),
+    ).toHaveClass("min-h-21", "rounded-[18px]", "bg-surface2", "text-[15px]");
+  });
+});
+
 describe("ConfirmReceiptForm", () => {
   beforeEach(() => {
     for (const mock of Object.values(mocks)) mock.mockReset();

@@ -20,11 +20,19 @@ const SHIFTS = [
   { id: TARDE, name: "Turno Tarde", startsAt: "14:00", endsAt: "22:00" },
 ];
 
+async function chooseShift(name: string) {
+  await userEvent.click(screen.getByRole("combobox", { name: "Turno" }));
+  await userEvent.click(
+    await screen.findByRole("option", { name: new RegExp(name) }),
+  );
+}
+
 function setup(props: Partial<Parameters<typeof HandoverHeader>[0]> = {}) {
   render(
     <HandoverHeader
       sectorId={SECTOR_ID}
       sectorName="ULD"
+      sectorColor="lilac"
       shifts={SHIFTS}
       shiftId={MANHA}
       operationalDate="2026-11-20"
@@ -43,14 +51,17 @@ describe("HandoverHeader", () => {
     mocks.toastError.mockReset();
   });
 
-  it("mostra o setor em texto, o turno escolhido e a data", () => {
+  it("mostra o setor em texto, o turno escolhido e a data", async () => {
     setup();
 
     expect(screen.getByText("Setor")).toBeInTheDocument();
     expect(screen.getByText("ULD")).toBeInTheDocument();
-    expect(screen.getByLabelText("Turno")).toHaveValue(MANHA);
+    expect(screen.getByRole("combobox", { name: "Turno" })).toHaveTextContent(
+      "Turno Manhã",
+    );
+    await userEvent.click(screen.getByRole("combobox", { name: "Turno" }));
     expect(
-      screen.getByRole("option", { name: "Turno Tarde (14:00–22:00)" }),
+      await screen.findByRole("option", { name: /Turno Tarde/ }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Data")).toHaveValue("2026-11-20");
   });
@@ -77,7 +88,7 @@ describe("HandoverHeader", () => {
     const beforeNavigate = vi.fn().mockResolvedValue(true);
     setup({ beforeNavigate });
 
-    await userEvent.selectOptions(screen.getByLabelText("Turno"), TARDE);
+    await chooseShift("Turno Tarde");
 
     await waitFor(() =>
       expect(mocks.push).toHaveBeenCalledWith(
@@ -137,7 +148,7 @@ describe("HandoverHeader", () => {
   it("o admin leva o setor na URL", async () => {
     setup({ sectorParam: SECTOR_ID });
 
-    await userEvent.selectOptions(screen.getByLabelText("Turno"), TARDE);
+    await chooseShift("Turno Tarde");
 
     await waitFor(() =>
       expect(mocks.push).toHaveBeenCalledWith(
@@ -149,7 +160,7 @@ describe("HandoverHeader", () => {
   it("se não conseguir salvar, não navega e avisa", async () => {
     setup({ beforeNavigate: vi.fn().mockResolvedValue(false) });
 
-    await userEvent.selectOptions(screen.getByLabelText("Turno"), TARDE);
+    await chooseShift("Turno Tarde");
 
     await waitFor(() =>
       expect(mocks.toastError).toHaveBeenCalledWith(
@@ -157,13 +168,15 @@ describe("HandoverHeader", () => {
       ),
     );
     expect(mocks.push).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("Turno")).toHaveValue(MANHA);
+    expect(screen.getByRole("combobox", { name: "Turno" })).toHaveTextContent(
+      "Turno Manhã",
+    );
   });
 
   it("sem beforeNavigate navega direto", async () => {
     setup({ beforeNavigate: undefined });
 
-    await userEvent.selectOptions(screen.getByLabelText("Turno"), TARDE);
+    await chooseShift("Turno Tarde");
 
     await waitFor(() => expect(mocks.push).toHaveBeenCalledTimes(1));
   });
@@ -187,7 +200,7 @@ describe("HandoverHeader", () => {
       target: { value: "2026-11-20" },
     });
     fireEvent.blur(screen.getByLabelText("Data"));
-    await userEvent.selectOptions(screen.getByLabelText("Turno"), MANHA);
+    await chooseShift("Turno Manhã");
 
     expect(mocks.push).not.toHaveBeenCalled();
   });

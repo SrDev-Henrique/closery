@@ -47,6 +47,28 @@ function hover(element: HTMLElement) {
   fireEvent.mouseMove(element);
 }
 
+describe("QuantityCounter — pílula do handoff de passagem", () => {
+  it("a pílula é de 48px em surface2, com botões de 40px e valor Satoshi 900/20", () => {
+    setup();
+    expect(minus().parentElement).toHaveClass(
+      "h-12",
+      "rounded-full",
+      "bg-surface2",
+      "p-1",
+    );
+    expect(minus()).toHaveClass("size-10", "rounded-full", "border-0");
+    expect(plus()).toHaveClass("size-10", "rounded-full", "border-0");
+    expect(input()).toHaveClass(
+      "w-14",
+      "font-heading",
+      "text-[20px]",
+      "font-black",
+      "tabular-nums",
+    );
+    expect(screen.getByText(/^rol/)).toHaveClass("min-w-[52px]", "text-[14px]");
+  });
+});
+
 describe("QuantityCounter", () => {
   it("começa em 0 (nunca em branco), com a unidade ao lado e o grupo nomeado", () => {
     setup();
@@ -178,7 +200,13 @@ describe("QuantityCounter", () => {
       expect(heightUnit(button.className, "max-md:")).toBe(TOUCH_UNIT);
     }
     expect(heightUnit(input().className, "max-md:")).toBe(TOUCH_UNIT);
-    expect(input()).toHaveClass("text-base", "tabular-nums", "text-center");
+    expect(input()).toHaveClass(
+      "font-heading",
+      "text-[20px]",
+      "max-md:text-base",
+      "tabular-nums",
+      "text-center",
+    );
     expect(input()).toHaveAttribute("inputmode", "numeric");
   });
 

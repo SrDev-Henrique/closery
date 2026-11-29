@@ -184,6 +184,24 @@ async function renderDetail(id: string, search: Record<string, string> = {}) {
 const headingNames = () =>
   screen.getAllByRole("heading").map((heading) => heading.textContent);
 
+describe("HandoverDetail — rail de entrega", () => {
+  it("a entrega é um card de raio 28 com passos em linha do tempo", async () => {
+    const world = await seed();
+    const id = await deliveredHandover(world);
+    mocks.requireUser.mockResolvedValue(world.asBia);
+
+    await renderDetail(id);
+
+    const section = screen
+      .getByRole("heading", { name: "Entrega" })
+      .closest("section");
+    expect(section).toHaveClass("rounded-[28px]", "bg-card", "p-6");
+    expect(within(section as HTMLElement).getByRole("list")).toHaveClass(
+      "flex-col",
+    );
+  });
+});
+
 describe("HandoverDetail", () => {
   beforeEach(async () => {
     if (mocks.client) await resetDb(mocks.client);
@@ -302,7 +320,7 @@ describe("HandoverDetail", () => {
       const section = screen
         .getByRole("heading", { name: "Fica para o próximo turno" })
         .closest("section");
-      expect(section).toHaveClass("border-warning");
+      expect(section).toHaveClass("bg-highlight", "text-on-pastel");
       expect(
         within(section as HTMLElement).getByText(
           "Conferir as redes do galpão 2.",
@@ -318,9 +336,11 @@ describe("HandoverDetail", () => {
       await renderDetail(id);
 
       expect(screen.getByText("Rede de proteção")).toBeInTheDocument();
-      expect(screen.getByText("3 unidade")).toBeInTheDocument();
+      expect(screen.getByText("3", { selector: "span" })).toBeInTheDocument();
       expect(screen.getByText("Fita adesiva")).toBeInTheDocument();
-      expect(screen.getByText("1.234 rolo")).toBeInTheDocument();
+      expect(
+        screen.getByText("1.234", { selector: "span" }),
+      ).toBeInTheDocument();
       expect(screen.getByText("Pedir mais")).toBeInTheDocument();
 
       const summary = screen.getByText("Demais itens: 0 (1)");
@@ -417,7 +437,7 @@ describe("HandoverDetail", () => {
       await renderDetail(id);
 
       expect(screen.getByText("Rede de proteção")).toBeInTheDocument();
-      expect(screen.getByText("3 unidade")).toBeInTheDocument();
+      expect(screen.getByText("3", { selector: "span" })).toBeInTheDocument();
       expect(screen.queryByText("Rede nova")).not.toBeInTheDocument();
     });
   });

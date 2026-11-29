@@ -37,6 +37,41 @@ function setup(props: { quantity?: number; note?: string } = {}) {
   return handlers;
 }
 
+describe("ItemLineField — estados da observação", () => {
+  it("o botão de abrir é discreto (32px, sem fundo) como no protótipo", () => {
+    setup();
+    expect(
+      screen.getByRole("button", {
+        name: "Adicionar observação em Rede de proteção",
+      }),
+    ).toHaveClass("h-8", "bg-transparent", "text-muted-foreground", "-ml-2");
+  });
+
+  it("ao editar, cancelar e salvar são pílulas redondas de 44px", async () => {
+    const handlers = setup({ note: "box 4" });
+    const user = userEvent.setup();
+
+    expect(
+      screen.getByRole("button", {
+        name: "Cancelar observação de Rede de proteção",
+      }),
+    ).toHaveClass("size-11", "rounded-full", "bg-surface2");
+    const save = screen.getByRole("button", {
+      name: "Salvar observação de Rede de proteção",
+    });
+    expect(save).toHaveClass("size-11", "rounded-full", "bg-primary");
+    expect(save).toBeDisabled();
+
+    const field = screen.getByLabelText("Observação de Rede de proteção");
+    expect(field).toHaveClass("h-11", "rounded-[16px]", "bg-surface2");
+    await user.clear(field);
+    await user.type(field, "nova");
+    expect(save).toBeEnabled();
+    await user.click(save);
+    expect(handlers.onNoteCommit).toHaveBeenCalledWith("nova");
+  });
+});
+
 describe("ItemLineField", () => {
   it("mostra o nome, o contador e a unidade", () => {
     setup({ quantity: 3 });
@@ -82,24 +117,35 @@ describe("ItemLineField", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("a observação aceita 200 caracteres, com fonte de 16px", () => {
+  it("a observação aceita 200 caracteres, com fonte de 15px do protótipo", () => {
     setup({ note: "x" });
 
     const field = screen.getByLabelText("Observação de Rede de proteção");
     expect(field).toHaveAttribute("maxlength", "200");
-    expect(field).toHaveClass("text-base");
+    expect(field).toHaveClass("text-[15px]");
   });
 
-  it("digitar chama onNoteChange; sair do campo chama onNoteCommit", async () => {
+  it("o autosave continua a cada tecla; salvar/cancelar comitam explicitamente", async () => {
     const { onNoteChange, onNoteCommit } = setup({ note: "a" });
+    const user = userEvent.setup();
+    const field = screen.getByLabelText("Observação de Rede de proteção");
 
-    await userEvent.type(
-      screen.getByLabelText("Observação de Rede de proteção"),
-      "b",
-    );
+    await user.type(field, "b");
     expect(onNoteChange).toHaveBeenLastCalledWith("ab");
 
-    await userEvent.tab();
-    expect(onNoteCommit).toHaveBeenCalledWith("a");
+    await user.click(
+      screen.getByRole("button", {
+        name: "Cancelar observação de Rede de proteção",
+      }),
+    );
+    expect(onNoteChange).toHaveBeenLastCalledWith("a");
+
+    await user.type(field, "c");
+    await user.click(
+      screen.getByRole("button", {
+        name: "Salvar observação de Rede de proteção",
+      }),
+    );
+    expect(onNoteCommit).toHaveBeenCalledWith("ac");
   });
 });

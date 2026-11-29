@@ -108,6 +108,29 @@ const savedOk = (hour = "10:00") =>
 const deliverButton = () =>
   screen.getByRole("button", { name: /Entregar turno|Entregando…/ });
 
+describe("HandoverForm — rail do handoff", () => {
+  it("mostra o checklist 'Antes de entregar' ao lado do formulário", () => {
+    renderForm();
+    expect(screen.getByText("Antes de entregar")).toBeInTheDocument();
+    expect(screen.getByText("Próximo turno")).toBeInTheDocument();
+    const rail = screen.getByRole("complementary");
+    expect(rail).toHaveClass("@min-[1080px]/main:w-[340px]");
+  });
+});
+
+describe("HandoverForm — ações do rascunho", () => {
+  it("entregar é a pílula de 56px do protótipo", () => {
+    renderForm();
+    expect(screen.getByRole("button", { name: "Entregar turno" })).toHaveClass(
+      "h-14",
+      "rounded-full",
+      "font-heading",
+      "font-bold",
+      "text-[17px]",
+    );
+  });
+});
+
 describe("HandoverForm", () => {
   beforeEach(() => {
     for (const mock of Object.values(mocks)) mock.mockReset();
@@ -395,7 +418,10 @@ describe("HandoverForm", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Aumentar Rede de proteção" }),
     );
-    await userEvent.selectOptions(screen.getByLabelText("Turno"), TARDE);
+    await userEvent.click(screen.getByRole("combobox", { name: "Turno" }));
+    await userEvent.click(
+      await screen.findByRole("option", { name: /Turno Tarde/ }),
+    );
 
     await waitFor(() =>
       expect(mocks.push).toHaveBeenCalledWith(
@@ -412,7 +438,10 @@ describe("HandoverForm", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Aumentar Rede de proteção" }),
     );
-    await userEvent.selectOptions(screen.getByLabelText("Turno"), TARDE);
+    await userEvent.click(screen.getByRole("combobox", { name: "Turno" }));
+    await userEvent.click(
+      await screen.findByRole("option", { name: /Turno Tarde/ }),
+    );
 
     await waitFor(() =>
       expect(mocks.toastError).toHaveBeenCalledWith(

@@ -16,6 +16,36 @@ function line(overrides: Partial<SummaryItem> = {}): SummaryItem {
   };
 }
 
+describe("SummaryItemList — cards do resumo", () => {
+  it("a seção é um card de 32px e o valor é Satoshi 900/24", () => {
+    const { container } = render(
+      <SummaryItemList title="Controles" items={[line()]} />,
+    );
+    expect(container.firstElementChild).toHaveClass(
+      "rounded-[32px]",
+      "bg-card",
+      "gap-1.5",
+    );
+    expect(screen.getByRole("heading", { name: "Controles" })).toHaveClass(
+      "font-heading",
+      "text-[20px]",
+      "font-bold",
+    );
+    const value = screen.getByText("3");
+    expect(value).toHaveClass("font-heading", "text-[24px]", "font-black");
+  });
+
+  it("cada linha tem divisória no topo e nome Satoshi 700/16", () => {
+    render(<SummaryItemList title="Controles" items={[line()]} />);
+    expect(screen.getByRole("listitem")).toHaveClass("py-3.5", "border-t");
+    expect(screen.getByText("Rede de proteção")).toHaveClass(
+      "font-heading",
+      "text-[16px]",
+      "font-bold",
+    );
+  });
+});
+
 describe("SummaryItemList", () => {
   it("lista título, nome e quantidade com a unidade", () => {
     render(<SummaryItemList title="Controles" items={[line()]} />);
@@ -25,7 +55,8 @@ describe("SummaryItemList", () => {
     ).toBeInTheDocument();
     const row = screen.getByRole("listitem");
     expect(within(row).getByText("Rede de proteção")).toBeInTheDocument();
-    expect(within(row).getByText("3 unidade")).toBeInTheDocument();
+    expect(within(row).getByText("3")).toBeInTheDocument();
+    expect(within(row).getByText("unidade")).toBeInTheDocument();
   });
 
   it("formata milhar em pt-BR e alinha o número com tabular-nums", () => {
@@ -36,8 +67,9 @@ describe("SummaryItemList", () => {
       />,
     );
 
-    const value = screen.getByText("1.234 rolo");
+    const value = screen.getByText("1.234");
     expect(value).toHaveClass("tabular-nums");
+    expect(screen.getByText(/^rol/)).toBeInTheDocument();
   });
 
   it("mostra a observação abaixo do item", () => {
@@ -49,7 +81,8 @@ describe("SummaryItemList", () => {
     );
 
     expect(screen.getByText("Faltou fita")).toBeInTheDocument();
-    expect(screen.getByText("0 unidade")).toBeInTheDocument();
+    expect(screen.getByText("0")).toBeInTheDocument();
+    expect(screen.getByText("unidade")).toBeInTheDocument();
   });
 
   it("não escreve nada quando não há itens", () => {

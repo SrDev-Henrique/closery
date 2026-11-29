@@ -145,34 +145,46 @@ export function CorrectionForm({
           itemsHref={`/admin/itens?setor=${state.ref.sectorId}`}
         />
 
-        <Field data-invalid={reasonError ? true : undefined}>
-          <FieldLabel htmlFor={`${uid}-reason`}>Motivo da correção</FieldLabel>
-          <FieldDescription>
-            Obrigatório. Aparece na lista de correções.
-          </FieldDescription>
-          <Textarea
-            id={`${uid}-reason`}
-            maxLength={REASON_MAX_LENGTH}
-            value={reason}
-            disabled={pending}
-            onChange={(event) => setReason(event.target.value)}
-            aria-invalid={reasonError ? true : undefined}
-            aria-describedby={reasonError ? `${uid}-reason-error` : undefined}
-          />
-          {reasonError && (
-            <FieldError id={`${uid}-reason-error`}>{reasonError}</FieldError>
-          )}
-        </Field>
+        <section className="flex flex-col gap-2 rounded-[32px] bg-card p-8 max-md:p-5.5">
+          <Field data-invalid={reasonError ? true : undefined}>
+            <FieldLabel
+              htmlFor={`${uid}-reason`}
+              className="text-[14px] font-semibold"
+            >
+              Motivo da correção
+            </FieldLabel>
+            <FieldDescription className="text-[14px]">
+              Obrigatório. Aparece na lista de correções.
+            </FieldDescription>
+            <Textarea
+              id={`${uid}-reason`}
+              maxLength={REASON_MAX_LENGTH}
+              className="min-h-21 rounded-[18px] bg-surface2 p-3.5 text-[15px] leading-[1.5] outline-none"
+              value={reason}
+              disabled={pending}
+              onChange={(event) => setReason(event.target.value)}
+              aria-invalid={reasonError ? true : undefined}
+              aria-describedby={reasonError ? `${uid}-reason-error` : undefined}
+            />
+            {reasonError && (
+              <FieldError id={`${uid}-reason-error`}>{reasonError}</FieldError>
+            )}
+          </Field>
+        </section>
 
         {formError && <FieldError>{formError}</FieldError>}
 
-        <div className="flex flex-wrap gap-3">
-          <Button type="submit" size="lg" disabled={pending}>
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" size="pill-md" disabled={pending}>
             {pending ? "Registrando…" : "Registrar correção"}
           </Button>
           <Link
             href={backHref}
-            className={buttonVariants({ variant: "outline", size: "lg" })}
+            className={buttonVariants({
+              variant: "surface",
+              size: "pill",
+              className: "bg-surface2",
+            })}
           >
             Cancelar
           </Link>

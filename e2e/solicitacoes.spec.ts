@@ -590,8 +590,8 @@ test("(e) cria a solicitação pela passagem: fica ligada a ela, abre em Sheet s
   await expect(page.getByLabel("Ocorrências do turno")).toHaveValue(
     occurrences,
   );
-  await expect(page.getByLabel("Turno", { exact: true })).toHaveValue(
-    world.shift.id,
+  await expect(page.getByLabel("Turno", { exact: true })).toContainText(
+    world.shift.name,
   );
   await expect(page.getByLabel("Data", { exact: true })).toHaveValue(yesterday);
 

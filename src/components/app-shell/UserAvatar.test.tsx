@@ -21,6 +21,7 @@ describe("UserAvatar — tamanhos, padding e raios (protótipo Inicio.dc.html)",
   it.each([
     [34, "size-[34px]", "p-[2.5px]", "rounded-[11px]", "rounded-[9px]", 29],
     [36, "size-[36px]", "p-[2.5px]", "rounded-[12px]", "rounded-[10px]", 31],
+    [40, "size-[40px]", "p-[3px]", "rounded-[14px]", "rounded-[11px]", 34],
     [44, "size-[44px]", "p-[3px]", "rounded-[15px]", "rounded-[12px]", 38],
     [52, "size-[52px]", "p-[3px]", "rounded-[17px]", "rounded-[14px]", 46],
     [84, "size-[84px]", "p-1", "rounded-[26px]", "rounded-[22px]", 76],

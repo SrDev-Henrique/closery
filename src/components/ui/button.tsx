@@ -74,6 +74,13 @@ const buttonVariants = cva(
         // a mais de largura (protótipo: sem borda). O `.border-0` vem depois do
         // `.border` no CSS, então vence também sem twMerge (Link com a string crua).
         pill: "h-12 gap-2.5 border-0 px-[22px] font-heading text-base font-bold [&_svg:not([class*='size-'])]:size-[18px]",
+        // CTAs do fluxo de passagem (handoff #3): 52px ("Ver resumo", "Registrar
+        // correção") e 56px ("Entregar turno", "Confirmar recebimento"), Satoshi
+        // 16px/700, sem a borda da base — mesma razão do `pill`.
+        "pill-md":
+          "h-[52px] gap-2.5 border-0 px-[22px] font-heading text-base font-bold [&_svg:not([class*='size-'])]:size-[18px]",
+        "pill-lg":
+          "h-14 gap-2.5 border-0 px-[22px] font-heading text-base font-bold [&_svg:not([class*='size-'])]:size-[18px]",
         // Controle redondo de 44px (botão do menu, etc.), também sem a borda.
         "icon-pill":
           "size-11 border-0 text-sm font-medium [&_svg:not([class*='size-'])]:size-[18px]",

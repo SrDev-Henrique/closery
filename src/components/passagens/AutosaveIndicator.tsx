@@ -2,7 +2,6 @@
 
 import { Check, Loader2, Save, TriangleAlert } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { formatTimeBR } from "@/features/handovers/saoPaulo";
 import type { SavedMark } from "@/features/handovers/types";
 import type { AutosaveStatus } from "./useHandoverAutosave";
@@ -21,7 +20,7 @@ export function AutosaveIndicator({
   return (
     <output
       aria-live="polite"
-      className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
+      className="flex flex-wrap items-center gap-2 text-[14px] text-muted-foreground"
     >
       {status.kind === "saving" && (
         <>
@@ -56,9 +55,13 @@ export function AutosaveIndicator({
           />
           <span className="font-medium text-destructive">Não salvo.</span>
           <span>{status.message}</span>
-          <Button type="button" variant="outline" size="sm" onClick={onRetry}>
+          <button
+            type="button"
+            className="h-10 rounded-full bg-destructive/15 px-4 font-heading text-[14px] leading-[normal] font-bold text-destructive outline-none transition-colors hover:bg-destructive/20 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-destructive max-md:h-11"
+            onClick={onRetry}
+          >
             Tentar de novo
-          </Button>
+          </button>
         </>
       )}
     </output>

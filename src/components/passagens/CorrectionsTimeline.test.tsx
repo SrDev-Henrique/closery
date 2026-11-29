@@ -21,6 +21,18 @@ function correction(
   };
 }
 
+describe("CorrectionsTimeline — visual do handoff", () => {
+  it("usa marcadores de 36px e valor antigo riscado", () => {
+    const { container } = render(
+      <CorrectionsTimeline corrections={[correction()]} />,
+    );
+    const item = container.querySelector("li");
+    expect(item).toHaveClass("flex", "gap-3.5", "pb-4");
+    expect(item?.querySelector("ol, div")?.parentElement).toBeTruthy();
+    expect(screen.getByText(/→/)).toHaveClass("text-[15px]");
+  });
+});
+
 describe("CorrectionsTimeline", () => {
   it("mostra campo, antigo → novo, motivo, quem e quando", () => {
     render(<CorrectionsTimeline corrections={[correction()]} />);

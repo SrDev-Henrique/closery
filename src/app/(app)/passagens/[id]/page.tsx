@@ -32,10 +32,11 @@ async function HandoverContent({ params, searchParams }: HandoverPageProps) {
 
 function PageSkeleton() {
   return (
-    <div className="flex flex-col gap-6">
-      <Skeleton className="h-8 w-56" />
-      <Skeleton className="h-5 w-80 max-w-full" />
-      <Skeleton className="h-32 w-full" />
+    <div className="flex flex-col gap-6 pt-6 max-md:pt-3">
+      <Skeleton className="h-[72px] w-80 max-md:h-11" />
+      <Skeleton className="h-5 w-96 max-w-full" />
+      <Skeleton className="h-32 w-full rounded-[32px]" />
+      <Skeleton className="h-48 w-full rounded-[32px]" />
     </div>
   );
 }

@@ -64,57 +64,62 @@ export function QuantityCounter({
   }
 
   return (
-    <fieldset className="flex min-w-0 items-center gap-1.5">
+    <fieldset className="flex min-w-0 items-center gap-2.5">
       <legend className="sr-only">{label}</legend>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              aria-label={`Diminuir ${label}`}
-              disabled={disabled || value <= min}
-              onClick={() => step(-1)}
-            />
-          }
-        >
-          <Minus />
-        </TooltipTrigger>
-        <TooltipContent>Diminuir</TooltipContent>
-      </Tooltip>
-      <Input
-        type="text"
-        inputMode="numeric"
-        pattern="[0-9]*"
-        maxLength={String(MAX_QUANTITY).length}
-        autoComplete="off"
-        className="w-20 text-center text-base tabular-nums md:text-base"
-        aria-label={`Quantidade de ${label}`}
-        value={draft ?? String(value)}
-        disabled={disabled}
-        onFocus={(event) => event.currentTarget.select()}
-        onChange={handleChange}
-        onBlur={handleBlur}
-      />
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              aria-label={`Aumentar ${label}`}
-              disabled={disabled || value >= MAX_QUANTITY}
-              onClick={() => step(1)}
-            />
-          }
-        >
-          <Plus />
-        </TooltipTrigger>
-        <TooltipContent>Aumentar</TooltipContent>
-      </Tooltip>
-      <span className="text-sm text-muted-foreground">{unit}</span>
+      <div className="flex h-12 items-center gap-1 rounded-full bg-surface2 p-1 max-md:h-[52px]">
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                variant="surface"
+                size="icon"
+                className="size-10 rounded-full border-0 max-md:size-11"
+                aria-label={`Diminuir ${label}`}
+                disabled={disabled || value <= min}
+                onClick={() => step(-1)}
+              />
+            }
+          >
+            <Minus className="size-4" strokeWidth={2.6} />
+          </TooltipTrigger>
+          <TooltipContent>Diminuir</TooltipContent>
+        </Tooltip>
+        <Input
+          type="text"
+          inputMode="numeric"
+          pattern="[0-9]*"
+          maxLength={String(MAX_QUANTITY).length}
+          autoComplete="off"
+          className="w-14 max-md:h-11 border-0 bg-transparent text-center font-heading text-[20px] leading-none font-black tabular-nums outline-none max-md:text-base"
+          aria-label={`Quantidade de ${label}`}
+          value={draft ?? String(value)}
+          disabled={disabled}
+          onFocus={(event) => event.currentTarget.select()}
+          onChange={handleChange}
+          onBlur={handleBlur}
+        />
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type="button"
+                size="icon"
+                className="size-10 rounded-full border-0 max-md:size-11"
+                aria-label={`Aumentar ${label}`}
+                disabled={disabled || value >= MAX_QUANTITY}
+                onClick={() => step(1)}
+              />
+            }
+          >
+            <Plus className="size-4" strokeWidth={2.6} />
+          </TooltipTrigger>
+          <TooltipContent>Aumentar</TooltipContent>
+        </Tooltip>
+      </div>
+      <span className="min-w-[52px] text-[14px] text-muted-foreground">
+        {unit}
+      </span>
     </fieldset>
   );
 }

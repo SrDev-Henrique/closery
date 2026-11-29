@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
-
 import { EmptyState } from "@/components/admin/EmptyState";
+import { PageHero } from "@/components/app-shell/PageHero";
 import { NewRequestDialog } from "@/components/solicitacoes/NewRequestDialog";
 import { OpenRequestsNowSection } from "@/components/solicitacoes/OpenRequestsNowSection";
 import { db } from "@/db";
@@ -27,14 +27,10 @@ type NewHandoverProps = {
 
 function PageTitle() {
   return (
-    <header className="flex flex-col gap-2">
-      <h1 className="text-2xl font-semibold tracking-tight">
-        Passagem de turno
-      </h1>
-      <p className="text-muted-foreground">
-        Registre o que aconteceu no turno. Tudo é salvo sozinho.
-      </p>
-    </header>
+    <PageHero
+      title="Passagem de turno"
+      subtitle="Registre o que aconteceu no turno. Tudo é salvo sozinho."
+    />
   );
 }
 
@@ -170,6 +166,7 @@ export async function NewHandover({ searchParams }: NewHandoverProps) {
         key={`${ref.shiftId}:${ref.operationalDate}`}
         state={{ ...state, mode: state.mode }}
         shifts={shifts}
+        sectorColor={sector.color}
         today={today}
         minDate={addDays(today, -MAX_DAYS_BACK)}
         sectorParam={isAdmin ? sector.id : null}

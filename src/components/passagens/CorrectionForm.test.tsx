@@ -94,6 +94,23 @@ const quantityField = (name: string) =>
 const submit = () =>
   screen.getByRole("button", { name: /^Registrar correção$|^Registrando…$/ });
 
+describe("CorrectionForm — visual do handoff", () => {
+  it("o motivo é um card e os botões são 52/48px", () => {
+    setup();
+    expect(
+      screen.getByText("Motivo da correção").closest("section"),
+    ).toHaveClass("rounded-[32px]", "bg-card");
+    expect(
+      screen.getByRole("button", { name: "Registrar correção" }),
+    ).toHaveClass("h-[52px]", "rounded-full", "font-heading", "font-bold");
+    expect(screen.getByRole("link", { name: "Cancelar" })).toHaveClass(
+      "h-12",
+      "rounded-full",
+      "bg-surface2",
+    );
+  });
+});
+
 describe("CorrectionForm", () => {
   beforeEach(() => {
     for (const mock of Object.values(mocks)) mock.mockReset();
