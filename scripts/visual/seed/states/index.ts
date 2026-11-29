@@ -13,6 +13,7 @@ import { GERAL_STATES } from "./geral";
 import { INICIO_STATES } from "./inicio";
 import { PASSAGEM_DE_TURNO_STATES } from "./passagem-de-turno";
 import { PASSAGENS_STATES } from "./passagens";
+import { SOLICITACAO_COMPLETA_STATES } from "./solicitacao-completa";
 import { SOLICITACOES_STATES } from "./solicitacoes";
 
 export type StateContext = { sector: string; now: Date };
@@ -24,6 +25,8 @@ export type StateFile = {
   sectors: Record<string, string>;
   users: Record<PersonKey, string>;
   at: string;
+  // Id da primeira solicitação semeada (estados de detalhe).
+  request?: string;
 };
 
 function prefixed(
@@ -44,6 +47,7 @@ export const STATES: Record<string, StateSeeder> = Object.freeze({
   ...prefixed("geral", GERAL_STATES),
   ...prefixed("passagens", PASSAGENS_STATES),
   ...prefixed("passagem-de-turno", PASSAGEM_DE_TURNO_STATES),
+  ...prefixed("solicitacao-completa", SOLICITACAO_COMPLETA_STATES),
   ...prefixed("solicitacoes", SOLICITACOES_STATES),
 });
 
@@ -75,6 +79,7 @@ export async function seedState(
     await resetVariable(tx);
     await seeder(tx, { sector, now });
   });
+  const firstRequest = await db.query.request.findFirst();
   return {
     state: name,
     sector,
@@ -82,5 +87,6 @@ export async function seedState(
     sectors,
     users,
     at: now.toISOString(),
+    request: firstRequest?.id,
   };
 }
