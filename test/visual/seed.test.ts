@@ -145,6 +145,7 @@ describe("seedState", () => {
       "passagens:vazio-admin-escuro",
       "passagens:vazio-operador-claro",
       "passagens:vazio-operador-escuro",
+      "solicitacao-completa:detail",
       "solicitacoes:quadro-poucas",
       "solicitacoes:quadro-varias",
       "solicitacoes:quadro-vazio",
