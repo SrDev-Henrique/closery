@@ -1096,6 +1096,24 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Usa:** `SECTOR_COLOR_BG`, token `accent`.
 - **Histórico:** 2026-11-28 - Visual de Passagens (Task 7): componente novo.
 
+### HistoryFiltersSheet
+
+- **Status:** ✅ pronto (2026-11-28)
+- **Local:** `src/components/passagens/HistoryFiltersSheet.tsx`
+- **Propósito:** filtros do histórico no celular (abaixo de 860px), em folha presa embaixo.
+- **Como funciona:** `Sheet` do Base UI (`side="bottom"`, `motionKind="drawer"`), `max-height: 86%`, raio `32px 32px 0 0`, `--shadow-sheet`, scrim `--color-scrim`; alça, topo com "Filtros" e fechar de 40px, corpo rolável com `PeriodSegmented variant="sheet"`, chips de Turno/Situação (`RadioGroup`) e lista de Item com `Check`. Rodapé com "Limpar" (esmaecido sem filtro) e "Ver N passagens" (`pluralize`). `router.replace` a cada escolha; foco preso e Esc do Base UI.
+- **Usa:** `Sheet`, `PeriodSegmented`, `RadioGroup`, `pluralize`, tokens `card`, `accent`, `primary`, `scrim`, `shadow-sheet`.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 10): componente novo.
+
+### FiltersButton
+
+- **Status:** ✅ pronto (2026-11-28)
+- **Local:** `src/components/passagens/FiltersButton.tsx`
+- **Propósito:** abrir a folha de filtros no celular, com contagem de filtros ativos.
+- **Como funciona:** círculo de 48px em `--card`, `SlidersHorizontal` 20px, active `scale(.94)`; badge de 20px no canto com anel de 3px na cor do fundo e `aria-label` "Filtros"/"Filtros (N ativos)"; tooltip no ícone.
+- **Usa:** `Tooltip`, tokens `card`, `primary`, `background`.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 10): componente novo.
+
 ### CorrectionForm
 - **Status:** ✅ pronto (2026-11-21)
 - **Local:** `src/components/passagens/CorrectionForm.tsx`
