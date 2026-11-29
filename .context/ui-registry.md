@@ -222,11 +222,13 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Como funciona:** `RadioGroup`/`Radio` da Base UI com `aria-label`, trilho rolável com scrollbar
   escondida, thumb do Motion (`MOTION_SPRING.thumb`) e centralização da opção marcada por `scrollTo`.
   `layout="equal"` (padrão) divide o trilho em `100%/N`, como no Início; `layout="fit"` (Task 8) mede
-  `offsetLeft`/`offsetWidth`. `onValueChange` recebe só o id (a Base UI passa detalhes de evento que
+  `offsetLeft`/`offsetWidth`, remedido no mount, em `document.fonts.ready`, no resize e na troca de valor; `data-layout` expõe o modo. `onValueChange` recebe só o id (a Base UI passa detalhes de evento que
   a wrapper descarta). `data-slot="sector-picker-thumb"` mantém os testes e o pixel do Início.
 - **Usa:** tokens `seg`, `thumb`, `shadow-thumb`, `ring`, `foreground`, `thumb-foreground` e `sector-*`.
 - **Histórico:** 2026-11-28 - Visual de Passagens (Task 6): extração do `SectorPicker`, que passa a só
-  determinar opções, valor otimista e Server Action.
+  determinar opções, valor otimista e Server Action. 2026-11-28 - Task 8: `layout="fit"` com thumb
+  medido por `offsetLeft`/`offsetWidth`, remedido em `document.fonts.ready`, resize e troca; o Início
+  continua `equal`.
 
 ### Toggle / ToggleGroup
 - **Status:** ✅ pronto (2026-11-21)

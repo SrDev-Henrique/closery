@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -66,5 +66,41 @@ describe("Segmented (layout equal)", () => {
     expect(screen.getByRole("radio", { name: "ULD" })).toHaveClass(
       "opacity-60",
     );
+  });
+});
+
+describe("Segmented (layout fit)", () => {
+  it("mede offsetLeft/offsetWidth do botão ativo e posiciona o thumb", async () => {
+    const { container } = render(
+      <Segmented
+        options={OPTIONS}
+        value="carga"
+        onValueChange={vi.fn()}
+        label="Setor"
+        layout="fit"
+      />,
+    );
+    const checked = screen.getByRole("radio", { name: "Carga" });
+    Object.defineProperty(checked, "offsetLeft", {
+      value: 96,
+      configurable: true,
+    });
+    Object.defineProperty(checked, "offsetWidth", {
+      value: 124,
+      configurable: true,
+    });
+    window.dispatchEvent(new Event("resize"));
+
+    const thumb = container.querySelector<HTMLElement>(
+      "[data-slot=sector-picker-thumb]",
+    );
+    expect(screen.getByRole("radiogroup", { name: "Setor" })).toHaveAttribute(
+      "data-layout",
+      "fit",
+    );
+    await waitFor(() => expect(thumb?.style.left).toBe("96px"));
+    expect(thumb?.style.width).toBe("124px");
+    expect(thumb).toHaveClass("transition-[left,width]");
+    expect(screen.getByRole("radio", { name: "ULD" })).toHaveClass("px-5");
   });
 });

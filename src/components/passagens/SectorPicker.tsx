@@ -24,12 +24,14 @@ export function SectorPicker({
   path,
   allowAll = false,
   query,
+  layout = "equal",
 }: {
   sectors: readonly SectorChoice[];
   selectedId: string | typeof ALL_SECTORS;
   path: SectorPickerPath;
   allowAll?: boolean;
   query?: string;
+  layout?: "equal" | "fit";
 }) {
   const [pending, startTransition] = useTransition();
   // O thumb vai ao setor novo na hora; se a action falhar, a transição acaba e
@@ -83,6 +85,7 @@ export function SectorPicker({
       value={shownId}
       onValueChange={choose}
       label="Setor"
+      layout={layout}
       disabled={pending}
     />
   );
