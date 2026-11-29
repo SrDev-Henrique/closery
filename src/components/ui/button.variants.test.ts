@@ -25,6 +25,8 @@ const SIZES = [
   "icon-sm",
   "icon-lg",
   "pill",
+  "pill-md",
+  "pill-lg",
   "icon-pill",
 ] as const;
 
@@ -123,6 +125,22 @@ describe("buttonVariants — tamanhos novos", () => {
         "px-[22px]",
         "gap-2.5",
         "[&_svg:not([class*='size-'])]:size-[18px]",
+      ]),
+    );
+  });
+
+  it.each([
+    ["pill-md", "h-[52px]"],
+    ["pill-lg", "h-14"],
+  ] as const)("%s: Satoshi 16px/700, sem borda, altura %s", (size, heightClass) => {
+    const classes = classesOf({ size });
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        heightClass,
+        "font-heading",
+        "text-base",
+        "font-bold",
+        "border-0",
       ]),
     );
   });
