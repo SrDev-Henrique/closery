@@ -64,7 +64,9 @@ function Header() {
 export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
   const actor = await requireUser();
   const params = await searchParams;
-  const now = new Date();
+  const now = process.env.VISUAL_NOW
+    ? new Date(process.env.VISUAL_NOW)
+    : new Date();
   const filters = parseHistoryFilters(params, todayInSaoPaulo(now));
   const admin = isAdmin(actor);
 

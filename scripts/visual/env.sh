@@ -18,6 +18,7 @@ fi
 export DATABASE_URL="postgres://postgres:postgres@127.0.0.1:54332/postgres"
 export DATABASE_URL_POOLED="$DATABASE_URL"
 export DATABASE_POOL_MAX="1"
+export VISUAL_NOW="2026-11-28T15:00:00.000Z"
 export BETTER_AUTH_URL="http://localhost:3202"
 BETTER_AUTH_SECRET="$(cat "$VISUAL_SECRET_FILE")"
 export BETTER_AUTH_SECRET

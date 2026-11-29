@@ -33,8 +33,10 @@ async function runCommand(
   command: string | undefined,
   args: string[],
   setor: string | true | undefined,
+  now: string | undefined,
 ): Promise<void> {
   if (setor !== undefined && command !== "state") throw new Error(USAGE);
+  if (now !== undefined && command !== "state") throw new Error(USAGE);
 
   if (command === "base" && args.length === 0) {
     const world = await seedBase(db);
@@ -55,7 +57,10 @@ async function runCommand(
     if (setor === true || setor === "") {
       throw new Error("--setor precisa do nome do setor");
     }
-    const file = await seedState(db, name, { sector: setor });
+    const file = await seedState(db, name, {
+      sector: setor === "" ? undefined : setor,
+      now: now === undefined || now === "" ? undefined : new Date(now),
+    });
     writeVisualJson(VISUAL_DB_FILES.state, file);
     console.log(`estado ${name} pronto (setor ${file.sector})`);
     return;
@@ -88,12 +93,15 @@ async function runCommand(
 
 async function main(): Promise<void> {
   const { flags, positional } = parseCliArgs(process.argv.slice(2));
-  const unknown = Object.keys(flags).filter((name) => name !== "setor");
+  const unknown = Object.keys(flags).filter(
+    (name) => name !== "setor" && name !== "now",
+  );
   if (unknown.length > 0) throw new Error(USAGE);
   const [command, ...args] = positional;
   const pool = createPool(assertVisualDbUrl(VISUAL_DB_URL));
   try {
-    await runCommand(createDb(pool), command, args, flags.setor);
+    const nowValue = typeof flags.now === "string" ? flags.now : undefined;
+    await runCommand(createDb(pool), command, args, flags.setor, nowValue);
   } finally {
     await pool.end();
   }

@@ -8,6 +8,8 @@
  * @param {string} [path]
  * @returns {import("../screen.mjs").StateConfig}
  */
+const VISUAL_NOW = "2026-11-28T15:00:00.000Z";
+
 function state(theme, person, proto, path = "/passagens") {
   return {
     seed: `passagens:${proto}`,
@@ -15,6 +17,7 @@ function state(theme, person, proto, path = "/passagens") {
     theme: /** @type {"dark" | "light"} */ (theme),
     path,
     proto,
+    now: VISUAL_NOW,
   };
 }
 
