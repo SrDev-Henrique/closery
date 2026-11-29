@@ -1032,9 +1032,9 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Status:** ✅ pronto (2026-11-21)
 - **Local:** `src/components/passagens/CorrectionsTimeline.tsx`
 - **Propósito:** mostrar as correções de uma passagem confirmada (D13) como linha do tempo.
-- **Como funciona:** server-safe; `<ol>` com uma entrada por campo corrigido: rótulo (`correctionFieldLabel`), `antigo → novo` (`(vazio)` para texto vazio), `Motivo: …` e `{nome} · {dd/mm/aaaa, HH:mm}`; ordem recebida (a consulta já ordena por data); sem correções não escreve nada.
-- **Usa:** tokens `border`, `muted-foreground`; `formatDateTimeBR`.
-- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 9).
+- **Como funciona:** server-safe; `<ol>` com uma entrada por campo corrigido: marcador de 36px (moldura `bg-frame`/raio 12, bloco interno `bg-surface2`/raio 10) com divisória vertical entre entradas; rótulo Satoshi 700/16, `antigo → novo` em 15px (`(vazio)` para texto vazio), `Motivo: …` em 14px e `{nome} · {dd/mm/aaaa, HH:mm}` em Geist Mono 12px; ordem recebida (a consulta já ordena por data); sem correções não escreve nada.
+- **Usa:** tokens `border`, `frame`, `surface2`, `muted-foreground`; `formatDateTimeBR`.
+- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 9). 2026-11-29 — visual de passagem de turno (Task 12): linha do tempo com marcadores de 36px e tipografia do protótipo; 6 testes verdes.
 
 ### ConfirmReceiptForm
 - **Status:** ✅ pronto (2026-11-21)
@@ -1153,7 +1153,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** o admin corrige uma passagem já confirmada, com motivo e rastro (D13).
 - **Como funciona:** `"use client"`; reaproveita `HandoverFields` com estado local (sem salvamento automático: nada é gravado até o envio) e acrescenta `Textarea` "Motivo da correção" (obrigatório, 500 caracteres); "Registrar correção" (pendente: "Registrando…") valida com `correctHandoverSchema` e manda o estado completo desejado; o servidor calcula o diff. Sucesso = toast "Correção registrada." e volta ao resumo (que mostra o selo "Corrigida"); recusa (motivo, `NO_CHANGES`, `FORBIDDEN`) aparece inline, sem toast, e nada do que foi digitado se perde. Link "Cancelar" volta ao resumo.
 - **Usa:** `HandoverFields`, `useAdminAction`, `Button`, `Field*`, `Textarea`, `sonner`, `useRouter`.
-- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 11).
+- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 11). 2026-11-29 — visual de passagem de turno (Task 12): motivo em card de 32px com textarea de 84px/raio 18/`surface2`, "Registrar correção" com `pill-md` (52px) e "Cancelar" em pílula de 48px com `surface2`; validação, action e rastro intactos; 13 testes verdes.
 
 ### Solicitações — `src/components/solicitacoes/*` (Fase 4)
 
