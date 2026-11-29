@@ -1,9 +1,9 @@
 // Configuração da tela Solicitação completa (handoff #5): pares do protótipo com textos inventados.
 const VISUAL_NOW = "2026-11-27T21:00:00.000Z";
 
-function state(theme, proto) {
+function state(theme, proto, situation) {
   return {
-    seed: "solicitacao-completa:detail",
+    seed: `solicitacao-completa:${situation}`,
     person: "ana",
     theme: /** @type {"dark" | "light"} */ (theme),
     path: "/solicitacoes/{request}",
@@ -30,10 +30,10 @@ const solicitacaoCompleta = {
   ready: "main",
   masks: `(${masks})()`,
   states: {
-    "separacao-escuro": state("dark", "separacao-escuro"),
-    "parada-escuro": state("dark", "parada-escuro"),
-    "entregue-escuro": state("dark", "entregue-escuro"),
-    "cancelada-escuro": state("dark", "cancelada-escuro"),
+    "separacao-escuro": state("dark", "separacao-escuro", "separacao"),
+    "parada-escuro": state("dark", "parada-escuro", "parada"),
+    "entregue-escuro": state("dark", "entregue-escuro", "entregue"),
+    "cancelada-escuro": state("dark", "cancelada-escuro", "cancelada"),
   },
 };
 
