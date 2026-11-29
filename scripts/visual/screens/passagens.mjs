@@ -35,6 +35,8 @@ function masks() {
       out.push([r.x, r.y, r.width, r.height].map(Math.round));
   };
   document.querySelectorAll('aside, [data-slot="sidebar"], img').forEach(add);
+  // O cabeçalho do shell (logo, menu e switch de tema) pertence ao handoff do Início.
+  out.push([0, 0, document.documentElement.clientWidth, 76]);
   return out;
 }
 
