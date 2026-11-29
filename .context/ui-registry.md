@@ -382,6 +382,14 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Usa:** `requireUser`, `greetingTitle`, `formatEyebrowDateBR`.
 - **Histórico:** 2026-11-20 — criado na Fase 1 (substitui o texto provisório do scaffold). 2026-11-21 — Fase 3: o segundo parágrafo passa a "Em breve: solicitações e dashboard." (a passagem deixou de ser "em breve"); a página `/` ganha os cartões de `HomeHandovers`. 2026-11-24 — Fase 4 (Tarefa 13): o segundo parágrafo passa a "Em breve: dashboard." (as solicitações chegaram) e o esqueleto de `/` ganha o terceiro cartão. 2026-11-25 — Fase 5 (Tarefa 12): o segundo parágrafo vira o link "Ver o dashboard" (`/dashboard`); o "Em breve" saiu. 2026-11-26 — Fase 6 (Tarefa 7, P12): o link ganha `max-md:inline-flex max-md:min-h-11 max-md:items-center` (alvo de toque de 44 px no celular; o desktop não muda). 2026-11-27 — visual novo do Início (Tarefa 11): eyebrow mono 13px com a data e `h1` Satoshi 900 de 72px (60px com área útil abaixo de 900px, 44px no celular); o link "Ver o dashboard" saiu daqui e virou o botão `surface` da linha do hero no `HomeHandovers`; topo do hero `pt-7` (`max-md:pt-3`), gap de 14px entre eyebrow e título.
 
+### PageHero
+- **Status:** ✅ pronto (2026-11-29)
+- **Local:** `src/components/app-shell/PageHero.tsx` (sem `"use client"`: só desenha)
+- **Propósito:** topo das telas do fluxo de passagem de turno (preenchimento, resumo, corrigir e corrigir com motivo), extraído do padrão já medido do histórico e do Início; compartilhado com os handoffs seguintes.
+- **Como funciona:** Server Component com props `{ title, subtitle?, eyebrow?, context?, backHref?, backLabel?, children? }`. `pt-7`/`max-md:pt-3`, `gap-3.5` (14px do protótipo). `h1` Satoshi 900 44px, 60px com área útil ≥ 900px e 72px com ≥ 1040px (`@min-*/main`), `leading-[0.95]`, `tracking-[-0.04em]`. Subtítulo 17px/1,5 em `muted-foreground`; contexto Geist Mono 13px/500 com `tracking-[0.04em]`. O voltar é um `<Link>` (papel de link preservado) `bg-surface` de 36px sempre (`h-9 max-md:h-9`), Satoshi 14/700, `pl-2.5 pr-3.5`, `gap-1.5`, `border-0`, com `ChevronLeft` de 16px via `[&_svg:not([class*='size-'])]:size-4` — o `size="default"` do `Button` sobe para 44px no celular, por isso o `max-md:h-9`. Rótulo padrão "Voltar".
+- **Usa:** `Button`/`buttonVariants` (`surface`), `ChevronLeft`, `next/link`, `cn`, tokens `surface`, `card`, `muted-foreground`.
+- **Histórico:** 2026-11-29 — criado no visual de passagem de turno (Task 2), sem tocar no `Greeting` nem no cabeçalho do histórico (que já têm pares próprios no Início e em Passagens).
+
 ### UserAvatar
 - **Status:** ✅ pronto (2026-11-27)
 - **Local:** `src/components/app-shell/UserAvatar.tsx` (sem `"use client"`, sem `server-only`: só desenha)
