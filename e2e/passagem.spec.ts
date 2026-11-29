@@ -230,7 +230,10 @@ test("(a) operador preenche, recarrega e vê tudo salvo, e entrega o turno", asy
     .getByRole("button", { name: "Adicionar observação em Rede de proteção" })
     .click();
   await page
-    .getByLabel("Observação de Rede de proteção")
+    .getByRole("textbox", {
+      name: "Observação de Rede de proteção",
+      exact: true,
+    })
     .fill("Rasgada na ponta");
 
   // Estoque: digitado, e o campo vazio ao sair vira 0.
@@ -267,9 +270,12 @@ test("(a) operador preenche, recarrega e vê tudo salvo, e entrega o turno", asy
   await expect(page.getByLabel("Quantidade de Rede de proteção")).toHaveValue(
     "2",
   );
-  await expect(page.getByLabel("Observação de Rede de proteção")).toHaveValue(
-    "Rasgada na ponta",
-  );
+  await expect(
+    page.getByRole("textbox", {
+      name: "Observação de Rede de proteção",
+      exact: true,
+    }),
+  ).toHaveValue("Rasgada na ponta");
   await expect(page.getByLabel("Quantidade de Stretch")).toHaveValue("12");
   await expect(page.getByLabel("Ocorrências do turno")).toHaveValue(
     "Carga atrasada no portão 3",

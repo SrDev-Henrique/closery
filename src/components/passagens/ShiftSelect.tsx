@@ -137,7 +137,7 @@ export function DarkField({
         onChange={(event) => onChange(event.target.value)}
         onBlur={onBlur}
         onKeyDown={onKeyDown}
-        className="w-full min-w-0 bg-transparent font-heading text-[20px] leading-none font-black text-on-pastel-ink outline-none"
+        className="h-11 w-full min-w-0 bg-transparent font-heading text-[20px] leading-none font-black text-on-pastel-ink outline-none"
       />
     </label>
   );

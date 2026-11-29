@@ -47,7 +47,7 @@ describe("PageHero — hero do fluxo de passagem (handoff #3)", () => {
     expect(back).toHaveAttribute("href", "/passagens");
     expect(back).toHaveClass(
       "h-9",
-      "max-md:h-9",
+      "max-md:h-11",
       "rounded-full",
       "border-0",
       "bg-card",

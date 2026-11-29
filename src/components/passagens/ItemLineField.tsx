@@ -105,7 +105,7 @@ export function ItemLineField({
       ) : (
         <button
           type="button"
-          className="-ml-2 inline-flex h-8 items-center gap-1.5 rounded-full bg-transparent px-3 pl-2 text-[13.5px] font-medium text-muted-foreground outline-none transition-colors hover:bg-surface2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
+          className="-ml-2 inline-flex h-8 items-center gap-1.5 rounded-full bg-transparent px-3 pl-2 text-[13.5px] font-medium text-muted-foreground outline-none transition-colors hover:bg-surface2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring max-md:h-11"
           aria-label={`Adicionar observação em ${line.name}`}
           disabled={disabled}
           onClick={() => {

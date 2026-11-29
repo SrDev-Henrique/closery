@@ -41,7 +41,7 @@ export function PageHero({
             href={backHref}
             className={cn(
               buttonVariants({ variant: "surface", size: "default" }),
-              "h-9 max-md:h-9 gap-1.5 border-0 pl-2.5 pr-3.5 font-heading font-bold",
+              "h-9 gap-1.5 border-0 pl-2.5 pr-3.5 font-heading font-bold max-md:h-11",
               "[&_svg:not([class*='size-'])]:size-4",
             )}
           >
