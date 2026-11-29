@@ -11,6 +11,7 @@ import {
 } from "../world";
 import { GERAL_STATES } from "./geral";
 import { INICIO_STATES } from "./inicio";
+import { PASSAGENS_STATES } from "./passagens";
 
 export type StateContext = { sector: string; now: Date };
 export type StateSeeder = (db: SeedDb, ctx: StateContext) => Promise<void>;
@@ -39,6 +40,7 @@ function prefixed(
 export const STATES: Record<string, StateSeeder> = Object.freeze({
   ...prefixed("inicio", INICIO_STATES),
   ...prefixed("geral", GERAL_STATES),
+  ...prefixed("passagens", PASSAGENS_STATES),
 });
 
 /**

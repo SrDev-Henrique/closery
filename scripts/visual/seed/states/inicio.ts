@@ -83,6 +83,12 @@ export async function seedPendingFromBruno(
   if (!shiftId) {
     throw new Error("a pendente precisa de um segundo turno ativo no setor");
   }
+  // O snapshot tem de nomear o turno escolhido, não um nome fixo: o seed não pode
+  // depender da hora em que roda nem mentir sobre qual turno ficou pendente.
+  const [chosen] = await db
+    .select({ name: shift.name })
+    .from(shift)
+    .where(eq(shift.id, shiftId));
   const bruno = await userIdByEmail(db, VISUAL_PEOPLE.bruno.email);
   const operationalDate = saoPauloDate(ctx.now, -1);
   await insertHandover(db, {
@@ -93,7 +99,7 @@ export async function seedPendingFromBruno(
     deliveredBy: bruno,
     deliveredAt: saoPauloAt("05:58", ctx.now),
     updatedBy: bruno,
-    shiftNameSnapshot: VISUAL_SHIFTS[2]?.name ?? "Turno 3",
+    shiftNameSnapshot: chosen?.name ?? VISUAL_SHIFTS[2]?.name ?? "Turno 3",
     nextShiftText: VISUAL_TEXTS.pendingNextShift,
   });
   return { shiftId, operationalDate };
