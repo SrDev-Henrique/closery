@@ -123,6 +123,10 @@ describe("seedBase", () => {
 describe("seedState", () => {
   it("STATES tem os seis do Início e o rico", () => {
     expect(Object.keys(STATES).sort()).toEqual([
+      "dashboard:dados-admin-claro",
+      "dashboard:dados-admin-escuro",
+      "dashboard:dados-colega-escuro",
+      "dashboard:vazio-admin-escuro",
       "geral:rico",
       "inicio:admin",
       "inicio:confirmada",
