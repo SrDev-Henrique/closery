@@ -45,7 +45,7 @@ export function Select({
         aria-label={label}
         className={cn(
           "flex h-11 min-w-0 max-w-full items-center justify-between gap-2 rounded-full bg-card px-4",
-          "text-sm font-semibold text-foreground select-none",
+          "font-heading text-sm font-bold leading-[normal] select-none",
           "transition-colors hover:bg-accent focus-visible:outline-solid focus-visible:ring-3 focus-visible:ring-ring/50",
           "outline-none",
           className,
@@ -54,7 +54,7 @@ export function Select({
       >
         <span className="flex min-w-0 items-center gap-2">
           {eyebrow !== undefined && (
-            <span className="font-mono text-[11px] font-medium uppercase opacity-70">
+            <span className="font-mono text-[11px] font-medium tracking-[0.66px] uppercase opacity-70">
               {eyebrow}
             </span>
           )}

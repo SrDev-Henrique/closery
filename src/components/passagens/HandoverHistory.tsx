@@ -186,7 +186,7 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
               {formatDateBR(filters.from)} a {formatDateBR(filters.to)}
             </span>
           </p>
-          <span className="font-heading text-[15px] font-bold">
+          <span className="font-heading text-[15px] leading-[normal] font-bold">
             {pluralize(history.total, "passagem", "passagens")}
           </span>
         </div>

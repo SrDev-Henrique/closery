@@ -29,7 +29,9 @@ export function EmptyState({
             {title}
           </h2>
           {description && (
-            <p className="text-[15px] text-muted-foreground">{description}</p>
+            <p className="text-[15px] leading-[normal] text-muted-foreground">
+              {description}
+            </p>
           )}
         </div>
         {action && (
