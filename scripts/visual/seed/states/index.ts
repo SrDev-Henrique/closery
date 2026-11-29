@@ -25,6 +25,8 @@ export type StateFile = {
   sectors: Record<string, string>;
   users: Record<PersonKey, string>;
   at: string;
+  // Id da primeira solicitação semeada (estados de detalhe).
+  request?: string;
 };
 
 function prefixed(
@@ -77,6 +79,7 @@ export async function seedState(
     await resetVariable(tx);
     await seeder(tx, { sector, now });
   });
+  const firstRequest = await db.query.request.findFirst();
   return {
     state: name,
     sector,
@@ -84,5 +87,6 @@ export async function seedState(
     sectors,
     users,
     at: now.toISOString(),
+    request: firstRequest?.id,
   };
 }

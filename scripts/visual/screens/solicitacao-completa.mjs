@@ -6,7 +6,7 @@ function state(theme, proto) {
     seed: "solicitacao-completa:detail",
     person: "ana",
     theme: /** @type {"dark" | "light"} */ (theme),
-    path: "/solicitacoes",
+    path: "/solicitacoes/{request}",
     proto,
     now: VISUAL_NOW,
   };
