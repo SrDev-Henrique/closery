@@ -2,24 +2,28 @@ import Link from "next/link";
 
 import { UserAvatar } from "@/components/app-shell/UserAvatar";
 import { buttonVariants } from "@/components/ui/button";
-import { avatarDataUri } from "@/lib/avatar";
 
 export function EmptyState({
   title,
   description,
   action,
   visual = "default",
+  avatarSrc,
 }: {
   title: string;
   description?: string;
   action?: { label: string; href: string };
   // `card` é o vazio do histórico de Passagens: cartão grande com avatar genérico.
   visual?: "default" | "card";
+  // Gerado no servidor por quem chama: este componente também é usado em client.
+  avatarSrc?: string;
 }) {
   if (visual === "card") {
     return (
       <div className="flex flex-col items-start gap-6 rounded-[32px] bg-card p-8 max-md:p-5.5">
-        <UserAvatar src={avatarDataUri("vazio")} size={84} tilt={-5} />
+        {avatarSrc !== undefined && (
+          <UserAvatar src={avatarSrc} size={84} tilt={-5} />
+        )}
         <div className="flex flex-col gap-1.5">
           <h2 className="font-heading text-[28px] leading-[1.1] font-black tracking-[-0.02em]">
             {title}

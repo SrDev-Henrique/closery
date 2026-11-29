@@ -30,6 +30,7 @@ import type {
   HistoryShiftChoice,
 } from "@/features/handovers/types";
 import { requireUser } from "@/lib/auth/session";
+import { avatarDataUri } from "@/lib/avatar";
 import { pluralize } from "@/lib/plural";
 import {
   hrefQuery,
@@ -79,6 +80,7 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
         <Header />
         <EmptyState
           visual="card"
+          avatarSrc={avatarDataUri("vazio")}
           title="Nenhum setor ativo."
           description="Cadastre ou reative um setor para usar a passagem de turno."
           action={{ label: "Ir para Setores", href: "/admin/setores" }}
@@ -92,6 +94,7 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
         <Header />
         <EmptyState
           visual="card"
+          avatarSrc={avatarDataUri("vazio")}
           title="Seu setor está inativo."
           description="Peça a um administrador para reativá-lo."
         />
@@ -179,6 +182,7 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
       {groups.length === 0 ? (
         <EmptyState
           visual="card"
+          avatarSrc={avatarDataUri("vazio")}
           title="Nenhuma passagem neste período."
           description="Mude o período ou os filtros para ver mais."
           action={{
