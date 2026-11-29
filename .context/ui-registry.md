@@ -578,9 +578,9 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Status:** ✅ pronto (2026-11-21)
 - **Local:** `src/components/admin/EmptyState.tsx` (server-safe)
 - **Propósito:** lista vazia que explica o que é e oferece o próximo passo (ui-rules §3).
-- **Como funciona:** caixa tracejada com `<h2>`, descrição e, opcional, `action` como `<Link className={buttonVariants({ variant: "outline" })}>` (role link).
-- **Usa:** `buttonVariants`, `next/link`.
-- **Histórico:** 2026-11-21 — criado na Fase 2.
+- **Como funciona:** caixa tracejada com `<h2>`, descrição e, opcional, `action` como `<Link className={buttonVariants({ variant: "outline" })}>` (role link). `visual="card"` troca por cartão `--card` de raio 32, avatar genérico de 84px inclinado −5°, título Satoshi 28 e botão primário de 48px (vazio de `/passagens`).
+- **Usa:** `buttonVariants`, `next/link`, `UserAvatar`, `avatarDataUri`.
+- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-11-28 — Visual de Passagens (Task 12): `visual="card"`.
 
 ### InactiveBadge
 - **Status:** ✅ pronto (2026-11-21)
@@ -1042,7 +1042,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** conteúdo de `/passagens`: o histórico de passagens, do dia mais recente ao mais antigo.
 - **Como funciona:** chama `requireUser()`, interpreta os filtros da URL (`parseHistoryFilters`, dia de hoje em São Paulo) e lê `listHandoverHistory` (50 por página, `?pagina=` clampada). Operador usa o próprio setor e nunca vê o seletor; admin vê o `SectorPicker` com "Todos os setores" (que não grava cookie) e o setor vem de `?setor=`, do cookie ou do primeiro ativo. Ordem na tela: título, seletor (admin), `HistoryFilters`, "Período: dd/mm/aaaa a dd/mm/aaaa", lista de `HistoryRowItem` (ou o estado vazio "Nenhuma passagem neste período.") e `Pagination` com os filtros e o setor preservados. Setor inativo (operador) ou nenhum setor ativo (admin) mostram `EmptyState`. Fase 5: as escolhas de Turno e Item vêm de `listHistoryShifts` e `listHistoryItems` (o turno ou o item inativo que a URL escolheu entra no fim como "(inativo)"); `?item=` fora das escolhas (inexistente, de outro setor, ou em "Todos os setores") vira "todos" antes da consulta.
 - **Usa:** `HistoryFilters`, `HistoryRowItem`, `SectorPicker`, `EmptyState`, `Pagination`, `listHandoverHistory`, `listHistoryShifts`, `listHistoryItems`, `resolveScreenSector`, `paginationParams`.
-- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 10). 2026-11-25 — Fase 5 (Tarefa 1, P48): o setor vem de `resolveScreenSector` e os parâmetros da `Pagination` de `paginationParams` (`src/lib/searchParams.ts`); sem mudança de comportamento. 2026-11-25 — Fase 5 (Tarefa 3, P45): o `SectorPicker` recebe `query={hrefQuery(buildHistoryHref(filters))}`: trocar de setor mantém o período e a situação e solta o turno e a página. 2026-11-25 — Fase 5 (Tarefa 6): filtro de item e turno/item inativos no formulário.
+- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 10). 2026-11-25 — Fase 5 (Tarefa 1, P48): o setor vem de `resolveScreenSector` e os parâmetros da `Pagination` de `paginationParams` (`src/lib/searchParams.ts`); sem mudança de comportamento. 2026-11-25 — Fase 5 (Tarefa 3, P45): o `SectorPicker` recebe `query={hrefQuery(buildHistoryHref(filters))}`: trocar de setor mantém o período e a situação e solta o turno e a página. 2026-11-25 — Fase 5 (Tarefa 6): filtro de item e turno/item inativos no formulário. 2026-11-28 — Visual de Passagens (Task 12): hero 44/60/72px com container query, seletor `fit`, filtros desktop e folha no celular, resumo com contagem, lista em `HistoryDayGroup`, vazio em card e paginação numerada; 20 linhas por página.
 
 ### HistoryFilters
 - **Status:** ✅ pronto (2026-11-21)
@@ -1077,6 +1077,15 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Como funciona:** reaproveita `AdminListRow`. Título `dd/mm/aaaa · {turno}` (data com `tabular-nums`); subtítulo com o setor (só quando `showSector`) e "Entregue por {nome} às {HH:mm}" (ausente em "sem passagem"); `HandoverStatusBadge` com o selo "Corrigida" quando há correção. Link da linha: "Abrir" (`aria-label` "Abrir passagem de {turno} em {data}") para a passagem; em "sem passagem" o link é "Entregar turno" ou, se há rascunho, "Continuar passagem", para o turno e o dia daquela linha (o setor da linha vai em `?setor=` só para o admin). Com `minDate` (hoje − 31 dias) a linha "sem passagem" mais antiga que isso não mostra ação, porque o link cairia no turno sugerido de hoje.
 - **Usa:** `UserAvatar`, `avatarDataUri`, `avatarTilt`, `SectorChip`, `HandoverStatusBadge`, `handoverHref`, `newHandoverHref`.
 - **Histórico:** 2026-11-21 - criado na Fase 3 (Tarefa 10); 2026-11-21 - prop `minDate` (revisão final). 2026-11-28 - Visual de Passagens (Task 7): sai de `AdminListRow` para `<li>` próprio, com avatar 44px (tile tracejado sem pessoa), turno + horário, chip de setor em "Todos", detalhe de entrega/rascunho, selos de 26px e ação "Abrir"/"Entregar turno"/"Continuar passagem" com 44px no celular; `aria-label`s e `minDate` inalterados.
+
+### HistoryFiltersMobile
+
+- **Status:** ✅ pronto (2026-11-28)
+- **Local:** `src/components/passagens/HistoryFiltersMobile.tsx`
+- **Propósito:** manter o estado de abertura da folha de filtros só no cliente.
+- **Como funciona:** `"use client"`; recebe filtros, escolhas, total e setor já serializados do servidor, guarda `open` com `useState` e liga `FiltersButton` a `HistoryFiltersSheet`.
+- **Usa:** `FiltersButton`, `HistoryFiltersSheet`, `activeFilterCount`.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 12): componente novo.
 
 ### HistoryDayGroup
 

@@ -21,14 +21,32 @@ export default function HandoversHistoryPage({
 
 function PageSkeleton() {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-2">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-5 w-80 max-w-full" />
+        <Skeleton className="h-[68px] w-72 rounded-2xl" />
+        <Skeleton className="h-6 w-full max-w-md" />
       </div>
-      <Skeleton className="h-40 w-full" />
-      <Skeleton className="h-16 w-full" />
-      <Skeleton className="h-16 w-full" />
+      <Skeleton className="h-12 w-full max-w-lg rounded-full" />
+      <div className="flex gap-2.5">
+        <Skeleton className="h-11 w-[330px] rounded-full" />
+        <Skeleton className="h-11 w-48 rounded-full" />
+        <Skeleton className="h-11 w-48 rounded-full" />
+      </div>
+      <div className="flex flex-col gap-7">
+        {[0, 1].map((group) => (
+          <div key={group} className="flex flex-col gap-3">
+            <Skeleton className="h-7 w-48" />
+            <div className="flex flex-col gap-3.5 rounded-[28px] bg-card p-1.5">
+              {[0, 1, 2].map((row) => (
+                <Skeleton
+                  key={row}
+                  className="mx-3.5 h-[72px] rounded-[18px]"
+                />
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
