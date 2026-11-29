@@ -231,6 +231,20 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Usa:** tokens `input`, `ring`, `destructive`.
 - **Histórico:** 2026-11-21 — `shadcn add native-select`; altura `h-8` vira `h-9 max-md:h-11` e o texto ganha `text-base` (P3); removido o `data-[size=sm]:h-7` (venceria o `max-md:` por especificidade).
 
+### Select
+
+- **Status:** ✅ pronto (2026-11-28)
+- **Local:** `src/components/ui/select.tsx`
+- **Propósito:** escolha de um valor em popover nos filtros de `/passagens` (PA-D3/T6).
+- **Como funciona:** wrapper de `@base-ui/react/select` (`Root`/`Trigger`/`Portal`/`Positioner`/
+  `Popup`/`List`/`Item`/`ItemIndicator`), com semântica de listbox. `value` é controlado pela URL;
+  `onValueChange` recebe **só** o valor (a wrapper descarta os detalhes de evento da Base UI).
+  Gatilho pílula de 44px (`h-11`), `bg-card`, foco `focus-visible:outline-solid`; painel `bg-menu`
+  com `--shadow-menu`, raio 22, padding 6; opções mínimas de 42px, raio 14, hover `bg-accent` e
+  `Check` na selecionada. `minWidth` aplica ao gatilho e ao painel.
+- **Usa:** tokens `card`, `foreground`, `accent`, `menu`, `shadow-menu`, `ring`.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 4): primitivo novo sobre Base UI `Select`.
+
 ### Dialog
 - **Status:** ✅ pronto (2026-11-21)
 - **Local:** `src/components/ui/dialog.tsx`
