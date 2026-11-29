@@ -6,7 +6,7 @@ function state(theme, person, proto) {
     seed: `dashboard:${proto}`,
     person,
     theme: /** @type {"dark" | "light"} */ (theme),
-    path: "/dashboard",
+    path: "/dashboard?setor={setor}",
     proto,
     now: VISUAL_NOW,
   };
