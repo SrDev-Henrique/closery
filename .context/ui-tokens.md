@@ -42,6 +42,7 @@ Restrições que valem sempre:
 | `seg` | `seg`: trilho do seletor deslizante | `#e4e0d6` | `#282724` |
 | `thumb` / `thumbInk` | `thumb` / `thumb-foreground`: o botão que desliza | `#ffffff` / `#1c1b19` | `#f2efe8` / `#1c1b19` |
 | `frame` | `frame`: moldura dos avatares | `#1c1b19` | `#0f0e0d` |
+| `menu` | `menu`: fundo dos dropdowns | `#ffffff` | `#302f2b` |
 | `warn`, `info`, `succ` | `warning`, `info`, `success` e os `*-foreground` | sem mudança | sem mudança |
 | (erro) | `destructive` | `#b80000` | `#ff9393` |
 
@@ -80,8 +81,10 @@ Só em `:root` (o `.dark` herda e o guarda confere que não as redefine). Utilit
 
 **Sombras e véu** (tokens do `@theme`; valores literais só no `globals.css`): `shadow-thumb`
 (`0 2px 8px rgba(0,0,0,.18), 0 0 0 .5px rgba(0,0,0,.06)`, só o thumb do seletor), `shadow-drawer`
-(`20px 0 60px rgba(0,0,0,.35)`, só o drawer do celular) e `bg-scrim` (`rgba(0,0,0,.45)`, o véu do drawer).
-Fora isso nada usa sombra: os cards se separam pela cor.
+(`20px 0 60px rgba(0,0,0,.35)`, só o drawer do celular), `shadow-menu`
+(`0 20px 50px rgba(0,0,0,.35), 0 0 0 1px var(--line)`, o popover dos filtros de Passagens),
+`shadow-sheet` (`0 -20px 60px rgba(0,0,0,.35)`, a folha de filtros) e `bg-scrim`
+(`rgba(0,0,0,.45)`, o véu do drawer e da folha). Fora isso nada usa sombra: os cards se separam pela cor.
 
 **Exceção documentada, os fundos de avatar:** `b6e3f4`, `ffdfbf`, `ffd5dc` e `d1d4f9` ficam só em
 `src/lib/avatar.ts` (`.ts`, fora do guarda de cor crua). São dados da arte do DiceBear, não tokens de interface.

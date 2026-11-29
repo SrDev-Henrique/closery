@@ -450,7 +450,7 @@ const FIXED_TOKENS = [
   "on-pastel-success-soft",
 ];
 /** Novos tokens que mudam com o tema (existem em `:root` e em `.dark`). */
-const THEMED_TOKENS = ["seg", "thumb", "thumb-foreground", "frame"];
+const THEMED_TOKENS = ["seg", "thumb", "thumb-foreground", "frame", "menu"];
 
 // ---------------------------------------------------------------- testes da matemática
 describe("parseColor", () => {
@@ -557,6 +557,8 @@ describe("estrutura do globals.css", () => {
     expect(theme).toMatch(/--shadow-thumb:\s*0 2px 8px/);
     expect(theme).toMatch(/--shadow-drawer:\s*20px 0 60px/);
     expect(theme).toMatch(/--color-scrim:\s*rgba\(0, 0, 0, 0?\.45\)\s*;/);
+    expect(theme).toMatch(/--shadow-menu:\s*0 20px 50px/);
+    expect(theme).toMatch(/--shadow-sheet:\s*0 -20px 60px/);
   });
 });
 
@@ -737,6 +739,8 @@ const SURFACE_PAIRS: [string, string][] = [
   ["muted-foreground", "card"],
   ["muted-foreground", "muted"],
   ["muted-foreground", "accent"],
+  ["foreground", "menu"],
+  ["muted-foreground", "menu"],
   // Texto sobre o fundo de estado opaco (hover e aberto do Button outline e
   // ghost, linha selecionada, BarList, StatLink, cartão da Administração; P83).
   ["foreground", "accent"],
