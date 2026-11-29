@@ -178,7 +178,7 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
         items={items}
         sectorParam={sectorParam}
       />
-      <div className="-mt-12 flex flex-col gap-5 max-md:mt-0 max-md:gap-6">
+      <div className="flex flex-col gap-5 max-md:gap-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="font-mono text-[13px] text-muted-foreground">
             Período:{" "}

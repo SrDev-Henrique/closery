@@ -20,7 +20,7 @@ export function EmptyState({
 }) {
   if (visual === "card") {
     return (
-      <div className="flex flex-col items-start gap-3 rounded-[32px] bg-card p-8 max-md:p-5.5">
+      <div className="flex flex-col items-start gap-4 rounded-[32px] bg-card p-8 max-md:p-5.5">
         {avatarSrc !== undefined && (
           <UserAvatar src={avatarSrc} size={84} tilt={-5} />
         )}

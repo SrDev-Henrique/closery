@@ -118,7 +118,7 @@ export function HistoryFilters({
             onSelect={(value) =>
               apply({ itemId: value === ALL_ITEMS ? null : value })
             }
-            minWidth={320}
+            minWidth={181}
           />
         )}
         <FilterPill
@@ -128,7 +128,7 @@ export function HistoryFilters({
           onSelect={(value) =>
             apply({ situation: value as HistorySituationFilter })
           }
-          minWidth={220}
+          minWidth={156}
         />
         {activeFilterCount(filters) > 0 && (
           <Link

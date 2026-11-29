@@ -8,7 +8,9 @@
  * @param {string} [path]
  * @returns {import("../screen.mjs").StateConfig}
  */
-const VISUAL_NOW = "2026-11-28T15:00:00.000Z";
+// O protótipo congela TODAY em 27/11/2026 (`new Date(2026, 10, 27)`): o dia
+// visual do app tem de ser o mesmo, senão o "Período" e os grupos mudam.
+const VISUAL_NOW = "2026-11-27T15:00:00.000Z";
 
 function state(theme, person, proto, path = "/passagens") {
   return {
