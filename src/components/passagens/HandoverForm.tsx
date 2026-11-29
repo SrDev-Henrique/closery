@@ -145,71 +145,131 @@ export function HandoverForm({
     }
   }
 
+  const filledCount = (lines: readonly { itemId: string }[]) =>
+    lines.filter(
+      (line) =>
+        (values.quantities[line.itemId] ?? 0) !== 0 ||
+        (values.notes[line.itemId] ?? "") !== "",
+    ).length;
+  const hasText = (text: string) => text.trim() !== "";
+  const checklist = [
+    {
+      label: "Controles",
+      value: `${filledCount(state.controls)} de ${state.controls.length}`,
+      done: filledCount(state.controls) > 0,
+    },
+    {
+      label: "Estoque",
+      value: `${filledCount(state.stock)} de ${state.stock.length}`,
+      done: filledCount(state.stock) > 0,
+    },
+    {
+      label: "Ocorrências",
+      value: hasText(values.occurrencesText) ? "Preenchido" : "Vazio",
+      done: hasText(values.occurrencesText),
+    },
+    {
+      label: "Próximo turno",
+      value: hasText(values.nextShiftText) ? "Preenchido" : "Vazio",
+      done: hasText(values.nextShiftText),
+    },
+  ];
+
   return (
-    <div className="flex flex-col gap-6">
-      {drafting && (
-        <HandoverHeader
-          sectorId={state.ref.sectorId}
-          sectorName={state.sectorName}
-          sectorColor={sectorColor}
-          shifts={shifts}
-          shiftId={state.ref.shiftId}
-          operationalDate={state.ref.operationalDate}
-          today={today}
-          minDate={minDate}
-          sectorParam={sectorParam}
-          beforeNavigate={autosave.flush}
-          onPendingChange={setSwitching}
-        />
-      )}
-
-      <HandoverFields
-        controls={state.controls}
-        stock={state.stock}
-        values={values}
-        onChange={handleChange}
-        onCommit={handleCommit}
-        disabled={switching}
-        canManageCatalog={canManageCatalog}
-        itemsHref={`/admin/itens?setor=${state.ref.sectorId}`}
-        afterItems={requestsSection}
-      />
-
-      <div className="flex flex-col gap-3">
-        <AutosaveIndicator
-          status={autosave.status}
-          lastSaved={autosave.lastSaved}
-          onRetry={autosave.retry}
-        />
-        {error && <FieldError>{error}</FieldError>}
-        {drafting ? (
-          <div className="flex flex-col items-start gap-2">
-            <Button
-              type="button"
-              size="pill-lg"
-              className="text-[17px]"
-              disabled={delivering || pending || switching}
-              onClick={deliver}
-            >
-              {delivering || pending ? "Entregando…" : "Entregar turno"}
-            </Button>
-            <p className="text-[13px] text-muted-foreground">
-              Você ainda pode corrigir até alguém confirmar o recebimento.
-            </p>
-          </div>
-        ) : (
-          state.handoverId && (
-            <Button
-              type="button"
-              size="pill-md"
-              disabled={delivering}
-              onClick={openSummary}
-            >
-              Ver resumo
-            </Button>
-          )
+    <div className="grid gap-6 @min-[1080px]/main:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="flex min-w-0 flex-col gap-6">
+        {drafting && (
+          <HandoverHeader
+            sectorId={state.ref.sectorId}
+            sectorName={state.sectorName}
+            sectorColor={sectorColor}
+            shifts={shifts}
+            shiftId={state.ref.shiftId}
+            operationalDate={state.ref.operationalDate}
+            today={today}
+            minDate={minDate}
+            sectorParam={sectorParam}
+            beforeNavigate={autosave.flush}
+            onPendingChange={setSwitching}
+          />
         )}
+
+        <HandoverFields
+          controls={state.controls}
+          stock={state.stock}
+          values={values}
+          onChange={handleChange}
+          onCommit={handleCommit}
+          disabled={switching}
+          canManageCatalog={canManageCatalog}
+          itemsHref={`/admin/itens?setor=${state.ref.sectorId}`}
+          afterItems={requestsSection}
+        />
       </div>
+
+      <aside className="flex w-full flex-col gap-4 @min-[1080px]/main:sticky @min-[1080px]/main:top-5 @min-[1080px]/main:w-[340px] @min-[1080px]/main:self-start">
+        <section className="flex flex-col gap-4 rounded-[28px] bg-card p-6">
+          <h2 className="font-heading text-[20px] leading-none font-bold">
+            Antes de entregar
+          </h2>
+          <ul className="flex flex-col">
+            {checklist.map((entry) => (
+              <li
+                key={entry.label}
+                className="flex items-center justify-between gap-3 border-t py-3.5 first:border-0 first:pt-0"
+              >
+                <span className="flex items-center gap-2.5">
+                  <span
+                    className={`size-[18px] rounded-full border-2 border-dashed border-muted-foreground ${entry.done ? "border-solid border-primary" : ""}`}
+                  />
+                  <span className="font-heading text-[15px] leading-none font-bold">
+                    {entry.label}
+                  </span>
+                </span>
+                <span className="font-mono text-[13px] text-muted-foreground">
+                  {entry.value}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="flex flex-col gap-4 rounded-[28px] bg-card p-6">
+          <AutosaveIndicator
+            status={autosave.status}
+            lastSaved={autosave.lastSaved}
+            onRetry={autosave.retry}
+          />
+          {error && <FieldError>{error}</FieldError>}
+          {drafting ? (
+            <div className="flex flex-col items-start gap-2">
+              <Button
+                type="button"
+                size="pill-lg"
+                className="text-[17px]"
+                disabled={delivering || pending || switching}
+                onClick={deliver}
+              >
+                {delivering || pending ? "Entregando…" : "Entregar turno"}
+              </Button>
+              <p className="text-[13px] text-muted-foreground">
+                Você ainda pode corrigir até alguém confirmar o recebimento.
+              </p>
+            </div>
+          ) : (
+            state.handoverId && (
+              <Button
+                type="button"
+                size="pill-md"
+                disabled={delivering}
+                onClick={openSummary}
+              >
+                Ver resumo
+              </Button>
+            )
+          )}
+        </section>
+      </aside>
     </div>
   );
 }
