@@ -302,7 +302,7 @@ describe("HandoverDetail", () => {
       const section = screen
         .getByRole("heading", { name: "Fica para o próximo turno" })
         .closest("section");
-      expect(section).toHaveClass("border-warning");
+      expect(section).toHaveClass("bg-highlight", "text-on-pastel");
       expect(
         within(section as HTMLElement).getByText(
           "Conferir as redes do galpão 2.",

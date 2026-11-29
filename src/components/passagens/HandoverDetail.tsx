@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { PageHero } from "@/components/app-shell/PageHero";
 import { OpenRequestsAtDeliverySection } from "@/components/solicitacoes/OpenRequestsAtDeliverySection";
 import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db";
@@ -134,13 +135,13 @@ export async function HandoverDetail({
 
   return (
     <div className="flex flex-col gap-8">
+      <PageHero
+        title="Passagem de turno"
+        subtitle={`${summary.sectorName} · ${summary.shiftName} · ${formatDateBR(summary.ref.operationalDate)}`}
+        backHref="/passagens"
+        backLabel="Passagens"
+      />
       <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Passagem de turno
-        </h1>
-        <p className="text-muted-foreground">
-          {`${summary.sectorName} · ${summary.shiftName} · ${formatDateBR(summary.ref.operationalDate)}`}
-        </p>
         {summary.situation && (
           <HandoverStatusBadge
             situation={summary.situation}
@@ -154,17 +155,22 @@ export async function HandoverDetail({
 
       <section
         aria-labelledby="next-shift-heading"
-        className="flex flex-col gap-2 rounded-lg border border-warning p-4"
+        className="flex flex-col gap-2.5 rounded-[32px] bg-highlight p-8 text-on-pastel max-md:p-5.5"
       >
-        <h2 id="next-shift-heading" className="text-lg font-semibold">
+        <h2
+          id="next-shift-heading"
+          className="font-heading text-[26px] leading-none font-black tracking-[-0.025em] max-md:text-[22px]"
+        >
           Fica para o próximo turno
         </h2>
         {summary.nextShiftText === "" ? (
-          <p className="text-muted-foreground">
+          <p className="text-[16px] leading-[1.55]">
             Nada registrado para o próximo turno.
           </p>
         ) : (
-          <p className="whitespace-pre-wrap">{summary.nextShiftText}</p>
+          <p className="whitespace-pre-wrap text-[16px] leading-[1.55]">
+            {summary.nextShiftText}
+          </p>
         )}
       </section>
 
