@@ -900,6 +900,14 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Usa:** `SECTOR_COLOR_BG`.
 - **Histórico:** 2026-11-27 — criado no visual novo do Início (Tarefa 11).
 
+### HandoverSectorCard
+- **Status:** ✅ pronto (2026-11-29)
+- **Local:** `src/components/passagens/HandoverSectorCard.tsx`
+- **Propósito:** cartão do setor nos quatro estados do fluxo de passagem (preenchimento, resumo, corrigir e corrigir com motivo); distinto do `MyShiftCard` do Início.
+- **Como funciona:** `Card variant="feature"` na cor do setor (`SECTOR_COLOR_BG[color]`, nunca ciclada) com `relative isolate` e `SectorColorFade` (a troca de cor só no cliente, sem piscar na hidratação; movimento reduzido troca na hora). `gap-5` (20px do protótipo) entre o cabeçalho e o conteúdo. Cabeçalho: eyebrow "Setor" em Geist Mono 12px/500, `tracking-[0.06em]`, caixa alta, `text-on-pastel-muted` (#33302a) e nome em Satoshi 900 40px (`leading-none`, `tracking-[-0.03em]`) ou 32px no celular; `badges` opcionais à direita (usados no resumo). Tinta `text-on-pastel` em todas as cores de setor. Props `{ color, sectorName, eyebrow?, badges?, children?, className? }`.
+- **Usa:** `Card`, `SectorColorFade`, `SECTOR_COLOR_BG`, tokens `on-pastel`, `on-pastel-muted`, `sector-*`.
+- **Histórico:** 2026-11-29 — criado no visual de passagem de turno (Task 3), com os valores lidos do protótipo renderizado (raio 32, gap 20, eyebrow e nome 40/32).
+
 ### MyShiftCard
 - **Status:** ✅ pronto (2026-11-21)
 - **Local:** `src/components/passagens/MyShiftCard.tsx`
