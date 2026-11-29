@@ -170,6 +170,7 @@ export async function NewHandover({ searchParams }: NewHandoverProps) {
         key={`${ref.shiftId}:${ref.operationalDate}`}
         state={{ ...state, mode: state.mode }}
         shifts={shifts}
+        sectorColor={sector.color}
         today={today}
         minDate={addDays(today, -MAX_DAYS_BACK)}
         sectorParam={isAdmin ? sector.id : null}

@@ -978,7 +978,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** dizer, em texto, o estado do salvamento automático.
 - **Como funciona:** `"use client"`. `<output aria-live="polite">` (papel `status`) com "Salvando…", "Salvo às {HH:mm}", "Último salvamento às {HH:mm} por {nome}" (estado inicial vindo do servidor), "Nada salvo ainda." ou, no erro, "Não salvo." + a mensagem + botão "Tentar de novo" (`outline`, `sm`). Cada estado leva um ícone decorativo (`aria-hidden`) ao lado do texto.
 - **Usa:** `Button`, `formatTimeBR`.
-- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 8); 2026-11-21 — ícones por estado (revisão final).
+- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 8); 2026-11-21 — ícones por estado (revisão final). 2026-11-29 — visual de passagem de turno (Task 8): região 14px com gap 8 e botão de erro em pílula de 40px (44px no celular) em `--destructive`; texto e `aria-live` intactos.
 
 ### ItemLineField
 - **Status:** ✅ pronto (2026-11-21)
@@ -1002,7 +1002,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** setor, turno e data do formulário (D-F3-2).
 - **Como funciona:** `"use client"`. Setor em texto (`FieldTitle`, nunca `<label>` sem controle); `SelectField` "Turno" (`{nome} ({início}–{fim})`) e `<input type="date">` "Data" (`min` = hoje − 31 dias, `max` = hoje; valor vazio ou fora da janela é ignorado). Trocar turno ou data chama `beforeNavigate` (o `flush` do salvamento) e só então `router.push` para `/passagens/nova?turno=&data=` (+ `&setor=` do admin); a troca de turno mantém a data e vice-versa. A data só vale ao sair do campo, com Enter ou depois de 700 ms sem digitar (digitar "15" pelo teclado não salta para o dia 01). Prop `onPendingChange(pending)` avisa o formulário enquanto uma troca está em andamento. Se não deu para salvar, toast "Não foi possível salvar. Tente de novo antes de trocar de turno." e não navega. Campos desabilitados enquanto salva ou navega.
 - **Usa:** `SelectField`, `Field*`, `Input`, `newHandoverHref`, `sonner`.
-- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 8). 2026-11-22 — revisão final: data por blur/Enter/pausa de 700 ms e `onPendingChange`. 2026-11-24 — Fase 4 (Tarefa 3, P29): "Setor" com `FieldTitle` no lugar do `FieldLabel` órfão.
+- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 8). 2026-11-22 — revisão final: data por blur/Enter/pausa de 700 ms e `onPendingChange`. 2026-11-24 — Fase 4 (Tarefa 3, P29): "Setor" com `FieldTitle` no lugar do `FieldLabel` órfão. 2026-11-29 — visual de passagem de turno (Task 8): setor/turno/data passam a morar dentro do `HandoverSectorCard` da cor do setor, com `ShiftSelect` (popover Base UI) e `DarkField` no lugar dos campos antigos; prop `sectorColor` nova, navegação/debounce/permissões intactos (40 testes de header/form verdes).
 
 ### HandoverForm
 - **Status:** ✅ pronto (2026-11-21)

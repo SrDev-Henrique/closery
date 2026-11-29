@@ -157,8 +157,8 @@ describe("NewHandover", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText("ULD")).toBeInTheDocument();
-    expect(screen.getByLabelText("Turno")).toHaveDisplayValue(
-      "Turno Manhã (06:00–14:00)",
+    expect(screen.getByRole("combobox", { name: "Turno" })).toHaveTextContent(
+      "Turno Manhã",
     );
     expect(screen.getByLabelText("Data")).toHaveValue(TODAY);
     expect(
@@ -246,8 +246,8 @@ describe("NewHandover", () => {
 
     await renderPage({ turno: tarde.id, data: "2026-11-19" });
 
-    expect(screen.getByLabelText("Turno")).toHaveDisplayValue(
-      "Turno Tarde (14:00–22:00)",
+    expect(screen.getByRole("combobox", { name: "Turno" })).toHaveTextContent(
+      "Turno Tarde",
     );
     expect(screen.getByLabelText("Data")).toHaveValue("2026-11-19");
   });
@@ -258,34 +258,40 @@ describe("NewHandover", () => {
     ["data impossível", { data: "2026-02-30" }],
     ["só a data, sem o turno", { data: "2026-11-19" }],
   ])("%s: volta à sugestão", async (_name, extra) => {
-    const { uld, manha, ana } = await setup();
+    const { uld, ana } = await setup();
     asOperator(ana.id, uld.id);
 
     await renderPage(extra);
 
-    expect(screen.getByLabelText("Turno")).toHaveValue(manha.id);
+    expect(screen.getByRole("combobox", { name: "Turno" })).toHaveTextContent(
+      "Turno Manhã",
+    );
     expect(screen.getByLabelText("Data")).toHaveValue(TODAY);
   });
 
   it("turno de outro setor na URL é ignorado (volta à sugestão)", async () => {
-    const { uld, manha, ana } = await setup();
+    const { uld, ana } = await setup();
     const carga = await insertSector(db, "Carga");
     const alheio = await insertShift(db, { sectorId: carga.id });
     asOperator(ana.id, uld.id);
 
     await renderPage({ turno: alheio.id, data: TODAY });
 
-    expect(screen.getByLabelText("Turno")).toHaveValue(manha.id);
+    expect(screen.getByRole("combobox", { name: "Turno" })).toHaveTextContent(
+      "Turno Manhã",
+    );
   });
 
   it("turno inativo na URL é ignorado", async () => {
-    const { uld, manha, ana } = await setup();
+    const { uld, ana } = await setup();
     const velho = await insertShift(db, { sectorId: uld.id, active: false });
     asOperator(ana.id, uld.id);
 
     await renderPage({ turno: velho.id, data: TODAY });
 
-    expect(screen.getByLabelText("Turno")).toHaveValue(manha.id);
+    expect(screen.getByRole("combobox", { name: "Turno" })).toHaveTextContent(
+      "Turno Manhã",
+    );
   });
 
   it("operador não vê o seletor de setor e ?setor= de outro setor não vale", async () => {
@@ -371,8 +377,8 @@ describe("NewHandover", () => {
       "aria-checked",
       "true",
     );
-    expect(screen.getByLabelText("Turno")).toHaveDisplayValue(
-      "Turno Manhã (06:00–14:00)",
+    expect(screen.getByRole("combobox", { name: "Turno" })).toHaveTextContent(
+      "Turno Manhã",
     );
   });
 
@@ -389,7 +395,9 @@ describe("NewHandover", () => {
       "aria-checked",
       "true",
     );
-    expect(screen.getByLabelText("Turno")).toHaveDisplayValue(/Turno Carga/);
+    expect(screen.getByRole("combobox", { name: "Turno" })).toHaveTextContent(
+      /Turno Carga/,
+    );
   });
 
   it("admin: setor sem turnos tem link para Turnos", async () => {

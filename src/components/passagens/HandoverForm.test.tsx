@@ -395,7 +395,10 @@ describe("HandoverForm", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Aumentar Rede de proteção" }),
     );
-    await userEvent.selectOptions(screen.getByLabelText("Turno"), TARDE);
+    await userEvent.click(screen.getByRole("combobox", { name: "Turno" }));
+    await userEvent.click(
+      await screen.findByRole("option", { name: /Turno Tarde/ }),
+    );
 
     await waitFor(() =>
       expect(mocks.push).toHaveBeenCalledWith(
@@ -412,7 +415,10 @@ describe("HandoverForm", () => {
     await userEvent.click(
       screen.getByRole("button", { name: "Aumentar Rede de proteção" }),
     );
-    await userEvent.selectOptions(screen.getByLabelText("Turno"), TARDE);
+    await userEvent.click(screen.getByRole("combobox", { name: "Turno" }));
+    await userEvent.click(
+      await screen.findByRole("option", { name: /Turno Tarde/ }),
+    );
 
     await waitFor(() =>
       expect(mocks.toastError).toHaveBeenCalledWith(

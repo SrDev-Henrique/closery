@@ -108,6 +108,8 @@ export function DarkField({
   min,
   max,
   disabled,
+  onBlur,
+  onKeyDown,
 }: {
   id: string;
   label: string;
@@ -116,6 +118,8 @@ export function DarkField({
   min?: string;
   max?: string;
   disabled?: boolean;
+  onBlur?: () => void;
+  onKeyDown?: (event: React.KeyboardEvent<HTMLInputElement>) => void;
 }) {
   return (
     <label
@@ -131,6 +135,8 @@ export function DarkField({
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
+        onBlur={onBlur}
+        onKeyDown={onKeyDown}
         className="w-full min-w-0 bg-transparent font-heading text-[20px] leading-none font-black text-on-pastel-ink outline-none"
       />
     </label>

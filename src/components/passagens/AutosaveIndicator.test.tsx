@@ -11,6 +11,27 @@ const LAST = {
   byId: "u-bia",
 };
 
+describe("AutosaveIndicator — visual do handoff", () => {
+  it("a região é 14px com gap 8 e o botão de erro é pílula de 40px", () => {
+    render(
+      <AutosaveIndicator
+        status={{ kind: "error", message: "Sem conexão." }}
+        lastSaved={null}
+        onRetry={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole("status")).toHaveClass("gap-2", "text-[14px]");
+    expect(screen.getByRole("button", { name: /Tentar de novo/ })).toHaveClass(
+      "h-10",
+      "rounded-full",
+      "bg-destructive/15",
+      "text-destructive",
+      "font-heading",
+      "font-bold",
+    );
+  });
+});
+
 describe("AutosaveIndicator", () => {
   it("é uma região de status educada (leitor de tela)", () => {
     render(

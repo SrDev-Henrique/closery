@@ -22,6 +22,8 @@ import type {
   ShiftChoice,
 } from "@/features/handovers/types";
 import { handoverHref } from "@/features/handovers/urls";
+import type { SectorColor } from "@/features/sectors/colors";
+
 import { AutosaveIndicator } from "./AutosaveIndicator";
 import { HandoverFields } from "./HandoverFields";
 import { HandoverHeader } from "./HandoverHeader";
@@ -63,6 +65,7 @@ function applyChange(values: FieldValues, change: FieldChange): FieldValues {
 export function HandoverForm({
   state,
   shifts,
+  sectorColor = "lilac",
   today,
   minDate,
   sectorParam,
@@ -71,6 +74,7 @@ export function HandoverForm({
 }: {
   state: HandoverFormState & { mode: FormMode };
   shifts: readonly ShiftChoice[];
+  sectorColor?: SectorColor;
   today: string;
   minDate: string;
   sectorParam: string | null;
@@ -147,6 +151,7 @@ export function HandoverForm({
         <HandoverHeader
           sectorId={state.ref.sectorId}
           sectorName={state.sectorName}
+          sectorColor={sectorColor}
           shifts={shifts}
           shiftId={state.ref.shiftId}
           operationalDate={state.ref.operationalDate}

@@ -4,18 +4,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { SelectField } from "@/components/admin/SelectField";
-import {
-  Field,
-  FieldGroup,
-  FieldLabel,
-  FieldTitle,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { SWITCH_FAILED_MESSAGE } from "@/features/handovers/messages";
 import { isIsoDate } from "@/features/handovers/saoPaulo";
 import type { ShiftChoice } from "@/features/handovers/types";
 import { newHandoverHref } from "@/features/handovers/urls";
+import type { SectorColor } from "@/features/sectors/colors";
+import { HandoverSectorCard } from "./HandoverSectorCard";
+import { DarkField, ShiftSelect } from "./ShiftSelect";
 
 const DATE_DEBOUNCE_MS = 700;
 
@@ -25,6 +20,7 @@ const DATE_DEBOUNCE_MS = 700;
 export function HandoverHeader({
   sectorId,
   sectorName,
+  sectorColor,
   shifts,
   shiftId,
   operationalDate,
@@ -36,6 +32,7 @@ export function HandoverHeader({
 }: {
   sectorId: string;
   sectorName: string;
+  sectorColor: SectorColor;
   shifts: readonly ShiftChoice[];
   shiftId: string;
   operationalDate: string;
@@ -100,35 +97,27 @@ export function HandoverHeader({
   }
 
   return (
-    <FieldGroup className="gap-4 sm:grid sm:grid-cols-3">
-      <Field>
-        <FieldTitle>Setor</FieldTitle>
-        <p className="flex h-9 items-center text-base max-md:h-11">
-          {sectorName}
-        </p>
-      </Field>
-      <SelectField
-        label="Turno"
-        value={shiftId}
-        disabled={busy}
-        options={shifts.map((shift) => ({
-          value: shift.id,
-          label: `${shift.name} (${shift.startsAt}–${shift.endsAt})`,
-        }))}
-        onValueChange={(value) => {
-          if (value !== shiftId) void go({ shiftId: value, operationalDate });
-        }}
-      />
-      <Field>
-        <FieldLabel htmlFor={`${uid}-date`}>Data</FieldLabel>
-        <Input
+    <HandoverSectorCard color={sectorColor} sectorName={sectorName}>
+      <div className="flex flex-wrap gap-2.5">
+        <ShiftSelect
+          value={shiftId}
+          options={shifts.map((shift) => ({
+            value: shift.id,
+            name: shift.name,
+            hours: `${shift.startsAt}–${shift.endsAt}`,
+          }))}
+          onValueChange={(value) => {
+            if (value !== shiftId) void go({ shiftId: value, operationalDate });
+          }}
+        />
+        <DarkField
           id={`${uid}-date`}
-          type="date"
+          label="Data"
+          value={draftDate ?? operationalDate}
           min={minDate}
           max={today}
-          value={draftDate ?? operationalDate}
           disabled={busy}
-          onChange={(event) => setDraftDate(event.target.value)}
+          onChange={setDraftDate}
           onBlur={commitDate}
           onKeyDown={(event) => {
             if (event.key === "Enter") {
@@ -137,7 +126,7 @@ export function HandoverHeader({
             }
           }}
         />
-      </Field>
-    </FieldGroup>
+      </div>
+    </HandoverSectorCard>
   );
 }
