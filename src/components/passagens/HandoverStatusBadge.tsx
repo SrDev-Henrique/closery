@@ -47,12 +47,16 @@ export function HandoverStatusBadge({
   const { icon: Icon, className } = SITUATION_STYLE[situation];
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5">
-      <Badge variant="secondary" className={`h-6 ${className}`}>
+      <Badge variant="secondary" size="lg" className={className}>
         <Icon aria-hidden="true" />
         {situationLabel(situation, confirmedByName)}
       </Badge>
       {corrected && (
-        <Badge variant="outline" className="h-6">
+        <Badge
+          variant="outline"
+          size="lg"
+          className="bg-accent text-foreground"
+        >
           <PencilLine aria-hidden="true" />
           {CORRECTED_LABEL}
         </Badge>

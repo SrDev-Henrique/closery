@@ -872,7 +872,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** mostrar a situação da passagem (aguardando, confirmada, não confirmada, sem passagem) e o selo "Corrigida".
 - **Como funciona:** Server-safe. `Badge` com ícone e texto: `awaiting` (`Clock`, `bg-info`), `confirmed` (`CircleCheck`, `bg-success`; com `confirmedByName` diz "Confirmada por {nome}"), `unconfirmed` (`TriangleAlert`, `bg-warning`), `missing` (`CircleSlash`, `bg-accent`). `corrected` acrescenta `Badge variant="outline"` com `PencilLine` e "Corrigida". Textos vêm de `situationLabel` e `CORRECTED_LABEL`.
 - **Usa:** `Badge`, tokens `info`, `success`, `warning`, `accent`.
-- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 7). 2026-11-25 — Fase 5 (Tarefa 11): exporta `SITUATION_STYLE` (ícone e classe de cada situação), que o anel do dashboard reusa para o ícone das fatias; nada mais muda. 2026-11-27 — Task 15 (legibilidade): "Sem passagem" com `bg-accent` (era `bg-muted`, igual ao card na paleta nova: a pílula sumia na linha do histórico); teste novo recusa fundo igual ao do card.
+- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 7). 2026-11-25 — Fase 5 (Tarefa 11): exporta `SITUATION_STYLE` (ícone e classe de cada situação), que o anel do dashboard reusa para o ícone das fatias; nada mais muda. 2026-11-27 — Task 15 (legibilidade): "Sem passagem" com `bg-accent` (era `bg-muted`, igual ao card na paleta nova: a pílula sumia na linha do histórico); teste novo recusa fundo igual ao do card. 2026-11-28 - Visual de Passagens (Task 7): `size="lg"` (26px) no selo de situação e no "Corrigida", que também ganha fundo `accent` (PA-D14).
 
 ### PendingHandoverCard
 - **Status:** ✅ pronto (2026-11-21)
@@ -1055,8 +1055,26 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Local:** `src/components/passagens/HistoryRowItem.tsx` (server-safe)
 - **Propósito:** uma linha do histórico: o dia, o turno, quem entregou e a situação.
 - **Como funciona:** reaproveita `AdminListRow`. Título `dd/mm/aaaa · {turno}` (data com `tabular-nums`); subtítulo com o setor (só quando `showSector`) e "Entregue por {nome} às {HH:mm}" (ausente em "sem passagem"); `HandoverStatusBadge` com o selo "Corrigida" quando há correção. Link da linha: "Abrir" (`aria-label` "Abrir passagem de {turno} em {data}") para a passagem; em "sem passagem" o link é "Entregar turno" ou, se há rascunho, "Continuar passagem", para o turno e o dia daquela linha (o setor da linha vai em `?setor=` só para o admin). Com `minDate` (hoje − 31 dias) a linha "sem passagem" mais antiga que isso não mostra ação, porque o link cairia no turno sugerido de hoje.
-- **Usa:** `AdminListRow`, `HandoverStatusBadge`, `buttonVariants`, `handoverHref`, `newHandoverHref`.
-- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 10); 2026-11-21 — prop `minDate` (revisão final).
+- **Usa:** `UserAvatar`, `avatarDataUri`, `avatarTilt`, `SectorChip`, `HandoverStatusBadge`, `handoverHref`, `newHandoverHref`.
+- **Histórico:** 2026-11-21 - criado na Fase 3 (Tarefa 10); 2026-11-21 - prop `minDate` (revisão final). 2026-11-28 - Visual de Passagens (Task 7): sai de `AdminListRow` para `<li>` próprio, com avatar 44px (tile tracejado sem pessoa), turno + horário, chip de setor em "Todos", detalhe de entrega/rascunho, selos de 26px e ação "Abrir"/"Entregar turno"/"Continuar passagem" com 44px no celular; `aria-label`s e `minDate` inalterados.
+
+### HistoryDayGroup
+
+- **Status:** ✅ pronto (2026-11-28)
+- **Local:** `src/components/passagens/HistoryDayGroup.tsx` (server-safe)
+- **Propósito:** um dia do histórico de Passagens.
+- **Como funciona:** cabeçalho com rótulo ("Hoje", "Ontem" ou "{dia}, {d} {mês}") em Satoshi 22/900 e a data em Geist Mono 13, e um `<ul>` em `--card` com raio 28 e padding 6 contendo as `HistoryRowItem` daquele dia. A borda entre linhas é da primeira para a segunda (`first:border-t-0`).
+- **Usa:** `HistoryRowItem`, tipo `HistoryDayGroup` de `historyPresentation.ts`, tokens `card` e `border`.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 7): componente novo.
+
+### SectorChip
+
+- **Status:** ✅ pronto (2026-11-28)
+- **Local:** `src/components/passagens/SectorChip.tsx` (server-safe)
+- **Propósito:** identificador curto do setor na linha do histórico, só na visão "Todos os setores".
+- **Como funciona:** pílula de 22px em `--accent` com bolinha de 7px na cor fixa do setor (`SECTOR_COLOR_BG`) e nome em Geist Mono 11.
+- **Usa:** `SECTOR_COLOR_BG`, token `accent`.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 7): componente novo.
 
 ### CorrectionForm
 - **Status:** ✅ pronto (2026-11-21)
