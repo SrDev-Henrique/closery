@@ -900,6 +900,14 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Usa:** `SECTOR_COLOR_BG`.
 - **Histórico:** 2026-11-27 — criado no visual novo do Início (Tarefa 11).
 
+### ShiftSelect / DarkField
+- **Status:** ✅ pronto (2026-11-29)
+- **Local:** `src/components/passagens/ShiftSelect.tsx` (cliente: Base UI `Select`)
+- **Propósito:** os dois campos escuros do preenchimento/correção — turno (popover) e data nativa.
+- **Como funciona:** `ShiftSelect` usa `Select` do Base UI (semântica de lista com valor), não o `ui/select` das pílulas de filtro (que tem outra altura/raio/token e já tem pares próprios). Gatilho `min-h-16` (64px), `rounded-[24px]`, `border-0`, `bg-on-pastel` / `text-on-pastel-ink`, eyebrow mono 11px/500 `tracking-[0.06em]` uppercase a 65%, nome Satoshi 900 20px e horário mono 14px a 75%, `ChevronDown` 16px. Popover `bg-menu`, `shadow-menu`, raio 22, padding 6, opções `min-h-[46px]`, raio 14, `Check` 16px traço 2.6, nome Satoshi 700 15px e horário mono 13px. `DarkField` tem o mesmo desenho com `<label>` e `<input type="date">` transparente (Satoshi 900 20px), `min`/`max` e `disabled` por prop. Foco por contorno sólido de 2px na tinta `on-pastel` (o anel some sobre o fundo escuro).
+- **Usa:** `@base-ui/react/select`, `cn`, `lucide-react`, tokens `on-pastel`, `on-pastel-ink`, `menu`, `surface2`, `shadow-menu`.
+- **Histórico:** 2026-11-29 — criados na Task 4 do visual de passagem de turno (D-2), com os valores lidos do protótipo renderizado; nenhuma mudança de comportamento no `HandoverHeader` (a integração é a Task 8).
+
 ### HandoverSectorCard
 - **Status:** ✅ pronto (2026-11-29)
 - **Local:** `src/components/passagens/HandoverSectorCard.tsx`
