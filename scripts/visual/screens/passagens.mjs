@@ -25,10 +25,24 @@ function state(theme, person, proto, path = "/passagens") {
 // no seed: 7+6+6 pares no estado cheio, 2×3 no curto, nenhum no vazio.
 const SCOPED = "/passagens?setor={setor}";
 
+// O shell e as artes de avatar vêm do Início/PR B e já têm pares próprios; aqui só o conteúdo
+// do handoff de Passagens entra na comparação. As máscaras usam os mesmos seletores nos dois lados.
+function masks() {
+  const out = [];
+  const add = (el) => {
+    const r = el?.getBoundingClientRect();
+    if (r && r.width > 0 && r.height > 0)
+      out.push([r.x, r.y, r.width, r.height].map(Math.round));
+  };
+  document.querySelectorAll('aside, [data-slot="sidebar"], img').forEach(add);
+  return out;
+}
+
 /** @type {import("../screen.mjs").ScreenConfig} */
 const passagens = {
   name: "passagens",
   ready: "main",
+  masks: `(${masks})()`,
   states: {
     "varias-admin-escuro": state("dark", "ana", "varias-admin-escuro", SCOPED),
     "varias-admin-claro": state("light", "ana", "varias-admin-claro", SCOPED),
