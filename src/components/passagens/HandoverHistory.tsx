@@ -80,7 +80,7 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
         <Header />
         <EmptyState
           visual="card"
-          avatarSrc={avatarDataUri("vazio")}
+          avatarSrc={avatarDataUri("vazio-lilac")}
           title="Nenhum setor ativo."
           description="Cadastre ou reative um setor para usar a passagem de turno."
           action={{ label: "Ir para Setores", href: "/admin/setores" }}
@@ -94,7 +94,7 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
         <Header />
         <EmptyState
           visual="card"
-          avatarSrc={avatarDataUri("vazio")}
+          avatarSrc={avatarDataUri("vazio-lilac")}
           title="Seu setor está inativo."
           description="Peça a um administrador para reativá-lo."
         />
@@ -182,7 +182,7 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
       {groups.length === 0 ? (
         <EmptyState
           visual="card"
-          avatarSrc={avatarDataUri("vazio")}
+          avatarSrc={avatarDataUri("vazio-lilac")}
           title="Nenhuma passagem neste período."
           description="Mude o período ou os filtros para ver mais."
           action={{
