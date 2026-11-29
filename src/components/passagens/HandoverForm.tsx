@@ -186,13 +186,14 @@ export function HandoverForm({
           <div className="flex flex-col items-start gap-2">
             <Button
               type="button"
-              size="lg"
+              size="pill-lg"
+              className="text-[17px]"
               disabled={delivering || pending || switching}
               onClick={deliver}
             >
               {delivering || pending ? "Entregando…" : "Entregar turno"}
             </Button>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               Você ainda pode corrigir até alguém confirmar o recebimento.
             </p>
           </div>
@@ -200,7 +201,7 @@ export function HandoverForm({
           state.handoverId && (
             <Button
               type="button"
-              variant="outline"
+              size="pill-md"
               disabled={delivering}
               onClick={openSummary}
             >

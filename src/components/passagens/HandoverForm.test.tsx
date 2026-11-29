@@ -108,6 +108,19 @@ const savedOk = (hour = "10:00") =>
 const deliverButton = () =>
   screen.getByRole("button", { name: /Entregar turno|Entregando…/ });
 
+describe("HandoverForm — ações do rascunho", () => {
+  it("entregar é a pílula de 56px do protótipo", () => {
+    renderForm();
+    expect(screen.getByRole("button", { name: "Entregar turno" })).toHaveClass(
+      "h-14",
+      "rounded-full",
+      "font-heading",
+      "font-bold",
+      "text-[17px]",
+    );
+  });
+});
+
 describe("HandoverForm", () => {
   beforeEach(() => {
     for (const mock of Object.values(mocks)) mock.mockReset();
