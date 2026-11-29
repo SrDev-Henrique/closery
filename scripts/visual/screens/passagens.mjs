@@ -91,11 +91,17 @@ const passagens = {
       viewportOnly: true,
       steps: {
         app: [
-          { kind: "click", target: { role: "button", name: "Filtros" } },
+          {
+            kind: "click",
+            target: { role: "button", name: "Filtros", exact: true },
+          },
           { kind: "wait", ms: 500 },
         ],
         proto: [
-          { kind: "click", target: { role: "button", name: "Filtros" } },
+          {
+            kind: "click",
+            target: { role: "button", name: "Filtros", exact: true },
+          },
           { kind: "wait", ms: 500 },
         ],
       },
