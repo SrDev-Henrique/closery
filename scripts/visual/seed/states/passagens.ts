@@ -4,9 +4,9 @@
 import { and, eq } from "drizzle-orm";
 
 import { item, shift } from "@/db/schema/catalog";
-import { handover } from "@/db/schema/handovers";
+import { handover, handoverCorrection } from "@/db/schema/handovers";
 import { insertHandover, insertHandoverItem } from "../../../../test/fixtures";
-import { VISUAL_PEOPLE } from "../../vocabulary.mjs";
+import { VISUAL_PEOPLE, VISUAL_TEXTS } from "../../vocabulary.mjs";
 import {
   type SeedDb,
   saoPauloAt,
@@ -55,11 +55,19 @@ async function seedRows(
       .set({ createdAt: new Date(`${created}T12:00:00-03:00`) })
       .where(eq(shift.id, turn.id));
   }
-  const people = [VISUAL_PEOPLE.bruno, VISUAL_PEOPLE.diego];
+  const people = [
+    VISUAL_PEOPLE.bruno,
+    VISUAL_PEOPLE.diego,
+    // Terceira pessoa do vocabulário inventado (a do rascunho/meia-noite).
+    Object.values(VISUAL_PEOPLE)[2],
+  ];
   const authors = await Promise.all(
     people.map((person) => userIdByEmail(db, person.email)),
   );
   const confirmer = await userIdByEmail(db, VISUAL_PEOPLE.ana.email);
+  // No estado "poucas" o protótipo desenha quem entregou em ordem própria e um
+  // dos turnos com correção, com o da meia-noite ainda aguardando.
+  const fewAuthors = [authors[1], authors[0], authors[2]];
   const items = await db
     .select({ id: item.id })
     .from(item)
@@ -85,7 +93,7 @@ async function seedRows(
           shiftId: turn.id,
           operationalDate: date,
           status: "draft",
-          updatedBy: authors[0],
+          updatedBy: variant === "few" ? authors[2] : authors[0],
           shiftNameSnapshot: turn.name,
         });
         continue;
@@ -104,19 +112,41 @@ async function seedRows(
         `${String(endHour).padStart(2, "0")}:${String(endMinute).padStart(2, "0")}`,
         endDay,
       );
-      const by = authors[index % authors.length] ?? authors[0];
+      const few = variant === "few";
+      const by =
+        (few ? fewAuthors[index] : authors[index % authors.length]) ??
+        authors[0];
+      const fewTimes = ["13:47", "21:50", "05:50"];
+      const delivered = few
+        ? saoPauloAt(fewTimes[index] ?? fewTimes[0], endDay)
+        : deliveredAt;
+      // O turno da meia-noite de ontem está entregue, mas ainda sem confirmação.
+      const awaiting = few && day === 1 && index === 2;
       const created = await insertHandover(db, {
         sectorId,
         shiftId: turn.id,
         operationalDate: date,
-        status: "confirmed",
+        status: awaiting ? "delivered" : "confirmed",
         deliveredBy: by,
-        deliveredAt,
-        confirmedBy: confirmer,
-        confirmedAt: new Date(deliveredAt.getTime() + 10 * 60 * 1000),
+        deliveredAt: delivered,
+        confirmedBy: awaiting ? undefined : confirmer,
+        confirmedAt: awaiting
+          ? undefined
+          : new Date(delivered.getTime() + 10 * 60 * 1000),
         updatedBy: by,
         shiftNameSnapshot: turn.name,
       });
+      if (few && day === 1 && index === 1) {
+        await db.insert(handoverCorrection).values({
+          handoverId: created.id,
+          field: "next_shift_text",
+          oldValue: "",
+          newValue: VISUAL_TEXTS.history.nextShift,
+          reason: VISUAL_TEXTS.history.occurrences,
+          correctedBy: confirmer,
+          correctedAt: new Date(delivered.getTime() + 20 * 60 * 1000),
+        });
+      }
       for (const [itemIndex, line] of items.entries()) {
         await insertHandoverItem(db, {
           handoverId: created.id,
