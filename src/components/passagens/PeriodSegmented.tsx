@@ -59,7 +59,7 @@ export function PeriodSegmented({
             key={option.value}
             value={option.value}
             className={cn(
-              "relative z-10 min-w-0 flex-1 rounded-full font-heading text-sm whitespace-nowrap outline-none focus-visible:outline-solid focus-visible:ring-2 focus-visible:ring-ring",
+              "relative z-10 min-w-0 flex-1 rounded-full font-heading text-sm leading-[normal] whitespace-nowrap outline-none focus-visible:outline-solid focus-visible:ring-2 focus-visible:ring-ring",
               option.value === value
                 ? "font-bold text-thumb-foreground"
                 : "font-medium text-foreground",

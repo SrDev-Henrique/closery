@@ -37,7 +37,7 @@ export function EmptyState({
         {action && (
           <Link
             href={action.href}
-            className="inline-flex h-12 items-center justify-center rounded-full bg-primary px-5 font-heading text-base font-bold text-primary-foreground outline-none focus-visible:outline-solid focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="inline-flex h-12 items-center justify-center rounded-full bg-primary px-5 font-heading text-base leading-[normal] font-bold text-primary-foreground outline-none focus-visible:outline-solid focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             {action.label}
           </Link>
