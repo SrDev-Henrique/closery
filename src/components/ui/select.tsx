@@ -23,6 +23,7 @@ export function Select({
   placeholder,
   minWidth,
   className,
+  eyebrow,
 }: {
   value: string | null;
   onValueChange: (value: string) => void;
@@ -31,6 +32,8 @@ export function Select({
   placeholder?: string;
   minWidth?: number;
   className?: string;
+  // Rótulo mono curto dentro do gatilho (usado pelas pílulas de filtro).
+  eyebrow?: string;
 }) {
   return (
     <BaseSelect.Root
@@ -49,10 +52,17 @@ export function Select({
         )}
         style={minWidth === undefined ? undefined : { minWidth }}
       >
-        <BaseSelect.Value
-          placeholder={placeholder ?? label}
-          className="min-w-0 truncate"
-        />
+        <span className="flex min-w-0 items-center gap-2">
+          {eyebrow !== undefined && (
+            <span className="font-mono text-[11px] font-medium uppercase opacity-70">
+              {eyebrow}
+            </span>
+          )}
+          <BaseSelect.Value
+            placeholder={placeholder ?? label}
+            className="min-w-0 truncate"
+          />
+        </span>
         <BaseSelect.Icon className="flex-none">
           <ChevronDown aria-hidden="true" className="size-3.5" />
         </BaseSelect.Icon>

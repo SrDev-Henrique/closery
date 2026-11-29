@@ -259,7 +259,7 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
   com `--shadow-menu`, raio 22, padding 6; opções mínimas de 42px, raio 14, hover `bg-accent` e
   `Check` na selecionada. `minWidth` aplica ao gatilho e ao painel.
 - **Usa:** tokens `card`, `foreground`, `accent`, `menu`, `shadow-menu`, `ring`.
-- **Histórico:** 2026-11-28 - Visual de Passagens (Task 4): primitivo novo sobre Base UI `Select`.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 4): primitivo novo sobre Base UI `Select`. 2026-11-28 - Task 9: prop `eyebrow` para o rótulo mono dentro do gatilho, usada pelo `FilterPill`.
 
 ### Dialog
 - **Status:** ✅ pronto (2026-11-21)
@@ -1049,8 +1049,26 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Local:** `src/components/passagens/HistoryFilters.tsx`
 - **Propósito:** filtros do histórico (período, turno, situação e item) que vivem na URL.
 - **Como funciona:** `"use client"`; formulário controlado que nunca começa em branco (os valores vêm da URL já interpretada: 7 dias, todos os turnos, todas as situações). `SelectField` "Período" (Últimos 7 dias, Últimos 30 dias, Intervalo), "Turno" (só quando há turnos do setor: some em "Todos os setores"), "Situação" e, no Intervalo, `De` e `Até` (`type="date"`, já preenchidos com o período atual). "Aplicar filtros" navega com `router.push(buildHistoryHref(…))` (volta à página 1 e preserva o setor do admin); "Limpar filtros" é um `<Link>` para `/passagens` (preserva só `?setor=`). Fase 5: "Situação" ganha Entregues (logo depois de Todas) e Esperadas (logo depois de Entregues); "Item" (só com itens, logo depois de "Turno"; prop opcional `items`, `Todos os itens` por padrão); o turno e o item inativos que a URL escolheu aparecem selecionados como "{nome} (inativo)" e "{nome} ({unidade}) (inativo)" (prop `shifts` com `active?`), nunca como "Todos os …".
-- **Usa:** `SelectField`, `Field`, `Input`, `Button`, `buttonVariants`, `buildHistoryHref`.
-- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 10). 2026-11-25 — Fase 5 (Tarefa 6): situações Entregues e Esperadas, Item e o inativo escolhido (D-F5-3, C-1, C-4).
+- **Usa:** `PeriodSegmented`, `FilterPill`, `activeFilterCount`, `buildHistoryHref`, `router.replace`.
+- **Histórico:** 2026-11-21 - criado na Fase 3 (Tarefa 10). 2026-11-25 - Fase 5 (Tarefa 6): situações Entregues e Esperadas, Item e o inativo escolhido (D-F5-3, C-1, C-4). 2026-11-28 - Visual de Passagens (Task 9): sai o `<form>` e o "Aplicar filtros"; cada escolha aplica na hora com `router.replace` (URL como única fonte, sem estado de valor), `useTransition` com aviso `aria-live`, pílulas com `Select`, segmented de período e "Limpar filtros" só quando há filtro. Aviso para o próximo handoff: a data parcial é estado local e só navega com as duas pontas válidas.
+
+### PeriodSegmented
+
+- **Status:** ✅ pronto (2026-11-28)
+- **Local:** `src/components/passagens/PeriodSegmented.tsx`
+- **Propósito:** período do histórico (7 dias, 30 dias, intervalo) na barra desktop ou no sheet.
+- **Como funciona:** `RadioGroup`/`Radio` da Base UI com 3 opções e thumb calculado por `left: calc(4px + i*((100%-8px)/3))`. `variant="bar"` tem 330×44 e rótulos longos; `variant="sheet"` ocupa 100% e usa rótulos curtos. No intervalo, mostra os campos De/Até (`type="date"`) em cards de `--accent`; o chamador decide quando navegar.
+- **Usa:** tokens `seg`, `thumb`, `shadow-thumb`, `accent`, `ring`.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 9): componente novo.
+
+### FilterPill
+
+- **Status:** ✅ pronto (2026-11-28)
+- **Local:** `src/components/passagens/FilterPill.tsx`
+- **Propósito:** pílula-dropdown dos filtros do histórico, reutilizável por Solicitações e Dashboard.
+- **Como funciona:** `Select` com `eyebrow` mono e valor em Satoshi 700; inativa em `--card`, ativa (valor diferente do primeiro) em `--primary`/`primary-foreground`. `minWidth` vem do protótipo (220/320px).
+- **Usa:** `Select`, tokens `card`, `primary`.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 9): componente novo.
 
 ### HistoryRowItem
 - **Status:** ✅ pronto (2026-11-21)
