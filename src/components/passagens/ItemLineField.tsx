@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Check, Plus, X } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,18 @@ export function ItemLineField({
   disabled?: boolean;
 }) {
   const [noteOpen, setNoteOpen] = useState(note !== "");
+  const [draft, setDraft] = useState(note);
+
+  function save() {
+    onNoteCommit(draft);
+  }
+
+  function cancel() {
+    setDraft(note);
+    onNoteChange(note);
+    onNoteCommit(note);
+    if (note === "") setNoteOpen(false);
+  }
 
   return (
     <li className="flex flex-col gap-2 py-3">
@@ -46,30 +58,64 @@ export function ItemLineField({
         />
       </div>
       {noteOpen ? (
-        <Input
-          type="text"
-          autoComplete="off"
-          maxLength={ITEM_NOTE_MAX_LENGTH}
-          className="text-base md:text-base"
-          aria-label={`Observação de ${line.name}`}
-          value={note}
-          disabled={disabled}
-          onChange={(event) => onNoteChange(event.target.value)}
-          onBlur={(event) => onNoteCommit(event.target.value)}
-        />
+        <div className="flex items-center gap-2">
+          <Input
+            type="text"
+            autoComplete="off"
+            maxLength={ITEM_NOTE_MAX_LENGTH}
+            className="h-11 rounded-[16px] bg-surface2 px-4 text-[15px] leading-[normal] outline-none"
+            aria-label={`Observação de ${line.name}`}
+            value={draft}
+            disabled={disabled}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              onNoteChange(event.target.value);
+            }}
+            onBlur={(event) => onNoteCommit(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                save();
+              }
+              if (event.key === "Escape") cancel();
+            }}
+          />
+          <Button
+            type="button"
+            variant="surface"
+            size="icon-pill"
+            className="size-11 rounded-full bg-surface2"
+            aria-label={`Cancelar observação de ${line.name}`}
+            disabled={disabled}
+            onClick={cancel}
+          >
+            <X aria-hidden />
+          </Button>
+          <Button
+            type="button"
+            size="icon-pill"
+            className="size-11 rounded-full"
+            aria-label={`Salvar observação de ${line.name}`}
+            disabled={disabled || draft === note}
+            onClick={save}
+          >
+            <Check aria-hidden />
+          </Button>
+        </div>
       ) : (
-        <Button
+        <button
           type="button"
-          variant="ghost"
-          size="sm"
-          className="w-fit"
+          className="-ml-2 inline-flex h-8 items-center gap-1.5 rounded-full bg-transparent px-3 pl-2 text-[13.5px] font-medium text-muted-foreground outline-none transition-colors hover:bg-surface2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring"
           aria-label={`Adicionar observação em ${line.name}`}
           disabled={disabled}
-          onClick={() => setNoteOpen(true)}
+          onClick={() => {
+            setDraft(note);
+            setNoteOpen(true);
+          }}
         >
-          <Plus aria-hidden="true" />
+          <Plus aria-hidden className="size-[15px]" />
           Adicionar observação
-        </Button>
+        </button>
       )}
     </li>
   );

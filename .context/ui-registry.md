@@ -984,9 +984,9 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Status:** ✅ pronto (2026-11-21)
 - **Local:** `src/components/passagens/ItemLineField.tsx`
 - **Propósito:** uma linha de item da passagem: nome, contador e observação opcional.
-- **Como funciona:** `"use client"`; renderiza um `<li>` (a lista é do `HandoverFields`). Nome em `font-medium`, `QuantityCounter` e o botão "Adicionar observação" (`aria-label` `Adicionar observação em {item}`) que revela o campo `Observação de {item}` (`maxLength` 200, `text-base`); a observação já vem aberta quando existe. Digitar chama `onNoteChange`; sair do campo chama `onNoteCommit`.
-- **Usa:** `QuantityCounter`, `Button`, `Input`.
-- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 8).
+- **Como funciona:** `"use client"`; renderiza um `<li>` (a lista é do `HandoverFields`). Nome em `font-medium`, `QuantityCounter` e o botão discreto "Adicionar observação" (32px, fundo transparente, tinta `muted-foreground`, `-ml-2`) que revela o campo `Observação de {item}` (`maxLength` 200, 44px, raio 16, `bg-surface2`, 15px); a observação já vem aberta quando existe. Ao editar aparecem também "Cancelar observação" e "Salvar observação" (pílulas redondas de 44px); Enter salva, Esc cancela. O contrato do autosave não mudou: digitar chama `onNoteChange`, sair do campo e os botões chamam `onNoteCommit`.
+- **Usa:** `QuantityCounter`, `Button`, `Input`, `lucide-react`.
+- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 8). 2026-11-29 — visual de passagem de turno (Task 7): botão de abrir discreto e campo/cancelar/salvar com as medidas do protótipo, sem alterar o autosave; 443 testes de passagens verdes.
 
 ### HandoverFields
 - **Status:** ✅ pronto (2026-11-21)
