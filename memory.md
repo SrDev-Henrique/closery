@@ -248,3 +248,5 @@ O design do produto está na spec (`docs/superpowers/specs/2026-11-20-closery-pa
 - **Motion:** só `m` de `motion/react-m` dentro do `MotionProvider` (o `strict` recusa o `motion` pronto) e só os nomes de
   `src/lib/motion.ts` (guarda `src/app/motionUsage.test.ts`); o teto de 0,45 s vale para o tempo visual da mola, que
   assenta um pouco depois. Elemento que o Motion anima não tem `transition` de CSS na mesma propriedade (`ui-rules.md §9`).
+
+- **Passagens (visual, branch C):** a tela lê cor do setor, horários do turno e quem salvou o rascunho em `HistoryRow` (sem migração); o rascunho é lido só das 20 linhas da página, nunca no `UNION ALL` de 93 dias. Filtros aplicam na hora com `router.replace` (URL como única fonte); em "Todos os setores" não há filtro de turno/item. `EmptyState` recebe a arte do avatar por prop porque também é usado em componentes client. Guarda de `skillHandoffVisual` recusa nomes curtos da lista: use sempre os quatro nomes completos.
