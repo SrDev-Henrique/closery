@@ -17,7 +17,7 @@ describe("PageHero — hero do fluxo de passagem (handoff #3)", () => {
       "leading-[0.95]",
       "tracking-[-0.04em]",
     );
-    expect(container.firstElementChild).toHaveClass("pt-7", "max-md:pt-3");
+    expect(container.firstElementChild).toHaveClass("pt-6", "max-md:pt-3");
   });
 
   it("mostra a descrição de 17px e a linha de contexto mono de 13px", () => {

@@ -29,7 +29,7 @@ export function PageHero({
   children,
 }: PageHeroProps) {
   return (
-    <section className="flex flex-col gap-3.5 pt-7 max-md:pt-3">
+    <section className="flex flex-col gap-3.5 pt-6 max-md:pt-3">
       {eyebrow ? (
         <p className="font-mono text-[13px] leading-none font-medium tracking-[0.06em] text-muted-foreground">
           {eyebrow}
