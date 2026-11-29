@@ -214,6 +214,20 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Usa:** tokens `primary`, `secondary`, `destructive`, `warning`, `info`, `success`, `accent`.
 - **Histórico:** 2026-11-20 — `shadcn add`, sem alteração. 2026-11-27 — Visual do Início (Task 4): `rounded-full` (era `rounded-4xl`), `whitespace-nowrap` já existia; variantes e `size="md"` novos. 2026-11-27 — Task 16 (pixel): `md` com `border-0` (era 2px mais largo) e `leading-[normal]` (o texto ficava até 0,8px acima do centro do protótipo). 2026-11-27 — Pack de correção do Início (Task 18, spec §6.4.1): saem as variantes `pastel-pending` e `pastel-confirmed` e os tokens delas (o cartão de turno passou a usar blocos de largura inteira). 2026-11-27 — PR B (P83): `outline` (`[a]:hover:`) e `ghost` (hover e `dark:hover:`) em `bg-accent`, com a mesma opacidade (eram `bg-muted`, igual ao card). 2026-11-28 - Visual de Passagens (Task 3): `size="lg"` (h-7, 26px) para os selos da linha do histórico; `md` continua 24px.
 
+### Segmented
+
+- **Status:** ✅ pronto (2026-11-28)
+- **Local:** `src/components/ui/segmented.tsx`
+- **Propósito:** controle segmentado compartilhado, extraído do `SectorPicker` sem mudar comportamento.
+- **Como funciona:** `RadioGroup`/`Radio` da Base UI com `aria-label`, trilho rolável com scrollbar
+  escondida, thumb do Motion (`MOTION_SPRING.thumb`) e centralização da opção marcada por `scrollTo`.
+  `layout="equal"` (padrão) divide o trilho em `100%/N`, como no Início; `layout="fit"` (Task 8) mede
+  `offsetLeft`/`offsetWidth`. `onValueChange` recebe só o id (a Base UI passa detalhes de evento que
+  a wrapper descarta). `data-slot="sector-picker-thumb"` mantém os testes e o pixel do Início.
+- **Usa:** tokens `seg`, `thumb`, `shadow-thumb`, `ring`, `foreground`, `thumb-foreground` e `sector-*`.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 6): extração do `SectorPicker`, que passa a só
+  determinar opções, valor otimista e Server Action.
+
 ### Toggle / ToggleGroup
 - **Status:** ✅ pronto (2026-11-21)
 - **Local:** `src/components/ui/toggle.tsx`, `src/components/ui/toggle-group.tsx`

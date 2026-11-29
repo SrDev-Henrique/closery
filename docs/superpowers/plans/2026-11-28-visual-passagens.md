@@ -307,7 +307,7 @@ export function avatarTilt(key: string): string {
 - Modify: `src/components/passagens/SectorPicker.tsx`, `SectorPicker.test.tsx`,
   `src/components/passagens/HomeCards.tsx` (se consumir o picker), `.context/ui-registry.md`
 
-**Interfaces:** `Segmented({ options, value, onChange, layout?, label, className?, optionClassName? })`.
+**Interfaces:** `Segmented({ options, value, onValueChange, layout?, label, disabled?, className? })` (o callback recebe só o id; Base UI chama com detalhes de evento extra).
 
 - [ ] **Step 1:** teste do `Segmented` com `layout="equal"` (thumb em `calc(i*100%/N)`) e `fit`
   (offsets medidos simulados em jsdom: `offsetLeft`/`offsetWidth` via `Object.defineProperty`),
