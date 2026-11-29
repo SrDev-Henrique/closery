@@ -18,53 +18,60 @@ function state(theme, person, proto, path = "/passagens") {
   };
 }
 
-// O protótipo controla a quantidade de linhas por props. No app isso é período + setor:
-// 2 dias no ULD dão 6 linhas; um intervalo anterior à criação dos turnos dá zero.
-const POUCAS =
-  "/passagens?periodo=intervalo&de=2026-11-20&ate=2026-11-21&setor={setor}";
-const VAZIO =
-  "/passagens?periodo=intervalo&de=2026-01-01&ate=2026-01-02&setor={setor}";
+// O protótipo controla a quantidade de linhas por props. No app isso é o `created_at` dos turnos
+// no seed: 7+6+6 pares no estado cheio, 2×3 no curto, nenhum no vazio.
+const SCOPED = "/passagens?setor={setor}";
 
 /** @type {import("../screen.mjs").ScreenConfig} */
 const passagens = {
   name: "passagens",
   ready: "main",
   states: {
-    "varias-admin-escuro": state("dark", "ana", "varias-admin-escuro"),
-    "varias-admin-claro": state("light", "ana", "varias-admin-claro"),
-    "varias-operador-escuro": state("dark", "bruno", "varias-operador-escuro"),
-    "varias-operador-claro": state("light", "bruno", "varias-operador-claro"),
-    "poucas-admin-escuro": state("dark", "ana", "poucas-admin-escuro", POUCAS),
-    "poucas-admin-claro": state("light", "ana", "poucas-admin-claro", POUCAS),
+    "varias-admin-escuro": state("dark", "ana", "varias-admin-escuro", SCOPED),
+    "varias-admin-claro": state("light", "ana", "varias-admin-claro", SCOPED),
+    "varias-operador-escuro": state(
+      "dark",
+      "bruno",
+      "varias-operador-escuro",
+      SCOPED,
+    ),
+    "varias-operador-claro": state(
+      "light",
+      "bruno",
+      "varias-operador-claro",
+      SCOPED,
+    ),
+    "poucas-admin-escuro": state("dark", "ana", "poucas-admin-escuro", SCOPED),
+    "poucas-admin-claro": state("light", "ana", "poucas-admin-claro", SCOPED),
     "poucas-operador-escuro": state(
       "dark",
       "bruno",
       "poucas-operador-escuro",
-      POUCAS,
+      SCOPED,
     ),
     "poucas-operador-claro": state(
       "light",
       "bruno",
       "poucas-operador-claro",
-      POUCAS,
+      SCOPED,
     ),
-    "vazio-admin-escuro": state("dark", "ana", "vazio-admin-escuro", VAZIO),
-    "vazio-admin-claro": state("light", "ana", "vazio-admin-claro", VAZIO),
+    "vazio-admin-escuro": state("dark", "ana", "vazio-admin-escuro", SCOPED),
+    "vazio-admin-claro": state("light", "ana", "vazio-admin-claro", SCOPED),
     "vazio-operador-escuro": state(
       "dark",
       "bruno",
       "vazio-operador-escuro",
-      VAZIO,
+      SCOPED,
     ),
     "vazio-operador-claro": state(
       "light",
       "bruno",
       "vazio-operador-claro",
-      VAZIO,
+      SCOPED,
     ),
     // Estados de interação que as screenshots desenham: só para medir (Etapa 0.6).
     "paginas-admin-escuro": {
-      ...state("dark", "ana", "varias-admin-escuro"),
+      ...state("dark", "ana", "varias-admin-escuro", SCOPED),
       steps: {
         proto: [
           {
@@ -76,7 +83,7 @@ const passagens = {
       },
     },
     "filtros-admin-escuro": {
-      ...state("dark", "ana", "varias-admin-escuro"),
+      ...state("dark", "ana", "varias-admin-escuro", SCOPED),
       sizes: [390],
       viewportOnly: true,
       steps: {

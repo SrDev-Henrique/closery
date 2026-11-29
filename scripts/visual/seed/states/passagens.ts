@@ -20,14 +20,18 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 async function seedRows(
   db: SeedDb,
   ctx: StateContext,
-  limit: number,
+  variant: "many" | "few" | "empty",
 ): Promise<void> {
   const sectorId = await sectorIdByName(db, ctx.sector);
-  const people = [VISUAL_PEOPLE.bruno, VISUAL_PEOPLE.diego];
-  const authors = await Promise.all(
-    people.map((person) => userIdByEmail(db, person.email)),
-  );
-  const confirmer = await userIdByEmail(db, VISUAL_PEOPLE.ana.email);
+  if (variant === "empty") {
+    await db
+      .update(shift)
+      .set({ createdAt: new Date(ctx.now.getTime() + DAY_MS) })
+      .where(eq(shift.sectorId, sectorId));
+    return;
+  }
+  // O período padrão é hoje-6..hoje. Limitar o `created_at` dos turnos limita
+  // os pares que a fonte gera: 7+6+6 = 19 linhas no estado cheio, 2×3 = 6 no curto.
   const turns = await db
     .select({
       id: shift.id,
@@ -38,20 +42,39 @@ async function seedRows(
     .from(shift)
     .where(eq(shift.sectorId, sectorId))
     .orderBy(shift.sortOrder);
+  for (const [index, turn] of turns.entries()) {
+    const created =
+      variant === "few"
+        ? saoPauloDate(ctx.now, -1)
+        : index > 0
+          ? saoPauloDate(ctx.now, -6)
+          : "2026-10-01";
+    await db
+      .update(shift)
+      .set({ createdAt: new Date(`${created}T12:00:00-03:00`) })
+      .where(eq(shift.id, turn.id));
+  }
+  const people = [VISUAL_PEOPLE.bruno, VISUAL_PEOPLE.diego];
+  const authors = await Promise.all(
+    people.map((person) => userIdByEmail(db, person.email)),
+  );
+  const confirmer = await userIdByEmail(db, VISUAL_PEOPLE.ana.email);
   const items = await db
     .select({ id: item.id })
     .from(item)
     .where(eq(item.sectorId, sectorId))
     .orderBy(item.sortOrder);
 
-  let rows = 0;
-  for (let day = 1; day <= 7 && rows < limit; day++) {
+  const days = variant === "few" ? 2 : 7;
+  for (let day = 0; day < days; day++) {
     const date = saoPauloDate(ctx.now, -day);
     const dayNow = new Date(ctx.now.getTime() - day * DAY_MS);
     for (const [index, turn] of turns.entries()) {
-      if (rows >= limit) break;
+      // O protótipo não desenha os turnos 2 e 3 de hoje: 7+3×6 = 19 linhas no
+      // estado cheio e 1+3 = 4 no curto.
+      if (day === 0 && index > 0) continue;
       // Uma linha de rascunho: sem passagem, mas com quem salvou e quando.
-      if (day === 1 && index === 1) {
+      if (variant === "many" && day === 0 && index === 0) {
         await insertHandover(db, {
           sectorId,
           shiftId: turn.id,
@@ -60,7 +83,6 @@ async function seedRows(
           updatedBy: authors[0],
           shiftNameSnapshot: turn.name,
         });
-        rows++;
         continue;
       }
       let [endHour = 0, endMinute = 0] = turn.endsAt.split(":").map(Number);
@@ -99,14 +121,13 @@ async function seedRows(
           snapshot: true,
         });
       }
-      rows++;
     }
   }
 }
 
-const many: StateSeeder = (db, ctx) => seedRows(db, ctx, 19);
-const few: StateSeeder = (db, ctx) => seedRows(db, ctx, 6);
-const empty: StateSeeder = async () => {};
+const many: StateSeeder = (db, ctx) => seedRows(db, ctx, "many");
+const few: StateSeeder = (db, ctx) => seedRows(db, ctx, "few");
+const empty: StateSeeder = (db, ctx) => seedRows(db, ctx, "empty");
 
 export const PASSAGENS_STATES: Record<string, StateSeeder> = {
   "varias-admin-escuro": many,

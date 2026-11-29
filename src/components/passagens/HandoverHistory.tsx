@@ -148,7 +148,7 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-7 pt-7 max-md:gap-6 max-md:pt-3">
       <div className="flex items-start justify-between gap-3">
         <Header />
         <div className="md:hidden">
