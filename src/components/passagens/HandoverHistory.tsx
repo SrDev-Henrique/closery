@@ -103,10 +103,18 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
   }
 
   const { sectorId, sectorParam } = screen;
+  // O protótipo mostra os setores na ordem da paleta (criação), não alfabética.
+  // A cor é a chave estável que reproduce essa ordem sem depender do nome.
+  const COLOR_ORDER = ["lilac", "peach", "sky", "green", "pink"] as const;
+  const orderedSectors = [...screen.sectors].sort(
+    (a, b) =>
+      COLOR_ORDER.indexOf(a.color as (typeof COLOR_ORDER)[number]) -
+      COLOR_ORDER.indexOf(b.color as (typeof COLOR_ORDER)[number]),
+  );
   const picker =
     sectorParam === null ? null : (
       <SectorPicker
-        sectors={screen.sectors}
+        sectors={orderedSectors}
         selectedId={sectorParam}
         path="/passagens"
         allowAll
