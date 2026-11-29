@@ -178,50 +178,52 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
         items={items}
         sectorParam={sectorParam}
       />
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="font-mono text-[13px] text-muted-foreground">
-          Período:{" "}
-          <span className="tabular-nums">
-            {formatDateBR(filters.from)} a {formatDateBR(filters.to)}
+      <div className="-mt-12 flex flex-col gap-5 max-md:mt-0 max-md:gap-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-mono text-[13px] text-muted-foreground">
+            Período:{" "}
+            <span className="tabular-nums">
+              {formatDateBR(filters.from)} a {formatDateBR(filters.to)}
+            </span>
+          </p>
+          <span className="font-heading text-[15px] font-bold">
+            {pluralize(history.total, "passagem", "passagens")}
           </span>
-        </p>
-        <span className="font-heading text-[15px] font-bold">
-          {pluralize(history.total, "passagem", "passagens")}
-        </span>
-      </div>
-      {groups.length === 0 ? (
-        <EmptyState
-          visual="card"
-          avatarSrc={avatarDataUri("vazio-lilac")}
-          title="Nenhuma passagem neste período."
-          description="Mude o período ou os filtros para ver mais."
-          action={{
-            label: "Limpar filtros",
-            href: buildHistoryHref(clearFilters, extras),
-          }}
-        />
-      ) : (
-        <div className="flex flex-col gap-7">
-          {groups.map((group) => (
-            <HistoryDayGroup
-              key={group.key}
-              group={group}
-              showSector={showSector}
-              sectorParam={sectorParam}
-              minDate={minDate}
-            />
-          ))}
         </div>
-      )}
-      <Pagination
-        page={history.page}
-        pageCount={history.pageCount}
-        pathname="/passagens"
-        params={paginationParams(buildHistoryHref(applied, extras))}
-        variant="numbered"
-        total={history.total}
-        pageSize={HISTORY_PAGE_SIZE}
-      />
+        {groups.length === 0 ? (
+          <EmptyState
+            visual="card"
+            avatarSrc={avatarDataUri("vazio-lilac")}
+            title="Nenhuma passagem neste período."
+            description="Mude o período ou os filtros para ver mais."
+            action={{
+              label: "Limpar filtros",
+              href: buildHistoryHref(clearFilters, extras),
+            }}
+          />
+        ) : (
+          <div className="flex flex-col gap-7">
+            {groups.map((group) => (
+              <HistoryDayGroup
+                key={group.key}
+                group={group}
+                showSector={showSector}
+                sectorParam={sectorParam}
+                minDate={minDate}
+              />
+            ))}
+          </div>
+        )}
+        <Pagination
+          page={history.page}
+          pageCount={history.pageCount}
+          pathname="/passagens"
+          params={paginationParams(buildHistoryHref(applied, extras))}
+          variant="numbered"
+          total={history.total}
+          pageSize={HISTORY_PAGE_SIZE}
+        />
+      </div>
     </div>
   );
 }
