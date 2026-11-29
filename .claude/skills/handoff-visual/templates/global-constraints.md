@@ -22,7 +22,7 @@ Vão no cabeçalho do plano e em todo brief. Adapte as linhas marcadas com `<...
   40px). Cortes desta tela: `<cortes>`.
 - A Satoshi mora fora do git (`bun run fonts` no `predev`/`prebuild`).
 - Avatar gerado no servidor (semente = id do usuário), por mapa deduplicado; id anulável nunca vira semente vazia.
-- Pessoas e textos: só Ana, Bruno, Carla e Diego Teste e o vocabulário de `scripts/visual/vocabulary.mjs`, em teste,
+- Pessoas e textos: só Ana Teste, Bruno Teste, Carla Teste e Diego Teste e o vocabulário de `scripts/visual/vocabulary.mjs`, em teste,
   seed, commit e mensagem. Nada do handoff entra no repositório.
 - Regra de negócio igual: só campos a mais no `select`; agregação no SQL.
 - Mudança de schema só por migração versionada; as tarefas não rodam `db:migrate`.

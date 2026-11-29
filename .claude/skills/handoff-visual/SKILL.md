@@ -11,7 +11,7 @@ o roteiro quando os dois divergirem. Três ideias guiam tudo:
 
 - **O protótipo renderizado manda** no valor fino. As screenshots do handoff são reduzidas e servem de guia.
 - **Texto inventado dos dois lados.** O que tem cara de gente ou de operação real fica em `.git/sdd/`; o repositório
-  só vê Ana, Bruno, Carla e Diego Teste e o vocabulário de `scripts/visual/vocabulary.mjs`.
+  só vê Ana Teste, Bruno Teste, Carla Teste e Diego Teste e o vocabulário de `scripts/visual/vocabulary.mjs`.
 - **Prova por estilo computado.** Foco, contraste e tamanho se provam no navegador (`probe`, `measure`, E2E); a
   string da classe é só o começo.
 

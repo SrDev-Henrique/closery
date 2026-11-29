@@ -21,7 +21,7 @@ não servir, siga com o nome do contrato e registre o problema em "Dúvidas para
 
 ## Proibições
 
-- Pessoas e textos: só Ana, Bruno, Carla e Diego Teste e o vocabulário de `scripts/visual/vocabulary.mjs`. Nome de
+- Pessoas e textos: só Ana Teste, Bruno Teste, Carla Teste e Diego Teste e o vocabulário de `scripts/visual/vocabulary.mjs`. Nome de
   pessoa, e-mail ou texto operacional (descrição, frase, item, destino) do protótipo e das screenshots nunca entra no
   rascunho.
 - Sem suíte inteira, build, E2E nem servidor (pouca memória). Pode rodar `git`, `grep`, `ls` e, para confirmar uma API,
