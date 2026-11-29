@@ -247,6 +247,7 @@
 **Correção:** — (opção: aceitar no MVP; se o piloto ou o dashboard exigirem, guardar o histórico de horários e de atividade do turno)
 **Registrado em:** 2026-11-21
 **Atualização (2026-11-25):** o dashboard da Fase 5 herdou a definição de propósito: "Esperadas" e "Sem passagem" saem da mesma `historySource` da lista (`/passagens`) e do CSV, então os três concordam, mas todos usam os horários e o estado atuais do turno. Quando a P34 for corrigida, a correção vale para os três de uma vez.
+**Atualização (2026-11-28):** o visual de Passagens passou a exibir na linha o horário do turno (`shiftStartsAt`/`shiftEndsAt` em `HistoryRow`), lido das colunas atuais de `shift`. É o horário **de agora**, não o da época da passagem: a pendência continua aberta, e a correção futura vale também para o dashboard e o CSV.
 
 #### P35 — Cartão "Passagem para confirmar" não tem teto de idade 🟡
 **Estado:** Aberto, não triado
@@ -259,8 +260,9 @@
 **Estado:** Aberto, não triado
 **Arquivos:** `src/features/handovers/draft.ts` · `src/components/passagens/useHandoverAutosave.ts`
 **Impacto:** dois operadores digitando o mesmo campo do mesmo rascunho ao mesmo tempo: o último a salvar sobrescreve o outro por campo, sem aviso de conflito (sem tempo real, spec §6.1); "Último salvamento às HH:mm por {nome}" mostra quem mexeu por último.
-**Correção:** — (opção: só se o piloto mostrar perda: versão por campo com aviso "{nome} alterou este campo", ou tempo real)
+**Correção:** - (opção: só se o piloto mostrar perda: versão por campo com aviso "{nome} alterou este campo", ou tempo real)
 **Registrado em:** 2026-11-21
+**Atualização (2026-11-28):** o histórico agora mostra "Rascunho salvo às HH:MM por {nome}" na linha (com o avatar de quem salvou), lendo `updated_at`/`updated_by` só das 20 linhas da página. O conflito entre dois operadores continua sem aviso: a pendência segue aberta, agora com o "quem mexeu por último" visível.
 
 #### P38 — Rascunho com mais de 31 dias é editável no domínio, mas inalcançável pela interface ⚪
 **Estado:** Aberto, não triado
@@ -409,8 +411,9 @@
 **Estado:** Aberto, não triado
 **Arquivos:** `src/features/requests/choices.ts` · `src/components/solicitacoes/RequestsScreen.tsx` · `src/features/handovers/historyFilters.ts` · `src/components/dashboard/StockTrendChart.tsx` · `src/components/kokonutui/spending-ring.tsx`
 **Impacto:** sem perda de dados. (1) Em "Todos os setores" o filtro de item de `/solicitacoes` repete opções de mesmo nome de setores diferentes (ui-rules §2.5: mostrar o que a pessoa reconhece). (2) O subtítulo de `/solicitacoes` com Status = Cancelada não explica a janela. (3) Um `?turno=` de outro setor ainda filtra o histórico (os links do dashboard não são afetados: o turno do segmento é sempre do setor do item). (4) O eixo Y do `StockTrendChart` não tem unidade (ela está no cabeçalho do cartão e na dica). (5) A seleção do anel é guardada por posição e não por fatia (só importa numa atualização com a mesma chave). (6) O nome acessível do total do anel não tem singular (`1 passagens: ver a lista`) e o componente genérico fixa o substantivo "passagens".
-**Correção:** — (opções: rótulo com o setor nas opções repetidas; unidade no eixo; guardar a chave da fatia; o nome do total por prop, montado com plural pelo `DashboardPassages`)
+**Correção:** - (opções: rótulo com o setor nas opções repetidas; unidade no eixo; guardar a chave da fatia; o nome do total por prop, montado com plural pelo `DashboardPassages`)
 **Registrado em:** 2026-11-25
+**Atualização (2026-11-28):** item 3 — o `?turno=` de outro setor continua filtrando o histórico: a nova barra de filtros mostra o turno escolhido e a consulta aplica `shiftScopeSql` sem validar o setor. Pendência mantida; o item 3 só ficou **visível**, não foi corrigido.
 
 #### P62 — A `main` não tem proteção: push direto vira deploy sem CI 🟠
 **Estado:** Aberto, não triado

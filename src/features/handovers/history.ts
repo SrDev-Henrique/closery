@@ -1,14 +1,17 @@
 import "server-only";
 
-import { type SQL, sql } from "drizzle-orm";
+import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 
+import { user } from "@/db/schema/auth";
 import { handover } from "@/db/schema/handovers";
 import type { Db } from "@/db/types";
 import { PAGE_SIZE, type Page, resolvePage } from "@/features/admin/pagination";
 import type { Authz } from "@/features/authz/authz";
 import { sectorScopeOf } from "@/features/authz/sectorScope";
+import type { SectorColor } from "@/features/sectors/colors";
 
 import type { HistoryFilters } from "./historyFilters";
+import { HISTORY_PAGE_SIZE } from "./limits";
 import { SAO_PAULO_TIME_ZONE } from "./saoPaulo";
 import type { HistorySituation } from "./status";
 
@@ -19,12 +22,19 @@ export type HistoryRow = {
   shiftName: string;
   sectorId: string;
   sectorName: string;
+  sectorColor: SectorColor;
+  shiftStartsAt: string;
+  shiftEndsAt: string;
   handoverId: string | null;
+  deliveredById: string | null;
   situation: HistorySituation;
   corrected: boolean;
   hasDraft: boolean;
   deliveredByName: string | null;
   deliveredAt: Date | null;
+  draftSavedAt: Date | null;
+  draftSavedByName: string | null;
+  draftSavedById: string | null;
   confirmedByName: string | null;
   confirmedAt: Date | null;
 };
@@ -70,15 +80,18 @@ function shiftScopeSql(shiftId: string | null): SQL {
 
 // Os pares (setor, turno, dia) do período: turno ativo de setor ativo, em cada
 // dia a partir do dia em que o turno foi criado (São Paulo). É só o SELECT, sem
-// parênteses e sem `with`: colunas sector_id, sector_name, shift_id,
-// shift_name, shift_order, operational_date e ends_local.
+// parênteses e sem `with`: colunas sector_id, sector_name, sector_color,
+// shift_id, shift_name, shift_starts_at, shift_ends_at, shift_order,
+// operational_date e ends_local.
 export function historyPairsSql(
   input: HistorySourceInput,
   sectorId: string | null,
 ): SQL {
   return sql`select
-        sec.id as sector_id, sec.name as sector_name,
-        s.id as shift_id, s.name as shift_name, s.sort_order as shift_order,
+        sec.id as sector_id, sec.name as sector_name, sec.color as sector_color,
+        s.id as shift_id, s.name as shift_name,
+        s.starts_at as shift_starts_at, s.ends_at as shift_ends_at,
+        s.sort_order as shift_order,
         d.day::date as operational_date,
         ${endsLocalSql(sql`d.day::date`)} as ends_local
       from generate_series(${input.from}::timestamp, ${input.to}::timestamp, interval '1 day') as d(day)
@@ -92,9 +105,10 @@ export function historyPairsSql(
 // Uma linha por par (setor, turno, dia) do período: as passagens entregues ou
 // confirmadas (situação real) mais os pares já encerrados sem nenhuma delas
 // ("missing"). A origem da leitura é este SELECT inteiro como tabela derivada
-// (alias "u"): colunas sector_id, sector_name, shift_id, shift_name,
-// shift_order, operational_date, ends_local, handover_id, situation, corrected,
-// has_draft, delivered_by_name, delivered_at, confirmed_by_name, confirmed_at, expected.
+// (alias "u"): colunas sector_id, sector_name, sector_color, shift_id,
+// shift_name, shift_starts_at, shift_ends_at, shift_order, operational_date,
+// ends_local, handover_id, delivered_by_id, situation, corrected, has_draft,
+// delivered_by_name, delivered_at, confirmed_by_name, confirmed_at e expected.
 export function historySource(
   input: HistorySourceInput,
   sectorId: string | null,
@@ -109,11 +123,12 @@ export function historySource(
       ${historyPairsSql(input, sectorId)}
     )
     select
-      h.sector_id, sec.name as sector_name,
+      h.sector_id, sec.name as sector_name, sec.color as sector_color,
       h.shift_id, coalesce(h.shift_name_snapshot, s.name) as shift_name,
+      s.starts_at as shift_starts_at, s.ends_at as shift_ends_at,
       s.sort_order as shift_order, h.operational_date,
       ${endsLocalSql(sql`h.operational_date`)} as ends_local,
-      h.id as handover_id,
+      h.id as handover_id, h.delivered_by as delivered_by_id,
       case
         when h.status = 'confirmed' then 'confirmed'
         when not exists (
@@ -142,9 +157,10 @@ export function historySource(
       and sec.active and ${scope} and ${shiftScope}
     union all
     select
-      p.sector_id, p.sector_name, p.shift_id, p.shift_name, p.shift_order,
-      p.operational_date, p.ends_local,
-      null::uuid, 'missing',
+      p.sector_id, p.sector_name, p.sector_color,
+      p.shift_id, p.shift_name, p.shift_starts_at, p.shift_ends_at,
+      p.shift_order, p.operational_date, p.ends_local,
+      null::uuid, null::text, 'missing',
       false,
       exists (
         select 1 from handover d
@@ -201,16 +217,24 @@ export async function listHandoverHistory(
     .from(source)
     .where(where);
   const total = counted?.total ?? 0;
-  const { page, pageCount, offset } = resolvePage(total, input.page);
+  const { page, pageCount, offset } = resolvePage(
+    total,
+    input.page,
+    HISTORY_PAGE_SIZE,
+  );
 
   const rows = await db
     .select({
       sectorId: sql<string>`u.sector_id`,
       sectorName: sql<string>`u.sector_name`,
+      sectorColor: sql<SectorColor>`u.sector_color`,
       shiftId: sql<string>`u.shift_id`,
       shiftName: sql<string>`u.shift_name`,
+      shiftStartsAt: sql<string>`u.shift_starts_at`,
+      shiftEndsAt: sql<string>`u.shift_ends_at`,
       operationalDate: sql<string>`u.operational_date::text`,
       handoverId: sql<string | null>`u.handover_id`,
+      deliveredById: sql<string | null>`u.delivered_by_id`,
       situation: sql<HistorySituation>`u.situation`,
       corrected: sql<boolean>`u.corrected`,
       hasDraft: sql<boolean>`u.has_draft`,
@@ -232,17 +256,83 @@ export async function listHandoverHistory(
       sql`u.shift_order`,
       sql`u.shift_id`,
     )
-    .limit(PAGE_SIZE)
+    .limit(HISTORY_PAGE_SIZE)
     .offset(offset);
 
+  // Os dados do rascunho são lidos só das triplas desta página (no máximo 20),
+  // nunca no UNION ALL de até 93 dias da fonte.
+  const draftKeys = rows
+    .filter((row) => row.hasDraft)
+    .map((row) => ({
+      sectorId: row.sectorId,
+      shiftId: row.shiftId,
+      operationalDate: row.operationalDate,
+    }));
+  let drafts:
+    | {
+        sectorId: string;
+        shiftId: string;
+        operationalDate: string;
+        savedAt: Date | null;
+        savedById: string | null;
+        savedByName: string | null;
+      }[]
+    | undefined;
+  if (draftKeys.length > 0) {
+    drafts = await db
+      .select({
+        sectorId: handover.sectorId,
+        shiftId: handover.shiftId,
+        operationalDate: handover.operationalDate,
+        savedAt: handover.updatedAt,
+        savedById: handover.updatedBy,
+        savedByName: user.name,
+      })
+      .from(handover)
+      .leftJoin(user, eq(user.id, handover.updatedBy))
+      .where(
+        and(
+          eq(handover.status, "draft"),
+          inArray(
+            handover.sectorId,
+            draftKeys.map((key) => key.sectorId),
+          ),
+          inArray(
+            handover.shiftId,
+            draftKeys.map((key) => key.shiftId),
+          ),
+          inArray(
+            handover.operationalDate,
+            draftKeys.map((key) => key.operationalDate),
+          ),
+        ),
+      );
+  }
+  const draftByKey = new Map(
+    (drafts ?? []).map((draft) => [
+      `${draft.sectorId}:${draft.shiftId}:${draft.operationalDate}`,
+      draft,
+    ]),
+  );
+
   return {
-    rows: rows.map((row) => ({
-      ...row,
-      key: `${row.sectorId}:${row.shiftId}:${row.operationalDate}`,
-    })),
+    rows: rows.map((row) => {
+      const key = `${row.sectorId}:${row.shiftId}:${row.operationalDate}`;
+      const draft = draftByKey.get(key);
+      const saved = draft?.savedById ? draft : null;
+      return {
+        ...row,
+        key,
+        shiftStartsAt: row.shiftStartsAt.slice(0, 5),
+        shiftEndsAt: row.shiftEndsAt.slice(0, 5),
+        draftSavedAt: saved?.savedAt ?? null,
+        draftSavedById: saved?.savedById ?? null,
+        draftSavedByName: saved?.savedByName ?? null,
+      };
+    }),
     total,
     page,
     pageCount,
-    pageSize: PAGE_SIZE,
+    pageSize: HISTORY_PAGE_SIZE,
   };
 }

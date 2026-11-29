@@ -37,6 +37,7 @@ import { VISUAL_PEOPLE } from "./vocabulary.mjs";
  * @property {boolean} [viewportOnly] só a janela, sem igualar a altura
  * @property {string | null} proto    nome da cópia, sem .html; null = só o app
  * @property {{ app?: Step[], proto?: Step[] }} [steps]
+ * @property {string} [now]            ISO do instante congelado p/ o seed e o app comparsa
  * @property {string} [css]           simulação de medida, nunca correção
  * @property {Record<string, string>} [regions] expressão que devolve [x, y, w, h]
  * @property {{ failedRequests?: number }} [expect]
@@ -84,6 +85,7 @@ const STATE_FIELDS = [
   "viewportOnly",
   "proto",
   "steps",
+  "now",
   "css",
   "regions",
   "expect",
@@ -201,6 +203,12 @@ function validateState(name, state, errors) {
     typeof state.viewportOnly !== "boolean"
   ) {
     errors.push(`${at}: viewportOnly é booleano`);
+  }
+  if (
+    state.now !== undefined &&
+    (typeof state.now !== "string" || Number.isNaN(Date.parse(state.now)))
+  ) {
+    errors.push(`${at}: now precisa ser um ISO válido`);
   }
   if (!("proto" in state)) {
     errors.push(`${at}: falta proto (o nome da cópia, ou null para só o app)`);
@@ -446,7 +454,7 @@ export function minHeight(width) {
 
 /**
  * Os argumentos do `bun` que semeiam o estado (o pairs, o measure, o probe e o interact usam).
- * @param {Pick<StateConfig, "seed" | "sector">} state
+ * @param {Pick<StateConfig, "seed" | "sector" | "now">} state
  * @returns {string[]}
  */
 export function seedArgs(state) {
@@ -455,6 +463,7 @@ export function seedArgs(state) {
     "state",
     state.seed,
     ...(state.sector ? [`--setor=${state.sector}`] : []),
+    ...(state.now ? [`--now=${state.now}`] : []),
   ];
 }
 

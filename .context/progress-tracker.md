@@ -160,6 +160,17 @@ visual (PR B)").
 - ✅ Testes: Vitest 5795 testes em 383 arquivos (em seis partes; a soma bate com o `git ls-files` dos testes); E2E com 57 cenários (os 49 de antes, 3 de hidratação, 3 do Motion e 2 do laço de prefetch, o segundo no `SectorSwitcher`). Verificado: `check-types`, `lint`, `test`, `test:e2e` (57 passed) e `build` verdes (2026-11-28)
 - ⬜ PR da `chore/processo-visual` e o merge pelo dono
 
+## Visual Passagens (branch C) · ⬜
+
+Spec aprovada em `docs/superpowers/specs/2026-11-28-visual-passagens-design.md`, plano em
+`docs/superpowers/plans/2026-11-28-visual-passagens.md`.
+
+- ✅ 12 tarefas de implementação commitadas: dados e paginação de 20, utilitários puros, tokens de menu e sombras, `ui/select`, `Pagination` numerada, extração do `Segmented`, linha rica e grupos por dia, seletor `fit`, filtros desktop, folha de filtros, config/seed visual e composição da página
+- ✅ P34 e P36 com `Atualização` datada (o horário exibido é o atual; o "salvo por" do rascunho ficou visível); P61 item 3 com `Atualização` (ficou visível, não foi corrigido)
+- ✅ E2E com build: 57 cenários verdes; `check-types` e `lint` limpos; build de produção verde depois da correção do avatar do vazio (que era importado de módulo `server-only` num componente client)
+- ⬜ C4 (pixel): linha de base medida nos 14 estados (5–20% por par); ainda não convergida para 0,1–0,2%
+- ⬜ C5 (legibilidade), revisão final em 3 lentes, rodada de correções, documentos finais, portão e PR
+
 ## Histórico
 
 - **2026-11-20** — Projeto criado; contexto escrito; planilha analisada; brainstorm concluído

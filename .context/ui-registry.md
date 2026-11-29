@@ -212,7 +212,23 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
   `neutral` (`bg-accent text-foreground`). `size`: `default` (h-5, `font-medium`) e `md` (h-6, `px-2.5`,
   `font-semibold`, `border-0` e `leading-[normal]`: sem a borda de 1px da base e com a altura de linha da fonte, como no protótipo; quem passa outro `text-*` no `className` repete o `leading-[normal]` depois dele, porque o twMerge descarta o `leading` que vem antes de um `text-*`). Aceita `render`.
 - **Usa:** tokens `primary`, `secondary`, `destructive`, `warning`, `info`, `success`, `accent`.
-- **Histórico:** 2026-11-20 — `shadcn add`, sem alteração. 2026-11-27 — Visual do Início (Task 4): `rounded-full` (era `rounded-4xl`), `whitespace-nowrap` já existia; variantes e `size="md"` novos. 2026-11-27 — Task 16 (pixel): `md` com `border-0` (era 2px mais largo) e `leading-[normal]` (o texto ficava até 0,8px acima do centro do protótipo). 2026-11-27 — Pack de correção do Início (Task 18, spec §6.4.1): saem as variantes `pastel-pending` e `pastel-confirmed` e os tokens delas (o cartão de turno passou a usar blocos de largura inteira). 2026-11-27 — PR B (P83): `outline` (`[a]:hover:`) e `ghost` (hover e `dark:hover:`) em `bg-accent`, com a mesma opacidade (eram `bg-muted`, igual ao card).
+- **Histórico:** 2026-11-20 — `shadcn add`, sem alteração. 2026-11-27 — Visual do Início (Task 4): `rounded-full` (era `rounded-4xl`), `whitespace-nowrap` já existia; variantes e `size="md"` novos. 2026-11-27 — Task 16 (pixel): `md` com `border-0` (era 2px mais largo) e `leading-[normal]` (o texto ficava até 0,8px acima do centro do protótipo). 2026-11-27 — Pack de correção do Início (Task 18, spec §6.4.1): saem as variantes `pastel-pending` e `pastel-confirmed` e os tokens delas (o cartão de turno passou a usar blocos de largura inteira). 2026-11-27 — PR B (P83): `outline` (`[a]:hover:`) e `ghost` (hover e `dark:hover:`) em `bg-accent`, com a mesma opacidade (eram `bg-muted`, igual ao card). 2026-11-28 - Visual de Passagens (Task 3): `size="lg"` (h-7, 26px) para os selos da linha do histórico; `md` continua 24px.
+
+### Segmented
+
+- **Status:** ✅ pronto (2026-11-28)
+- **Local:** `src/components/ui/segmented.tsx`
+- **Propósito:** controle segmentado compartilhado, extraído do `SectorPicker` sem mudar comportamento.
+- **Como funciona:** `RadioGroup`/`Radio` da Base UI com `aria-label`, trilho rolável com scrollbar
+  escondida, thumb do Motion (`MOTION_SPRING.thumb`) e centralização da opção marcada por `scrollTo`.
+  `layout="equal"` (padrão) divide o trilho em `100%/N`, como no Início; `layout="fit"` (Task 8) mede
+  `offsetLeft`/`offsetWidth`, remedido no mount, em `document.fonts.ready`, no resize e na troca de valor; `data-layout` expõe o modo. `onValueChange` recebe só o id (a Base UI passa detalhes de evento que
+  a wrapper descarta). `data-slot="sector-picker-thumb"` mantém os testes e o pixel do Início.
+- **Usa:** tokens `seg`, `thumb`, `shadow-thumb`, `ring`, `foreground`, `thumb-foreground` e `sector-*`.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 6): extração do `SectorPicker`, que passa a só
+  determinar opções, valor otimista e Server Action. 2026-11-28 - Task 8: `layout="fit"` com thumb
+  medido por `offsetLeft`/`offsetWidth`, remedido em `document.fonts.ready`, resize e troca; o Início
+  continua `equal`.
 
 ### Toggle / ToggleGroup
 - **Status:** ✅ pronto (2026-11-21)
@@ -230,6 +246,20 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Como funciona:** `<select>` nativo num wrapper com ícone (`NativeSelect`, `NativeSelectOption`, `NativeSelectOptGroup`). `className` vai para o wrapper; as demais props (`id`, `value`, `onChange`, `aria-*`) vão para o `<select>`. Texto `text-base md:text-sm` (16px no celular, sem zoom do iOS); altura `h-9 max-md:h-11`.
 - **Usa:** tokens `input`, `ring`, `destructive`.
 - **Histórico:** 2026-11-21 — `shadcn add native-select`; altura `h-8` vira `h-9 max-md:h-11` e o texto ganha `text-base` (P3); removido o `data-[size=sm]:h-7` (venceria o `max-md:` por especificidade).
+
+### Select
+
+- **Status:** ✅ pronto (2026-11-28)
+- **Local:** `src/components/ui/select.tsx`
+- **Propósito:** escolha de um valor em popover nos filtros de `/passagens` (PA-D3/T6).
+- **Como funciona:** wrapper de `@base-ui/react/select` (`Root`/`Trigger`/`Portal`/`Positioner`/
+  `Popup`/`List`/`Item`/`ItemIndicator`), com semântica de listbox. `value` é controlado pela URL;
+  `onValueChange` recebe **só** o valor (a wrapper descarta os detalhes de evento da Base UI).
+  Gatilho pílula de 44px (`h-11`), `bg-card`, foco `focus-visible:outline-solid`; painel `bg-menu`
+  com `--shadow-menu`, raio 22, padding 6; opções mínimas de 42px, raio 14, hover `bg-accent` e
+  `Check` na selecionada. `minWidth` aplica ao gatilho e ao painel.
+- **Usa:** tokens `card`, `foreground`, `accent`, `menu`, `shadow-menu`, `ring`.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 4): primitivo novo sobre Base UI `Select`. 2026-11-28 - Task 9: prop `eyebrow` para o rótulo mono dentro do gatilho, usada pelo `FilterPill`.
 
 ### Dialog
 - **Status:** ✅ pronto (2026-11-21)
@@ -548,9 +578,9 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Status:** ✅ pronto (2026-11-21)
 - **Local:** `src/components/admin/EmptyState.tsx` (server-safe)
 - **Propósito:** lista vazia que explica o que é e oferece o próximo passo (ui-rules §3).
-- **Como funciona:** caixa tracejada com `<h2>`, descrição e, opcional, `action` como `<Link className={buttonVariants({ variant: "outline" })}>` (role link).
-- **Usa:** `buttonVariants`, `next/link`.
-- **Histórico:** 2026-11-21 — criado na Fase 2.
+- **Como funciona:** caixa tracejada com `<h2>`, descrição e, opcional, `action` como `<Link className={buttonVariants({ variant: "outline" })}>` (role link). `visual="card"` troca por cartão `--card` de raio 32, avatar genérico de 84px inclinado −5°, título Satoshi 28 e botão primário de 48px (vazio de `/passagens`).
+- **Usa:** `buttonVariants`, `next/link`, `UserAvatar`, `avatarDataUri`.
+- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-11-28 — Visual de Passagens (Task 12): `visual="card"`.
 
 ### InactiveBadge
 - **Status:** ✅ pronto (2026-11-21)
@@ -565,8 +595,8 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Local:** `src/components/admin/Pagination.tsx` (server-safe)
 - **Propósito:** paginação das listas (toda lista é paginada).
 - **Como funciona:** `<nav aria-label={label}>` (`label` opcional, padrão "Paginação"; a Equipe usa "Paginação dos convites pendentes" e "Paginação das pessoas" para as duas listas terem nomes distintos) com "Anterior", "Página {n} de {m}" (`tabular-nums`) e "Próxima"; `param` (padrão `pagina`; `convites` na Equipe) e `params` preservam os demais parâmetros da URL via `buildPageHref`; página 1 remove o parâmetro. Na borda o lado sem destino é um `<Button type="button" variant="outline" disabled>` (botão desativado, nem link nem texto solto). Com `pageCount <= 1` renderiza `null`.
-- **Usa:** `Button`, `buttonVariants`, `buildPageHref`, `next/link`.
-- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-11-24 — Fase 4 (Tarefa 3, P29): prop `label` e desativado como `<Button disabled>`.
+- **Usa:** `Button`, `buttonVariants`, `buildPageHref`, `next/link`, `pageWindow` (só na variante numerada).
+- **Histórico:** 2026-11-21 - criado na Fase 2. 2026-11-24 - Fase 4 (Tarefa 3, P29): prop `label` e desativado como `<Button disabled>`. 2026-11-28 - Visual de Passagens (Task 5): `variant="numbered"` opt-in, "Mostrando a–b de N", botões numerados com `aria-current` e `aria-label`, reticências e "{p} de {n}" no celular; a compacta segue intacta.
 
 ### SectorSwitcher
 - **Status:** ✅ pronto (2026-11-21)
@@ -844,7 +874,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** mostrar a situação da passagem (aguardando, confirmada, não confirmada, sem passagem) e o selo "Corrigida".
 - **Como funciona:** Server-safe. `Badge` com ícone e texto: `awaiting` (`Clock`, `bg-info`), `confirmed` (`CircleCheck`, `bg-success`; com `confirmedByName` diz "Confirmada por {nome}"), `unconfirmed` (`TriangleAlert`, `bg-warning`), `missing` (`CircleSlash`, `bg-accent`). `corrected` acrescenta `Badge variant="outline"` com `PencilLine` e "Corrigida". Textos vêm de `situationLabel` e `CORRECTED_LABEL`.
 - **Usa:** `Badge`, tokens `info`, `success`, `warning`, `accent`.
-- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 7). 2026-11-25 — Fase 5 (Tarefa 11): exporta `SITUATION_STYLE` (ícone e classe de cada situação), que o anel do dashboard reusa para o ícone das fatias; nada mais muda. 2026-11-27 — Task 15 (legibilidade): "Sem passagem" com `bg-accent` (era `bg-muted`, igual ao card na paleta nova: a pílula sumia na linha do histórico); teste novo recusa fundo igual ao do card.
+- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 7). 2026-11-25 — Fase 5 (Tarefa 11): exporta `SITUATION_STYLE` (ícone e classe de cada situação), que o anel do dashboard reusa para o ícone das fatias; nada mais muda. 2026-11-27 — Task 15 (legibilidade): "Sem passagem" com `bg-accent` (era `bg-muted`, igual ao card na paleta nova: a pílula sumia na linha do histórico); teste novo recusa fundo igual ao do card. 2026-11-28 - Visual de Passagens (Task 7): `size="lg"` (26px) no selo de situação e no "Corrigida", que também ganha fundo `accent` (PA-D14).
 
 ### PendingHandoverCard
 - **Status:** ✅ pronto (2026-11-21)
@@ -1012,23 +1042,86 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** conteúdo de `/passagens`: o histórico de passagens, do dia mais recente ao mais antigo.
 - **Como funciona:** chama `requireUser()`, interpreta os filtros da URL (`parseHistoryFilters`, dia de hoje em São Paulo) e lê `listHandoverHistory` (50 por página, `?pagina=` clampada). Operador usa o próprio setor e nunca vê o seletor; admin vê o `SectorPicker` com "Todos os setores" (que não grava cookie) e o setor vem de `?setor=`, do cookie ou do primeiro ativo. Ordem na tela: título, seletor (admin), `HistoryFilters`, "Período: dd/mm/aaaa a dd/mm/aaaa", lista de `HistoryRowItem` (ou o estado vazio "Nenhuma passagem neste período.") e `Pagination` com os filtros e o setor preservados. Setor inativo (operador) ou nenhum setor ativo (admin) mostram `EmptyState`. Fase 5: as escolhas de Turno e Item vêm de `listHistoryShifts` e `listHistoryItems` (o turno ou o item inativo que a URL escolheu entra no fim como "(inativo)"); `?item=` fora das escolhas (inexistente, de outro setor, ou em "Todos os setores") vira "todos" antes da consulta.
 - **Usa:** `HistoryFilters`, `HistoryRowItem`, `SectorPicker`, `EmptyState`, `Pagination`, `listHandoverHistory`, `listHistoryShifts`, `listHistoryItems`, `resolveScreenSector`, `paginationParams`.
-- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 10). 2026-11-25 — Fase 5 (Tarefa 1, P48): o setor vem de `resolveScreenSector` e os parâmetros da `Pagination` de `paginationParams` (`src/lib/searchParams.ts`); sem mudança de comportamento. 2026-11-25 — Fase 5 (Tarefa 3, P45): o `SectorPicker` recebe `query={hrefQuery(buildHistoryHref(filters))}`: trocar de setor mantém o período e a situação e solta o turno e a página. 2026-11-25 — Fase 5 (Tarefa 6): filtro de item e turno/item inativos no formulário.
+- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 10). 2026-11-25 — Fase 5 (Tarefa 1, P48): o setor vem de `resolveScreenSector` e os parâmetros da `Pagination` de `paginationParams` (`src/lib/searchParams.ts`); sem mudança de comportamento. 2026-11-25 — Fase 5 (Tarefa 3, P45): o `SectorPicker` recebe `query={hrefQuery(buildHistoryHref(filters))}`: trocar de setor mantém o período e a situação e solta o turno e a página. 2026-11-25 — Fase 5 (Tarefa 6): filtro de item e turno/item inativos no formulário. 2026-11-28 — Visual de Passagens (Task 12): hero 44/60/72px com container query, seletor `fit`, filtros desktop e folha no celular, resumo com contagem, lista em `HistoryDayGroup`, vazio em card e paginação numerada; 20 linhas por página.
 
 ### HistoryFilters
 - **Status:** ✅ pronto (2026-11-21)
 - **Local:** `src/components/passagens/HistoryFilters.tsx`
 - **Propósito:** filtros do histórico (período, turno, situação e item) que vivem na URL.
 - **Como funciona:** `"use client"`; formulário controlado que nunca começa em branco (os valores vêm da URL já interpretada: 7 dias, todos os turnos, todas as situações). `SelectField` "Período" (Últimos 7 dias, Últimos 30 dias, Intervalo), "Turno" (só quando há turnos do setor: some em "Todos os setores"), "Situação" e, no Intervalo, `De` e `Até` (`type="date"`, já preenchidos com o período atual). "Aplicar filtros" navega com `router.push(buildHistoryHref(…))` (volta à página 1 e preserva o setor do admin); "Limpar filtros" é um `<Link>` para `/passagens` (preserva só `?setor=`). Fase 5: "Situação" ganha Entregues (logo depois de Todas) e Esperadas (logo depois de Entregues); "Item" (só com itens, logo depois de "Turno"; prop opcional `items`, `Todos os itens` por padrão); o turno e o item inativos que a URL escolheu aparecem selecionados como "{nome} (inativo)" e "{nome} ({unidade}) (inativo)" (prop `shifts` com `active?`), nunca como "Todos os …".
-- **Usa:** `SelectField`, `Field`, `Input`, `Button`, `buttonVariants`, `buildHistoryHref`.
-- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 10). 2026-11-25 — Fase 5 (Tarefa 6): situações Entregues e Esperadas, Item e o inativo escolhido (D-F5-3, C-1, C-4).
+- **Usa:** `PeriodSegmented`, `FilterPill`, `activeFilterCount`, `buildHistoryHref`, `router.replace`.
+- **Histórico:** 2026-11-21 - criado na Fase 3 (Tarefa 10). 2026-11-25 - Fase 5 (Tarefa 6): situações Entregues e Esperadas, Item e o inativo escolhido (D-F5-3, C-1, C-4). 2026-11-28 - Visual de Passagens (Task 9): sai o `<form>` e o "Aplicar filtros"; cada escolha aplica na hora com `router.replace` (URL como única fonte, sem estado de valor), `useTransition` com aviso `aria-live`, pílulas com `Select`, segmented de período e "Limpar filtros" só quando há filtro. Aviso para o próximo handoff: a data parcial é estado local e só navega com as duas pontas válidas.
+
+### PeriodSegmented
+
+- **Status:** ✅ pronto (2026-11-28)
+- **Local:** `src/components/passagens/PeriodSegmented.tsx`
+- **Propósito:** período do histórico (7 dias, 30 dias, intervalo) na barra desktop ou no sheet.
+- **Como funciona:** `RadioGroup`/`Radio` da Base UI com 3 opções e thumb calculado por `left: calc(4px + i*((100%-8px)/3))`. `variant="bar"` tem 330×44 e rótulos longos; `variant="sheet"` ocupa 100% e usa rótulos curtos. No intervalo, mostra os campos De/Até (`type="date"`) em cards de `--accent`; o chamador decide quando navegar.
+- **Usa:** tokens `seg`, `thumb`, `shadow-thumb`, `accent`, `ring`.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 9): componente novo.
+
+### FilterPill
+
+- **Status:** ✅ pronto (2026-11-28)
+- **Local:** `src/components/passagens/FilterPill.tsx`
+- **Propósito:** pílula-dropdown dos filtros do histórico, reutilizável por Solicitações e Dashboard.
+- **Como funciona:** `Select` com `eyebrow` mono e valor em Satoshi 700; inativa em `--card`, ativa (valor diferente do primeiro) em `--primary`/`primary-foreground`. `minWidth` vem do protótipo (220/320px).
+- **Usa:** `Select`, tokens `card`, `primary`.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 9): componente novo.
 
 ### HistoryRowItem
 - **Status:** ✅ pronto (2026-11-21)
 - **Local:** `src/components/passagens/HistoryRowItem.tsx` (server-safe)
 - **Propósito:** uma linha do histórico: o dia, o turno, quem entregou e a situação.
 - **Como funciona:** reaproveita `AdminListRow`. Título `dd/mm/aaaa · {turno}` (data com `tabular-nums`); subtítulo com o setor (só quando `showSector`) e "Entregue por {nome} às {HH:mm}" (ausente em "sem passagem"); `HandoverStatusBadge` com o selo "Corrigida" quando há correção. Link da linha: "Abrir" (`aria-label` "Abrir passagem de {turno} em {data}") para a passagem; em "sem passagem" o link é "Entregar turno" ou, se há rascunho, "Continuar passagem", para o turno e o dia daquela linha (o setor da linha vai em `?setor=` só para o admin). Com `minDate` (hoje − 31 dias) a linha "sem passagem" mais antiga que isso não mostra ação, porque o link cairia no turno sugerido de hoje.
-- **Usa:** `AdminListRow`, `HandoverStatusBadge`, `buttonVariants`, `handoverHref`, `newHandoverHref`.
-- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 10); 2026-11-21 — prop `minDate` (revisão final).
+- **Usa:** `UserAvatar`, `avatarDataUri`, `avatarTilt`, `SectorChip`, `HandoverStatusBadge`, `handoverHref`, `newHandoverHref`.
+- **Histórico:** 2026-11-21 - criado na Fase 3 (Tarefa 10); 2026-11-21 - prop `minDate` (revisão final). 2026-11-28 - Visual de Passagens (Task 7): sai de `AdminListRow` para `<li>` próprio, com avatar 44px (tile tracejado sem pessoa), turno + horário, chip de setor em "Todos", detalhe de entrega/rascunho, selos de 26px e ação "Abrir"/"Entregar turno"/"Continuar passagem" com 44px no celular; `aria-label`s e `minDate` inalterados.
+
+### HistoryFiltersMobile
+
+- **Status:** ✅ pronto (2026-11-28)
+- **Local:** `src/components/passagens/HistoryFiltersMobile.tsx`
+- **Propósito:** manter o estado de abertura da folha de filtros só no cliente.
+- **Como funciona:** `"use client"`; recebe filtros, escolhas, total e setor já serializados do servidor, guarda `open` com `useState` e liga `FiltersButton` a `HistoryFiltersSheet`.
+- **Usa:** `FiltersButton`, `HistoryFiltersSheet`, `activeFilterCount`.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 12): componente novo.
+
+### HistoryDayGroup
+
+- **Status:** ✅ pronto (2026-11-28)
+- **Local:** `src/components/passagens/HistoryDayGroup.tsx` (server-safe)
+- **Propósito:** um dia do histórico de Passagens.
+- **Como funciona:** cabeçalho com rótulo ("Hoje", "Ontem" ou "{dia}, {d} {mês}") em Satoshi 22/900 e a data em Geist Mono 13, e um `<ul>` em `--card` com raio 28 e padding 6 contendo as `HistoryRowItem` daquele dia. A borda entre linhas é da primeira para a segunda (`first:border-t-0`).
+- **Usa:** `HistoryRowItem`, tipo `HistoryDayGroup` de `historyPresentation.ts`, tokens `card` e `border`.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 7): componente novo.
+
+### SectorChip
+
+- **Status:** ✅ pronto (2026-11-28)
+- **Local:** `src/components/passagens/SectorChip.tsx` (server-safe)
+- **Propósito:** identificador curto do setor na linha do histórico, só na visão "Todos os setores".
+- **Como funciona:** pílula de 22px em `--accent` com bolinha de 7px na cor fixa do setor (`SECTOR_COLOR_BG`) e nome em Geist Mono 11.
+- **Usa:** `SECTOR_COLOR_BG`, token `accent`.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 7): componente novo.
+
+### HistoryFiltersSheet
+
+- **Status:** ✅ pronto (2026-11-28)
+- **Local:** `src/components/passagens/HistoryFiltersSheet.tsx`
+- **Propósito:** filtros do histórico no celular (abaixo de 860px), em folha presa embaixo.
+- **Como funciona:** `Sheet` do Base UI (`side="bottom"`, `motionKind="drawer"`), `max-height: 86%`, raio `32px 32px 0 0`, `--shadow-sheet`, scrim `--color-scrim`; alça, topo com "Filtros" e fechar de 40px, corpo rolável com `PeriodSegmented variant="sheet"`, chips de Turno/Situação (`RadioGroup`) e lista de Item com `Check`. Rodapé com "Limpar" (esmaecido sem filtro) e "Ver N passagens" (`pluralize`). `router.replace` a cada escolha; foco preso e Esc do Base UI.
+- **Usa:** `Sheet`, `PeriodSegmented`, `RadioGroup`, `pluralize`, tokens `card`, `accent`, `primary`, `scrim`, `shadow-sheet`.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 10): componente novo.
+
+### FiltersButton
+
+- **Status:** ✅ pronto (2026-11-28)
+- **Local:** `src/components/passagens/FiltersButton.tsx`
+- **Propósito:** abrir a folha de filtros no celular, com contagem de filtros ativos.
+- **Como funciona:** círculo de 48px em `--card`, `SlidersHorizontal` 20px, active `scale(.94)`; badge de 20px no canto com anel de 3px na cor do fundo e `aria-label` "Filtros"/"Filtros (N ativos)"; tooltip no ícone.
+- **Usa:** `Tooltip`, tokens `card`, `primary`, `background`.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 10): componente novo.
 
 ### CorrectionForm
 - **Status:** ✅ pronto (2026-11-21)

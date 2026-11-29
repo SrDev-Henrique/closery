@@ -55,6 +55,7 @@ export function UserAvatar({
   const sizing = SIZE_CLASSES[size];
   return (
     <div
+      data-slot="user-avatar"
       className={cn(
         "box-border flex-none",
         sizing.frame,

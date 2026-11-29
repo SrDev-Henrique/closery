@@ -22,11 +22,13 @@ export function parsePage(raw: string | string[] | undefined): number {
 export function resolvePage(
   total: number,
   requested: number,
+  pageSize = PAGE_SIZE,
 ): { page: number; pageCount: number; offset: number } {
+  const size = Math.max(1, pageSize);
   const safeTotal = Math.max(0, total);
-  const pageCount = Math.max(1, Math.ceil(safeTotal / PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(safeTotal / size));
   const page = Math.min(Math.max(1, Math.floor(requested)), pageCount);
-  return { page, pageCount, offset: (page - 1) * PAGE_SIZE };
+  return { page, pageCount, offset: (page - 1) * size };
 }
 
 /** Mantém os outros parâmetros (ex.: setor); a página 1 remove o parâmetro. */

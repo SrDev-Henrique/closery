@@ -1,15 +1,19 @@
+import { cn } from "cn";
+import { ArrowRight, ChevronRight } from "lucide-react";
 import Link from "next/link";
 
-import { AdminListRow } from "@/components/admin/AdminListRow";
+import { UserAvatar } from "@/components/app-shell/UserAvatar";
 import { HandoverStatusBadge } from "@/components/passagens/HandoverStatusBadge";
-import { buttonVariants } from "@/components/ui/button";
+import { SectorChip } from "@/components/passagens/SectorChip";
 import type { HistoryRow } from "@/features/handovers/history";
+import { avatarTilt } from "@/features/handovers/historyPresentation";
 import { formatDateBR, formatTimeBR } from "@/features/handovers/saoPaulo";
 import { handoverHref, newHandoverHref } from "@/features/handovers/urls";
+import { avatarDataUri } from "@/lib/avatar";
 
-// Uma linha do histórico. `sectorParam` é o que o admin está vendo no `?setor=`
-// (id ou "todos"); o operador não tem seletor e passa `null`. O setor da linha,
-// não o valor "todos", é o que vai no link de "Entregar turno".
+// Uma linha da lista agrupada por dia. `sectorParam` é o que o admin está vendo
+// no `?setor=` (id ou "todos"); o operador passa `null`. A ação de entregar usa
+// sempre o setor da linha, nunca o valor "todos".
 export function HistoryRowItem({
   row,
   showSector,
@@ -19,20 +23,19 @@ export function HistoryRowItem({
   row: HistoryRow;
   showSector: boolean;
   sectorParam: string | null;
-  // Dia mais antigo em que ainda se cria ou entrega uma passagem (hoje menos
-  // MAX_DAYS_BACK). Antes disso a linha só informa: o link cairia no turno
-  // sugerido de hoje, sem aviso.
   minDate: string;
 }) {
   const date = formatDateBR(row.operationalDate);
-
-  const details: string[] = [];
-  if (showSector) details.push(row.sectorName);
-  if (row.deliveredByName !== null && row.deliveredAt !== null) {
-    details.push(
-      `Entregue por ${row.deliveredByName} às ${formatTimeBR(row.deliveredAt)}`,
-    );
-  }
+  const seed = row.deliveredById ?? row.draftSavedById;
+  const tilt = Number.parseFloat(avatarTilt(row.key));
+  const detail =
+    row.deliveredByName !== null && row.deliveredAt !== null
+      ? `Entregue por ${row.deliveredByName} às ${formatTimeBR(row.deliveredAt)}`
+      : row.hasDraft &&
+          row.draftSavedByName !== null &&
+          row.draftSavedAt !== null
+        ? `Rascunho salvo às ${formatTimeBR(row.draftSavedAt)} por ${row.draftSavedByName}`
+        : "Ninguém entregou este turno";
 
   let action: { href: string; label: string; ariaLabel: string } | null;
   if (row.handoverId !== null) {
@@ -59,34 +62,63 @@ export function HistoryRowItem({
     };
   }
 
+  const primary = row.handoverId === null;
+
   return (
-    <AdminListRow
-      title={
-        <>
-          <span className="tabular-nums">{date}</span> · {row.shiftName}
-        </>
-      }
-      subtitle={details.length > 0 ? details.join(" · ") : undefined}
-      badges={
+    <li className="mx-3.5 flex flex-wrap items-center gap-x-3.5 gap-y-2.5 border-t border-border py-3.5 first:border-t-0">
+      <div className="flex min-w-0 flex-1 basis-[260px] items-center gap-3.5">
+        {seed === null ? (
+          <span
+            aria-hidden="true"
+            className="size-11 flex-none rounded-[15px] border-2 border-dashed border-muted-foreground/60"
+          />
+        ) : (
+          <UserAvatar src={avatarDataUri(seed)} size={44} tilt={tilt} />
+        )}
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-heading text-[17px] leading-[normal] font-bold">
+              {row.shiftName}
+            </span>
+            <span className="font-mono text-[12px] text-muted-foreground">
+              {row.shiftStartsAt}–{row.shiftEndsAt}
+            </span>
+            {showSector && (
+              <SectorChip name={row.sectorName} color={row.sectorColor} />
+            )}
+          </div>
+          <p className="text-[13.5px] text-muted-foreground">{detail}</p>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5">
         <HandoverStatusBadge
           situation={row.situation}
           confirmedByName={row.confirmedByName}
           corrected={row.corrected}
         />
-      }
-      actions={
-        action === null ? undefined : (
-          <Link
-            href={action.href}
-            aria-label={action.ariaLabel}
-            className={buttonVariants({
-              variant: row.handoverId === null ? "default" : "outline",
-            })}
-          >
-            {action.label}
-          </Link>
-        )
-      }
-    />
+      </div>
+
+      {action !== null && (
+        <Link
+          href={action.href}
+          aria-label={action.ariaLabel}
+          className={cn(
+            "ml-auto inline-flex h-10 max-md:h-11 items-center justify-center gap-1.5 rounded-full px-4 font-heading text-[14px] font-bold whitespace-nowrap",
+            "outline-none transition-[filter] hover:brightness-110 focus-visible:outline-solid focus-visible:ring-3 focus-visible:ring-ring/50",
+            primary
+              ? "bg-primary text-primary-foreground"
+              : "bg-accent text-foreground",
+          )}
+        >
+          {action.label}
+          {primary ? (
+            <ArrowRight aria-hidden="true" className="size-3.5" />
+          ) : (
+            <ChevronRight aria-hidden="true" className="size-3.5" />
+          )}
+        </Link>
+      )}
+    </li>
   );
 }

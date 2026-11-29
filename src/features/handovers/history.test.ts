@@ -1,4 +1,5 @@
 import type { PGlite } from "@electric-sql/pglite";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import {
@@ -7,6 +8,7 @@ import {
 } from "@/db/schema/handovers";
 import { PAGE_SIZE } from "@/features/admin/pagination";
 import type { Authz } from "@/features/authz/authz";
+import { HISTORY_PAGE_SIZE } from "@/features/handovers/limits";
 import { spDate } from "../../../test/clock";
 import { createTestDb, resetDb, type TestDb } from "../../../test/db";
 import {
@@ -163,12 +165,19 @@ describe("listHandoverHistory", () => {
           shiftName: "Manhã",
           sectorId: uld.id,
           sectorName: "ULD",
+          sectorColor: "lilac",
+          shiftStartsAt: "06:00",
+          shiftEndsAt: "14:00",
           handoverId: null,
+          deliveredById: null,
           situation: "missing",
           corrected: false,
           hasDraft: false,
           deliveredByName: null,
           deliveredAt: null,
+          draftSavedAt: null,
+          draftSavedByName: null,
+          draftSavedById: null,
           confirmedByName: null,
           confirmedAt: null,
         },
@@ -627,13 +636,18 @@ describe("listHandoverHistory", () => {
       });
 
       expect(PAGE_SIZE).toBe(50);
-      expect(first).toMatchObject({ total: 60, page: 1, pageCount: 2 });
-      expect(first.rows).toHaveLength(50);
+      expect(HISTORY_PAGE_SIZE).toBe(20);
+      expect(first).toMatchObject({ total: 60, page: 1, pageCount: 3 });
+      expect(first.rows).toHaveLength(20);
       expect(first.rows[0]?.operationalDate).toBe("2026-11-21");
-      expect(second.rows).toHaveLength(10);
-      expect(second.rows.at(-1)?.operationalDate).toBe("2026-09-23");
-      expect(beyond.page).toBe(2);
-      expect(beyond.rows).toEqual(second.rows);
+      expect(second.rows).toHaveLength(20);
+      const third = await history(ADMIN, {
+        sectorId: sector.id,
+        filters: range,
+        page: 3,
+      });
+      expect(beyond.page).toBe(3);
+      expect(beyond.rows).toEqual(third.rows);
       expect(zero.page).toBe(1);
     });
 
@@ -650,7 +664,7 @@ describe("listHandoverHistory", () => {
         total: 0,
         page: 1,
         pageCount: 1,
-        pageSize: 50,
+        pageSize: HISTORY_PAGE_SIZE,
       });
     });
   });
@@ -1096,6 +1110,94 @@ describe("listHandoverHistory: situações entregues e esperadas, e item", () =>
       });
 
       expect(page.total).toBe(5);
+    });
+  });
+});
+
+describe("campos de apresentação do histórico", () => {
+  const SAVED_AT = new Date("2026-11-20T10:00:00.000Z");
+
+  async function seedWorld() {
+    const uld = await insertSector(db, "ULD", { color: "sky" });
+    const ana = await insertUser(db, {
+      role: "operator",
+      sectorId: uld.id,
+      name: "Ana Teste",
+    });
+    const bia = await insertUser(db, {
+      role: "operator",
+      sectorId: uld.id,
+      name: "Bia Teste",
+    });
+    const manha = await insertShift(db, {
+      sectorId: uld.id,
+      name: "Manhã",
+      startsAt: "06:00",
+      endsAt: "14:00",
+      createdAt: OLD,
+    });
+    return { uld, ana: ana.id, bia: bia.id, manha };
+  }
+
+  function day() {
+    return filters({ from: "2026-11-20", to: "2026-11-20" });
+  }
+
+  it("devolve cor do setor, horários do turno e id de quem entregou", async () => {
+    const w = await seedWorld();
+    await insertHandover(db, {
+      sectorId: w.uld.id,
+      shiftId: w.manha.id,
+      operationalDate: "2026-11-20",
+      status: "confirmed",
+      deliveredBy: w.ana,
+      confirmedBy: w.bia,
+      updatedBy: w.ana,
+    });
+
+    const page = await history(ADMIN, { sectorId: w.uld.id, filters: day() });
+
+    expect(page.rows[0]).toMatchObject({
+      sectorColor: "sky",
+      shiftStartsAt: "06:00",
+      shiftEndsAt: "14:00",
+      deliveredById: w.ana,
+    });
+  });
+
+  it("o rascunho traz quem salvou e quando; sem updated_by os três campos são nulos", async () => {
+    const w = await seedWorld();
+    const draft = await insertHandover(db, {
+      sectorId: w.uld.id,
+      shiftId: w.manha.id,
+      operationalDate: "2026-11-20",
+      status: "draft",
+      updatedBy: w.ana,
+    });
+    await db
+      .update(handoverTable)
+      .set({ updatedAt: SAVED_AT })
+      .where(eq(handoverTable.id, draft.id));
+
+    const page = await history(ADMIN, { sectorId: w.uld.id, filters: day() });
+    expect(page.rows[0]).toMatchObject({
+      hasDraft: true,
+      draftSavedById: w.ana,
+      draftSavedByName: "Ana Teste",
+    });
+    expect(page.rows[0]?.draftSavedAt?.toISOString()).toBe(
+      SAVED_AT.toISOString(),
+    );
+
+    await db
+      .update(handoverTable)
+      .set({ updatedBy: null })
+      .where(eq(handoverTable.id, draft.id));
+    const again = await history(ADMIN, { sectorId: w.uld.id, filters: day() });
+    expect(again.rows[0]).toMatchObject({
+      draftSavedAt: null,
+      draftSavedById: null,
+      draftSavedByName: null,
     });
   });
 });

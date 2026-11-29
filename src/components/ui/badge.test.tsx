@@ -37,6 +37,15 @@ describe("Badge — forma", () => {
     expect(badge("Sem borda")).toHaveClass("border-0");
   });
 
+  it("size=lg tem 26px (selos do histórico), mantém o md em 24px e não carrega o h-5", () => {
+    render(<Badge size="lg">Grande</Badge>);
+    const el = badge("Grande");
+    expect(el).toHaveClass("h-7", "px-2.5", "border-0", "leading-[normal]");
+    expect(el).not.toHaveClass("h-5", "h-6");
+    expect(badgeVariants({})).toContain("h-5");
+    expect(badgeVariants({ size: "md" })).toContain("h-6");
+  });
+
   it("size=md usa a altura de linha normal da fonte (o texto fica centrado como no protótipo)", () => {
     render(<Badge size="md">Linha</Badge>);
     expect(badge("Linha")).toHaveClass("leading-[normal]");
@@ -92,6 +101,8 @@ describe("Badge — variantes novas só com tokens", () => {
     expect(
       medio.filter((name) => /^font-(?:medium|semibold)$/.test(name)),
     ).toEqual(["font-semibold"]);
+    const grande = badgeVariants({ size: "lg" }).split(/\s+/);
+    expect(grande.filter((name) => /^h-\d/.test(name))).toEqual(["h-7"]);
   });
 });
 

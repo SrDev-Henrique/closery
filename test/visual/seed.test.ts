@@ -130,6 +130,20 @@ describe("seedState", () => {
       "inicio:entregue",
       "inicio:primeiro",
       "inicio:sem-turnos",
+      "passagens:filtros-admin-escuro",
+      "passagens:paginas-admin-escuro",
+      "passagens:poucas-admin-claro",
+      "passagens:poucas-admin-escuro",
+      "passagens:poucas-operador-claro",
+      "passagens:poucas-operador-escuro",
+      "passagens:varias-admin-claro",
+      "passagens:varias-admin-escuro",
+      "passagens:varias-operador-claro",
+      "passagens:varias-operador-escuro",
+      "passagens:vazio-admin-claro",
+      "passagens:vazio-admin-escuro",
+      "passagens:vazio-operador-claro",
+      "passagens:vazio-operador-escuro",
     ]);
   });
 
@@ -366,3 +380,59 @@ describe("datas de São Paulo", () => {
     expect(saoPauloDate(new Date("2026-12-01T02:00:00Z"))).toBe("2026-11-30");
   });
 });
+
+describe("item 12 do mapa — o seed não mente sobre o turno", () => {
+  it("a pendente do Bruno grava o nome do turno que ela realmente ocupa", async () => {
+    await seedState(db, "inicio:admin", { now: NOW });
+    const [pending] = await db
+      .select({
+        shiftId: handover.shiftId,
+        snapshot: handover.shiftNameSnapshot,
+      })
+      .from(handover)
+      .where(eq(handover.nextShiftText, VISUAL_TEXTS.pendingNextShift));
+    expect(pending).toBeDefined();
+    const [turn] = await db
+      .select({ name: shift.name })
+      .from(shift)
+      .where(eq(shift.id, pending?.shiftId ?? ""));
+    expect(pending?.snapshot).toBe(turn?.name);
+  });
+
+  it("no estado rico a entrega acontece 5 min antes do fim do turno", async () => {
+    await seedState(db, "geral:rico", { now: NOW });
+    const rows = await db
+      .select({
+        deliveredAt: handover.deliveredAt,
+        endsAt: shift.endsAt,
+      })
+      .from(handover)
+      .innerJoin(shift, eq(shift.id, handover.shiftId))
+      .where(eq(handover.status, "confirmed"));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      const [hour = 0, minute = 0] = row.endsAt.split(":").map(Number);
+      let endHour = hour;
+      let endMinute = minute - 5;
+      if (endMinute < 0) {
+        endMinute += 60;
+        endHour = (endHour + 23) % 24;
+      }
+      const expected = `${String(endHour).padStart(2, "0")}:${String(endMinute).padStart(2, "0")}`;
+      expect(saoPauloAtTime(row.deliveredAt)).toBe(expected);
+    }
+  });
+});
+
+function saoPauloAtTime(value: Date | null): string {
+  if (!value) return "";
+  const parts = new Intl.DateTimeFormat("pt-BR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: "America/Sao_Paulo",
+  }).formatToParts(value);
+  const hour = parts.find((part) => part.type === "hour")?.value ?? "00";
+  const minute = parts.find((part) => part.type === "minute")?.value ?? "00";
+  return `${hour === "24" ? "00" : hour}:${minute}`;
+}

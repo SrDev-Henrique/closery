@@ -77,8 +77,10 @@
   `button.tsx` sobrescrito perde a customização da P3. Os gerados saem com `h-8`/`h-7` e `"Close"`
   em inglês: ajuste para `h-9 max-md:h-11` (ou `size-9 max-md:size-11`), `text-base md:text-sm` no
   select nativo e `"Fechar"` (`touchTargets.test.tsx` e `ptBrLabels.test.tsx` guardam). Não usamos
-  `select` (Base UI), `radio-group` nem `alert-dialog`: lista em linhas, `<select>` nativo
-  (abre o seletor do aparelho, 16px) e `Dialog` para confirmar.
+  `select` (Base UI) entrou na Fase 6 (Passagens, PA-D3/T6) como primitivo de escolha dos filtros:
+  a doc atual está em `node_modules/@base-ui/react/docs/react/components/select.md` e o wrapper
+  `src/components/ui/select.tsx` é registrado no `ui-registry.md`. `radio-group` e `alert-dialog`
+  seguem fora; `<select>` nativo segue nos cadastros e no primeiro acesso.
 - **`table` (Fase 4).** A Tabela de `/solicitacoes` é a primeira tabela do projeto e vem pelo CLI:
   `bunx shadcn@latest add table --yes`, depois `git status` e `git checkout -- src/components/ui/<arquivo>.tsx`
   para qualquer outro primitivo que o CLI tenha tocado, e `bun run format`. O primitivo traz o contêiner com

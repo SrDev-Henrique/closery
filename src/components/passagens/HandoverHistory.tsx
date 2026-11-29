@@ -1,7 +1,8 @@
 import { EmptyState } from "@/components/admin/EmptyState";
 import { Pagination } from "@/components/admin/Pagination";
+import { HistoryDayGroup } from "@/components/passagens/HistoryDayGroup";
 import { HistoryFilters } from "@/components/passagens/HistoryFilters";
-import { HistoryRowItem } from "@/components/passagens/HistoryRowItem";
+import { HistoryFiltersMobile } from "@/components/passagens/HistoryFiltersMobile";
 import { SectorPicker } from "@/components/passagens/SectorPicker";
 import { db } from "@/db";
 import { parsePage } from "@/features/admin/pagination";
@@ -16,7 +17,8 @@ import {
   buildHistoryHref,
   parseHistoryFilters,
 } from "@/features/handovers/historyFilters";
-import { MAX_DAYS_BACK } from "@/features/handovers/limits";
+import { groupHistoryByDay } from "@/features/handovers/historyPresentation";
+import { HISTORY_PAGE_SIZE, MAX_DAYS_BACK } from "@/features/handovers/limits";
 import {
   addDays,
   formatDateBR,
@@ -28,6 +30,8 @@ import type {
   HistoryShiftChoice,
 } from "@/features/handovers/types";
 import { requireUser } from "@/lib/auth/session";
+import { avatarDataUri } from "@/lib/avatar";
+import { pluralize } from "@/lib/plural";
 import {
   hrefQuery,
   paginationParams,
@@ -44,9 +48,15 @@ const DESCRIPTION =
 
 function Header() {
   return (
-    <header className="flex flex-col gap-2">
-      <h1 className="text-2xl font-semibold tracking-tight">{TITLE}</h1>
-      <p className="text-muted-foreground">{DESCRIPTION}</p>
+    <header className="flex items-start justify-between gap-3 pb-1">
+      <div className="flex flex-col gap-2">
+        <h1 className="font-heading text-[44px] leading-[0.95] font-black tracking-[-0.04em] @min-[900px]/main:text-[60px] @min-[1040px]/main:text-[72px]">
+          {TITLE}
+        </h1>
+        <p className="text-[17px] leading-[1.5] text-muted-foreground">
+          {DESCRIPTION}
+        </p>
+      </div>
     </header>
   );
 }
@@ -54,7 +64,9 @@ function Header() {
 export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
   const actor = await requireUser();
   const params = await searchParams;
-  const now = new Date();
+  const now = process.env.VISUAL_NOW
+    ? new Date(process.env.VISUAL_NOW)
+    : new Date();
   const filters = parseHistoryFilters(params, todayInSaoPaulo(now));
   const admin = isAdmin(actor);
 
@@ -69,6 +81,8 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
       <div className="flex flex-col gap-6">
         <Header />
         <EmptyState
+          visual="card"
+          avatarSrc={avatarDataUri("vazio-lilac")}
           title="Nenhum setor ativo."
           description="Cadastre ou reative um setor para usar a passagem de turno."
           action={{ label: "Ir para Setores", href: "/admin/setores" }}
@@ -81,6 +95,8 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
       <div className="flex flex-col gap-6">
         <Header />
         <EmptyState
+          visual="card"
+          avatarSrc={avatarDataUri("vazio-lilac")}
           title="Seu setor está inativo."
           description="Peça a um administrador para reativá-lo."
         />
@@ -89,19 +105,26 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
   }
 
   const { sectorId, sectorParam } = screen;
+  // O protótipo mostra os setores na ordem da paleta (criação), não alfabética.
+  // A cor é a chave estável que reproduce essa ordem sem depender do nome.
+  const COLOR_ORDER = ["lilac", "peach", "sky", "green", "pink"] as const;
+  const orderedSectors = [...screen.sectors].sort(
+    (a, b) =>
+      COLOR_ORDER.indexOf(a.color as (typeof COLOR_ORDER)[number]) -
+      COLOR_ORDER.indexOf(b.color as (typeof COLOR_ORDER)[number]),
+  );
   const picker =
     sectorParam === null ? null : (
       <SectorPicker
-        sectors={screen.sectors}
+        sectors={orderedSectors}
         selectedId={sectorParam}
         path="/passagens"
         allowAll
         query={hrefQuery(buildHistoryHref(filters))}
+        layout="fit"
       />
     );
 
-  // Os selects de Turno e Item só existem com um setor escolhido. O turno ou o
-  // item inativo que a URL escolheu entra como "(inativo)" em vez de sumir.
   const [shifts, items]: [HistoryShiftChoice[], HistoryItemChoice[]] =
     sectorId === null
       ? [[], []]
@@ -109,8 +132,6 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
           listHistoryShifts(db, sectorId, filters.shiftId),
           listHistoryItems(db, sectorId, filters.itemId),
         ]);
-  // O item que o select não sabe mostrar (inexistente, de outro setor, ou em
-  // "Todos os setores") vira "todos os itens" antes da consulta.
   const applied: AppliedFilters = {
     ...filters,
     itemId: items.some((entry) => entry.id === filters.itemId)
@@ -127,48 +148,82 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
   const extras = sectorParam === null ? {} : { sector: sectorParam };
   const showSector = admin && sectorId === null;
   const minDate = addDays(todayInSaoPaulo(now), -MAX_DAYS_BACK);
+  const groups = groupHistoryByDay(history.rows, now);
+  const clearFilters = {
+    ...applied,
+    period: "7" as const,
+    shiftId: null,
+    itemId: null,
+    situation: "all" as const,
+  };
 
   return (
-    <div className="flex flex-col gap-6">
-      <Header />
+    <div className="flex flex-col gap-7 pt-7 max-md:gap-6 max-md:pt-3">
+      <div className="flex items-start justify-between gap-3">
+        <Header />
+        <div className="md:hidden">
+          <HistoryFiltersMobile
+            filters={applied}
+            shifts={shifts}
+            items={items}
+            total={history.total}
+            sectorParam={sectorParam}
+          />
+        </div>
+      </div>
       {picker}
       <HistoryFilters
-        key={buildHistoryHref(applied, extras)}
         filters={applied}
         shifts={shifts}
         items={items}
         sectorParam={sectorParam}
       />
-      <p className="text-sm text-muted-foreground">
-        Período:{" "}
-        <span className="tabular-nums">
-          {formatDateBR(filters.from)} a {formatDateBR(filters.to)}
-        </span>
-      </p>
-      {history.rows.length === 0 ? (
-        <EmptyState
-          title="Nenhuma passagem neste período."
-          description="Mude o período ou os filtros para ver mais."
+      <div className="flex flex-col gap-5 max-md:gap-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-mono text-[13px] text-muted-foreground">
+            Período:{" "}
+            <span className="tabular-nums">
+              {formatDateBR(filters.from)} a {formatDateBR(filters.to)}
+            </span>
+          </p>
+          <span className="font-heading text-[15px] leading-[normal] font-bold">
+            {pluralize(history.total, "passagem", "passagens")}
+          </span>
+        </div>
+        {groups.length === 0 ? (
+          <EmptyState
+            visual="card"
+            avatarSrc={avatarDataUri("vazio-lilac")}
+            title="Nenhuma passagem neste período."
+            description="Mude o período ou os filtros para ver mais."
+            action={{
+              label: "Limpar filtros",
+              href: buildHistoryHref(clearFilters, extras),
+            }}
+          />
+        ) : (
+          <div className="flex flex-col gap-7">
+            {groups.map((group) => (
+              <HistoryDayGroup
+                key={group.key}
+                group={group}
+                showSector={showSector}
+                sectorParam={sectorParam}
+                minDate={minDate}
+              />
+            ))}
+          </div>
+        )}
+        <Pagination
+          page={history.page}
+          pageCount={history.pageCount}
+          pathname="/passagens"
+          params={paginationParams(buildHistoryHref(applied, extras))}
+          variant="numbered"
+          total={history.total}
+          pageSize={HISTORY_PAGE_SIZE}
         />
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {history.rows.map((row) => (
-            <HistoryRowItem
-              key={row.key}
-              row={row}
-              showSector={showSector}
-              sectorParam={sectorParam}
-              minDate={minDate}
-            />
-          ))}
-        </ul>
-      )}
-      <Pagination
-        page={history.page}
-        pageCount={history.pageCount}
-        pathname="/passagens"
-        params={paginationParams(buildHistoryHref(applied, extras))}
-      />
+      </div>
     </div>
   );
 }

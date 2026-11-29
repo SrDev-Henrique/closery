@@ -30,9 +30,6 @@ import {
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const HISTORY_DAYS = 6;
-// Entrega e confirmação de cada turno (pela posição do turno no setor), no dia da passagem.
-const DELIVERED_AT = ["12:55", "13:55", "14:55"] as const;
-const CONFIRMED_AT = ["13:05", "14:05", "15:05"] as const;
 // O item que vira estoque no estado rico (spec §5.4).
 const STOCK_ITEM = "Stretch";
 const HISTORY_STATUS_GAP_HOURS = {
@@ -51,7 +48,12 @@ async function seedHistory(
   const carla = await userIdByEmail(db, VISUAL_PEOPLE.carla.email);
   const diego = await userIdByEmail(db, VISUAL_PEOPLE.diego.email);
   const shifts = await db
-    .select({ id: shift.id, name: shift.name })
+    .select({
+      id: shift.id,
+      name: shift.name,
+      startsAt: shift.startsAt,
+      endsAt: shift.endsAt,
+    })
     .from(shift)
     .where(eq(shift.sectorId, sectorId))
     .orderBy(shift.sortOrder);
@@ -82,15 +84,32 @@ async function seedHistory(
       if (isTarget || isPending) continue;
       const by = authors[i % 3] ?? bruno;
       const confirmer = by === carla ? diego : carla;
+      // Entrega 5 min antes do fim do turno e confirmação 10 min depois: os
+      // horários passam a pertencer ao turno da linha, inclusive o da madrugada.
+      let [endHour = 0, endMinute = 0] = turn.endsAt.split(":").map(Number);
+      endMinute -= 5;
+      if (endMinute < 0) {
+        endMinute += 60;
+        endHour = (endHour + 23) % 24;
+      }
+      const crossesMidnight = turn.endsAt < turn.startsAt;
+      const endDay = crossesMidnight
+        ? new Date(dayNow.getTime() + DAY_MS)
+        : dayNow;
+      const deliveredAt = saoPauloAt(
+        `${String(endHour).padStart(2, "0")}:${String(endMinute).padStart(2, "0")}`,
+        endDay,
+      );
+      const confirmedAt = new Date(deliveredAt.getTime() + 10 * 60 * 1000);
       const created = await insertHandover(db, {
         sectorId,
         shiftId: turn.id,
         operationalDate: date,
         status: "confirmed",
         deliveredBy: by,
-        deliveredAt: saoPauloAt(DELIVERED_AT[i % 3] ?? "12:55", dayNow),
+        deliveredAt,
         confirmedBy: confirmer,
-        confirmedAt: saoPauloAt(CONFIRMED_AT[i % 3] ?? "13:05", dayNow),
+        confirmedAt,
         updatedBy: by,
         shiftNameSnapshot: turn.name,
         occurrencesText: d % 2 ? VISUAL_TEXTS.history.occurrences : "",

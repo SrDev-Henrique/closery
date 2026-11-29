@@ -152,7 +152,7 @@ describe("motionUsage", () => {
         "components/motion/MotionProvider.tsx",
         "components/motion/PressButton.tsx",
         "components/passagens/SectorColorFade.tsx",
-        "components/passagens/SectorPicker.tsx",
+        "components/ui/segmented.tsx",
         "components/ui/sheet.tsx",
         "components/ui/tooltip.tsx",
         "lib/motion.ts",

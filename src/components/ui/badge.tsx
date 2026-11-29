@@ -33,6 +33,8 @@ const badgeVariants = cva(
         // o texto subia até 0,8px dentro da pílula). Quem passa outro
         // `text-*` no className repete o `leading-[normal]` depois dele.
         md: "h-6 border-0 px-2.5 leading-[normal] font-semibold",
+        // Selos da linha do histórico: 26px no protótipo (PA-D13); `md` fica em 24px.
+        lg: "h-7 border-0 px-2.5 leading-[normal] font-semibold",
       },
     },
     defaultVariants: {

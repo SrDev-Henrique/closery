@@ -131,3 +131,19 @@ describe("buildPageHref", () => {
     );
   });
 });
+
+describe("resolvePage com tamanho próprio", () => {
+  it("usa 20 no histórico, mantendo o padrão 50 nos admins", () => {
+    expect(resolvePage(88, 3, 20)).toEqual({
+      page: 3,
+      pageCount: 5,
+      offset: 40,
+    });
+    expect(resolvePage(88, 99, 20)).toEqual({
+      page: 5,
+      pageCount: 5,
+      offset: 80,
+    });
+    expect(resolvePage(120, 2)).toEqual({ page: 2, pageCount: 3, offset: 50 });
+  });
+});

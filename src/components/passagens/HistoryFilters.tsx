@@ -1,58 +1,32 @@
 "use client";
 
+import { X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-
-import { SelectField } from "@/components/admin/SelectField";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { useState, useTransition } from "react";
+import { FilterPill } from "@/components/passagens/FilterPill";
+import { PeriodSegmented } from "@/components/passagens/PeriodSegmented";
 import {
   buildHistoryHref,
   type HistoryFilters as Filters,
   type HistoryPeriod,
   type HistorySituationFilter,
 } from "@/features/handovers/historyFilters";
+import { activeFilterCount } from "@/features/handovers/historyPresentation";
+import { isIsoDate } from "@/features/handovers/saoPaulo";
 import type {
   HistoryItemChoice,
   ShiftChoice,
 } from "@/features/handovers/types";
 
-const PERIOD_OPTIONS: readonly { value: HistoryPeriod; label: string }[] = [
-  { value: "7", label: "Últimos 7 dias" },
-  { value: "30", label: "Últimos 30 dias" },
-  { value: "range", label: "Intervalo" },
-];
-
-const SITUATION_OPTIONS: readonly {
-  value: HistorySituationFilter;
-  label: string;
-}[] = [
-  { value: "all", label: "Todas" },
-  { value: "delivered", label: "Entregues" },
-  { value: "expected", label: "Esperadas" },
-  { value: "awaiting", label: "Aguardando" },
-  { value: "confirmed", label: "Confirmada" },
-  { value: "unconfirmed", label: "Não confirmada" },
-  { value: "missing", label: "Sem passagem" },
-  { value: "corrected", label: "Corrigida" },
-];
-
 const ALL_SHIFTS = "all";
 const ALL_ITEMS = "all";
 
-function isPeriod(value: string): value is HistoryPeriod {
-  return PERIOD_OPTIONS.some((option) => option.value === value);
-}
-
-function isSituation(value: string): value is HistorySituationFilter {
-  return SITUATION_OPTIONS.some((option) => option.value === value);
-}
-
-// Filtros do histórico, controlados. Os valores iniciais vêm da URL já
-// interpretada no servidor, então nunca começam em branco. "Aplicar filtros"
-// monta a URL (volta à página 1); "Limpar filtros" é um link.
+/**
+ * Filtros do histórico no desktop. A URL é a única fonte de verdade: cada escolha chama
+ * `router.replace` com o href canônico e volta à página 1. Estado local só para as datas que a
+ * pessoa está digitando (uma data parcial não navega).
+ */
 export function HistoryFilters({
   filters,
   shifts,
@@ -60,128 +34,115 @@ export function HistoryFilters({
   sectorParam,
 }: {
   filters: Filters;
-  // `active: false` = turno desativado que a URL escolheu: aparece como "(inativo)".
   shifts: readonly (ShiftChoice & { active?: boolean })[];
   items?: readonly HistoryItemChoice[];
   sectorParam: string | null;
 }) {
   const router = useRouter();
-  const [period, setPeriod] = useState<HistoryPeriod>(filters.period);
+  const [pending, startTransition] = useTransition();
   const [from, setFrom] = useState(filters.from);
   const [to, setTo] = useState(filters.to);
-  const [shiftId, setShiftId] = useState(filters.shiftId ?? ALL_SHIFTS);
-  const [itemId, setItemId] = useState(filters.itemId ?? ALL_ITEMS);
-  const [situation, setSituation] = useState<HistorySituationFilter>(
-    filters.situation,
-  );
+  const extras = sectorParam === null ? {} : { sector: sectorParam };
 
-  function apply(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    router.push(
-      buildHistoryHref(
-        {
-          period,
-          from,
-          to,
-          shiftId: shiftId === ALL_SHIFTS ? null : shiftId,
-          situation,
-          itemId: itemId === ALL_ITEMS ? null : itemId,
-        },
-        sectorParam === null ? {} : { sector: sectorParam },
-      ),
-    );
+  function apply(patch: Partial<Filters>) {
+    const href = buildHistoryHref({ ...filters, ...patch }, extras);
+    startTransition(() => router.replace(href));
   }
 
-  const clearHref =
-    sectorParam === null
-      ? "/passagens"
-      : `/passagens?setor=${encodeURIComponent(sectorParam)}`;
+  function setRange(nextFrom: string, nextTo: string) {
+    setFrom(nextFrom);
+    setTo(nextTo);
+    if (isIsoDate(nextFrom) && isIsoDate(nextTo) && nextFrom <= nextTo) {
+      apply({ period: "range", from: nextFrom, to: nextTo });
+    }
+  }
+
+  const shiftOptions = [
+    { value: ALL_SHIFTS, label: "Todos os turnos" },
+    ...shifts.map((shift) => ({
+      value: shift.id,
+      label: shift.active === false ? `${shift.name} (inativo)` : shift.name,
+    })),
+  ];
+  const itemOptions = [
+    { value: ALL_ITEMS, label: "Todos os itens" },
+    ...items.map((entry) => ({
+      value: entry.id,
+      label: entry.active
+        ? `${entry.name} (${entry.unit})`
+        : `${entry.name} (${entry.unit}) (inativo)`,
+    })),
+  ];
+  const situationOptions: readonly { value: string; label: string }[] = [
+    { value: "all", label: "Todas" },
+    { value: "delivered", label: "Entregues" },
+    { value: "expected", label: "Esperadas" },
+    { value: "awaiting", label: "Aguardando" },
+    { value: "confirmed", label: "Confirmada" },
+    { value: "unconfirmed", label: "Não confirmada" },
+    { value: "missing", label: "Sem passagem" },
+    { value: "corrected", label: "Corrigida" },
+  ];
+
+  const clearHref = buildHistoryHref(
+    { ...filters, period: "7", shiftId: null, itemId: null, situation: "all" },
+    extras,
+  );
 
   return (
-    <form
-      onSubmit={apply}
-      aria-label="Filtros do histórico"
-      className="flex flex-col gap-4 rounded-lg border bg-card p-3 text-card-foreground"
-    >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <SelectField
-          label="Período"
-          value={period}
-          onValueChange={(value) => {
-            if (isPeriod(value)) setPeriod(value);
-          }}
-          options={PERIOD_OPTIONS}
+    <div className="flex flex-col gap-4 max-md:hidden">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <PeriodSegmented
+          value={filters.period}
+          from={from}
+          to={to}
+          onPeriod={(period: HistoryPeriod) => apply({ period })}
+          onRange={setRange}
         />
         {shifts.length > 0 && (
-          <SelectField
+          <FilterPill
             label="Turno"
-            value={shiftId}
-            onValueChange={setShiftId}
-            options={[
-              { value: ALL_SHIFTS, label: "Todos os turnos" },
-              ...shifts.map((shift) => ({
-                value: shift.id,
-                label:
-                  shift.active === false
-                    ? `${shift.name} (inativo)`
-                    : shift.name,
-              })),
-            ]}
+            value={filters.shiftId ?? ALL_SHIFTS}
+            options={shiftOptions}
+            onSelect={(value) =>
+              apply({ shiftId: value === ALL_SHIFTS ? null : value })
+            }
+            minWidth={199}
           />
         )}
         {items.length > 0 && (
-          <SelectField
+          <FilterPill
             label="Item"
-            value={itemId}
-            onValueChange={setItemId}
-            options={[
-              { value: ALL_ITEMS, label: "Todos os itens" },
-              ...items.map((entry) => ({
-                value: entry.id,
-                label: entry.active
-                  ? `${entry.name} (${entry.unit})`
-                  : `${entry.name} (${entry.unit}) (inativo)`,
-              })),
-            ]}
+            value={filters.itemId ?? ALL_ITEMS}
+            options={itemOptions}
+            onSelect={(value) =>
+              apply({ itemId: value === ALL_ITEMS ? null : value })
+            }
+            minWidth={181}
           />
         )}
-        <SelectField
+        <FilterPill
           label="Situação"
-          value={situation}
-          onValueChange={(value) => {
-            if (isSituation(value)) setSituation(value);
-          }}
-          options={SITUATION_OPTIONS}
+          value={filters.situation}
+          options={situationOptions}
+          onSelect={(value) =>
+            apply({ situation: value as HistorySituationFilter })
+          }
+          minWidth={156}
         />
-        {period === "range" && (
-          <>
-            <Field>
-              <FieldLabel htmlFor="history-from">De</FieldLabel>
-              <Input
-                id="history-from"
-                type="date"
-                value={from}
-                onChange={(event) => setFrom(event.target.value)}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="history-to">Até</FieldLabel>
-              <Input
-                id="history-to"
-                type="date"
-                value={to}
-                onChange={(event) => setTo(event.target.value)}
-              />
-            </Field>
-          </>
+        {activeFilterCount(filters) > 0 && (
+          <Link
+            href={clearHref}
+            className="inline-flex h-11 items-center gap-1.5 rounded-full px-3 font-heading text-sm leading-[normal] font-bold text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:outline-solid focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <X aria-hidden="true" className="size-3.5" />
+            Limpar filtros
+          </Link>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit">Aplicar filtros</Button>
-        <Link href={clearHref} className={buttonVariants({ variant: "ghost" })}>
-          Limpar filtros
-        </Link>
-      </div>
-    </form>
+      <span className="sr-only" aria-live="polite">
+        {pending ? "Atualizando histórico" : ""}
+      </span>
+    </div>
   );
 }

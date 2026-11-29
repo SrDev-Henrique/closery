@@ -17,12 +17,19 @@ function row(overrides: Partial<HistoryRow> = {}): HistoryRow {
     shiftName: "Turno Manhã",
     sectorId: SECTOR,
     sectorName: "Setor Teste",
+    sectorColor: "lilac",
+    shiftStartsAt: "06:00",
+    shiftEndsAt: "14:00",
     handoverId: HANDOVER,
+    deliveredById: "11111111-1111-4111-8111-111111111111",
     situation: "confirmed",
     corrected: false,
     hasDraft: false,
     deliveredByName: "Ana Teste",
     deliveredAt: spDate("2026-11-20", "14:05"),
+    draftSavedAt: null,
+    draftSavedByName: null,
+    draftSavedById: null,
     confirmedByName: "Bia Teste",
     confirmedAt: spDate("2026-11-20", "14:20"),
     ...overrides,
@@ -44,7 +51,8 @@ describe("HistoryRowItem", () => {
     renderRow({ row: row(), showSector: false, sectorParam: null });
 
     const item = screen.getByRole("listitem");
-    expect(item).toHaveTextContent("20/11/2026 · Turno Manhã");
+    expect(item).toHaveTextContent("Turno Manhã");
+    expect(item).toHaveTextContent("06:00–14:00");
     expect(item).toHaveTextContent("Entregue por Ana Teste às 14:05");
     expect(item).toHaveTextContent("Confirmada por Bia Teste");
     expect(item).not.toHaveTextContent("Corrigida");
@@ -96,8 +104,9 @@ describe("HistoryRowItem", () => {
 
   it("admin em 'Todos os setores' vê o setor na linha", () => {
     renderRow({ row: row(), showSector: true, sectorParam: "todos" });
+    expect(screen.getByRole("listitem")).toHaveTextContent("Setor Teste");
     expect(screen.getByRole("listitem")).toHaveTextContent(
-      "Setor Teste · Entregue por Ana Teste às 14:05",
+      "Entregue por Ana Teste às 14:05",
     );
   });
 
@@ -213,5 +222,53 @@ describe("HistoryRowItem", () => {
       });
       expect(screen.getByRole("link", { name: /Abrir/ })).toBeInTheDocument();
     });
+  });
+
+  it("rascunho mostra quem salvou e quando, com o avatar de quem salvou", () => {
+    renderRow({
+      row: row({
+        handoverId: null,
+        situation: "missing",
+        hasDraft: true,
+        deliveredByName: null,
+        deliveredAt: null,
+        deliveredById: null,
+        draftSavedByName: "Carla Teste",
+        draftSavedById: "11111111-1111-4111-8111-111111111111",
+        draftSavedAt: spDate("2026-11-20", "07:58"),
+      }),
+      showSector: false,
+      sectorParam: null,
+    });
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      "Rascunho salvo às 07:58 por Carla Teste",
+    );
+    expect(document.querySelectorAll("img")).toHaveLength(1);
+  });
+
+  it("sem passagem e sem rascunho usa o tile tracejado, sem avatar", () => {
+    renderRow({
+      row: row({
+        handoverId: null,
+        situation: "missing",
+        deliveredByName: null,
+        deliveredAt: null,
+        deliveredById: null,
+      }),
+      showSector: false,
+      sectorParam: null,
+    });
+    expect(screen.getByRole("listitem")).toHaveTextContent(
+      "Ninguém entregou este turno",
+    );
+    expect(
+      document.querySelector('[aria-hidden="true"].border-dashed'),
+    ).toBeTruthy();
+  });
+
+  it("os selos usam 26px (size lg)", () => {
+    renderRow({ row: row(), showSector: false, sectorParam: null });
+    const badges = screen.getByText("Confirmada por Bia Teste").closest("span");
+    expect(badges).toHaveClass("h-7");
   });
 });
