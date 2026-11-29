@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { EmptyState } from "@/components/admin/EmptyState";
+import { PageHero } from "@/components/app-shell/PageHero";
 import { SectorPicker } from "@/components/passagens/SectorPicker";
 import { db } from "@/db";
 import { isAdmin } from "@/features/authz/authz";
@@ -56,13 +57,10 @@ function Header({
   action?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{TITLE}</h1>
-        {subtitle && <p className="text-muted-foreground">{subtitle}</p>}
-      </div>
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <PageHero title={TITLE} subtitle={subtitle} />
       {action}
-    </header>
+    </div>
   );
 }
 
