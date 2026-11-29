@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "cn";
 import { TriangleAlert } from "lucide-react";
 import { type ReactNode, useId } from "react";
 
@@ -43,11 +44,19 @@ function ItemSection({
   if (lines.length === 0) return null;
 
   return (
-    <section aria-labelledby={headingId} className="flex flex-col gap-1">
-      <h2 id={headingId} className="text-lg font-semibold">
+    <section
+      aria-labelledby={headingId}
+      className="flex flex-col gap-2.5 rounded-[32px] bg-card p-8 max-md:p-5.5"
+    >
+      <h2
+        id={headingId}
+        className="font-heading text-[20px] leading-none font-bold"
+      >
         {title}
       </h2>
-      <p className="text-sm text-muted-foreground">{help}</p>
+      <p className="text-[14px] leading-[normal] text-muted-foreground">
+        {help}
+      </p>
       <ul className="flex flex-col divide-y">
         {lines.map((line) => (
           <ItemLineField
@@ -95,20 +104,28 @@ function TextSection({
   const id = useId();
   return (
     <section
-      className={
-        emphasized
-          ? "rounded-lg border-2 border-warning-foreground/40 bg-warning/30 p-4"
-          : undefined
-      }
+      className={cn(
+        "flex flex-col gap-2.5 rounded-[32px] p-8 max-md:p-5.5",
+        emphasized ? "bg-highlight text-on-pastel" : "bg-card",
+      )}
     >
       <Field>
-        <FieldLabel htmlFor={id} className="text-lg font-semibold">
+        <FieldLabel
+          htmlFor={id}
+          className={
+            emphasized
+              ? "font-heading text-[26px] leading-none font-black tracking-[-0.025em] max-md:text-[22px]"
+              : "font-heading text-[20px] leading-none font-bold"
+          }
+        >
           {emphasized && (
             <TriangleAlert aria-hidden="true" className="size-4" />
           )}
           {title}
         </FieldLabel>
-        <FieldDescription>{description}</FieldDescription>
+        <FieldDescription className="text-[14px] leading-[normal]">
+          {description}
+        </FieldDescription>
         <Textarea
           id={id}
           rows={4}

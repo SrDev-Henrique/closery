@@ -50,6 +50,44 @@ function setup(props: Partial<Parameters<typeof HandoverFields>[0]> = {}) {
   return { onChange, onCommit };
 }
 
+describe("HandoverFields — cards do handoff de passagem", () => {
+  it("cada seção é um card de raio 32 com padding 28/32 e título Satoshi 20", () => {
+    setup();
+    const controls = screen
+      .getByRole("heading", { name: "Controles" })
+      .closest("section");
+    expect(controls).toHaveClass(
+      "rounded-[32px]",
+      "bg-card",
+      "p-8",
+      "max-md:p-5.5",
+      "gap-2.5",
+      "flex-col",
+    );
+    expect(screen.getByRole("heading", { name: "Controles" })).toHaveClass(
+      "font-heading",
+      "text-[20px]",
+      "font-bold",
+    );
+  });
+
+  it("a seção destacada do próximo turno usa o amarelo do protótipo", () => {
+    setup();
+    const next = screen.getByText(/Fica para o próximo/).closest("section");
+    expect(next).toHaveClass(
+      "rounded-[32px]",
+      "bg-highlight",
+      "text-on-pastel",
+      "gap-2.5",
+    );
+    expect(screen.getByText(/Fica para o próximo/)).toHaveClass(
+      "text-[26px]",
+      "font-black",
+      "max-md:text-[22px]",
+    );
+  });
+});
+
 describe("HandoverFields", () => {
   it("mostra as quatro seções, na ordem do briefing, com as ajudas", () => {
     setup();
