@@ -91,6 +91,8 @@ const passagens = {
     // Estados de interação que as screenshots desenham: só para medir (Etapa 0.6).
     "paginas-admin-escuro": {
       ...state("dark", "ana", "varias-admin-escuro", SCOPED),
+      // No celular o seletor "30 dias" fica dentro da folha de filtros, fora do viewport.
+      sizes: [1440],
       steps: {
         proto: [
           {
