@@ -48,7 +48,11 @@ function Header({
 export async function DashboardScreen({ searchParams }: DashboardScreenProps) {
   const actor = await requireUser();
   const params = await searchParams;
-  const now = new Date();
+  // Relógio visual congelado para os pares (o histórico de Passagens já faz o
+  // mesmo). Em produção, sem a variável, segue sendo a hora real.
+  const now = process.env.VISUAL_NOW
+    ? new Date(process.env.VISUAL_NOW)
+    : new Date();
   const resolved = await resolveDashboardScope(db, actor, params, now);
 
   if (resolved.kind === "none") {
