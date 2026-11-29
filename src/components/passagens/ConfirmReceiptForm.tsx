@@ -52,14 +52,18 @@ export function ConfirmReceiptForm({ id }: { id: string }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate>
-      <FieldGroup>
+      <FieldGroup className="gap-2.5">
         <Field data-invalid={noteError ? true : undefined}>
-          <FieldLabel htmlFor={`${uid}-note`}>
+          <FieldLabel
+            htmlFor={`${uid}-note`}
+            className="text-[14px] font-semibold"
+          >
             Observação do recebimento (opcional)
           </FieldLabel>
           <Textarea
             id={`${uid}-note`}
             maxLength={CONFIRMATION_NOTE_MAX_LENGTH}
+            className="min-h-21 rounded-[18px] bg-surface2 p-3.5 text-[15px] leading-[1.5] outline-none"
             value={note}
             onChange={(event) => setNote(event.target.value)}
             aria-invalid={noteError ? true : undefined}
@@ -72,7 +76,12 @@ export function ConfirmReceiptForm({ id }: { id: string }) {
 
         {formError && <FieldError>{formError}</FieldError>}
 
-        <Button type="submit" size="lg" disabled={pending}>
+        <Button
+          type="submit"
+          size="pill-lg"
+          className="text-[17px]"
+          disabled={pending}
+        >
           {pending ? "Confirmando…" : "Confirmar recebimento"}
         </Button>
       </FieldGroup>

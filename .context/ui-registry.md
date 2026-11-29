@@ -1042,7 +1042,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** confirmar o recebimento de uma passagem entregue, com observação opcional.
 - **Como funciona:** `"use client"`; formulário controlado: `Textarea` "Observação do recebimento (opcional)" (500 caracteres) e botão "Confirmar recebimento" (pendente: "Confirmando…", desabilitado, um envio só); valida com `confirmHandoverSchema` antes de chamar `confirmHandoverAction`; sucesso = toast "Recebimento confirmado." (a action revalida a página, que passa a mostrar a passagem confirmada); recusa aparece inline (no campo, se for da observação; senão abaixo dele) sem toast, e o que foi digitado fica.
 - **Usa:** `useAdminAction`, `Button`, `Field*`, `Textarea`, `sonner`.
-- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 9).
+- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 9). 2026-11-29 — visual de passagem de turno (Task 10): botão `pill-lg` (56px, Satoshi 17px) e textarea de 84px mínima, raio 18, `bg-surface2` e 15px/1,5; rótulo 14px/600; validação, action e mensagens intactas; 9 testes verdes.
 
 ### HandoverDetail
 - **Status:** ✅ pronto (2026-11-21)

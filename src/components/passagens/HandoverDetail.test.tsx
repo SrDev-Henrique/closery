@@ -184,6 +184,24 @@ async function renderDetail(id: string, search: Record<string, string> = {}) {
 const headingNames = () =>
   screen.getAllByRole("heading").map((heading) => heading.textContent);
 
+describe("HandoverDetail — rail de entrega", () => {
+  it("a entrega é um card de raio 28 com passos em linha do tempo", async () => {
+    const world = await seed();
+    const id = await deliveredHandover(world);
+    mocks.requireUser.mockResolvedValue(world.asBia);
+
+    await renderDetail(id);
+
+    const section = screen
+      .getByRole("heading", { name: "Entrega" })
+      .closest("section");
+    expect(section).toHaveClass("rounded-[28px]", "bg-card", "p-6");
+    expect(within(section as HTMLElement).getByRole("list")).toHaveClass(
+      "flex-col",
+    );
+  });
+});
+
 describe("HandoverDetail", () => {
   beforeEach(async () => {
     if (mocks.client) await resetDb(mocks.client);
