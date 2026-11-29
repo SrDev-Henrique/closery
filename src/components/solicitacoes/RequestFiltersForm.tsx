@@ -1,5 +1,6 @@
 "use client";
 
+import { SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useId, useState } from "react";
@@ -104,6 +105,7 @@ export function RequestFiltersForm({
   const [deliveryFrom, setDeliveryFrom] = useState(filters.delivery.from ?? "");
   const [deliveryTo, setDeliveryTo] = useState(filters.delivery.to ?? "");
   const [itemId, setItemId] = useState(filters.itemId ?? ALL);
+  const [expanded, setExpanded] = useState(false);
   const extras = sectorParam === null ? {} : { sector: sectorParam };
 
   function apply(event: FormEvent<HTMLFormElement>) {
@@ -136,10 +138,10 @@ export function RequestFiltersForm({
     <form
       onSubmit={apply}
       aria-label="Filtros das solicitações"
-      className="flex flex-col gap-4 rounded-lg border bg-card p-3 text-card-foreground"
+      className="flex flex-col gap-3 rounded-[28px] bg-card p-6 text-card-foreground"
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Field>
+      <div className="flex items-end gap-2">
+        <Field className="min-w-0 flex-1">
           <FieldLabel htmlFor={`${uid}-search`}>Busca</FieldLabel>
           <Input
             id={`${uid}-search`}
@@ -152,6 +154,23 @@ export function RequestFiltersForm({
             onChange={(event) => setSearch(event.target.value)}
           />
         </Field>
+        <Button
+          type="button"
+          variant="surface"
+          className="h-11 gap-2 px-4"
+          aria-label="Filtros"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((value) => !value)}
+        >
+          <SlidersHorizontal aria-hidden className="size-4" />
+          Filtros
+        </Button>
+      </div>
+      <div
+        className={
+          expanded ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-4" : "hidden"
+        }
+      >
         <SelectField
           label="Destino"
           value={destination}

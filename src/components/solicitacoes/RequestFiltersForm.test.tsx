@@ -36,6 +36,8 @@ function setup(
       sectorParam={sectorParam}
     />,
   );
+  // No visual novo os filtros extras começam fechados; os testes abaixo precisam deles.
+  fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
 }
 
 describe("RequestFiltersForm", () => {
