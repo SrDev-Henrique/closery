@@ -1,9 +1,10 @@
 // Estado visual de Passagens: as 19 linhas do protótipo (6 dias × 3 turnos + 1), com uma pendente
 // salva por uma pessoa fictícia. Datas relativas a `ctx.now`, como os demais estados do seed.
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { item, shift } from "@/db/schema/catalog";
+import { handover } from "@/db/schema/handovers";
 import { insertHandover, insertHandoverItem } from "../../../../test/fixtures";
 import { VISUAL_PEOPLE } from "../../vocabulary.mjs";
 import {
@@ -74,7 +75,11 @@ async function seedRows(
       // estado cheio e 1+3 = 4 no curto.
       if (day === 0 && index > 0) continue;
       // Uma linha de rascunho: sem passagem, mas com quem salvou e quando.
-      if (variant === "many" && day === 0 && index === 0) {
+      if (
+        day === 0 &&
+        index === 0 &&
+        (variant === "many" || variant === "few")
+      ) {
         await insertHandover(db, {
           sectorId,
           shiftId: turn.id,
@@ -122,6 +127,27 @@ async function seedRows(
         });
       }
     }
+  }
+
+  if (variant === "few") {
+    // Sem os pares de hoje para os turnos 2 e 3 (o protótipo só desenha o Turno 1
+    // em "Hoje"), mantendo as passagens de ontem visíveis pela primeira seleção.
+    for (const turn of turns.slice(1)) {
+      await db
+        .update(shift)
+        .set({ active: false })
+        .where(eq(shift.id, turn.id));
+    }
+    await db
+      .update(handover)
+      .set({ updatedAt: saoPauloAt("07:58", ctx.now) })
+      .where(
+        and(
+          eq(handover.sectorId, sectorId),
+          eq(handover.operationalDate, saoPauloDate(ctx.now, 0)),
+          eq(handover.status, "draft"),
+        ),
+      );
   }
 }
 
