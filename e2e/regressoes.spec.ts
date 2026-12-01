@@ -108,20 +108,23 @@ for (const viewport of WIDTHS) {
       page.getByRole("heading", { name: "Passagem de turno" }),
     ).toBeVisible();
 
-    await expect(page.getByLabel("Quantidade de Rede de proteção")).toHaveCSS(
-      "font-size",
-      viewport.name === "celular" ? "16px" : "20px",
-    );
+    await expect(
+      page
+        .getByLabel("Quantidade de Rede de proteção")
+        .filter({ visible: true }),
+    ).toHaveCSS("font-size", viewport.name === "celular" ? "16px" : "20px");
     await page
       .getByRole("button", { name: "Adicionar observação em Rede de proteção" })
       .click();
     await expect(
-      page.getByRole("textbox", {
-        name: "Observação de Rede de proteção",
-        exact: true,
-      }),
+      page
+        .getByRole("textbox", {
+          name: "Observação de Rede de proteção",
+          exact: true,
+        })
+        .filter({ visible: true }),
     ).toHaveCSS("font-size", "16px");
-    await expect(page.locator("textarea").first()).toHaveCSS(
+    await expect(page.locator("textarea:visible").first()).toHaveCSS(
       "font-size",
       "16px",
     );
@@ -152,7 +155,9 @@ for (const viewport of WIDTHS) {
 
     await page.goto(`/passagens/${created.id}`);
     await expect(
-      page.getByLabel("Observação do recebimento (opcional)"),
+      page
+        .getByLabel("Observação do recebimento (opcional)")
+        .filter({ visible: true }),
     ).toHaveCSS("font-size", "16px");
 
     await page.goto(
