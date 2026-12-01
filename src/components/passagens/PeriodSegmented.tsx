@@ -63,7 +63,7 @@ export function PeriodSegmented({
               // No celular o alvo cobre a altura toda da faixa (44px), por cima do preenchimento dela;
               // o anel de foco é desenhado na pílula visível (o thumb, 4px para dentro), não no alvo.
               sheet &&
-                "-my-1 h-11 focus-visible:ring-0 after:pointer-events-none after:absolute after:inset-x-0 after:inset-y-1 after:rounded-full focus-visible:after:ring-2 focus-visible:after:ring-ring",
+                "-my-1 h-11 focus-visible:outline-none focus-visible:ring-0 after:pointer-events-none after:absolute after:inset-x-0 after:inset-y-1 after:rounded-full focus-visible:after:outline-2 focus-visible:after:outline-solid focus-visible:after:outline-transparent focus-visible:after:ring-2 focus-visible:after:ring-ring",
               option.value === value
                 ? "font-bold text-thumb-foreground"
                 : "font-medium text-foreground",

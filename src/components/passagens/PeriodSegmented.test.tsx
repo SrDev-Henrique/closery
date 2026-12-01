@@ -50,7 +50,14 @@ describe("PeriodSegmented — campos de data do Intervalo", () => {
       />,
     );
     for (const radio of screen.getAllByRole("radio")) {
-      expect(radio).toHaveClass("-my-1", "h-11", "focus-visible:ring-0");
+      expect(radio).toHaveClass(
+        "-my-1",
+        "h-11",
+        "focus-visible:ring-0",
+        "focus-visible:outline-none",
+        "focus-visible:after:outline-solid",
+        "focus-visible:after:outline-transparent",
+      );
       expect(radio).toHaveClass(
         "after:inset-y-1",
         "after:rounded-full",
