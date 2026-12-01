@@ -231,6 +231,67 @@ describe("HandoverHistory — composição do visual", () => {
     ).toBeInTheDocument();
   });
 
+  it("os controles dos filtros seguem a URL: depois de 'Limpar filtros' ou da troca de setor, De/Até e o turno mostram a URL nova", async () => {
+    const { sector, other, morning } = await seed();
+    mocks.requireUser.mockResolvedValue(authzOf({ role: "admin" }));
+    const periodRadio = (name: string) =>
+      within(screen.getByRole("radiogroup", { name: "Período" })).getByRole(
+        "radio",
+        { name },
+      );
+
+    const { rerender } = render(
+      await HandoverHistory({
+        searchParams: Promise.resolve({
+          setor: sector.id,
+          turno: morning.id,
+          periodo: "intervalo",
+          de: "2026-11-10",
+          ate: "2026-11-12",
+        }),
+      }),
+    );
+    expect(screen.getByRole("combobox", { name: "Turno" })).toHaveTextContent(
+      "Turno Manhã",
+    );
+    expect(screen.getByLabelText("De")).toHaveValue("2026-11-10");
+    expect(screen.getByLabelText("Até")).toHaveValue("2026-11-12");
+
+    // Troca de setor com datas novas: nenhum valor do setor e do intervalo antigos sobra.
+    rerender(
+      await HandoverHistory({
+        searchParams: Promise.resolve({
+          setor: other.id,
+          periodo: "intervalo",
+          de: "2026-11-01",
+          ate: "2026-11-02",
+        }),
+      }),
+    );
+    expect(screen.getByLabelText("De")).toHaveValue("2026-11-01");
+    expect(screen.getByLabelText("Até")).toHaveValue("2026-11-02");
+    expect(screen.getByRole("combobox", { name: "Turno" })).toHaveTextContent(
+      "Todos os turnos",
+    );
+
+    // Limpar filtros: URL só com o setor. O Período volta ao padrão e o Intervalo some.
+    rerender(
+      await HandoverHistory({
+        searchParams: Promise.resolve({ setor: other.id }),
+      }),
+    );
+    expect(periodRadio("Últimos 7 dias")).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(periodRadio("Intervalo")).toHaveAttribute("aria-checked", "false");
+    expect(screen.queryByLabelText("De")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Até")).not.toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Turno" })).toHaveTextContent(
+      "Todos os turnos",
+    );
+  });
+
   it("sem passagens: card vazio com Limpar filtros e sem paginação", async () => {
     const { sector } = await seed();
     await db.update(shiftTable).set({ active: false });
