@@ -69,9 +69,16 @@ async function smallTargets(page: Page): Promise<string[]> {
       if (rect.width === 0 || rect.height === 0) continue;
       const style = getComputedStyle(el);
       if (style.visibility === "hidden" || style.display === "none") continue;
-      // O input de rádio escondido do Base UI (1x1, aria-hidden) não é um alvo:
-      // o alvo é o `role=radio` ao lado, que é medido.
-      if (el.tagName === "INPUT" && el.getAttribute("aria-hidden") === "true")
+      // Só o input de rádio escondido do Base UI (type=radio, aria-hidden, caixa de
+      // até 1x1) não é um alvo: o alvo é o `role=radio` ao lado, que é medido. Um
+      // input escondido de outro tipo ou de tamanho real continua sendo medido.
+      if (
+        el.tagName === "INPUT" &&
+        el.getAttribute("aria-hidden") === "true" &&
+        (el as HTMLInputElement).type === "radio" &&
+        rect.width <= 1 &&
+        rect.height <= 1
+      )
         continue;
       if (
         el.closest("[aria-hidden=true],[inert],[hidden]") &&
@@ -326,4 +333,40 @@ test("admin: a folha de filtros aberta em /passagens tem alvos de toque de 44px"
   expect
     .soft(await smallTargets(page), "folha de filtros em /passagens")
     .toEqual([]);
+
+  // O círculo de fechar (40px) fica centrado na área de toque de 44px.
+  const close = await sheet
+    .getByRole("button", { name: "Fechar filtros" })
+    .evaluate((el) => {
+      const outer = el.getBoundingClientRect();
+      const inner = (
+        el.firstElementChild as HTMLElement
+      ).getBoundingClientRect();
+      return {
+        left: inner.left - outer.left,
+        right: outer.right - inner.right,
+        top: inner.top - outer.top,
+        bottom: outer.bottom - inner.bottom,
+      };
+    });
+  expect(close).toEqual({ left: 2, right: 2, top: 2, bottom: 2 });
+
+  // O anel de foco do rádio é a pílula visível (36px, 4px para dentro do alvo de 44px), não o alvo.
+  await page.keyboard.press("Tab");
+  const radio = sheet.getByRole("radio").first();
+  await radio.focus();
+  const ring = await radio.evaluate((el) => {
+    const own = getComputedStyle(el).boxShadow;
+    const after = getComputedStyle(el, "::after");
+    const target = el.getBoundingClientRect();
+    return {
+      ownRing: own !== "none" && !own.startsWith("rgba(0, 0, 0, 0)"),
+      pillRing: after.boxShadow !== "none",
+      pillHeight: Number.parseFloat(after.height),
+      targetHeight: target.height,
+    };
+  });
+  expect(ring.targetHeight).toBe(44);
+  expect(ring.pillHeight).toBe(36);
+  expect(ring.pillRing).toBe(true);
 });

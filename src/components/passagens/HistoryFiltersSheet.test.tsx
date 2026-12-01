@@ -55,6 +55,14 @@ describe("HistoryFiltersSheet", () => {
     expect(screen.getAllByRole("radio").length).toBeGreaterThan(0);
   });
 
+  it("o fechar tem área de toque de 44px e o círculo de 40px alinhado à borda do desenho", () => {
+    renderSheet();
+    const close = screen.getByRole("button", { name: "Fechar filtros" });
+    expect(close).toHaveClass("size-11", "-my-0.5", "-mr-0.5");
+    const circle = close.querySelector("span");
+    expect(circle).toHaveClass("size-10", "rounded-full", "bg-accent");
+  });
+
   it("fecha pelo botão", async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
