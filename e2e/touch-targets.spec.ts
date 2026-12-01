@@ -334,7 +334,8 @@ test("admin: a folha de filtros aberta em /passagens tem alvos de toque de 44px"
     .soft(await smallTargets(page), "folha de filtros em /passagens")
     .toEqual([]);
 
-  // O círculo de fechar (40px) fica centrado na área de toque de 44px.
+  // O círculo de fechar (40px) continua onde o desenho o põe: a borda direita dele encosta na borda de conteúdo do
+  // cabeçalho (o padding de 20px), e a área de toque de 44px é que avança 2px além dela (-mr-0.5).
   const close = await sheet
     .getByRole("button", { name: "Fechar filtros" })
     .evaluate((el) => {
@@ -342,25 +343,32 @@ test("admin: a folha de filtros aberta em /passagens tem alvos de toque de 44px"
       const inner = (
         el.firstElementChild as HTMLElement
       ).getBoundingClientRect();
+      const header = el.parentElement as HTMLElement;
+      const contentRight =
+        header.getBoundingClientRect().right -
+        Number.parseFloat(getComputedStyle(header).paddingRight);
       return {
-        left: inner.left - outer.left,
-        right: outer.right - inner.right,
-        top: inner.top - outer.top,
-        bottom: outer.bottom - inner.bottom,
+        circle: Math.round(inner.width),
+        target: Math.round(outer.width),
+        circleToContentEdge: Math.round(contentRight - inner.right),
       };
     });
-  expect(close).toEqual({ left: 2, right: 2, top: 2, bottom: 2 });
+  expect(close).toEqual({ circle: 40, target: 44, circleToContentEdge: 0 });
 
   // O anel de foco do rádio é a pílula visível (36px, 4px para dentro do alvo de 44px), não o alvo.
   await page.keyboard.press("Tab");
   const radio = sheet.getByRole("radio").first();
   await radio.focus();
   const ring = await radio.evaluate((el) => {
-    const own = getComputedStyle(el).boxShadow;
+    const own = getComputedStyle(el);
     const after = getComputedStyle(el, "::after");
     const target = el.getBoundingClientRect();
     return {
-      ownRing: own !== "none" && !own.startsWith("rgba(0, 0, 0, 0)"),
+      // o alvo de 44px em si não desenha anel nem contorno: o foco aparece só na pílula
+      ownRing:
+        (own.boxShadow !== "none" &&
+          !own.boxShadow.startsWith("rgba(0, 0, 0, 0)")) ||
+        own.outlineStyle !== "none",
       pillRing: after.boxShadow !== "none",
       pillHeight: Number.parseFloat(after.height),
       targetHeight: target.height,
@@ -369,4 +377,5 @@ test("admin: a folha de filtros aberta em /passagens tem alvos de toque de 44px"
   expect(ring.targetHeight).toBe(44);
   expect(ring.pillHeight).toBe(36);
   expect(ring.pillRing).toBe(true);
+  expect(ring.ownRing).toBe(false);
 });
