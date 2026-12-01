@@ -204,4 +204,24 @@ const passagemDeTurno = {
   states,
 };
 
+// Simulação de medida (nunca correção): leva só no app os alvos de 44px do celular de volta à altura do desktop,
+// que é a do protótipo (voltar do hero 36, "Adicionar observação" 32, "Tentar de novo" 40, o curto da barra 34,
+// seletor de setor 40). É o desvio T7 da spec §2.4: o app real fica com 44. Serve para separar, nos pares de 390, o
+// deslocamento dos alvos do que sobra de verdade. Só vale abaixo de 768px (o `max-md` do Tailwind). Com
+// VISUAL_REAL_44=1 ela some e o par mede o app como ele é.
+const MOBILE_DESKTOP_HEIGHTS = String.raw`@media (max-width: 767.98px) {
+  main .h-8.max-md\:h-11 { height: 32px !important; }
+  main .h-9.max-md\:h-11 { height: 36px !important; }
+  main .h-10.max-md\:h-11 { height: 40px !important; }
+  main .h-\[34px\].max-md\:h-11 { height: 34px !important; }
+  main .max-md\:-my-0\.5.max-md\:h-11 { height: 40px !important; margin-block: 0 !important; }
+}`;
+
+if (process.env.VISUAL_REAL_44 !== "1") {
+  for (const config of Object.values(passagemDeTurno.states)) {
+    if ((config.sizes ?? [1440, 390]).includes(390))
+      config.css = MOBILE_DESKTOP_HEIGHTS;
+  }
+}
+
 export default passagemDeTurno;
