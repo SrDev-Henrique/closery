@@ -25,16 +25,19 @@ export function ShiftSelect({
   options,
   onValueChange,
   label = "Turno",
+  disabled = false,
 }: {
   value: string;
   options: readonly ShiftOption[];
   onValueChange: (value: string) => void;
   label?: string;
+  disabled?: boolean;
 }) {
   const current = options.find((option) => option.value === value);
   return (
     <BaseSelect.Root
       value={value}
+      disabled={disabled}
       onValueChange={(next) => onValueChange(String(next))}
       items={options.map((option) => ({
         value: option.value,
