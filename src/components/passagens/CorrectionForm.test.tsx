@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -16,6 +22,7 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
+  showUndoToast: vi.fn(),
 }));
 
 vi.mock("@/app/(app)/passagens/actions", () => ({
@@ -28,6 +35,10 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("sonner", () => ({
   toast: { success: mocks.toastSuccess, error: mocks.toastError },
+}));
+
+vi.mock("@/components/ui/toast-undo", () => ({
+  showUndoToast: mocks.showUndoToast,
 }));
 
 type CorrectionState = HandoverFormState & { mode: "correction" };
@@ -132,8 +143,8 @@ describe("CorrectionForm", () => {
     expect(quantityField("Rede de proteção")).toHaveValue("2");
     expect(quantityField("Fita adesiva")).toHaveValue("10");
     expect(
-      screen.getByRole("textbox", { name: "Observação de Fita adesiva" }),
-    ).toHaveValue("Pedir mais");
+      screen.getByRole("button", { name: "Editar observação de Fita adesiva" }),
+    ).toHaveTextContent("Pedir mais");
     expect(reasonField()).toHaveValue("");
     expect(reasonField()).toHaveAttribute("maxlength", "500");
     expect(
@@ -471,5 +482,145 @@ describe("CorrectionForm — Cancelar", () => {
     await user.type(reasonField(), "   ");
     await user.click(cancelLink());
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
+
+describe("CorrectionForm — observação do item (PD-E6)", () => {
+  beforeEach(() => {
+    for (const mock of Object.values(mocks)) mock.mockReset();
+    mocks.correctHandoverAction.mockResolvedValue(ok({ changes: 1 }));
+  });
+
+  const addNote = () =>
+    screen.getByRole("button", {
+      name: "Adicionar observação em Rede de proteção",
+    });
+  const noteField = () =>
+    screen.getByRole("textbox", { name: "Observação de Rede de proteção" });
+
+  it("Enter confirma a observação e ela entra no payload sem espaços nas pontas", async () => {
+    const { user } = setup();
+
+    await user.click(addNote());
+    await user.type(noteField(), "  Rasgada  {Enter}");
+    expect(
+      screen.getByRole("button", {
+        name: "Editar observação de Rede de proteção",
+      }),
+    ).toHaveTextContent("Rasgada");
+    await user.type(reasonField(), "Faltou anotar");
+    await user.click(submit());
+
+    await waitFor(() => expect(mocks.correctHandoverAction).toHaveBeenCalled());
+    expect(mocks.correctHandoverAction.mock.calls[0]?.[0]).toMatchObject({
+      items: [
+        { itemId: NETS_ID, quantity: 2, note: "Rasgada" },
+        { itemId: TAPE_ID, quantity: 10, note: "Pedir mais" },
+      ],
+    });
+  });
+
+  it("tocar no X depois de digitar descarta: a observação segue como estava", async () => {
+    const { user } = setup();
+
+    await user.click(addNote());
+    await user.type(noteField(), "descartado");
+    await user.click(
+      screen.getByRole("button", {
+        name: "Cancelar observação de Rede de proteção",
+      }),
+    );
+    await user.type(reasonField(), "Contagem errada");
+    await user.click(submit());
+
+    await waitFor(() => expect(mocks.correctHandoverAction).toHaveBeenCalled());
+    expect(mocks.correctHandoverAction.mock.calls[0]?.[0]).toMatchObject({
+      items: [
+        { itemId: NETS_ID, quantity: 2, note: "" },
+        { itemId: TAPE_ID, quantity: 10, note: "Pedir mais" },
+      ],
+    });
+  });
+
+  it("registrar com o campo ainda aberto confirma o texto, mesmo sem o foco sair dele", async () => {
+    const { user, container } = setup();
+
+    await user.type(reasonField(), "Faltou anotar");
+    await user.click(addNote());
+    await user.type(noteField(), "Rasgada");
+    const form = container.querySelector("form");
+    if (!form) throw new Error("form ausente");
+    // `fireEvent.submit` não move o foco: prova o `confirmAll` do envio, e não o blur.
+    fireEvent.submit(form);
+
+    await waitFor(() => expect(mocks.correctHandoverAction).toHaveBeenCalled());
+    expect(mocks.correctHandoverAction.mock.calls[0]?.[0]).toMatchObject({
+      items: [
+        { itemId: NETS_ID, quantity: 2, note: "Rasgada" },
+        { itemId: TAPE_ID, quantity: 10, note: "Pedir mais" },
+      ],
+    });
+  });
+
+  it("excluir mostra o toast com 'Desfazer'; o payload leva a observação vazia e o 'Desfazer' a traz de volta", async () => {
+    const { user } = setup();
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Excluir observação de Fita adesiva",
+      }),
+    );
+
+    expect(mocks.showUndoToast).toHaveBeenCalledTimes(1);
+    const options = mocks.showUndoToast.mock.calls[0]?.[0] as {
+      message: string;
+      onUndo: () => void;
+    };
+    expect(options.message).toBe("Observação excluída.");
+    expect(
+      screen.getByRole("button", {
+        name: "Adicionar observação em Fita adesiva",
+      }),
+    ).toBeInTheDocument();
+
+    await user.type(reasonField(), "Observação errada");
+    await user.click(submit());
+    await waitFor(() => expect(mocks.correctHandoverAction).toHaveBeenCalled());
+    expect(mocks.correctHandoverAction.mock.calls[0]?.[0]).toMatchObject({
+      items: [
+        { itemId: NETS_ID, quantity: 2, note: "" },
+        { itemId: TAPE_ID, quantity: 10, note: "" },
+      ],
+    });
+  });
+
+  it("o 'Desfazer' devolve o texto que foi excluído", async () => {
+    const { user } = setup();
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Excluir observação de Fita adesiva",
+      }),
+    );
+    const options = mocks.showUndoToast.mock.calls[0]?.[0] as {
+      onUndo: () => void;
+    };
+    act(() => options.onUndo());
+
+    expect(
+      screen.getByRole("button", { name: "Editar observação de Fita adesiva" }),
+    ).toHaveTextContent("Pedir mais");
+  });
+
+  it("com texto digitado na observação, o Cancelar pede confirmação (nada se perde em silêncio)", async () => {
+    const { user } = setup();
+
+    await user.click(addNote());
+    await user.type(noteField(), "abc");
+    fireEvent.click(screen.getByRole("link", { name: "Cancelar" }));
+
+    expect(
+      await screen.findByRole("dialog", { name: "Descartar a correção?" }),
+    ).toBeInTheDocument();
   });
 });

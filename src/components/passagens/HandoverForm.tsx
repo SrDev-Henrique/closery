@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import {
   deliverHandoverAction,
@@ -10,6 +10,7 @@ import {
 import { useAdminAction } from "@/components/admin/useAdminAction";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
+import { dismissUndoToast, showUndoToast } from "@/components/ui/toast-undo";
 import type { HandoverFormState } from "@/features/handovers/formState";
 import { handoverProgress } from "@/features/handovers/handoverProgress";
 import {
@@ -32,6 +33,7 @@ import { AutosaveIndicator } from "./AutosaveIndicator";
 import { HandoverFields } from "./HandoverFields";
 import { HandoverHeader } from "./HandoverHeader";
 import { useHandoverAutosave } from "./useHandoverAutosave";
+import { useNoteDrafts } from "./useNoteDrafts";
 
 // Formulário da passagem com salvamento automático por campo. O chamador põe
 // `key={`${shiftId}:${operationalDate}`}` para remontar ao trocar turno/data.
@@ -61,25 +63,84 @@ export function HandoverForm({
   const [delivering, setDelivering] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [switching, setSwitching] = useState(false);
+  const noteDrafts = useNoteDrafts();
+  // Só texto digitado conta para o aviso de saída: o editor recém-aberto e vazio não perde nada.
+  const hasTypedNote = Object.values(noteDrafts.drafts).some(
+    (text) => text.trim() !== "",
+  );
   const autosave = useHandoverAutosave({
     ref: state.ref,
     save: saveHandoverFieldAction,
     initial: state.saved,
+    hasLocalDraft: hasTypedNote,
   });
   const drafting = state.mode === "draft";
 
+  // Os valores mais novos, lidos no mesmo evento em que mudam (confirmar uma observação decide se o
+  // texto mudou olhando aqui, não o render anterior).
+  const valuesRef = useRef(values);
+  // O "Desfazer" do toast sobrevive à navegação: depois de sair da tela ele não regrava nada, e o toast
+  // some junto com o formulário (um "Desfazer" de outra tela não fica inerte na tela).
+  const mountedRef = useRef(true);
+  const undoToastId = useRef<string | number | null>(null);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (undoToastId.current !== null) dismissUndoToast(undoToastId.current);
+    };
+  }, []);
+
+  function apply(change: FieldChange) {
+    valuesRef.current = applyChange(valuesRef.current, change);
+    setValues(valuesRef.current);
+  }
+
   function handleChange(change: FieldChange) {
-    setValues((current) => applyChange(current, change));
+    apply(change);
     autosave.change(change);
   }
 
   function handleCommit(change: FieldChange) {
-    setValues((current) => applyChange(current, change));
+    apply(change);
     autosave.commit(change);
+  }
+
+  // Grava a observação só se o texto mudou: confirmar sem mexer não gera salvamento.
+  function commitNote(itemId: string, text: string) {
+    if ((valuesRef.current.notes[itemId] ?? "") === text) return;
+    handleCommit({ field: "note", itemId, value: text });
+  }
+
+  function handleNoteConfirm(itemId: string) {
+    const text = noteDrafts.confirm(itemId);
+    if (text === undefined) return;
+    commitNote(itemId, text);
+  }
+
+  // Entregar, ver o resumo e trocar turno ou data nunca deixam texto digitado para trás (PD-E6).
+  function confirmOpenNotes() {
+    for (const { itemId, value } of noteDrafts.confirmAll()) {
+      commitNote(itemId, value);
+    }
+  }
+
+  function handleNoteDelete(itemId: string) {
+    const previous = valuesRef.current.notes[itemId] ?? "";
+    if (previous === "") return;
+    handleCommit({ field: "note", itemId, value: "" });
+    undoToastId.current = showUndoToast({
+      message: "Observação excluída.",
+      onUndo: () => {
+        if (!mountedRef.current) return;
+        handleCommit({ field: "note", itemId, value: previous });
+      },
+    });
   }
 
   // Devolve a mensagem de falha, ou null quando entregou (e já navegou).
   async function submit(): Promise<string | null> {
+    confirmOpenNotes();
     // Nada pendente fica para trás: entrega só depois de salvar tudo.
     if (!(await autosave.flush())) return UNSAVED_DELIVER_MESSAGE;
     const result = await run(() => deliverHandoverAction(state.ref), {
@@ -98,6 +159,7 @@ export function HandoverForm({
     if (delivering || !handoverId) return;
     setError(null);
     setDelivering(true);
+    confirmOpenNotes();
     if (!(await autosave.flush())) {
       setError(UNSAVED_SUMMARY_MESSAGE);
       setDelivering(false);
@@ -137,7 +199,10 @@ export function HandoverForm({
             today={today}
             minDate={minDate}
             sectorParam={sectorParam}
-            beforeNavigate={autosave.flush}
+            beforeNavigate={() => {
+              confirmOpenNotes();
+              return autosave.flush();
+            }}
             onPendingChange={setSwitching}
           />
         )}
@@ -148,6 +213,9 @@ export function HandoverForm({
           values={values}
           onChange={handleChange}
           onCommit={handleCommit}
+          noteDrafts={noteDrafts}
+          onNoteConfirm={handleNoteConfirm}
+          onNoteDelete={handleNoteDelete}
           disabled={switching}
           canManageCatalog={canManageCatalog}
           itemsHref={`/admin/itens?setor=${state.ref.sectorId}`}

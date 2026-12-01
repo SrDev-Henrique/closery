@@ -1,9 +1,10 @@
 "use client";
 
+import { cn } from "cn";
 import { Minus, Plus } from "lucide-react";
 import { type ChangeEvent, useState } from "react";
 
-import { Button } from "@/components/ui/button";
+import { PressButton } from "@/components/motion/PressButton";
 import { Input } from "@/components/ui/input";
 import {
   Tooltip,
@@ -16,6 +17,13 @@ import {
   sanitizeQuantityInput,
   stepQuantity,
 } from "@/features/handovers/quantity";
+import { PRESS_SCALE_COUNTER } from "@/lib/motion";
+
+// O botão do contador: 40px de desenho em todas as larguras (PD-E16). Abaixo de 860px o `::after` de 2px
+// por lado dá a área de toque de 44px sem mudar o desenho (cabe dentro da pílula de 48). O aperto é do
+// Motion (`PressButton`, 0,9): por isso a lista de transições não tem `transform`.
+const STEP_BUTTON =
+  "grid size-10 flex-none place-items-center rounded-full border-0 outline-none transition-[background-color,color,opacity] focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none max-md:relative max-md:after:absolute max-md:after:-inset-0.5 max-md:after:content-[''] [&_svg]:pointer-events-none";
 
 // Contador de uma contagem inteira de `min` (padrão 0) a 99.999 (ui-rules §2.2:
 // número nunca em branco). Só dígitos; o campo pode ficar vazio, ou abaixo do
@@ -66,15 +74,17 @@ export function QuantityCounter({
   return (
     <fieldset className="flex min-w-0 items-center gap-2.5">
       <legend className="sr-only">{label}</legend>
-      <div className="flex h-12 items-center gap-1 rounded-full bg-accent p-1 max-md:h-[52px]">
+      <div className="flex h-12 items-center gap-1 rounded-full bg-accent p-1">
         <Tooltip>
           <TooltipTrigger
             render={
-              <Button
+              <PressButton
                 type="button"
-                variant="surface"
-                size="icon"
-                className="size-10 rounded-full border-0 max-md:size-11"
+                pressScale={PRESS_SCALE_COUNTER}
+                className={cn(
+                  STEP_BUTTON,
+                  "bg-transparent text-foreground disabled:opacity-35",
+                )}
                 aria-label={`Diminuir ${label}`}
                 disabled={disabled || value <= min}
                 onClick={() => step(-1)}
@@ -91,7 +101,10 @@ export function QuantityCounter({
           pattern="[0-9]*"
           maxLength={String(MAX_QUANTITY).length}
           autoComplete="off"
-          className="w-14 max-md:h-11 border-0 bg-transparent text-center font-heading text-base md:text-[20px] leading-none font-black tabular-nums outline-none"
+          className={cn(
+            "w-14 max-md:h-11 border-0 bg-transparent dark:bg-transparent dark:disabled:bg-transparent text-center font-heading text-base md:text-[20px] leading-none font-black tabular-nums outline-none",
+            value === 0 ? "text-muted-foreground" : "text-foreground",
+          )}
           aria-label={`Quantidade de ${label}`}
           value={draft ?? String(value)}
           disabled={disabled}
@@ -102,10 +115,13 @@ export function QuantityCounter({
         <Tooltip>
           <TooltipTrigger
             render={
-              <Button
+              <PressButton
                 type="button"
-                size="icon"
-                className="size-10 rounded-full border-0 max-md:size-11"
+                pressScale={PRESS_SCALE_COUNTER}
+                className={cn(
+                  STEP_BUTTON,
+                  "bg-primary text-primary-foreground hover:bg-primary/80 disabled:opacity-50",
+                )}
                 aria-label={`Aumentar ${label}`}
                 disabled={disabled || value >= MAX_QUANTITY}
                 onClick={() => step(1)}

@@ -1,10 +1,12 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import type { FieldValues, ItemLine } from "@/features/handovers/types";
 import { HandoverFields } from "./HandoverFields";
+import { useNoteDrafts } from "./useNoteDrafts";
 
 const REDE: ItemLine = {
   itemId: "a1",
@@ -30,24 +32,48 @@ const EMPTY_VALUES: FieldValues = {
   notes: { a1: "", b1: "" },
 };
 
-function setup(props: Partial<Parameters<typeof HandoverFields>[0]> = {}) {
+type FieldsProps = ComponentProps<typeof HandoverFields>;
+type HostProps = Omit<FieldsProps, "noteDrafts" | "onNoteConfirm"> & {
+  onNoteConfirmed: (itemId: string, text: string | undefined) => void;
+};
+
+// O pai de teste: dono do `useNoteDrafts`, como o formulário. `onNoteConfirm` confirma o rascunho e
+// repassa o texto devolvido ao teste.
+function Host({ onNoteConfirmed, ...props }: HostProps) {
+  const noteDrafts = useNoteDrafts();
+  return (
+    <HandoverFields
+      {...props}
+      noteDrafts={noteDrafts}
+      onNoteConfirm={(itemId) =>
+        onNoteConfirmed(itemId, noteDrafts.confirm(itemId))
+      }
+    />
+  );
+}
+
+function setup(props: Partial<Omit<HostProps, "onNoteConfirmed">> = {}) {
   const onChange = vi.fn();
   const onCommit = vi.fn();
+  const onNoteConfirmed = vi.fn();
+  const onNoteDelete = vi.fn();
   render(
     <TooltipProvider>
-      <HandoverFields
+      <Host
         controls={[REDE]}
         stock={[FITA]}
         values={EMPTY_VALUES}
         onChange={onChange}
         onCommit={onCommit}
+        onNoteDelete={onNoteDelete}
+        onNoteConfirmed={onNoteConfirmed}
         canManageCatalog={false}
         itemsHref="/admin/itens?setor=s1"
         {...props}
       />
     </TooltipProvider>,
   );
-  return { onChange, onCommit };
+  return { onChange, onCommit, onNoteConfirmed, onNoteDelete };
 }
 
 describe("HandoverFields — cards do handoff de passagem", () => {
@@ -199,8 +225,8 @@ describe("HandoverFields", () => {
     });
   });
 
-  it("+ do item manda quantity com o itemId; observação manda note", async () => {
-    const { onChange, onCommit } = setup();
+  it("+ do item manda quantity com o itemId; a observação só sai quando se confirma (nunca por tecla)", async () => {
+    const { onChange, onCommit, onNoteConfirmed } = setup();
 
     await userEvent.click(
       screen.getByRole("button", { name: "Aumentar Rede de proteção" }),
@@ -215,6 +241,8 @@ describe("HandoverFields", () => {
       itemId: "a1",
       value: 1,
     });
+    onChange.mockClear();
+    onCommit.mockClear();
 
     await userEvent.click(
       screen.getByRole("button", {
@@ -225,11 +253,76 @@ describe("HandoverFields", () => {
       screen.getByLabelText("Observação de Fita adesiva"),
       "x",
     );
-    expect(onChange).toHaveBeenLastCalledWith({
-      field: "note",
-      itemId: "b1",
-      value: "x",
+    // Digitar não toca nos valores nem no autosave: o texto mora no rascunho local.
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onCommit).not.toHaveBeenCalled();
+    expect(onNoteConfirmed).not.toHaveBeenCalled();
+
+    await userEvent.keyboard("{Enter}");
+    expect(onNoteConfirmed).toHaveBeenCalledTimes(1);
+    expect(onNoteConfirmed).toHaveBeenCalledWith("b1", "x");
+  });
+
+  it("a observação salva aparece como bloco, nunca como campo", () => {
+    setup({
+      values: { ...EMPTY_VALUES, notes: { a1: "box 4", b1: "" } },
     });
+
+    expect(
+      screen.getByRole("button", {
+        name: "Editar observação de Rede de proteção",
+      }),
+    ).toHaveTextContent("box 4");
+    expect(
+      screen.queryByRole("textbox", { name: "Observação de Rede de proteção" }),
+    ).toBeNull();
+  });
+
+  it("clicar na observação salva abre o editor com o texto salvo", async () => {
+    setup({ values: { ...EMPTY_VALUES, notes: { a1: "box 4", b1: "" } } });
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Editar observação de Rede de proteção",
+      }),
+    );
+
+    expect(screen.getByLabelText("Observação de Rede de proteção")).toHaveValue(
+      "box 4",
+    );
+  });
+
+  it("excluir chama onNoteDelete com o item (o pai grava vazio e mostra o 'Desfazer')", async () => {
+    const { onNoteDelete } = setup({
+      values: { ...EMPTY_VALUES, notes: { a1: "", b1: "Pedir mais" } },
+    });
+
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: "Excluir observação de Fita adesiva",
+      }),
+    );
+
+    expect(onNoteDelete).toHaveBeenCalledTimes(1);
+    expect(onNoteDelete).toHaveBeenCalledWith("b1");
+  });
+
+  it("desabilitado trava as observações salvas e o editor", () => {
+    setup({
+      disabled: true,
+      values: { ...EMPTY_VALUES, notes: { a1: "box 4", b1: "" } },
+    });
+
+    expect(
+      screen.getByRole("button", {
+        name: "Editar observação de Rede de proteção",
+      }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", {
+        name: "Adicionar observação em Fita adesiva",
+      }),
+    ).toBeDisabled();
   });
 
   it("o campo de texto limita 2.000 caracteres e usa fonte de 16px", () => {

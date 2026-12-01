@@ -24,6 +24,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
+import { showUndoToast } from "@/components/ui/toast-undo";
 import {
   type FieldErrors,
   INVALID_INPUT_MESSAGE,
@@ -38,9 +39,11 @@ import {
 import { REASON_MAX_LENGTH } from "@/features/handovers/limits";
 import { HANDOVER_NOT_FOUND_MESSAGE } from "@/features/handovers/messages";
 import { correctHandoverSchema } from "@/features/handovers/schemas";
+import type { FieldValues } from "@/features/handovers/types";
 import { handoverHref } from "@/features/handovers/urls";
 
 import { HandoverFields } from "./HandoverFields";
+import { useNoteDrafts } from "./useNoteDrafts";
 
 // Correção de passagem confirmada (D13): sem salvamento automático. Tudo vai
 // de uma vez, com o motivo, e é o servidor que calcula o que mudou.
@@ -57,19 +60,55 @@ export function CorrectionForm({
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [discardOpen, setDiscardOpen] = useState(false);
+  const noteDrafts = useNoteDrafts();
+  // Texto digitado numa observação ainda aberta também é "o que perder" (PD-E6).
+  const hasTypedNote = Object.values(noteDrafts.drafts).some(
+    (text) => text.trim() !== "",
+  );
 
-  // Há o que perder: algum valor mudou ou o motivo tem texto (só espaços não conta).
+  // Há o que perder: algum valor mudou, o motivo tem texto (só espaços não conta) ou há observação em edição.
   const dirty =
-    !sameValues(values, initialValues(state)) || reason.trim() !== "";
+    !sameValues(values, initialValues(state)) ||
+    reason.trim() !== "" ||
+    hasTypedNote;
 
   const lines = [...state.controls, ...state.stock];
   const backHref = state.handoverId
     ? handoverHref(state.handoverId)
     : "/passagens";
 
+  function setNote(itemId: string, value: string) {
+    setValues((current) =>
+      applyChange(current, { field: "note", itemId, value }),
+    );
+  }
+
+  function handleNoteConfirm(itemId: string) {
+    const text = noteDrafts.confirm(itemId);
+    if (text !== undefined) setNote(itemId, text);
+  }
+
+  function handleNoteDelete(itemId: string) {
+    const previous = values.notes[itemId] ?? "";
+    if (previous === "") return;
+    setNote(itemId, "");
+    showUndoToast({
+      message: "Observação excluída.",
+      onUndo: () => setNote(itemId, previous),
+    });
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
+    // Nada digitado fica para trás: o que está em edição entra no que vai ser registrado.
+    const confirmed = noteDrafts.confirmAll();
+    const effective = confirmed.reduce<FieldValues>(
+      (current, { itemId, value }) =>
+        applyChange(current, { field: "note", itemId, value }),
+      values,
+    );
+    if (confirmed.length > 0) setValues(effective);
     setFieldErrors({});
     setFormError(null);
 
@@ -82,12 +121,12 @@ export function CorrectionForm({
     const input = {
       id,
       reason,
-      occurrencesText: values.occurrencesText,
-      nextShiftText: values.nextShiftText,
+      occurrencesText: effective.occurrencesText,
+      nextShiftText: effective.nextShiftText,
       items: lines.map((line) => ({
         itemId: line.itemId,
-        quantity: values.quantities[line.itemId] ?? line.quantity,
-        note: values.notes[line.itemId] ?? "",
+        quantity: effective.quantities[line.itemId] ?? line.quantity,
+        note: effective.notes[line.itemId] ?? "",
       })),
     };
     const parsed = correctHandoverSchema.safeParse(input);
@@ -127,6 +166,9 @@ export function CorrectionForm({
             setValues((current) => applyChange(current, change))
           }
           onCommit={() => {}}
+          noteDrafts={noteDrafts}
+          onNoteConfirm={handleNoteConfirm}
+          onNoteDelete={handleNoteDelete}
           disabled={pending}
           canManageCatalog={false}
           itemsHref={`/admin/itens?setor=${state.ref.sectorId}`}

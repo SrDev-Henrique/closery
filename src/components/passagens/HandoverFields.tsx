@@ -20,6 +20,7 @@ import type {
   ItemLine,
 } from "@/features/handovers/types";
 import { ItemLineField } from "./ItemLineField";
+import type { NoteDrafts } from "./useNoteDrafts";
 
 const COUNTER_THRESHOLD = Math.floor(TEXT_MAX_LENGTH * 0.9);
 
@@ -30,6 +31,9 @@ function ItemSection({
   values,
   onChange,
   onCommit,
+  noteDrafts,
+  onNoteConfirm,
+  onNoteDelete,
   disabled,
 }: {
   title: string;
@@ -38,6 +42,9 @@ function ItemSection({
   values: FieldValues;
   onChange: (change: FieldChange) => void;
   onCommit: (change: FieldChange) => void;
+  noteDrafts: NoteDrafts;
+  onNoteConfirm: (itemId: string) => void;
+  onNoteDelete: (itemId: string) => void;
   disabled: boolean;
 }) {
   const headingId = useId();
@@ -57,28 +64,31 @@ function ItemSection({
       <p className="text-[14px] leading-[normal] text-muted-foreground">
         {help}
       </p>
-      <ul className="flex flex-col divide-y">
-        {lines.map((line) => (
-          <ItemLineField
-            key={line.itemId}
-            line={line}
-            quantity={values.quantities[line.itemId] ?? 0}
-            note={values.notes[line.itemId] ?? ""}
-            disabled={disabled}
-            onQuantityChange={(value) =>
-              onChange({ field: "quantity", itemId: line.itemId, value })
-            }
-            onQuantityCommit={(value) =>
-              onCommit({ field: "quantity", itemId: line.itemId, value })
-            }
-            onNoteChange={(value) =>
-              onChange({ field: "note", itemId: line.itemId, value })
-            }
-            onNoteCommit={(value) =>
-              onCommit({ field: "note", itemId: line.itemId, value })
-            }
-          />
-        ))}
+      <ul className="flex flex-col">
+        {lines.map((line) => {
+          const note = values.notes[line.itemId] ?? "";
+          return (
+            <ItemLineField
+              key={line.itemId}
+              line={line}
+              quantity={values.quantities[line.itemId] ?? 0}
+              note={note}
+              noteDraft={noteDrafts.drafts[line.itemId]}
+              disabled={disabled}
+              onQuantityChange={(value) =>
+                onChange({ field: "quantity", itemId: line.itemId, value })
+              }
+              onQuantityCommit={(value) =>
+                onCommit({ field: "quantity", itemId: line.itemId, value })
+              }
+              onNoteOpen={() => noteDrafts.open(line.itemId, note)}
+              onNoteDraftChange={(text) => noteDrafts.change(line.itemId, text)}
+              onNoteCancel={() => noteDrafts.cancel(line.itemId)}
+              onNoteConfirm={() => onNoteConfirm(line.itemId)}
+              onNoteDelete={() => onNoteDelete(line.itemId)}
+            />
+          );
+        })}
       </ul>
     </section>
   );
@@ -164,6 +174,9 @@ export function HandoverFields({
   values,
   onChange,
   onCommit,
+  noteDrafts,
+  onNoteConfirm,
+  onNoteDelete,
   disabled = false,
   canManageCatalog,
   itemsHref,
@@ -174,6 +187,10 @@ export function HandoverFields({
   values: FieldValues;
   onChange: (change: FieldChange) => void;
   onCommit: (change: FieldChange) => void;
+  // As observações abertas (texto local, PD-E6) e o que fazer ao confirmar ou excluir uma. O pai grava.
+  noteDrafts: NoteDrafts;
+  onNoteConfirm: (itemId: string) => void;
+  onNoteDelete: (itemId: string) => void;
   disabled?: boolean;
   canManageCatalog: boolean;
   itemsHref: string;
@@ -207,6 +224,9 @@ export function HandoverFields({
             values={values}
             onChange={onChange}
             onCommit={onCommit}
+            noteDrafts={noteDrafts}
+            onNoteConfirm={onNoteConfirm}
+            onNoteDelete={onNoteDelete}
             disabled={disabled}
           />
           <ItemSection
@@ -216,6 +236,9 @@ export function HandoverFields({
             values={values}
             onChange={onChange}
             onCommit={onCommit}
+            noteDrafts={noteDrafts}
+            onNoteConfirm={onNoteConfirm}
+            onNoteDelete={onNoteDelete}
             disabled={disabled}
           />
         </>

@@ -92,7 +92,12 @@ async function smallTargets(page: Page): Promise<string[]> {
       )
         continue;
       if (rect.right < 0 || rect.left > window.innerWidth) continue;
-      if (rect.width >= min && rect.height >= min) continue;
+      // O contador desenha o botão com 40px e amplia a área para 44px com `after:-inset-0.5` (2px por
+      // lado, PD-E16): a caixa medida soma essa folga.
+      const grow = (el.getAttribute("class") ?? "").includes("after:-inset-0.5")
+        ? 4
+        : 0;
+      if (rect.width + grow >= min && rect.height + grow >= min) continue;
       const block = el.closest("p, li, label");
       if (
         el.tagName === "A" &&

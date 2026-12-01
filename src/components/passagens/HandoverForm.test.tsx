@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -27,6 +28,8 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
+  showUndoToast: vi.fn(),
+  dismissUndoToast: vi.fn(),
 }));
 
 vi.mock("@/app/(app)/passagens/actions", () => ({
@@ -38,6 +41,11 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("sonner", () => ({
   toast: { success: mocks.toastSuccess, error: mocks.toastError },
+}));
+
+vi.mock("@/components/ui/toast-undo", () => ({
+  showUndoToast: mocks.showUndoToast,
+  dismissUndoToast: mocks.dismissUndoToast,
 }));
 
 const SECTOR_ID = "11111111-1111-4111-8111-111111111111";
@@ -240,9 +248,11 @@ describe("HandoverForm", () => {
     expect(
       screen.getByRole("textbox", { name: "Quantidade de Rede de proteção" }),
     ).toHaveValue("7");
-    expect(screen.getByLabelText("Observação de Rede de proteção")).toHaveValue(
-      "box 4",
-    );
+    expect(
+      screen.getByRole("button", {
+        name: "Editar observação de Rede de proteção",
+      }),
+    ).toHaveTextContent("box 4");
     expect(screen.getByLabelText("Ocorrências do turno")).toHaveValue(
       "Rede rasgada no box 4.",
     );
@@ -587,5 +597,239 @@ describe("HandoverForm", () => {
       );
       expect(mocks.save).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("HandoverForm — observação do item (PD-E6)", () => {
+  const addNote = () =>
+    screen.getByRole("button", {
+      name: "Adicionar observação em Rede de proteção",
+    });
+  const noteField = () =>
+    screen.getByLabelText("Observação de Rede de proteção");
+  const unload = () => {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  beforeEach(() => {
+    for (const mock of Object.values(mocks)) mock.mockReset();
+    mocks.save.mockResolvedValue(savedOk());
+    mocks.deliver.mockResolvedValue(ok({ id: "h1", deliveredAt: new Date() }));
+    mocks.showUndoToast.mockReturnValue("undo-1");
+  });
+
+  it("Enter grava a observação (sem espaços nas pontas) uma vez, e o bloco salvo aparece", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.click(addNote());
+    await user.type(noteField(), "  box 4  ");
+    // Digitar não salva nada: o rascunho é local.
+    expect(mocks.save).not.toHaveBeenCalled();
+    await user.keyboard("{Enter}");
+
+    await waitFor(() =>
+      expect(mocks.save).toHaveBeenCalledWith(
+        expect.objectContaining({
+          field: "note",
+          itemId: REDE_ID,
+          value: "box 4",
+        }),
+      ),
+    );
+    expect(mocks.save).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole("button", {
+        name: "Editar observação de Rede de proteção",
+      }),
+    ).toHaveTextContent("box 4");
+  });
+
+  it("tocar no X depois de digitar não grava nada (PT-02), nem depois do debounce", async () => {
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.click(addNote());
+    await user.type(noteField(), "texto que não pode sobrar");
+    await user.click(
+      screen.getByRole("button", {
+        name: "Cancelar observação de Rede de proteção",
+      }),
+    );
+    // O debounce do autosave é de 800 ms: se algo tivesse sido agendado, já teria saído.
+    await new Promise((resolve) => setTimeout(resolve, 900));
+
+    expect(mocks.save).not.toHaveBeenCalled();
+    expect(addNote()).toBeInTheDocument();
+  });
+
+  it("'Entregar turno' com a observação ainda aberta grava o texto ANTES de entregar", async () => {
+    const order: string[] = [];
+    mocks.save.mockImplementation(async () => {
+      order.push("save");
+      return savedOk();
+    });
+    mocks.deliver.mockImplementation(async () => {
+      order.push("deliver");
+      return ok({ id: "h1", deliveredAt: new Date() });
+    });
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.click(addNote());
+    await user.type(noteField(), "abc");
+    // `fireEvent` não move o foco: prova o caminho do `deliver()`, e não o do blur.
+    fireEvent.click(deliverButton());
+
+    await waitFor(() => expect(order).toEqual(["save", "deliver"]));
+    expect(mocks.save).toHaveBeenCalledWith(
+      expect.objectContaining({ field: "note", itemId: REDE_ID, value: "abc" }),
+    );
+  });
+
+  it("'Ver resumo' (passagem entregue) com a observação aberta grava antes de abrir o resumo", async () => {
+    const order: string[] = [];
+    mocks.save.mockImplementation(async () => {
+      order.push("save");
+      return savedOk();
+    });
+    mocks.push.mockImplementation(() => {
+      order.push("push");
+    });
+    const user = userEvent.setup();
+    renderForm({
+      ...STATE,
+      handoverId: "h1",
+      status: "delivered",
+      mode: "edit",
+    });
+
+    await user.click(addNote());
+    await user.type(noteField(), "abc");
+    fireEvent.click(screen.getByRole("button", { name: "Ver resumo" }));
+
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith("/passagens/h1"),
+    );
+    expect(order).toEqual(["save", "push"]);
+  });
+
+  it("trocar de turno com a observação aberta grava antes de navegar", async () => {
+    const order: string[] = [];
+    mocks.save.mockImplementation(async () => {
+      order.push("save");
+      return savedOk();
+    });
+    mocks.push.mockImplementation(() => {
+      order.push("push");
+    });
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.click(addNote());
+    await user.type(noteField(), "abc");
+    await user.click(screen.getByRole("combobox", { name: "Turno" }));
+    await user.click(
+      await screen.findByRole("option", { name: /Turno Tarde/ }),
+    );
+
+    await waitFor(() => expect(mocks.push).toHaveBeenCalled());
+    expect(order).toEqual(["save", "push"]);
+  });
+
+  it("excluir grava vazio, mostra o toast com 'Desfazer' e o 'Desfazer' regrava o texto", async () => {
+    const user = userEvent.setup();
+    renderForm({ ...STATE, controls: [{ ...REDE, note: "box 4" }] });
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Excluir observação de Rede de proteção",
+      }),
+    );
+
+    await waitFor(() =>
+      expect(mocks.save).toHaveBeenCalledWith(
+        expect.objectContaining({ field: "note", itemId: REDE_ID, value: "" }),
+      ),
+    );
+    expect(mocks.showUndoToast).toHaveBeenCalledTimes(1);
+    const options = mocks.showUndoToast.mock.calls[0]?.[0] as {
+      message: string;
+      onUndo: () => void;
+    };
+    expect(options.message).toBe("Observação excluída.");
+    expect(addNote()).toBeInTheDocument();
+
+    act(() => options.onUndo());
+
+    await waitFor(() =>
+      expect(mocks.save).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          field: "note",
+          itemId: REDE_ID,
+          value: "box 4",
+        }),
+      ),
+    );
+    expect(
+      screen.getByRole("button", {
+        name: "Editar observação de Rede de proteção",
+      }),
+    ).toHaveTextContent("box 4");
+  });
+
+  it("o 'Desfazer' depois que o formulário saiu da tela não grava nada, e o toast fecha com ele", async () => {
+    const user = userEvent.setup();
+    const view = render(
+      <TooltipProvider>
+        <HandoverForm
+          state={{ ...STATE, controls: [{ ...REDE, note: "box 4" }] }}
+          shifts={SHIFTS}
+          today="2026-11-20"
+          minDate="2026-10-20"
+          sectorParam={null}
+          canManageCatalog={false}
+        />
+      </TooltipProvider>,
+    );
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Excluir observação de Rede de proteção",
+      }),
+    );
+    await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1));
+    const options = mocks.showUndoToast.mock.calls[0]?.[0] as {
+      onUndo: () => void;
+    };
+    expect(mocks.dismissUndoToast).not.toHaveBeenCalled();
+
+    view.unmount();
+    expect(mocks.dismissUndoToast).toHaveBeenCalledWith("undo-1");
+    options.onUndo();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+
+    expect(mocks.save).toHaveBeenCalledTimes(1);
+  });
+
+  it("a observação aberta com texto entra no aviso de saída; vazia ou depois do X, não", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    expect(unload()).toBe(false);
+
+    await user.click(addNote());
+    expect(unload()).toBe(false);
+
+    await user.type(noteField(), "abc");
+    expect(unload()).toBe(true);
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Cancelar observação de Rede de proteção",
+      }),
+    );
+    expect(unload()).toBe(false);
   });
 });

@@ -1,9 +1,16 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { PRESS_SCALE_COUNTER } from "@/lib/motion";
+import {
+  MotionTree,
+  scaleOf,
+  stubReducedMotion,
+  wait,
+} from "../../../test/motion";
 import { heightUnit, TOUCH_UNIT } from "../../../test/touchTargets";
 import { QuantityCounter } from "./QuantityCounter";
 
@@ -48,24 +55,127 @@ function hover(element: HTMLElement) {
 }
 
 describe("QuantityCounter — pílula do handoff de passagem", () => {
-  it("a pílula é de 48px em accent, com botões de 40px e valor Satoshi 900/20", () => {
+  it("a pílula é de 48px em accent, com padding 4, em todas as larguras (PD-E16)", () => {
     setup();
-    expect(minus().parentElement).toHaveClass(
-      "h-12",
-      "rounded-full",
-      "bg-accent",
-      "p-1",
-    );
-    expect(minus()).toHaveClass("size-10", "rounded-full", "border-0");
-    expect(plus()).toHaveClass("size-10", "rounded-full", "border-0");
+
+    const pill = minus().parentElement;
+    expect(pill).toHaveClass("h-12", "rounded-full", "bg-accent", "p-1");
+    expect(pill?.className).not.toMatch(/max-md:h-/);
+  });
+
+  it("os botões têm 40px de desenho e 44px de área abaixo de 860px (::after de 2px por lado)", () => {
+    setup();
+
+    for (const button of [minus(), plus()]) {
+      expect(button).toHaveClass(
+        "size-10",
+        "rounded-full",
+        "border-0",
+        "max-md:relative",
+        "max-md:after:absolute",
+        "max-md:after:-inset-0.5",
+      );
+      expect(button.className).not.toMatch(/max-md:size-/);
+    }
+  });
+
+  it("o − é transparente e o + é a tinta primária", () => {
+    setup();
+
+    expect(minus()).toHaveClass("bg-transparent");
+    expect(plus()).toHaveClass("bg-primary", "text-primary-foreground");
+  });
+
+  it("o valor é Satoshi 900/20 e fica em muted-foreground enquanto é 0", async () => {
+    setup();
+
     expect(input()).toHaveClass(
       "w-14",
       "font-heading",
       "md:text-[20px]",
       "font-black",
       "tabular-nums",
+      "text-muted-foreground",
     );
+    await userEvent.click(plus());
+    expect(input()).toHaveClass("text-foreground");
+    expect(input()).not.toHaveClass("text-muted-foreground");
+  });
+
+  it("a unidade fica ao lado, com 52px no mínimo", () => {
+    setup();
+
     expect(screen.getByText(/^rol/)).toHaveClass("min-w-[52px]", "text-[14px]");
+  });
+});
+
+describe("QuantityCounter — aperto dos botões (PRESS_SCALE_COUNTER)", () => {
+  let restoreMedia: () => void = () => {};
+
+  afterEach(() => {
+    restoreMedia();
+    restoreMedia = () => {};
+  });
+
+  function mount(initial = 3) {
+    function Harness() {
+      const [value, setValue] = useState(initial);
+      return (
+        <MotionTree>
+          <TooltipProvider>
+            <QuantityCounter
+              label={LABEL}
+              unit="rolo"
+              value={value}
+              onChange={setValue}
+            />
+          </TooltipProvider>
+        </MotionTree>
+      );
+    }
+    render(<Harness />);
+  }
+
+  const press = (element: HTMLElement) =>
+    fireEvent.pointerDown(element, { pointerType: "mouse", button: 0 });
+  const release = (element: HTMLElement) =>
+    fireEvent.pointerUp(element, { pointerType: "mouse", button: 0 });
+
+  it("o + encolhe até 0,9 ao apertar e volta ao soltar", async () => {
+    restoreMedia = stubReducedMotion(false);
+    mount();
+
+    expect(PRESS_SCALE_COUNTER).toBe(0.9);
+    press(plus());
+    await waitFor(() =>
+      expect(scaleOf(plus().style.transform)).toBe(PRESS_SCALE_COUNTER),
+    );
+    release(plus());
+    await waitFor(() => expect(plus().style.transform).toBe("none"));
+  });
+
+  it("o − também encolhe até 0,9", async () => {
+    restoreMedia = stubReducedMotion(false);
+    mount();
+
+    press(minus());
+    await waitFor(() =>
+      expect(scaleOf(minus().style.transform)).toBe(PRESS_SCALE_COUNTER),
+    );
+    release(minus());
+    await waitFor(() => expect(minus().style.transform).toBe("none"));
+  });
+
+  it("com movimento reduzido nenhum dos dois encolhe, e o clique continua valendo", async () => {
+    restoreMedia = stubReducedMotion(true);
+    mount();
+
+    press(plus());
+    await wait(250);
+    expect(plus().style.transform).toBe("");
+    release(plus());
+    fireEvent.click(plus());
+    expect(input()).toHaveValue("4");
   });
 });
 
@@ -193,12 +303,9 @@ describe("QuantityCounter", () => {
     expect(input()).toBeDisabled();
   });
 
-  it("botões e campo têm alvo de 44px no celular e texto de 16px", () => {
+  it("o campo tem alvo de 44px no celular e texto de 16px (os botões ganham a área por ::after)", () => {
     setup();
 
-    for (const button of [minus(), plus()]) {
-      expect(heightUnit(button.className, "max-md:")).toBe(TOUCH_UNIT);
-    }
     expect(heightUnit(input().className, "max-md:")).toBe(TOUCH_UNIT);
     expect(input()).toHaveClass(
       "font-heading",

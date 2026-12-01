@@ -220,9 +220,11 @@ describe("NewHandover", () => {
     expect(
       screen.getByRole("textbox", { name: "Quantidade de Rede de proteção" }),
     ).toHaveValue("6");
-    expect(screen.getByLabelText("Observação de Rede de proteção")).toHaveValue(
-      "box 4",
-    );
+    expect(
+      screen.getByRole("button", {
+        name: "Editar observação de Rede de proteção",
+      }),
+    ).toHaveTextContent("box 4");
     expect(screen.getByLabelText("Ocorrências do turno")).toHaveValue(
       "Rede rasgada.",
     );

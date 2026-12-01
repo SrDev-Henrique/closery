@@ -235,6 +235,11 @@ test("(a) operador preenche, recarrega e vê tudo salvo, e entrega o turno", asy
       exact: true,
     })
     .fill("Rasgada na ponta");
+  // A observação só vai ao autosave quando se confirma (PD-E6): Enter fecha o editor e mostra o bloco.
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Editar observação de Rede de proteção" }),
+  ).toContainText("Rasgada na ponta");
 
   // Estoque: digitado, e o campo vazio ao sair vira 0.
   const stretch = page.getByLabel("Quantidade de Stretch");
@@ -271,11 +276,8 @@ test("(a) operador preenche, recarrega e vê tudo salvo, e entrega o turno", asy
     "2",
   );
   await expect(
-    page.getByRole("textbox", {
-      name: "Observação de Rede de proteção",
-      exact: true,
-    }),
-  ).toHaveValue("Rasgada na ponta");
+    page.getByRole("button", { name: "Editar observação de Rede de proteção" }),
+  ).toContainText("Rasgada na ponta");
   await expect(page.getByLabel("Quantidade de Stretch")).toHaveValue("12");
   await expect(page.getByLabel("Ocorrências do turno")).toHaveValue(
     "Carga atrasada no portão 3",
