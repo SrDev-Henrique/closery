@@ -356,12 +356,13 @@ describe("HandoverDetail com ?editar=1", () => {
         screen.getByRole("textbox", { name: "Motivo da correção" }),
       ).toHaveValue("");
       expect(
-        screen.getByRole("button", { name: "Registrar correção" }),
+        within(regionNode("rail")).getByRole("button", {
+          name: "Registrar correção",
+        }),
       ).toBeInTheDocument();
-      expect(screen.getByRole("link", { name: "Cancelar" })).toHaveAttribute(
-        "href",
-        `/passagens/${id}`,
-      );
+      expect(
+        within(regionNode("rail")).getByRole("link", { name: "Cancelar" }),
+      ).toHaveAttribute("href", `/passagens/${id}`);
       expect(
         screen.getByRole("textbox", { name: "Ocorrências do turno" }),
       ).toHaveValue("Chuva forte");
@@ -380,6 +381,33 @@ describe("HandoverDetail com ?editar=1", () => {
       isEditPage();
       expect(
         screen.queryByRole("heading", { name: "Solicitações abertas" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("a correção tem o rail em dois cartões e a barra com Cancelar e Registrar", async () => {
+      const world = await seed();
+      const id = await confirmed(world);
+      mocks.requireUser.mockResolvedValue(world.asAdmin);
+
+      await renderDetail(id, EDIT);
+
+      const rail = within(regionNode("rail"));
+      expect(
+        rail.getByRole("heading", { name: "Nenhuma alteração ainda" }),
+      ).toBeInTheDocument();
+      expect(
+        rail.getByRole("button", { name: "Registrar correção" }),
+      ).toBeInTheDocument();
+      const bar = within(regionNode("bar"));
+      expect(bar.getByRole("link", { name: "Cancelar" })).toHaveAttribute(
+        "href",
+        `/passagens/${id}`,
+      );
+      expect(
+        bar.getByRole("button", { name: "Registrar correção" }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole("heading", { name: "Antes de entregar" }),
       ).not.toBeInTheDocument();
     });
 

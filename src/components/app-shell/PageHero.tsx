@@ -14,6 +14,14 @@ import { buttonVariants } from "@/components/ui/button";
 const HEADING_CLASS =
   "font-heading text-[72px] leading-[0.95] font-black tracking-[-0.04em] break-words max-md:text-[44px] md:@max-[899px]/main:text-[60px]";
 
+// O voltar do protótipo: pílula de 36px com texto (44 no celular). Exportada para quem troca o link
+// pelo slot `back` (a Corrigir com motivo, que passa a saída por um diálogo) e precisa do mesmo visual.
+export const PAGE_HERO_BACK_CLASS = cn(
+  buttonVariants({ variant: "surface", size: "default" }),
+  "h-9 gap-1.5 border-0 pl-2.5 pr-3.5 font-heading font-bold max-md:h-11",
+  "[&_svg:not([class*='size-'])]:size-4",
+);
+
 type PageHeroProps = {
   title: string;
   subtitle?: string;
@@ -21,6 +29,8 @@ type PageHeroProps = {
   context?: string;
   backHref?: string;
   backLabel?: string;
+  /** Substitui o link de voltar (`backHref` e `backLabel` são ignorados): telas que interceptam a saída. */
+  back?: ReactNode;
   /** À direita do título, centrado na linha dele (a descrição fica embaixo, em largura inteira). */
   action?: ReactNode;
   /** Mesclado na `<section>`; o padrão (`pt-6 max-md:pt-3`) é o de hoje. */
@@ -35,6 +45,7 @@ export function PageHero({
   context,
   backHref,
   backLabel = "Voltar",
+  back,
   action,
   className,
   children,
@@ -50,19 +61,13 @@ export function PageHero({
         </p>
       ) : null}
       <div className="flex flex-col items-start gap-3.5">
-        {backHref ? (
-          <Link
-            href={backHref}
-            className={cn(
-              buttonVariants({ variant: "surface", size: "default" }),
-              "h-9 gap-1.5 border-0 pl-2.5 pr-3.5 font-heading font-bold max-md:h-11",
-              "[&_svg:not([class*='size-'])]:size-4",
-            )}
-          >
-            <ChevronLeft aria-hidden />
-            {backLabel}
-          </Link>
-        ) : null}
+        {back ??
+          (backHref ? (
+            <Link href={backHref} className={PAGE_HERO_BACK_CLASS}>
+              <ChevronLeft aria-hidden />
+              {backLabel}
+            </Link>
+          ) : null)}
         {action ? (
           <div
             data-slot="page-hero-heading-row"

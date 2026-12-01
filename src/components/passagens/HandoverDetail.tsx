@@ -113,13 +113,14 @@ export async function HandoverDetail({
       }
       if (state.mode === "correction") {
         return (
-          <EditShell
-            description="Esta passagem já foi confirmada. A correção fica registrada com o motivo."
-            context={context}
-            backHref={summaryHref}
-          >
-            <CorrectionForm state={{ ...state, mode: state.mode }} />
-          </EditShell>
+          <CorrectionForm
+            state={{ ...state, mode: state.mode }}
+            hero={{
+              subtitle:
+                "Esta passagem já foi confirmada. A correção fica registrada com o motivo.",
+              context,
+            }}
+          />
         );
       }
     }

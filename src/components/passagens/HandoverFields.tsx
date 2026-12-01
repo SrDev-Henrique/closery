@@ -16,6 +16,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
+import { changedFrom } from "@/features/handovers/handoverChanges";
 import {
   filledCount,
   sectionCountLabel,
@@ -43,6 +44,7 @@ function ItemSection({
   noteDrafts,
   onNoteConfirm,
   onNoteDelete,
+  originals,
   disabled,
 }: {
   title: string;
@@ -54,6 +56,7 @@ function ItemSection({
   noteDrafts: NoteDrafts;
   onNoteConfirm: (itemId: string) => void;
   onNoteDelete: (itemId: string) => void;
+  originals?: FieldValues | null;
   disabled: boolean;
 }) {
   const headingId = useId();
@@ -100,6 +103,9 @@ function ItemSection({
               onNoteCancel={() => noteDrafts.cancel(line.itemId)}
               onNoteConfirm={() => onNoteConfirm(line.itemId)}
               onNoteDelete={() => onNoteDelete(line.itemId)}
+              changedFrom={
+                originals ? changedFrom(originals, values, line.itemId) : null
+              }
             />
           );
         })}
@@ -194,6 +200,7 @@ export function HandoverFields({
   noteDrafts,
   onNoteConfirm,
   onNoteDelete,
+  originals = null,
   disabled = false,
   canManageCatalog,
   itemsHref,
@@ -208,6 +215,8 @@ export function HandoverFields({
   noteDrafts: NoteDrafts;
   onNoteConfirm: (itemId: string) => void;
   onNoteDelete: (itemId: string) => void;
+  // Os valores da passagem confirmada: só a Corrigir com motivo os passa (os selos "Era X").
+  originals?: FieldValues | null;
   disabled?: boolean;
   canManageCatalog: boolean;
   itemsHref: string;
@@ -252,6 +261,7 @@ export function HandoverFields({
             noteDrafts={noteDrafts}
             onNoteConfirm={onNoteConfirm}
             onNoteDelete={onNoteDelete}
+            originals={originals}
             disabled={disabled}
           />
           <ItemSection
@@ -264,6 +274,7 @@ export function HandoverFields({
             noteDrafts={noteDrafts}
             onNoteConfirm={onNoteConfirm}
             onNoteDelete={onNoteDelete}
+            originals={originals}
             disabled={disabled}
           />
         </>

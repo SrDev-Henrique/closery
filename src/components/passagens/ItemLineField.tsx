@@ -1,3 +1,6 @@
+import { PencilLine } from "lucide-react";
+
+import { Badge } from "@/components/ui/badge";
 import type { ItemLine } from "@/features/handovers/types";
 import { ItemNoteField } from "./ItemNoteField";
 import { QuantityCounter } from "./QuantityCounter";
@@ -16,6 +19,7 @@ export function ItemLineField({
   onNoteCancel,
   onNoteConfirm,
   onNoteDelete,
+  changedFrom = null,
   disabled = false,
 }: {
   line: ItemLine;
@@ -42,6 +46,12 @@ export function ItemLineField({
           <span className="font-heading text-[16px] leading-[1.3] font-bold break-words">
             {line.name}
           </span>
+          {changedFrom ? (
+            <Badge variant="info" size="sm">
+              <PencilLine aria-hidden="true" />
+              {`Era ${changedFrom}`}
+            </Badge>
+          ) : null}
         </div>
         <QuantityCounter
           label={line.name}
