@@ -128,7 +128,9 @@ export async function NewHandover({ searchParams }: NewHandoverProps) {
   if (state.handoverId && state.status && state.status !== "draft") {
     redirect(handoverHref(state.handoverId));
   }
-  if (state.mode === null) notFound();
+  // Aqui só chega rascunho: a entregue e a confirmada foram para o resumo logo acima, e o tipo do
+  // `HandoverForm` separa o rascunho (com `sectorColor`) da edição.
+  if (state.mode !== "draft") notFound();
 
   // Só o rascunho mostra as abertas de agora (a entregue já tem o retrato da
   // entrega no resumo). "Nova solicitação" leva a tripla da passagem: o servidor

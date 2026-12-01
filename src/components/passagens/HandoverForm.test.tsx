@@ -18,9 +18,9 @@ import {
   UNSAVED_DELIVER_MESSAGE,
   UNSAVED_SUMMARY_MESSAGE,
 } from "@/features/handovers/messages";
-import type { FormMode } from "@/features/handovers/types";
 import { spDate } from "../../../test/clock";
-import { HandoverForm } from "./HandoverForm";
+import { region } from "../../../test/handoverRegions";
+import { HandoverForm, type HandoverFormProps } from "./HandoverForm";
 
 const mocks = vi.hoisted(() => ({
   save: vi.fn(),
@@ -67,7 +67,7 @@ const REDE = {
   note: "",
 } as const;
 
-const STATE: HandoverFormState & { mode: FormMode } = {
+const STATE: HandoverFormState & { mode: "draft" } = {
   ref: { sectorId: SECTOR_ID, shiftId: MANHA, operationalDate: "2026-11-20" },
   handoverId: null,
   status: null,
@@ -93,20 +93,24 @@ const STATE: HandoverFormState & { mode: FormMode } = {
 };
 
 function renderForm(
-  state: HandoverFormState & { mode: FormMode } = STATE,
+  state: HandoverFormProps["state"] = STATE,
   props: { sectorParam?: string | null; requestsSection?: ReactNode } = {},
 ) {
+  const common = {
+    shifts: SHIFTS,
+    today: "2026-11-20",
+    minDate: "2026-10-20",
+    sectorParam: props.sectorParam ?? null,
+    canManageCatalog: false,
+    requestsSection: props.requestsSection,
+  };
   render(
     <TooltipProvider>
-      <HandoverForm
-        state={state}
-        shifts={SHIFTS}
-        today="2026-11-20"
-        minDate="2026-10-20"
-        sectorParam={props.sectorParam ?? null}
-        canManageCatalog={false}
-        requestsSection={props.requestsSection}
-      />
+      {state.mode === "draft" ? (
+        <HandoverForm {...common} state={state} sectorColor="lilac" />
+      ) : (
+        <HandoverForm {...common} state={state} />
+      )}
     </TooltipProvider>,
   );
 }
@@ -120,15 +124,15 @@ const savedOk = (hour = "10:00") =>
   });
 
 const deliverButton = () =>
-  screen.getByRole("button", { name: /Entregar turno|Entregando…/ });
+  region("rail").getByRole("button", { name: /Entregar turno|Entregando…/ });
 
 describe("HandoverForm — rail do handoff", () => {
-  it("mostra o checklist 'Antes de entregar' ao lado do formulário", () => {
+  it("mostra o checklist 'Antes de entregar' no rail do RailLayout (a coluna e o sticky são do layout)", () => {
     renderForm();
-    expect(screen.getByText("Antes de entregar")).toBeInTheDocument();
-    expect(screen.getByText("Próximo turno")).toBeInTheDocument();
     const rail = screen.getByRole("complementary");
-    expect(rail).toHaveClass("@min-[1080px]/main:w-[340px]");
+    expect(rail).toHaveAttribute("data-slot", "rail");
+    expect(region("rail").getByText("Antes de entregar")).toBeInTheDocument();
+    expect(region("rail").getByText("Próximo turno")).toBeInTheDocument();
   });
 });
 
@@ -156,7 +160,9 @@ describe("HandoverForm — checklist (PD-E7)", () => {
 describe("HandoverForm — ações do rascunho", () => {
   it("entregar é a pílula de 56px do protótipo", () => {
     renderForm();
-    expect(screen.getByRole("button", { name: "Entregar turno" })).toHaveClass(
+    expect(
+      region("rail").getByRole("button", { name: "Entregar turno" }),
+    ).toHaveClass(
       "h-14",
       "rounded-full",
       "font-heading",
@@ -183,7 +189,7 @@ describe("HandoverForm", () => {
       screen.getByRole("textbox", { name: "Quantidade de Fita adesiva" }),
     ).toHaveValue("0");
     expect(screen.getByLabelText("Ocorrências do turno")).toHaveValue("");
-    expect(screen.getByText("Nada salvo ainda.")).toBeInTheDocument();
+    expect(region("rail").getByText("Nada salvo ainda.")).toBeInTheDocument();
     expect(mocks.save).not.toHaveBeenCalled();
   });
 
@@ -275,7 +281,9 @@ describe("HandoverForm", () => {
         value: 1,
       }),
     );
-    expect(await screen.findByText("Salvo às 10:00")).toBeInTheDocument();
+    expect(
+      await region("rail").findByText("Salvo às 10:00"),
+    ).toBeInTheDocument();
   });
 
   it("texto digitado salva sozinho depois do debounce, uma vez só", async () => {
@@ -340,7 +348,9 @@ describe("HandoverForm", () => {
     });
     expect(mocks.toastSuccess).toHaveBeenCalledWith("Turno entregue.");
     // Depois de entregar o botão fica travado até a navegação terminar.
-    expect(screen.getByRole("button", { name: "Entregando…" })).toBeDisabled();
+    expect(
+      region("rail").getByRole("button", { name: "Entregando…" }),
+    ).toBeDisabled();
   });
 
   it("entregar com tudo zerado e sem texto é permitido (nada bloqueia)", async () => {
@@ -361,14 +371,14 @@ describe("HandoverForm", () => {
     await userEvent.click(deliverButton());
 
     expect(
-      await screen.findByText(UNSAVED_DELIVER_MESSAGE),
+      await region("rail").findByText(UNSAVED_DELIVER_MESSAGE),
     ).toBeInTheDocument();
     expect(UNSAVED_DELIVER_MESSAGE).toBe(
       "Há alterações sem salvar. Toque em “Tentar de novo” e entregue de novo.",
     );
     expect(mocks.deliver).not.toHaveBeenCalled();
     expect(mocks.push).not.toHaveBeenCalled();
-    expect(screen.getByText("Não salvo.")).toBeInTheDocument();
+    expect(region("rail").getByText("Não salvo.")).toBeInTheDocument();
     // O digitado fica.
     expect(
       screen.getByRole("textbox", { name: "Quantidade de Rede de proteção" }),
@@ -386,7 +396,9 @@ describe("HandoverForm", () => {
       await screen.findByRole("button", { name: "Tentar de novo" }),
     );
 
-    expect(await screen.findByText("Salvo às 10:00")).toBeInTheDocument();
+    expect(
+      await region("rail").findByText("Salvo às 10:00"),
+    ).toBeInTheDocument();
     expect(mocks.save).toHaveBeenCalledTimes(2);
 
     await userEvent.click(deliverButton());
@@ -409,7 +421,7 @@ describe("HandoverForm", () => {
     await userEvent.click(deliverButton());
 
     expect(
-      await screen.findByText(
+      await region("rail").findByText(
         "Esta passagem já foi entregue por Bia Teste às 14:05.",
       ),
     ).toBeInTheDocument();
@@ -433,7 +445,7 @@ describe("HandoverForm", () => {
     await userEvent.click(deliverButton());
 
     expect(
-      await screen.findByRole("button", { name: "Entregando…" }),
+      await region("rail").findByRole("button", { name: "Entregando…" }),
     ).toBeDisabled();
     finish(ok({ id: "h1", deliveredAt: new Date() }));
     await waitFor(() => expect(mocks.push).toHaveBeenCalled());
@@ -504,7 +516,7 @@ describe("HandoverForm", () => {
         screen.queryByRole("button", { name: "Entregar turno" }),
       ).not.toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: "Ver resumo" }),
+        region("rail").getByRole("button", { name: "Ver resumo" }),
       ).toBeInTheDocument();
     });
 
@@ -522,7 +534,9 @@ describe("HandoverForm", () => {
       );
       await waitFor(() => expect(mocks.save).toHaveBeenCalledTimes(1));
 
-      await userEvent.click(screen.getByRole("button", { name: "Ver resumo" }));
+      await userEvent.click(
+        region("rail").getByRole("button", { name: "Ver resumo" }),
+      );
       expect(mocks.push).not.toHaveBeenCalled();
 
       finish(savedOk());
@@ -538,9 +552,13 @@ describe("HandoverForm", () => {
         screen.getByRole("button", { name: "Aumentar Fita adesiva" }),
       );
 
-      await userEvent.click(screen.getByRole("button", { name: "Ver resumo" }));
+      await userEvent.click(
+        region("rail").getByRole("button", { name: "Ver resumo" }),
+      );
 
-      expect(await screen.findByText(UNSAVED_SUMMARY_MESSAGE)).toBeVisible();
+      expect(
+        await region("rail").findByText(UNSAVED_SUMMARY_MESSAGE),
+      ).toBeVisible();
       expect(screen.queryByText(UNSAVED_DELIVER_MESSAGE)).toBeNull();
       expect(mocks.push).not.toHaveBeenCalled();
     });
@@ -548,7 +566,9 @@ describe("HandoverForm", () => {
     it("'Ver resumo' sem nada pendente navega direto", async () => {
       renderForm(EDIT);
 
-      await userEvent.click(screen.getByRole("button", { name: "Ver resumo" }));
+      await userEvent.click(
+        region("rail").getByRole("button", { name: "Ver resumo" }),
+      );
 
       await waitFor(() =>
         expect(mocks.push).toHaveBeenCalledWith("/passagens/h1"),
@@ -708,7 +728,7 @@ describe("HandoverForm — observação do item (PD-E6)", () => {
 
     await user.click(addNote());
     await user.type(noteField(), "abc");
-    fireEvent.click(screen.getByRole("button", { name: "Ver resumo" }));
+    fireEvent.click(region("rail").getByRole("button", { name: "Ver resumo" }));
 
     await waitFor(() =>
       expect(mocks.push).toHaveBeenCalledWith("/passagens/h1"),
@@ -786,6 +806,7 @@ describe("HandoverForm — observação do item (PD-E6)", () => {
       <TooltipProvider>
         <HandoverForm
           state={{ ...STATE, controls: [{ ...REDE, note: "box 4" }] }}
+          sectorColor="lilac"
           shifts={SHIFTS}
           today="2026-11-20"
           minDate="2026-10-20"

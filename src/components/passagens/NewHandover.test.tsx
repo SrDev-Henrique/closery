@@ -16,6 +16,7 @@ import {
   insertShift,
   insertUser,
 } from "../../../test/fixtures";
+import { region } from "../../../test/handoverRegions";
 import { NewHandover } from "./NewHandover";
 
 const mocks = vi.hoisted(
@@ -169,7 +170,7 @@ describe("NewHandover", () => {
     ).toHaveValue("0");
     expect(screen.getByLabelText("Ocorrências do turno")).toHaveValue("");
     expect(
-      screen.getByRole("button", { name: "Entregar turno" }),
+      region("rail").getByRole("button", { name: "Entregar turno" }),
     ).toBeInTheDocument();
   });
 

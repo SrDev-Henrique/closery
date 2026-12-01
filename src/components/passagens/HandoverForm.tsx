@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
@@ -8,8 +9,8 @@ import {
   saveHandoverFieldAction,
 } from "@/app/(app)/passagens/actions";
 import { useAdminAction } from "@/components/admin/useAdminAction";
+import { RailLayout } from "@/components/app-shell/RailLayout";
 import { Button } from "@/components/ui/button";
-import { FieldError } from "@/components/ui/field";
 import { dismissUndoToast, showUndoToast } from "@/components/ui/toast-undo";
 import type { HandoverFormState } from "@/features/handovers/formState";
 import { handoverProgress } from "@/features/handovers/handoverProgress";
@@ -21,42 +22,54 @@ import {
   UNSAVED_DELIVER_MESSAGE,
   UNSAVED_SUMMARY_MESSAGE,
 } from "@/features/handovers/messages";
-import type {
-  FieldChange,
-  FormMode,
-  ShiftChoice,
-} from "@/features/handovers/types";
+import type { FieldChange, ShiftChoice } from "@/features/handovers/types";
 import { handoverHref } from "@/features/handovers/urls";
 import type { SectorColor } from "@/features/sectors/colors";
 
-import { AutosaveIndicator } from "./AutosaveIndicator";
+import { HandoverActionCard } from "./HandoverActionCard";
+import { HandoverChecklist } from "./HandoverChecklist";
 import { HandoverFields } from "./HandoverFields";
 import { HandoverHeader } from "./HandoverHeader";
+import { HandoverStickyBar } from "./HandoverStickyBar";
 import { useHandoverAutosave } from "./useHandoverAutosave";
 import { useNoteDrafts } from "./useNoteDrafts";
 
-// Formulário da passagem com salvamento automático por campo. O chamador põe
-// `key={`${shiftId}:${operationalDate}`}` para remontar ao trocar turno/data.
-export function HandoverForm({
-  state,
-  shifts,
-  sectorColor = "lilac",
-  today,
-  minDate,
-  sectorParam,
-  canManageCatalog,
-  requestsSection,
-}: {
-  state: HandoverFormState & { mode: FormMode };
+type HandoverFormCommon = {
   shifts: readonly ShiftChoice[];
-  sectorColor?: SectorColor;
   today: string;
   minDate: string;
   sectorParam: string | null;
   canManageCatalog: boolean;
   // Seção "Solicitações abertas" (só no rascunho): vai para o slot do HandoverFields.
   requestsSection?: ReactNode;
-}) {
+};
+
+// O rascunho tem o cartão do setor e por isso exige a cor (sem padrão silencioso: PT-20); a edição da
+// entregue (`/passagens/[id]?editar=1`) não tem cartão do setor e não a recebe.
+export type HandoverFormProps =
+  | (HandoverFormCommon & {
+      state: HandoverFormState & { mode: "draft" };
+      sectorColor: SectorColor;
+    })
+  | (HandoverFormCommon & {
+      state: HandoverFormState & { mode: "edit" };
+      sectorColor?: undefined;
+    });
+
+// Formulário da passagem com salvamento automático por campo. O chamador põe
+// `key={`${shiftId}:${operationalDate}`}` para remontar ao trocar turno/data.
+// Rail (a partir de 1080 de área útil) e barra fixa (abaixo) existem no DOM nas duas larguras; o CSS do
+// `RailLayout` esconde um deles. Os dois botões chamam o MESMO `deliver()` / `openSummary()`.
+export function HandoverForm({
+  state,
+  shifts,
+  sectorColor,
+  today,
+  minDate,
+  sectorParam,
+  canManageCatalog,
+  requestsSection,
+}: HandoverFormProps) {
   const router = useRouter();
   const { pending, run } = useAdminAction();
   const [values, setValues] = useState(() => initialValues(state));
@@ -138,11 +151,15 @@ export function HandoverForm({
     });
   }
 
+  async function flushAll(): Promise<boolean> {
+    confirmOpenNotes();
+    return autosave.flush();
+  }
+
   // Devolve a mensagem de falha, ou null quando entregou (e já navegou).
   async function submit(): Promise<string | null> {
-    confirmOpenNotes();
     // Nada pendente fica para trás: entrega só depois de salvar tudo.
-    if (!(await autosave.flush())) return UNSAVED_DELIVER_MESSAGE;
+    if (!(await flushAll())) return UNSAVED_DELIVER_MESSAGE;
     const result = await run(() => deliverHandoverAction(state.ref), {
       showError: false,
       success: "Turno entregue.",
@@ -159,8 +176,7 @@ export function HandoverForm({
     if (delivering || !handoverId) return;
     setError(null);
     setDelivering(true);
-    confirmOpenNotes();
-    if (!(await autosave.flush())) {
+    if (!(await flushAll())) {
       setError(UNSAVED_SUMMARY_MESSAGE);
       setDelivering(false);
       return;
@@ -180,112 +196,113 @@ export function HandoverForm({
     }
   }
 
-  const checklist = handoverProgress(
+  const rows = handoverProgress(
     { controls: state.controls, stock: state.stock },
     values,
   );
+  const busy = delivering || pending || switching;
+
+  // O mesmo botão nas duas regiões: no rail é a pílula de 56 (ou 52) de largura inteira; na barra, a de
+  // 48 com o texto de 15px.
+  function actionButton(placement: "rail" | "bar"): ReactNode {
+    const inBar = placement === "bar";
+    if (drafting) {
+      return (
+        <Button
+          type="button"
+          size={inBar ? "pill" : "pill-lg"}
+          className={
+            inBar
+              ? "shrink-0 gap-2 px-5 text-[15px] disabled:opacity-60"
+              : "w-full text-[17px] disabled:opacity-60"
+          }
+          disabled={busy}
+          onClick={deliver}
+        >
+          {delivering || pending ? "Entregando…" : "Entregar turno"}
+          <ArrowRight
+            aria-hidden="true"
+            className={inBar ? "size-4" : undefined}
+          />
+        </Button>
+      );
+    }
+    if (!state.handoverId) return null;
+    return (
+      <Button
+        type="button"
+        size={inBar ? "pill" : "pill-md"}
+        className={inBar ? "shrink-0 px-5 text-[15px]" : "w-full"}
+        disabled={delivering}
+        onClick={openSummary}
+      >
+        Ver resumo
+      </Button>
+    );
+  }
 
   return (
-    <div className="grid gap-6 @min-[1080px]/main:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="flex min-w-0 flex-col gap-6">
-        {drafting && (
-          <HandoverHeader
-            sectorId={state.ref.sectorId}
-            sectorName={state.sectorName}
-            sectorColor={sectorColor}
-            shifts={shifts}
-            shiftId={state.ref.shiftId}
-            operationalDate={state.ref.operationalDate}
-            today={today}
-            minDate={minDate}
-            sectorParam={sectorParam}
-            beforeNavigate={() => {
-              confirmOpenNotes();
-              return autosave.flush();
-            }}
-            onPendingChange={setSwitching}
-          />
-        )}
-
-        <HandoverFields
-          controls={state.controls}
-          stock={state.stock}
-          values={values}
-          onChange={handleChange}
-          onCommit={handleCommit}
-          noteDrafts={noteDrafts}
-          onNoteConfirm={handleNoteConfirm}
-          onNoteDelete={handleNoteDelete}
-          disabled={switching}
-          canManageCatalog={canManageCatalog}
-          itemsHref={`/admin/itens?setor=${state.ref.sectorId}`}
-          afterItems={requestsSection}
-        />
-      </div>
-
-      <aside className="flex w-full flex-col gap-4 @min-[1080px]/main:sticky @min-[1080px]/main:top-5 @min-[1080px]/main:w-[340px] @min-[1080px]/main:self-start">
-        <section className="flex flex-col gap-4 rounded-[28px] bg-card p-6">
-          <h2 className="font-heading text-[20px] leading-none font-bold">
-            Antes de entregar
-          </h2>
-          <ul className="flex flex-col">
-            {checklist.map((entry) => (
-              <li
-                key={entry.key}
-                className="flex items-center justify-between gap-3 border-t py-3.5 first:border-0 first:pt-0"
-              >
-                <span className="flex items-center gap-2.5">
-                  <span
-                    className={`size-[18px] rounded-full border-2 border-dashed border-muted-foreground ${entry.done ? "border-solid border-primary" : ""}`}
-                  />
-                  <span className="font-heading text-[15px] leading-none font-bold">
-                    {entry.label}
-                  </span>
-                </span>
-                <span className="font-mono text-[13px] text-muted-foreground">
-                  {entry.value}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="flex flex-col gap-4 rounded-[28px] bg-card p-6">
-          <AutosaveIndicator
+    <RailLayout
+      railBelow="hide"
+      rail={
+        <>
+          {drafting && <HandoverChecklist rows={rows} />}
+          <HandoverActionCard
             status={autosave.status}
             lastSaved={autosave.lastSaved}
             onRetry={autosave.retry}
-          />
-          {error && <FieldError>{error}</FieldError>}
-          {drafting ? (
-            <div className="flex flex-col items-start gap-2">
-              <Button
-                type="button"
-                size="pill-lg"
-                className="text-[17px]"
-                disabled={delivering || pending || switching}
-                onClick={deliver}
-              >
-                {delivering || pending ? "Entregando…" : "Entregar turno"}
-              </Button>
-              <p className="text-[13px] text-muted-foreground">
-                Você ainda pode corrigir até alguém confirmar o recebimento.
-              </p>
-            </div>
-          ) : (
-            state.handoverId && (
-              <Button
-                type="button"
-                size="pill-md"
-                disabled={delivering}
-                onClick={openSummary}
-              >
-                Ver resumo
-              </Button>
-            )
-          )}
-        </section>
-      </aside>
-    </div>
+            error={error}
+            hint={
+              drafting
+                ? "Você ainda pode corrigir até alguém confirmar o recebimento."
+                : undefined
+            }
+          >
+            {actionButton("rail")}
+          </HandoverActionCard>
+        </>
+      }
+      bar={
+        <HandoverStickyBar
+          status={autosave.status}
+          lastSaved={autosave.lastSaved}
+          onRetry={autosave.retry}
+          error={error}
+        >
+          {actionButton("bar")}
+        </HandoverStickyBar>
+      }
+    >
+      {drafting && sectorColor && (
+        <HandoverHeader
+          sectorId={state.ref.sectorId}
+          sectorName={state.sectorName}
+          sectorColor={sectorColor}
+          shifts={shifts}
+          shiftId={state.ref.shiftId}
+          operationalDate={state.ref.operationalDate}
+          today={today}
+          minDate={minDate}
+          sectorParam={sectorParam}
+          beforeNavigate={flushAll}
+          onPendingChange={setSwitching}
+        />
+      )}
+
+      <HandoverFields
+        controls={state.controls}
+        stock={state.stock}
+        values={values}
+        onChange={handleChange}
+        onCommit={handleCommit}
+        noteDrafts={noteDrafts}
+        onNoteConfirm={handleNoteConfirm}
+        onNoteDelete={handleNoteDelete}
+        disabled={switching}
+        canManageCatalog={canManageCatalog}
+        itemsHref={`/admin/itens?setor=${state.ref.sectorId}`}
+        afterItems={requestsSection}
+      />
+    </RailLayout>
   );
 }

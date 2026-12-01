@@ -21,6 +21,7 @@ import {
   insertShift,
   insertUser,
 } from "../../../test/fixtures";
+import { region } from "../../../test/handoverRegions";
 import { HandoverDetail } from "./HandoverDetail";
 
 const mocks = vi.hoisted(
@@ -207,7 +208,7 @@ describe("HandoverDetail com ?editar=1", () => {
         screen.getByRole("textbox", { name: "Quantidade de Fita adesiva" }),
       ).toHaveValue("0");
       expect(
-        screen.getByRole("button", { name: "Ver resumo" }),
+        region("rail").getByRole("button", { name: "Ver resumo" }),
       ).toBeInTheDocument();
       expect(
         screen.queryByRole("button", { name: "Entregar turno" }),
