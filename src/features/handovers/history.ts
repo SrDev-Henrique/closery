@@ -7,7 +7,6 @@ import { handover } from "@/db/schema/handovers";
 import type { Db } from "@/db/types";
 import {
   OPERATION_PAGE_SIZE,
-  PAGE_SIZE,
   type Page,
   resolvePage,
 } from "@/features/admin/pagination";
@@ -50,7 +49,13 @@ type HistoryQuery = {
 };
 
 function emptyPage(): Page<HistoryRow> {
-  return { rows: [], total: 0, page: 1, pageCount: 1, pageSize: PAGE_SIZE };
+  return {
+    rows: [],
+    total: 0,
+    page: 1,
+    pageCount: 1,
+    pageSize: OPERATION_PAGE_SIZE,
+  };
 }
 
 // O que a fonte precisa saber do filtro (HistoryFilters é atribuível a este tipo).

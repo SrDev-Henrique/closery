@@ -712,6 +712,27 @@ describe("listHandoverHistory", () => {
 
       expect(page.total).toBe(0);
     });
+
+    it("a página vazia por escopo tem o mesmo pageSize da lista (20), não o do cadastro (50)", async () => {
+      const { uld } = await seed();
+      const range = filters({ from: "2026-11-20", to: "2026-11-20" });
+
+      const empty = await history({
+        ...ADMIN,
+        role: "operator",
+        sectorId: null,
+      });
+      const normal = await history(ADMIN, { filters: range, sectorId: uld.id });
+
+      expect(empty).toEqual({
+        rows: [],
+        total: 0,
+        page: 1,
+        pageCount: 1,
+        pageSize: OPERATION_PAGE_SIZE,
+      });
+      expect(empty.pageSize).toBe(normal.pageSize);
+    });
   });
 });
 
