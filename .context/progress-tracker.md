@@ -247,7 +247,10 @@ Plano em `docs/superpowers/plans/2026-12-01-ambiente-medicao.md`; os ids (PA-11,
   `pre-commit`; as cópias de Passagens abrem sem erro (TR-03, R-09, TR-01) (2026-12-01)
 - ✅ Revisões: as 4 tarefas limpas na primeira rodada; a final em 3 lentes com verificação adversarial mais uma passada
   de privacidade (1 Important e 18 Minor confirmados, 1 refutado), corrigidos numa rodada (2026-12-01)
-- ⬜ Portão, PR e o merge pelo dono
+- ✅ Testes: Vitest 6142 testes em 397 arquivos; E2E com 77 cenários (os 75 de antes e 2 de toque com a folha aberta),
+  com o build de produção. Verificado: `check-types`, `lint`, `test`, `test:e2e` (77 passed) e
+  `visual:names --range=main...HEAD` limpos (2026-12-01)
+- ⬜ PR da `chore/ambiente-medicao` e o merge pelo dono
 
 ## Histórico
 
