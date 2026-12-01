@@ -157,7 +157,7 @@ O brief é `templates/pixel-brief.md`. Em resumo:
 
 ```sh
 bun run visual:db                                   # em segundo plano; idempotente
-. scripts/visual/env.sh && bun run build && bunx next start -H localhost -p 3202   # em segundo plano (next dev -H localhost -p 3202 para iterar)
+bun run visual:app            # em segundo plano: env.sh, relógio visual, build e next start na 3202 (bun run visual:app dev para iterar)
 bun run visual:seed base       # só na primeira vez: o banco visual fica em disco e é compartilhado (já semeado: sai com 1)
 bun run visual:people          # só na primeira vez (de novo: "já existe")
 bun run visual:seed avatars

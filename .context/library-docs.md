@@ -658,6 +658,16 @@ trocas, cópias, capturas e a lista de nomes) fica em `.git/sdd/`. O processo qu
   app é recusada. As portas 3000 (outro projeto), 3200 e 54329 (E2E) e 3201 e 54331 (o dono) nunca são usadas. O app
   sobe com `-H localhost` (`bunx next start -H localhost -p 3202`, e o mesmo no `next dev`): sem ele o Next escuta em
   todas as interfaces, e a rede local alcançaria as pessoas de teste com a senha conhecida.
+- **Relógio visual** (`clock.cjs`, `clockFile.mjs`, `app.sh`). O instante visual é o `VISUAL_NOW` do `env.sh`, o único
+  ponto; o app de produção nunca o lê (há um teste de varredura em `test/visual/clock.test.ts`: nenhum arquivo de `src/`
+  contém `VISUAL_NOW`). `bun run visual:app` (`bun run visual:app dev` para iterar) grava a âncora (ms reais em que o app
+  subiu) em `.git/sdd/visual-db/clock.json`, exporta `VISUAL_CLOCK_ANCHOR` e `NODE_OPTIONS=--require clock.cjs` e roda o
+  build e o `next start`. O tempo **corre** a partir do instante visual (deslocamento = instante visual − âncora), nunca
+  congela: congelar travaria o limite de tentativas do Better Auth e o cache. As páginas que o `capture.mjs` e o
+  `audit.mjs` abrem recebem o mesmo deslocamento por `addInitScript` (`clockInitScript()`); sem o `clock.json` elas falham
+  com "suba o app visual com bun run visual:app". O seed, sem `--now`, usa o instante visual deslocado (sem o arquivo,
+  a hora real e um aviso). As configurações de tela não guardam data: nada de cópia de `VISUAL_NOW` em `screens/*.mjs`.
+  Limite: o dia visual muda 6 h depois da subida (21:00Z é 18:00 em São Paulo); suba o app de novo se a rodada for longa.
 - **Pessoas e textos inventados.** `scripts/visual/vocabulary.mjs` é a fonte única: Ana, Bruno, Carla e Diego Teste
   (`@example.com`, senha `senha-de-teste-123`), os setores ULD, Carga, Operações e Rampa, os turnos, itens, destinos e
   textos. O seed escreve com ele, e o mapa de trocas do protótipo troca os originais por ele: o pixel compara texto
@@ -688,6 +698,7 @@ trocas, cópias, capturas e a lista de nomes) fica em `.git/sdd/`. O processo qu
 |---|---|---|
 | `paths.mjs`, `config.mjs`, `vocabulary.mjs` | caminhos conferidos; portas, URLs e argumentos; o vocabulário | importados |
 | `db.ts` (bun) | PGlite em disco com as migrações de `./drizzle`, servido na 54332; porta de pé com o banco visual: avisa e sai 0 | `bun run visual:db` |
+| `app.sh` | `bun run visual:app [dev]`: `env.sh`, âncora do relógio, `--require clock.cjs`, build e `next start` (ou `next dev`) na 3202 | `bun run visual:app` |
 | `env.sh` | exporta `DATABASE_URL` e `DATABASE_URL_POOLED` (54332), `DATABASE_POOL_MAX=1`, `BETTER_AUTH_URL` (3202) e o segredo; esvazia social e Sentry | `. scripts/visual/env.sh` |
 | `seed/index.ts` (bun) | `base` (`world.json`), `state <tela>:<estado> [--setor=<nome>]` (`state.json`), `reopen-invites`, `avatars` (`avatars.json`) | `bun run visual:seed …` |
 | `people.mjs` | cadastra as 4 pessoas pela API, com o cookie do convite; "já existe" conta como sucesso | `bun run visual:people` |

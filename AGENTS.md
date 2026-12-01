@@ -46,7 +46,7 @@ Leia nesta ordem antes de qualquer implementação:
 | `bun run db:generate` → revisar → `bun run db:migrate` | migração versionada do Drizzle |
 | `bun run admin:invite --confirmar-host=<host>` | gera o link de convite do primeiro administrador; sem a flag, mostra o banco de destino e recusa |
 | `bun run db:hosts` | mostra só o host do banco da aplicação e o das migrações (conferir antes do `db:migrate`) |
-| `bun run visual:db` | banco visual: PGlite em disco (`.git/sdd/visual-db/`), com as migrações, na porta 54332; idempotente. O app visual sobe depois dele, só no `localhost` e na porta 3202: `. scripts/visual/env.sh && bun run build && bunx next start -H localhost -p 3202` |
+| `bun run visual:db` | banco visual: PGlite em disco (`.git/sdd/visual-db/`), com as migrações, na porta 54332; idempotente. O app visual sobe depois dele, só no `localhost` e na porta 3202, com o relógio visual: `bun run visual:app` (build e `next start`; `bun run visual:app dev` para iterar; deixe em segundo plano) |
 | `bun run visual:seed <base \| state <tela>:<estado> [--setor=<nome>] \| reopen-invites \| avatars>` | o mundo visual, o estado de uma tela e os avatares, só com pessoas e textos inventados |
 | `bun run visual:people` | cadastra Ana, Bruno, Carla e Diego Teste pela API do app visual |
 | `bun run visual:proto --config=<caminho em .git/sdd>` | cópias do protótipo com pessoas, avatares e textos inventados; erro se sobrar um termo da lista de nomes |
