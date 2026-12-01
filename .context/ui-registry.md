@@ -1097,7 +1097,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** mostrar as correções de uma passagem confirmada (D13) como linha do tempo.
 - **Como funciona:** server-safe; `<ol>` com uma entrada por campo corrigido: `TimelineStep` com o avatar de 36px de quem corrigiu (`avatarSrc`, rota `/api/avatar/v1/<id>`, inclinado −3°; sem `avatarSrc`, a moldura neutra `bg-frame` com bloco `bg-accent`) e a divisória vertical do `TimelineStep`; rótulo Satoshi 700/16, o valor antigo riscado (`<del>`, `muted-foreground`), `ArrowRight` e o novo em peso 600 (`<ins>`), em 15px com as quebras de linha preservadas (`(vazio)` para texto vazio), `Motivo: …` em 14px e `{nome} · {dd/mm/aaaa, HH:mm}` em Geist Mono 12px; ordem recebida (a consulta já ordena por data); sem correções não escreve nada.
 - **Usa:** tokens `border`, `frame`, `accent`, `muted-foreground`; `formatDateTimeBR`.
-- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 9). 2026-11-29 — visual de passagem de turno (Task 12): linha do tempo com marcadores de 36px e tipografia do protótipo; 6 testes verdes. 2026-11-30 — hotfix das regressões (PT-01): bloco do marcador em `bg-accent`. 2026-12-01 — visual refeito de Passagem de turno (Task 16): vira lista sobre o `TimelineStep`, com avatar por correção (`TimelineCorrection = SummaryCorrection & { avatarSrc?: string | null }`) e o antigo riscado; o `HandoverDetail` o põe num cartão de raio 32 e monta o `avatarSrc` com `avatarUrl(correctedById)`.
+- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 9). 2026-11-29 — visual de passagem de turno (Task 12): linha do tempo com marcadores de 36px e tipografia do protótipo; 6 testes verdes. 2026-11-30 — hotfix das regressões (PT-01): bloco do marcador em `bg-accent`. 2026-12-01 — visual refeito de Passagem de turno (Task 16): vira lista sobre o `TimelineStep`, com avatar por correção (`TimelineCorrection = SummaryCorrection & { avatarSrc?: string | null }`) e o antigo riscado; o `HandoverDetail` o põe num cartão de raio 32 e monta o `avatarSrc` com `avatarUrl(correctedById)`. Bloco do item sem o pt-0.5 duplicado, nome e valor com altura normal e 20px entre itens (era 16).
 
 ### ConfirmReceiptForm
 - **Status:** ✅ pronto (2026-11-21)
@@ -1740,7 +1740,7 @@ Gráficos e blocos do dashboard. Os componentes de gráfico são Client Componen
 - **Propósito:** o acordeão "Demais itens: 0 (N)" do resumo, com os itens zerados e sem observação.
 - **Como funciona:** `<details>` nativo (cartão `bg-card`, raio 24) com o rótulo (`summary` de 56px de altura mínima, Satoshi 700 16) e o chevron decorativo, que gira 180° pelo `chevronMotion` (`m.span`, `initial={false}`: nada anima na carga; movimento reduzido troca na hora). O estado `open` vem do evento `toggle`. A lista (`muted-foreground`, nomes que quebram linha) fica no DOM recolhida. Com `count` 0 não escreve nada.
 - **Usa:** `chevronMotion`, `usePrefersReducedMotion`, `motion/react-m`, `ChevronDown`.
-- **Histórico:** 2026-12-01 — criado no visual refeito de Passagem de turno (Task 15); substitui o `<details>` solto do `HandoverDetail`.
+- **Histórico:** 2026-12-01 — criado no visual refeito de Passagem de turno (Task 15); substitui o `<details>` solto do `HandoverDetail`. Itens do acordeão aberto com leading-[normal], como o protótipo.
 
 ### HandoverDetailSkeleton
 - **Status:** ✅ pronto (2026-12-01)

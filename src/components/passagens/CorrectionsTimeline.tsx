@@ -48,14 +48,14 @@ export function CorrectionsTimeline({
           marker={<Marker src={correction.avatarSrc} />}
           last={index === corrections.length - 1}
           className={
-            index === corrections.length - 1 ? "gap-3.5" : "gap-3.5 pb-4"
+            index === corrections.length - 1 ? "gap-3.5" : "gap-3.5 pb-5"
           }
         >
-          <div className="flex min-w-0 flex-col gap-1 pt-0.5">
-            <span className="font-heading text-[16px] leading-[1.3] font-bold">
+          <div className="flex min-w-0 flex-col gap-1">
+            <span className="font-heading text-[16px] leading-[normal] font-bold">
               {correctionFieldLabel(correction.field, correction.itemName)}
             </span>
-            <span className="flex flex-wrap items-center gap-2 text-[15px] leading-[1.4]">
+            <span className="flex flex-wrap items-center gap-2 text-[15px] leading-[normal]">
               <del className="min-w-0 break-words whitespace-pre-wrap text-muted-foreground line-through">
                 {displayCorrectionValue(correction.oldValue)}
               </del>

@@ -47,7 +47,10 @@ export function ZeroedItems({
       </summary>
       <ul className="flex flex-col gap-1.5 px-[22px] pb-4 text-muted-foreground">
         {items.map((line) => (
-          <li key={line.itemId} className="min-w-0 break-words">
+          <li
+            key={line.itemId}
+            className="min-w-0 leading-[normal] break-words"
+          >
             {line.name}
           </li>
         ))}
