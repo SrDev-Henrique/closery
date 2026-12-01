@@ -145,7 +145,7 @@ function TextSection({
           className={
             emphasized
               ? "items-center font-heading text-[26px] leading-none font-black tracking-[-0.025em] max-md:text-[22px]"
-              : "font-heading text-[20px] leading-none font-bold"
+              : "font-heading text-[20px] leading-[normal] font-bold"
           }
         >
           {emphasized && (
@@ -155,7 +155,7 @@ function TextSection({
         </FieldLabel>
         <FieldDescription
           className={cn(
-            "text-[14px] leading-[normal]",
+            "mb-1.5 text-[14px] leading-[normal] nth-last-2:mt-0",
             emphasized && "text-on-highlight-muted",
           )}
         >

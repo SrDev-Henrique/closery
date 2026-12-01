@@ -37,7 +37,7 @@ export function AutosaveIndicator({
       <output
         aria-live="polite"
         className={cn(
-          "flex flex-wrap items-center gap-2 text-[14px] text-muted-foreground",
+          "flex flex-wrap items-center gap-2 text-[14px] leading-[normal] text-muted-foreground",
           failed && "text-destructive",
         )}
       >
