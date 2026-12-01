@@ -220,7 +220,8 @@ export function CorrectionForm({
             className={buttonVariants({
               variant: "surface",
               size: "pill",
-              className: "bg-accent",
+              className:
+                "bg-accent aria-disabled:pointer-events-none aria-disabled:opacity-60",
             })}
           >
             Cancelar

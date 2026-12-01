@@ -398,6 +398,11 @@ describe("CorrectionForm — Cancelar", () => {
     expect(fireEvent.click(cancelLink())).toBe(false);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(cancelLink()).toHaveAttribute("aria-disabled", "true");
+    // Visual de desabilitado: só vale com o aria-disabled, que some quando não está pendente.
+    expect(cancelLink()).toHaveClass(
+      "aria-disabled:opacity-60",
+      "aria-disabled:pointer-events-none",
+    );
   });
 
   it("com o envio pendente o Descartar correção fica desabilitado", async () => {
