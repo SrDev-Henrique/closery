@@ -60,15 +60,16 @@ no tempo é **linha do tempo**, não tabela.
 
 ### 2.7. Texto digitado nunca se perde (PT-D1, desde 2026-12-01)
 Vale para todo campo de texto livre das telas novas (observação do item, ocorrências, "Fica para o próximo turno",
-observação do recebimento, motivo da correção). Nenhum caminho descarta o que a pessoa digitou sem confirmação:
+motivo da correção). Nenhum caminho descarta o que a pessoa digitou sem confirmação:
 entregar, ver o resumo, trocar de turno ou de data, sair pelo link do shell, voltar do navegador, recarregar e fechar a aba.
 - **Com autosave** (o Preenchendo e o Corrigir): o texto vai ao autosave antes de a tela sair, inclusive o rascunho local
   de uma observação ainda aberta (sem ✓), e esse rascunho entra no aviso de saída (`beforeunload`) enquanto não for salvo.
   Um campo aberto e apagado ao sair **não** grava vazio: excluir é pela lixeira, com o "Desfazer" (que fecha ao sair do formulário).
 - **Descarte de propósito:** só o X e o `Esc` da observação descartam o rascunho local; o X nunca grava.
-- **Sem autosave** (o motivo e a alteração do "Corrigir com motivo", a observação do recebimento): o descarte pede confirmação
+- **Sem autosave** (o motivo e a alteração do "Corrigir com motivo"): o descarte pede confirmação
   (o diálogo "Descartar a correção?" no "Cancelar" e no voltar "Resumo") e o `beforeunload` cobre recarregar e fechar a aba.
   A navegação pelos links do shell e o voltar do navegador ainda descartam sem confirmação: está na P128.
+  A observação do recebimento fica fora desta regra por ora: segue sem autosave, sem rascunho local e sem confirmação (PD-E14).
 
 ## 3. Estados obrigatórios
 
