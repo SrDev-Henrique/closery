@@ -103,6 +103,17 @@ describe("HistoryFiltersSheet", () => {
     ).toBeInTheDocument();
   });
 
+  it("o rótulo de cada seção é mono de 12px com altura de linha 1", () => {
+    renderSheet();
+    const titles = [...document.querySelectorAll("span.font-mono")].map(
+      (node) => node.textContent,
+    );
+    expect(titles).toEqual(["Período", "Turno", "Situação", "Item"]);
+    for (const node of document.querySelectorAll("span.font-mono")) {
+      expect(node).toHaveClass("text-[12px]", "leading-none");
+    }
+  });
+
   it("'Ver N passagens' fecha a folha", async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
@@ -227,6 +238,8 @@ describe("HistoryFiltersSheet", () => {
       const group = screen.getByRole("group", { name: "Intervalo" });
       expect(group).toHaveClass("grid", "grid-cols-2");
       expect(screen.getByLabelText("De")).toHaveClass("text-base");
+      // 10px entre o seletor de período e os cartões de data, como no protótipo.
+      expect(group.parentElement).toHaveClass("flex", "flex-col", "gap-2.5");
 
       fireEvent.change(screen.getByLabelText("De"), {
         target: { value: "2026-11-05" },

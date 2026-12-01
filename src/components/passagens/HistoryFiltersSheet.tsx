@@ -34,7 +34,7 @@ function SheetSection({
 }) {
   return (
     <section className="flex flex-col gap-2.5">
-      <span className="font-mono text-[12px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
+      <span className="font-mono text-[12px] leading-none font-medium uppercase tracking-[0.06em] text-muted-foreground">
         {title}
       </span>
       {children}
@@ -81,7 +81,7 @@ export function HistoryFiltersSheet({
       confirmLabel={seeText}
     >
       <SheetSection title="Período">
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2.5">
           <PeriodSegmented
             value={filters.period}
             onPeriod={(period: HistoryPeriod) => apply({ period })}

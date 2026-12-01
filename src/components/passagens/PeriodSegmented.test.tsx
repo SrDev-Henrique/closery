@@ -85,6 +85,18 @@ describe("PeriodSegmented sobre o Segmented equal", () => {
     }
   });
 
+  it("o rótulo tem altura de linha natural nas duas peles (o text-* não derruba o leading)", () => {
+    for (const variant of ["bar", "sheet"] as const) {
+      const { unmount } = render(
+        <PeriodSegmented value="7" onPeriod={vi.fn()} variant={variant} />,
+      );
+      for (const radio of screen.getAllByRole("radio")) {
+        expect(radio).toHaveClass("leading-[normal]");
+      }
+      unmount();
+    }
+  });
+
   it("o alvo é de 44px em todas as larguras e o anel de foco vai só na pílula (barra e sheet)", () => {
     for (const variant of ["bar", "sheet"] as const) {
       const { unmount } = render(
