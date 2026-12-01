@@ -22,13 +22,26 @@ test.afterAll(async () => {
 
 const THEMES = ["dark", "light"] as const;
 
-// A cor de um token no tema atual: um elemento sonda com `color: var(--x)`.
-async function tokenColor(page: Page, token: string): Promise<string> {
+type Theme = (typeof THEMES)[number];
+
+// Abre a página já no tema pedido (o tema vive no localStorage e é lido no carregamento) e confere a classe do <html>.
+async function gotoThemed(page: Page, theme: Theme, url: string) {
+  await page.evaluate((value) => {
+    localStorage.setItem("closery-tema", value);
+  }, theme);
+  await page.goto(url);
+  await expect(page.locator("html")).toHaveClass(
+    theme === "dark" ? /(^|\s)dark(\s|$)/ : /^(?!.*(^|\s)dark(\s|$))/,
+  );
+}
+
+// O fundo de um token no tema atual: um elemento sonda com `background-color: var(--x)`.
+async function tokenBackground(page: Page, token: string): Promise<string> {
   return page.evaluate((name) => {
     const probe = document.createElement("span");
-    probe.style.color = `var(${name})`;
+    probe.style.backgroundColor = `var(${name})`;
     document.body.append(probe);
-    const color = getComputedStyle(probe).color;
+    const color = getComputedStyle(probe).backgroundColor;
     probe.remove();
     return color;
   }, token);
@@ -55,11 +68,10 @@ for (const theme of THEMES) {
 
     // O contador: a pílula tem o fundo do token --accent, nunca transparente.
     const counter = page
-      .getByRole("group")
-      .filter({ has: page.getByLabel("Quantidade de Rede de proteção") })
-      .locator("div")
-      .first();
-    const accent = await tokenColor(page, "--accent");
+      .getByRole("textbox", { name: "Quantidade de Rede de proteção" })
+      .filter({ visible: true })
+      .locator("xpath=..");
+    const accent = await tokenBackground(page, "--accent");
     await expect(counter).toHaveCSS("background-color", accent);
     expect(accent).not.toBe("rgba(0, 0, 0, 0)");
 
@@ -91,8 +103,12 @@ const WIDTHS = [
   { name: "desktop", width: 1440, height: 900 },
 ] as const;
 
-for (const viewport of WIDTHS) {
-  test(`campos (${viewport.name}): digitação com 16px e contador com ${viewport.name === "celular" ? 16 : 20}px`, async ({
+const VIEWPORT_THEMES = WIDTHS.flatMap((viewport) =>
+  THEMES.map((theme) => ({ viewport, theme })),
+);
+
+for (const { viewport, theme } of VIEWPORT_THEMES) {
+  test(`campos (${viewport.name}, ${theme}): digitação com 16px e contador com ${viewport.name === "celular" ? 16 : 20}px`, async ({
     page,
   }) => {
     await page.setViewportSize({
@@ -101,7 +117,9 @@ for (const viewport of WIDTHS) {
     });
     const data = await seedSector(db);
     await signUpOperator(page, db, data.sector.id, "Ana Teste");
-    await page.goto(
+    await gotoThemed(
+      page,
+      theme,
       `/passagens/nova?turno=${data.shift.id}&data=${data.today}`,
     );
     await expect(
@@ -124,13 +142,15 @@ for (const viewport of WIDTHS) {
         })
         .filter({ visible: true }),
     ).toHaveCSS("font-size", "16px");
-    await expect(page.locator("textarea:visible").first()).toHaveCSS(
-      "font-size",
-      "16px",
-    );
+    for (const name of [/^Ocorrências/, /^Fica para/]) {
+      await expect(page.getByRole("textbox", { name })).toHaveCSS(
+        "font-size",
+        "16px",
+      );
+    }
   });
 
-  test(`campos (${viewport.name}): observação do recebimento e datas do Intervalo com 16px`, async ({
+  test(`campos (${viewport.name}, ${theme}): observação do recebimento e datas do Intervalo com 16px`, async ({
     page,
   }) => {
     await page.setViewportSize({
@@ -153,14 +173,16 @@ for (const viewport of WIDTHS) {
     });
     await signUpOperator(page, db, data.sector.id, "Bia Teste");
 
-    await page.goto(`/passagens/${created.id}`);
+    await gotoThemed(page, theme, `/passagens/${created.id}`);
     await expect(
       page
         .getByLabel("Observação do recebimento (opcional)")
         .filter({ visible: true }),
     ).toHaveCSS("font-size", "16px");
 
-    await page.goto(
+    await gotoThemed(
+      page,
+      theme,
       `/passagens?periodo=intervalo&de=${data.today}&ate=${data.today}`,
     );
     // No celular as datas ficam no sheet de filtros.
@@ -176,56 +198,144 @@ for (const viewport of WIDTHS) {
   });
 }
 
-test("foco por teclado: o campo de data escuro e o gatilho do turno mostram contorno de 2px", async ({
-  page,
-}) => {
-  const data = await seedSector(db);
-  await signUpOperator(page, db, data.sector.id, "Ana Teste");
-  await page.goto(`/passagens/nova?turno=${data.shift.id}&data=${data.today}`);
-  await expect(
-    page.getByRole("heading", { name: "Passagem de turno" }),
-  ).toBeVisible();
+for (const theme of THEMES) {
+  test(`foco por teclado (${theme}): o campo de data escuro e o gatilho do turno mostram contorno de 2px`, async ({
+    page,
+  }) => {
+    const data = await seedSector(db);
+    await signUpOperator(page, db, data.sector.id, "Ana Teste");
+    await gotoThemed(
+      page,
+      theme,
+      `/passagens/nova?turno=${data.shift.id}&data=${data.today}`,
+    );
+    await expect(
+      page.getByRole("heading", { name: "Passagem de turno" }),
+    ).toBeVisible();
 
-  const date = page.getByLabel("Data", { exact: true });
-  const label = date.locator("xpath=..");
-  // O ícone nativo do calendário sai claro sobre o fundo escuro.
-  await expect(date).toHaveCSS("color-scheme", "dark");
-  await expect(label).toHaveCSS("color-scheme", "dark");
+    const date = page.getByLabel("Data", { exact: true });
+    const label = date.locator("xpath=..");
+    // O ícone nativo do calendário sai claro sobre o fundo escuro.
+    await expect(date).toHaveCSS("color-scheme", "dark");
+    await expect(label).toHaveCSS("color-scheme", "dark");
 
-  await page.getByRole("combobox", { name: "Turno" }).focus();
-  await page.keyboard.press("Tab");
-  await expect(date).toBeFocused();
-  await expect(label).toHaveCSS("outline-style", "solid");
-  await expect(label).toHaveCSS("outline-width", "2px");
-  await expect(label).toHaveCSS("outline-offset", "2px");
+    await page.getByRole("combobox", { name: "Turno" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(date).toBeFocused();
+    await expect(label).toHaveCSS("outline-style", "solid");
+    await expect(label).toHaveCSS("outline-width", "2px");
+    await expect(label).toHaveCSS("outline-offset", "2px");
 
-  await page.getByRole("combobox", { name: "Turno" }).focus();
-  await page.keyboard.press("Shift+Tab");
-  await page.keyboard.press("Tab");
-  const trigger = page.getByRole("combobox", { name: "Turno" });
-  await expect(trigger).toBeFocused();
-  await expect(trigger).toHaveCSS("outline-style", "solid");
-  await expect(trigger).toHaveCSS("outline-offset", "2px");
-});
+    await page.getByRole("combobox", { name: "Turno" }).focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    const trigger = page.getByRole("combobox", { name: "Turno" });
+    await expect(trigger).toBeFocused();
+    await expect(trigger).toHaveCSS("outline-style", "solid");
+    await expect(trigger).toHaveCSS("outline-offset", "2px");
 
-test("foco por teclado: as datas do Intervalo mostram o anel no rótulo", async ({
-  page,
-}) => {
-  const data = await seedSector(db);
-  await signUpOperator(page, db, data.sector.id, "Ana Teste");
-  await page.goto(
-    `/passagens?periodo=intervalo&de=${data.today}&ate=${data.today}`,
-  );
-  const date = page.locator('input[type="date"]:visible').first();
-  await expect(date).toBeVisible();
-  await date.focus();
-  await page.keyboard.press("Shift+Tab");
-  await page.keyboard.press("Tab");
-  await expect(date).toBeFocused();
-  const label = date.locator("xpath=..");
-  const shadow = await label.evaluate((el) => getComputedStyle(el).boxShadow);
-  expect(shadow).not.toBe("none");
-});
+    // O cartão amarelo: contorno de 2px e sem o anel de 3px do campo base somado ao contorno.
+    const nextShift = page.getByRole("textbox", {
+      name: /^Fica para/,
+    });
+    await nextShift.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(nextShift).toBeFocused();
+    await expect(nextShift).toHaveCSS("outline-style", "solid");
+    await expect(nextShift).toHaveCSS("outline-width", "2px");
+    const ring = await nextShift.evaluate(
+      (element) => getComputedStyle(element).boxShadow,
+    );
+    expect(ring).not.toContain("3px");
+  });
+
+  test(`foco por teclado (${theme}): as datas do Intervalo mostram o anel no rótulo`, async ({
+    page,
+  }) => {
+    const data = await seedSector(db);
+    await signUpOperator(page, db, data.sector.id, "Ana Teste");
+    await gotoThemed(
+      page,
+      theme,
+      `/passagens?periodo=intervalo&de=${data.today}&ate=${data.today}`,
+    );
+    const date = page.locator('input[type="date"]:visible').first();
+    await expect(date).toBeVisible();
+    await date.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(date).toBeFocused();
+    const label = date.locator("xpath=..");
+    const shadow = await label.evaluate((el) => getComputedStyle(el).boxShadow);
+    expect(shadow).not.toBe("none");
+  });
+}
+
+// ---------------------------------------------------------------- fundos por token nos dois temas
+for (const theme of THEMES) {
+  test(`fundos (${theme}): textarea do cartão amarelo, observação do item e do recebimento usam o token`, async ({
+    page,
+  }) => {
+    const data = await seedSector(db);
+    const ana = await insertUser(db, {
+      role: "operator",
+      sectorId: data.sector.id,
+      name: "Ana Teste",
+    });
+    const created = await insertHandover(db, {
+      sectorId: data.sector.id,
+      shiftId: data.shift.id,
+      // Outro dia: no dia de hoje o /passagens/nova já levaria para esta passagem.
+      operationalDate: new Date(
+        Date.parse(`${data.today}T12:00:00Z`) - 86_400_000,
+      )
+        .toISOString()
+        .slice(0, 10),
+      status: "delivered",
+      deliveredBy: ana.id,
+      shiftNameSnapshot: "Turno Dia",
+    });
+    await signUpOperator(page, db, data.sector.id, "Bia Teste");
+
+    // (a) o cartão amarelo e (b) a observação do item.
+    await gotoThemed(
+      page,
+      theme,
+      `/passagens/nova?turno=${data.shift.id}&data=${data.today}`,
+    );
+    await expect(
+      page.getByRole("heading", { name: "Passagem de turno" }),
+    ).toBeVisible();
+    const soft = await tokenBackground(page, "--on-pastel-soft");
+    expect(soft).not.toBe("rgba(0, 0, 0, 0)");
+    await expect(page.getByRole("textbox", { name: /^Fica para/ })).toHaveCSS(
+      "background-color",
+      soft,
+    );
+
+    const accent = await tokenBackground(page, "--accent");
+    await page
+      .getByRole("button", { name: "Adicionar observação em Rede de proteção" })
+      .click();
+    await expect(
+      page
+        .getByRole("textbox", {
+          name: "Observação de Rede de proteção",
+          exact: true,
+        })
+        .filter({ visible: true }),
+    ).toHaveCSS("background-color", accent);
+
+    // (b) a observação do recebimento.
+    await gotoThemed(page, theme, `/passagens/${created.id}`);
+    await expect(
+      page
+        .getByLabel("Observação do recebimento (opcional)")
+        .filter({ visible: true }),
+    ).toHaveCSS("background-color", await tokenBackground(page, "--accent"));
+  });
+}
 
 // ---------------------------------------------------------------- Período centralizado (Task 4, PA-01)
 // O Radio da Base UI é um <span>: sem `inline-flex`, o texto cola no topo/esquerda da opção.
