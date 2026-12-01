@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MOTION_DURATION } from "@/lib/motion";
@@ -375,5 +376,107 @@ describe("Segmented (layout fit)", () => {
     expect(screen.getByRole("radiogroup", { name: "Setor" })).toHaveClass(
       "overflow-x-auto",
     );
+  });
+});
+
+describe("Segmented (props aditivas: size, itemClassName, focusRing)", () => {
+  function setup(props: Partial<ComponentProps<typeof Segmented>> = {}) {
+    render(
+      <Segmented
+        options={OPTIONS}
+        value="uld"
+        onValueChange={vi.fn()}
+        label="Setor"
+        {...props}
+      />,
+    );
+    return {
+      group: screen.getByRole("radiogroup", { name: "Setor" }),
+      radios: screen.getAllByRole("radio"),
+    };
+  }
+
+  it("o padrão é o de hoje: trilho de 48, alvo só no celular e anel inset no item", () => {
+    const { group, radios } = setup();
+    expect(group).toHaveClass("h-12");
+    expect(group).not.toHaveClass("h-11");
+    for (const radio of radios) {
+      expect(radio).toHaveClass(
+        "max-md:-my-0.5",
+        "max-md:h-11",
+        "text-[15px]",
+        "focus-visible:ring-2",
+        "focus-visible:ring-ring",
+        "focus-visible:ring-inset",
+      );
+      expect(radio).not.toHaveClass("-my-1");
+      expect(radio).not.toHaveClass("after:inset-y-1");
+    }
+  });
+
+  it("size 'sm': trilho de 44 e alvo de 44 em todas as larguras", () => {
+    const { group, radios } = setup({ size: "sm" });
+    expect(group).toHaveClass("h-11");
+    expect(group).not.toHaveClass("h-12");
+    for (const radio of radios) {
+      expect(radio).toHaveClass("-my-1", "h-11");
+      expect(radio).not.toHaveClass("max-md:-my-0.5");
+      expect(radio).not.toHaveClass("max-md:h-11");
+    }
+  });
+
+  it("itemClassName vence o corpo padrão e a largura vem por className", () => {
+    const { group, radios } = setup({
+      itemClassName: "text-[13px]",
+      className: "w-full bg-accent",
+    });
+    for (const radio of radios) {
+      expect(radio).toHaveClass("text-[13px]");
+      expect(radio).not.toHaveClass("text-[15px]");
+    }
+    expect(group).toHaveClass("w-full", "bg-accent");
+    expect(group).not.toHaveClass("bg-seg");
+    expect(group.className).not.toContain("w-[min(");
+  });
+
+  it("focusRing 'pill': anel só na pílula visível, pelo after:, sem ring-inset no alvo", () => {
+    const { radios } = setup({ size: "sm", focusRing: "pill" });
+    for (const radio of radios) {
+      expect(radio).toHaveClass(
+        "focus-visible:ring-0",
+        "focus-visible:outline-none",
+        "after:pointer-events-none",
+        "after:absolute",
+        "after:inset-x-0",
+        "after:inset-y-1",
+        "after:rounded-full",
+        "focus-visible:after:outline-2",
+        "focus-visible:after:outline-solid",
+        "focus-visible:after:outline-transparent",
+        "focus-visible:after:ring-2",
+        "focus-visible:after:ring-ring",
+      );
+      expect(radio).not.toHaveClass("focus-visible:ring-inset");
+    }
+  });
+
+  it("o layout equal com as props novas continua dividindo o trilho em 100%/N", () => {
+    setup({ size: "sm", focusRing: "pill" });
+    const thumb = document.querySelector<HTMLElement>(
+      "[data-slot=sector-picker-thumb]",
+    );
+    expect(thumb).toHaveClass(
+      "left-[calc(var(--i)*100%/var(--n))]",
+      "w-[calc(100%/var(--n))]",
+    );
+  });
+
+  it("o layout fit aceita as props novas sem perder o data-layout", () => {
+    const { group } = setup({
+      layout: "fit",
+      size: "sm",
+      itemClassName: "px-3",
+    });
+    expect(group).toHaveAttribute("data-layout", "fit");
   });
 });

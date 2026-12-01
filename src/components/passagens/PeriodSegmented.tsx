@@ -1,10 +1,6 @@
 "use client";
 
-import { Radio } from "@base-ui/react/radio";
-import { RadioGroup } from "@base-ui/react/radio-group";
-import { cn } from "cn";
-import type { CSSProperties } from "react";
-
+import { Segmented, type SegmentedOption } from "@/components/ui/segmented";
 import type { HistoryPeriod } from "@/features/handovers/historyFilters";
 
 const OPTIONS: readonly {
@@ -17,7 +13,12 @@ const OPTIONS: readonly {
   { value: "range", label: "Intervalo", short: "Intervalo" },
 ];
 
-/** Período do histórico: segmented de 3 opções, na barra desktop ou no sheet do celular. As datas do Intervalo são do `DateRangeField`. */
+/**
+ * Período do histórico: o `Segmented` compartilhado no layout `equal`, tamanho `sm` (trilho de 44)
+ * e anel de foco só na pílula. Na barra (desktop) tem 330px em `seg` e rótulos longos de 14px; no
+ * sheet (celular) ocupa 100% em `accent` e usa os rótulos curtos de 13px. O thumb desliza com a
+ * mola do seletor do Início. As datas do Intervalo são do `DateRangeField`.
+ */
 export function PeriodSegmented({
   value,
   onPeriod,
@@ -27,44 +28,22 @@ export function PeriodSegmented({
   onPeriod: (period: HistoryPeriod) => void;
   variant?: "bar" | "sheet";
 }) {
-  const index = Math.max(
-    0,
-    OPTIONS.findIndex((option) => option.value === value),
-  );
   const sheet = variant === "sheet";
+  const options: SegmentedOption[] = OPTIONS.map((option) => {
+    const text = sheet ? option.short : option.label;
+    return { id: option.value, name: text, label: text };
+  });
   return (
-    <RadioGroup
-      aria-label="Período"
+    <Segmented
+      options={options}
       value={value}
-      onValueChange={(next) => onPeriod(String(next) as HistoryPeriod)}
-      className={cn(
-        "relative flex h-11 items-stretch rounded-full p-1",
-        sheet ? "w-full bg-accent" : "w-[330px] bg-seg",
-      )}
-      style={{ "--i": index } as CSSProperties}
-    >
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute top-1 bottom-1 left-[calc(4px+var(--i)*((100%-8px)/3))] w-[calc((100%-8px)/3)] rounded-full bg-thumb shadow-thumb"
-      />
-      {OPTIONS.map((option) => (
-        <Radio.Root
-          key={option.value}
-          value={option.value}
-          className={cn(
-            "relative z-10 inline-flex min-w-0 flex-1 items-center justify-center rounded-full text-center font-heading text-sm leading-[normal] whitespace-nowrap outline-none focus-visible:outline-solid focus-visible:ring-2 focus-visible:ring-ring",
-            // No celular o alvo cobre a altura toda da faixa (44px), por cima do preenchimento dela;
-            // o anel de foco é desenhado na pílula visível (o thumb, 4px para dentro), não no alvo.
-            sheet &&
-              "-my-1 h-11 focus-visible:outline-none focus-visible:ring-0 after:pointer-events-none after:absolute after:inset-x-0 after:inset-y-1 after:rounded-full focus-visible:after:outline-2 focus-visible:after:outline-solid focus-visible:after:outline-transparent focus-visible:after:ring-2 focus-visible:after:ring-ring",
-            option.value === value
-              ? "font-bold text-thumb-foreground"
-              : "font-medium text-foreground",
-          )}
-        >
-          {sheet ? option.short : option.label}
-        </Radio.Root>
-      ))}
-    </RadioGroup>
+      onValueChange={(id) => onPeriod(id as HistoryPeriod)}
+      label="Período"
+      layout="equal"
+      size="sm"
+      focusRing="pill"
+      className={sheet ? "w-full bg-accent" : "w-[330px]"}
+      itemClassName={sheet ? "text-[13px]" : "text-sm"}
+    />
   );
 }

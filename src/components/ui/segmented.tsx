@@ -30,6 +30,22 @@ export type SegmentedOption = {
 /** A caixa do segmento marcado, em px, contra o trilho (o filho que rola do `radiogroup`). */
 type FitBox = { left: number; width: number };
 
+// Tamanho do trilho e do alvo de toque. "md" é o de hoje (Início): 48 de trilho e alvo de 44 só no
+// celular. "sm" é o do Período: 44 de trilho e alvo de 44 em todas as larguras (cobre o trilho, por
+// cima do preenchimento dele).
+const TRACK_SIZE = { md: "h-12", sm: "h-11" } as const;
+const ITEM_SIZE = {
+  md: "max-md:-my-0.5 max-md:h-11",
+  sm: "-my-1 h-11",
+} as const;
+
+// Foco do item. "item": o anel inset de hoje, no alvo. "pill": o anel só na pílula visível (o
+// thumb, 4px para dentro), pelo ::after, com o alvo de 44px sem anel (o `after:` do PR #16).
+const ITEM_FOCUS = {
+  item: "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+  pill: "focus-visible:ring-0 focus-visible:outline-none after:pointer-events-none after:absolute after:inset-x-0 after:inset-y-1 after:rounded-full focus-visible:after:outline-2 focus-visible:after:outline-solid focus-visible:after:outline-transparent focus-visible:after:ring-2 focus-visible:after:ring-ring",
+} as const;
+
 /**
  * A troca de cor do rótulo acompanha o thumb pelo token de duração (nenhum `duration-[…]` em classe: o
  * guarda `motionUsage.test.ts` recusa duração literal em arquivo do Motion).
@@ -76,6 +92,9 @@ export function Segmented({
   layout = "equal",
   disabled = false,
   className,
+  size = "md",
+  itemClassName,
+  focusRing = "item",
 }: {
   options: readonly SegmentedOption[];
   value: string;
@@ -83,7 +102,12 @@ export function Segmented({
   label: string;
   layout?: "equal" | "fit";
   disabled?: boolean;
+  /** A largura vem por aqui (`w-[330px]` ou `w-full`), com o fundo (`bg-accent`) se for o caso. */
   className?: string;
+  size?: "md" | "sm";
+  /** Corpo, peso e padding de cada opção; vence o padrão (mesclado por último). */
+  itemClassName?: string;
+  focusRing?: "item" | "pill";
 }) {
   const count = options.length;
   const index = options.findIndex((option) => option.id === value);
@@ -203,7 +227,8 @@ export function Segmented({
       disabled={disabled}
       style={{ "--n": count } as CSSProperties}
       className={cn(
-        "flex h-12 overflow-x-auto rounded-full bg-seg p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        "flex overflow-x-auto rounded-full bg-seg p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        TRACK_SIZE[size],
         layout === "fit"
           ? "w-[max-content] max-w-full"
           : "w-[min(100%,max(30rem,calc(var(--n)*6.5rem+0.5rem)))]",
@@ -253,12 +278,15 @@ export function Segmented({
             aria-label={option.name}
             style={LABEL_COLOR_STYLE}
             className={cn(
-              "relative z-10 flex flex-1 cursor-pointer items-center justify-center gap-[7px] rounded-full px-1.5 font-heading text-[15px] leading-[normal] font-medium text-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-checked:font-bold aria-disabled:cursor-default motion-reduce:transition-none max-md:-my-0.5 max-md:h-11",
+              "relative z-10 flex flex-1 cursor-pointer items-center justify-center gap-[7px] rounded-full px-1.5 font-heading text-[15px] leading-[normal] font-medium text-foreground outline-none transition-colors aria-checked:font-bold aria-disabled:cursor-default motion-reduce:transition-none",
+              ITEM_FOCUS[focusRing],
+              ITEM_SIZE[size],
               checkedInk,
               layout === "fit"
                 ? "flex-none px-5 max-md:px-4 max-md:text-[14px]"
                 : cn("flex-1 px-1.5", scrolls ? "min-w-[6.5rem]" : "min-w-0"),
               disabled && "opacity-60",
+              itemClassName,
             )}
           >
             {option.color != null && (
