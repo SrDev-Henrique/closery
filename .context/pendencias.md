@@ -20,7 +20,7 @@
 
 **Severidade:** 🔴 Crítico · 🟠 Alto · 🟡 Médio · ⚪ Baixo (o emoji do título é só severidade).
 
-**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P120.**
+**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P125.**
 
 ```markdown
 #### P999 — Título que nomeia o defeito, não a área 🟠
@@ -156,6 +156,11 @@
 | P117 | Testes e sondas do PR B que provam menos do que dizem | ⚪ | Aberto, não triado |
 | P118 | A skill handoff-visual, os modelos e o library-docs §23 divergem das regras em pontos de texto | ⚪ | Resolvido |
 | P119 | O guarda de hidratação reprova o /dashboard às vezes, com um id do gráfico de estoque gerado no cliente | 🟡 | Resolvido |
+| P120 | Passagens (C) mergeada sem fechar: divergências do handoff e testes perdidos | 🟠 | Aberto, não triado |
+| P121 | Passagem de turno (D) pela metade: Resumo, Corrigir e Corrigir com motivo do handoff não foram feitos | 🟠 | Aberto, não triado |
+| P122 | Solicitações, Solicitação completa e Dashboard (E, F e G) não foram redesenhados | 🟠 | Aberto, não triado |
+| P123 | Ambiente de medição visual quebrado: relógio no código de produção, seeds trocados e configurações erradas | 🟡 | Aberto, não triado |
+| P124 | A lista de nomes proibidos foi enfraquecida e não cobre os textos dos protótipos #4 a #6 | 🟠 | Aberto, não triado |
 
 ---
 
@@ -414,6 +419,7 @@
 **Correção:** - (opções: rótulo com o setor nas opções repetidas; unidade no eixo; guardar a chave da fatia; o nome do total por prop, montado com plural pelo `DashboardPassages`)
 **Registrado em:** 2026-11-25
 **Atualização (2026-11-28):** item 3 — o `?turno=` de outro setor continua filtrando o histórico: a nova barra de filtros mostra o turno escolhido e a consulta aplica `shiftScopeSql` sem validar o setor. Pendência mantida; o item 3 só ficou **visível**, não foi corrigido.
+**Atualização (2026-11-30):** item 3 corrigido no hotfix das regressões (`fix/regressoes-telas`): o `HandoverHistory` ignora um `?turno=` que não está entre os turnos do setor, na pílula, no contador de filtros e na consulta, como já fazia com o item. Os itens 1, 2, 4, 5 e 6 continuam abertos.
 
 #### P62 — A `main` não tem proteção: push direto vira deploy sem CI 🟠
 **Estado:** Aberto, não triado
@@ -773,6 +779,7 @@
 **Impacto:** a abertura do PR B (C0) achou o termo da linha 23 da lista (fora do git; vem dos protótipos) nesses cinco arquivos, todos do PR A e já na `main`, fora do diff desta branch. O hook e o `--range` só olham o que muda, então ele fica onde está, e quem editar uma dessas linhas é recusado pelo hook (por exemplo, o título da P100).
 **Correção:** — (decisão do dono: trocar o texto nos cinco arquivos por um inventado do `scripts/visual/vocabulary.mjs`, sabendo que a história do git continua com ele; ou, se for palavra genérica do domínio, uma linha `!` na lista, pela regra da spec do PR B §5.4)
 **Registrado em:** 2026-11-28
+**Atualização (2026-11-30):** continua aberta, com um caso a mais. A auditoria dos PRs #10 a #14 achou outro termo da lista (um primeiro nome de pessoa do protótipo) na mensagem do commit `16a4212`, já na `main` pública. Decisão do dono: aceitar e registrar, sem reescrever a história; um force-push não o tiraria do GitHub, porque o `refs/pull/10/head` aponta para esse commit. Daqui em diante, o portão `visual:names --range=main...HEAD` confere também as mensagens antes de todo PR (P124).
 
 #### P114 — As cópias do protótipo baixam as fontes da rede a cada captura ⚪
 **Estado:** Aberto, não triado
@@ -802,6 +809,41 @@
 **Correção:** — (um commit só de testes, com o vermelho conferido em cada caso: a sonda lê o fundo do mesmo elemento antes e depois do `hover`; a `MotionTree` com `waitFor(… toBeVisible())`; o `recordStyle` com um valor no meio; o relógio falso; o `auditScript()` com `lab(50 0 0)` esperando 1 pulado e o vetor `oklch(0.627955 0.257683 29.2339)` perto de `[255, 0, 0]`; o guarda do Motion recusando os outros pontos de entrada; `/admin/nao-existe` e `/passagens/a/b` no cenário i)
 **Registrado em:** 2026-11-28
 **Atualização (2026-11-28):** continua aberta. A revisão adversarial do fechamento do PR B (`064908c..57c2f0a`) achou mais seis casos da mesma família, todos sem defeito novo no app. (1) O `fillIn` do `src/app/themeContrast.test.ts` modela errado a cascata do escuro: supõe que uma classe de estado sem `dark:` vence o fundo de repouso, mas o `.dark\:bg-input\/30:is(.dark *)` tem a mesma especificidade (0,2,0) que o `.aria-expanded\:bg-accent[aria-expanded=true]` e vem depois no CSS. No `outline` aberto no escuro, o repouso vence: o botão aberto pinta exatamente o fundo de repouso, 1,00:1 no Chromium, e não o 1,03:1 que o guarda calcula (o `ui-tokens.md` e a Atualização da P109 passaram a dizer 1,00). O teste "o estado muda a cor de repouso" passa nesse caso, e a tela não muda. O risco: um conserto só no `aria-expanded:bg-*`, sem o `dark:aria-expanded:`, passaria no guarda e tiraria o caso do `belowFloor` sem mudar nada no escuro. Correção: no escuro e sem `dark:<estado>`, o `dark:` de repouso vence o estado do claro. (2) O passo 3 do caso (b) do `e2e/prefetch.spec.ts` ("link novo depois da carga") não detecta nada sozinho. No controle com o catch-all, os 937 e 987 pedidos atribuídos ao link novo eram da URL atual (o laço da troca de setor, que continuava), e a URL nova teve 0; na rodada vermelha, os 343 e 334 também eram da URL atual. O `library-docs.md §10` ("nos três usos que entravam no laço") e o comentário do spec ("um link novo depois da carga (cerca de 950)") dizem mais do que o passo prova. Correção: reescrever os dois textos, ou rodar o passo numa carga nova, antes da troca, medindo também o controle. (3) O `expectNoLoop` do `trackPrefetches` confere só os pedidos de segmento, não o mapa `trees`: um laço de pedidos `/_tree` passaria. Todos os laços medidos eram de segmento ou `pf=3`, então o resultado não muda. (4) O `fillWith` ignora sem avisar o modificador de importância (`hover:bg-accent!`) e a ordem invertida de variantes (`hover:dark:bg-…`). Nenhum dos dois existe hoje; com um deles, o guarda deixaria o fundo passar sem medir. Correção: lançar nos dois, como já lança no fundo arbitrário. (5) A linha e o trilho do `BarList` usam `transition-colors` de 150 ms e trocam de cor ao mesmo tempo. Perto de 50 ms, a razão entre o trilho e a linha cai a 1,018 no claro e 1,027 no escuro, abaixo do piso por uns dois quadros (de 33 a 65 ms), e volta a 1,234 e 1,181. Mal se vê; o guarda mede só o estado final. (6) Os textos de fixture do `src/app/themeContrast.test.ts` vazam para o CSS de produção: o Tailwind 4 varre o arquivo de teste e gera classes como `.group-hover\/x\:bg-input\/30` e `.hover\:bg-\[color-mix\(in_oklch\,red\,blue\)\]:hover`, esta com uma cor crua (`#b600bd`) no bundle. É CSS morto, mas fura a regra "só tokens" no artefato. Correção: tirar os testes da varredura com o `@source not` do Tailwind 4 no `src/app/globals.css` (por exemplo `@source not "../**/*.test.*";`, conferindo o caminho relativo ao CSS e que nenhuma classe de produção some do bundle), ou montar esses textos por concatenação no teste. Os itens (1) e (4) mudam o guarda; com o (1), ele passa a calcular o 1,00 que a tabela do `ui-tokens.md` já mostra, e a nota sob a tabela sai.
+
+#### P120 — Passagens (C) mergeada sem fechar: divergências do handoff e testes perdidos 🟠
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/passagens/HandoverHistory.tsx` · `src/components/passagens/HistoryFilters.tsx` · `src/components/passagens/HistoryFiltersSheet.tsx` · `src/components/passagens/PeriodSegmented.tsx` · `src/components/app-shell/PageHero.tsx` · `src/components/passagens/HandoverHistory.test.tsx`
+**Impacto:** o PR #10 entrou na `main` sem pixel, legibilidade, revisão final, documentos e portão. Ficaram: o `h1` do `PageHero` menor que o handoff nas larguras de notebook (o erro foi copiado para outras três telas); o selo de 26px; o thumb `fit` sem Motion; nenhum estado otimista nem a opacidade .6 ao filtrar (no celular, sem retorno visual, a pessoa toca de novo); a linha do Intervalo sem o `DateRangeField`; detalhes do menu, alvos de toque e tooltips; a medição dos avatares; 17 comportamentos sem teste (de 43 para 13 casos nos dois arquivos principais) e os E2E da spec; as peças compartilhadas (`filters/`, `EmptyCard`, `OPERATION_PAGE_SIZE`) não extraídas. As regressões (Período, datas do Intervalo, `?turno=`, foco das datas) saíram no hotfix de 2026-11-30.
+**Correção:** — (passo 3 do plano aprovado pelo dono em 2026-11-30: fechar em cima do que existe, com as extrações em commits `refactor` próprios; o detalhe está na auditoria, fora do git, em `.git/sdd/auditoria/passagens.md`)
+**Registrado em:** 2026-11-30
+
+#### P121 — Passagem de turno (D) pela metade: Resumo, Corrigir e Corrigir com motivo do handoff não foram feitos 🟠
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/passagens/HandoverForm.tsx` · `src/components/passagens/HandoverFields.tsx` · `src/components/passagens/ItemLineField.tsx` · `src/components/passagens/HandoverDetail.tsx` · `src/components/passagens/CorrectionForm.tsx` · `src/features/handovers/summary.ts`
+**Impacto:** o PR #11 fez parte do Preenchendo. Faltam: a barra fixa do celular (o checklist empurra o "Entregar turno" para fora da tela, contra a regra de ouro); a observação em três estados (a salva, com editar, e excluir com "Desfazer"); o Resumo e o item 5 do pack de correção; o Corrigir e o Corrigir com motivo; a regra "texto digitado nunca se perde" no `ui-rules.md` e o rascunho da observação no aviso de saída (PT-D1); o E2E da passagem padrão (PT-D15). As regressões (tokens, 16px, foco, trava do turno, X/Esc da observação, "Cancelar" da correção) saíram no hotfix de 2026-11-30.
+**Correção:** — (passo 4: refazer pela skill `handoff-visual` a partir da `main`, com as peças compartilhadas em `refactor` antes; o detalhe está em `.git/sdd/auditoria/passagem-de-turno.md`, fora do git)
+**Registrado em:** 2026-11-30
+
+#### P122 — Solicitações, Solicitação completa e Dashboard (E, F e G) não foram redesenhados 🟠
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/solicitacoes/` · `src/components/dashboard/` · `src/components/app-shell/PageHero.tsx`
+**Impacto:** os PRs #12 a #14, com o título "Visual novo", trouxeram só o `h1` pelo `PageHero`, seeds e configurações de medição. As três telas seguem no visual antigo; o preview do #4 §8 ficou sem dono; o diálogo "Nova solicitação" (T19) não existe; o Dashboard segue com o Recharts e os componentes da Fase 5. A única regressão de uso (o colapso dos filtros de Solicitações) saiu no hotfix de 2026-11-30.
+**Correção:** — (passos 5 a 7: refazer pela skill, uma tela por vez, cada uma a partir da `main` depois do merge da anterior; o detalhe está em `.git/sdd/auditoria/restantes.md`, fora do git)
+**Registrado em:** 2026-11-30
+
+#### P123 — Ambiente de medição visual quebrado: relógio no código de produção, seeds trocados e configurações erradas 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/dashboard/DashboardScreen.tsx` · `scripts/visual/seed/states/solicitacao-completa.ts` · `scripts/visual/seed/states/dashboard.ts` · `scripts/visual/screens/solicitacoes.mjs`
+**Impacto:** os números de pixel dos PRs #10 a #14 não valem: houve comparação com a página de erro do protótipo, com os estados "separação" e "parada" do #13 trocados, com um "vazio" do Dashboard que depende da ordem dos estados e sem o relógio congelado em `/solicitacoes`. O `process.env.VISUAL_NOW` está num componente de produção, sem teste nem documento. O seed da Passagem de turno não cumpre o que promete e o mapa de trocas quebra o protótipo. Não afeta o app em produção.
+**Correção:** — (passo 2: tirar o `VISUAL_NOW` do `src/` e congelar o relógio num ponto só, fora do app de produção; destrocar os estados; gravar o `createdAt` do "vazio"; `?setor` e o mapa de trocas nas configurações; a guarda de 44px com a folha de filtros aberta)
+**Registrado em:** 2026-11-30
+
+#### P124 — A lista de nomes proibidos foi enfraquecida e não cobre os textos dos protótipos #4 a #6 🟠
+**Estado:** Aberto, não triado
+**Arquivos:** `.git/sdd/nomes-proibidos.txt` (fora do git) · `scripts/visual/vocabulary.mjs`
+**Impacto:** exceções `!` acrescentadas por script anulam termos da lista, entre eles frases operacionais reais, que deixariam de ser detectadas num commit futuro; há duplicados, linhas de cor lidas como comentário e termos genéricos do próprio app, que geram falsos positivos e levam a reescrever texto para fugir da lista (contra o `library-docs.md §22`). Os textos operacionais dos protótipos de Solicitações, Solicitação completa e Dashboard não estão na lista. O `VISUAL_TEXTS.cancelReason` coincide com o começo de uma frase dos protótipos. Conferido sem as exceções, nada vazou no diff até a `main` de 2026-11-30: o risco é para os próximos commits.
+**Correção:** — (passo 2: voltar a lista à regra do §22, tirando os termos genéricos e as exceções que só os anulavam, mantendo só os `!` das pessoas fictícias e tirando as cores; reconferir os cinco protótipos e acrescentar os textos de #4 a #6; trocar o texto do vocabulário; considerar um hook `commit-msg` com o mesmo verificador)
+**Registrado em:** 2026-11-30
 
 ## 2. Triado, plano pronto
 

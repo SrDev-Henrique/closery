@@ -1,10 +1,32 @@
-# Memory — Fases 0 a 6 (código) prontas; Início novo na main; o processo visual (PR B) espera o merge; o go-live continua pendente
+# Memory — Fases 0 a 6 (código) prontas; visual do Início e processo na main; telas C a G auditadas e em correção; o go-live continua pendente
 
-Last updated: 2026-11-28 (UTC-3)
+Last updated: 2026-11-30 (UTC-3)
 
 ---
 
-## Estado para a próxima sessão (2026-11-28)
+## Estado para a próxima sessão (2026-11-30)
+
+- **Os PRs #10 a #14 (C a G do roteiro) foram feitos por outra ferramenta** durante o limite semanal do Claude e
+  mergeados sem pixel, revisão final, documentos nem portão. A auditoria está fora do git, em
+  `.git/sdd/auditoria/relatorio.md` (os relatórios por frente ao lado). As decisões do dono estão em
+  `.git/sdd/roadmap/decisions.md` ("2026-11-30 — Auditoria") e no Histórico do `progress-tracker.md`.
+- **A ordem aprovada:**
+  1. o hotfix das regressões, na branch `fix/regressoes-telas` (plano em
+     `docs/superpowers/plans/2026-11-30-hotfix-regressoes-telas.md`; ledger em `.git/sdd/hotfix/progress.md`);
+  2. o ambiente de medição e a lista de nomes (P123, P124);
+  3. fechar Passagens em cima do que existe (P120);
+  4. refazer D, E, F e G pela skill `/handoff-visual`, uma por vez, cada uma da `main` depois do merge da anterior
+     (P121, P122).
+- **Os subagentes rodam em Sonnet**, inclusive as revisões (pedido do dono em 2026-11-30).
+- **O banco de dev do Neon mudou de host** (a outra ferramenta criou uma branch nova). Antes de qualquer escrita no Neon,
+  confira o host com `bun run db:hosts`. As quatro contas fictícias de lá tiveram as senhas trocadas (fora do git, em
+  `.git/sdd/contas-dev.txt`). O mundo visual nunca é semeado no Neon, só no PGlite da porta 54332.
+- **A lista de nomes está enfraquecida** (P124): exceções `!` feitas por script, termos genéricos e nenhum texto dos
+  protótipos #4 a #6. No hotfix saíram só os dois termos genéricos que a auditoria apontou (TR-02); o backup está em
+  `.git/sdd/hotfix/`. Até o passo 2, o portão `visual:names --range=main...HEAD` continua obrigatório antes de todo PR,
+  e um achado é texto a trocar, nunca um hook a contornar.
+
+## Estado anterior (2026-11-28)
 
 - **Branch `chore/processo-visual` (PR B): pronta para o PR e o merge.** Ela traz: o espelho exato do slot `@detalhe`
   (uma página nula do slot por página de `(app)`, nenhum catch-all: o `next dev` volta a servir `/entrar`, `/convite`,

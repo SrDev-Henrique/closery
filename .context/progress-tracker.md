@@ -11,6 +11,12 @@
 
 ## ▸ Próximo passo
 
+- **2026-11-30 — Hotfix das regressões das telas (branch `fix/regressoes-telas`) a caminho do PR.** Os PRs #10 a #14
+  (C Passagens, D Passagem de turno, E Solicitações, F Solicitação completa e G Dashboard) foram feitos por outra
+  ferramenta e mergeados sem a verificação visual, a revisão final e os documentos que a skill `handoff-visual` exige.
+  Uma auditoria (fora do git, `.git/sdd/auditoria/relatorio.md`) achou regressões em produção e telas que não foram
+  redesenhadas; o dono aprovou a ordem: 1) este hotfix; 2) o ambiente de medição e a lista de nomes (P123, P124);
+  3) fechar Passagens em cima do que existe (P120); 4) refazer D, E, F e G pela skill, uma por vez (P121, P122).
 - **2026-11-28 — Processo visual (branch `chore/processo-visual`, PR B) pronto para o merge.** O Início novo já está na
   `main` (PR #8). Depois do merge, a branch C (Passagens) começa pela skill `/handoff-visual`, que lê o roteiro (fora do
   git, `.git/sdd/roadmap/roteiro.md`: C Passagens, D Passagem de turno, E Solicitações, F detalhe da solicitação, G
@@ -160,16 +166,57 @@ visual (PR B)").
 - ✅ Testes: Vitest 5795 testes em 383 arquivos (em seis partes; a soma bate com o `git ls-files` dos testes); E2E com 57 cenários (os 49 de antes, 3 de hidratação, 3 do Motion e 2 do laço de prefetch, o segundo no `SectorSwitcher`). Verificado: `check-types`, `lint`, `test`, `test:e2e` (57 passed) e `build` verdes (2026-11-28)
 - ⬜ PR da `chore/processo-visual` e o merge pelo dono
 
-## Visual Passagens (branch C) · ⬜
+## Visual Passagens (branch C) · 🟡
 
 Spec aprovada em `docs/superpowers/specs/2026-11-28-visual-passagens-design.md`, plano em
 `docs/superpowers/plans/2026-11-28-visual-passagens.md`.
+
+> **Estado real (auditoria de 2026-11-30):** o PR #10 foi mergeado na `main` sem a C4 (pixel), a C5 (legibilidade), a
+> revisão final, os documentos e o portão listados abaixo como pendentes. A tela ficou **perto do handoff**, com
+> divergências e a cobertura de testes reduzida (de 43 para 13 casos nos dois arquivos principais). As regressões
+> foram corrigidas no hotfix de 2026-11-30; o resto é a P120.
 
 - ✅ 12 tarefas de implementação commitadas: dados e paginação de 20, utilitários puros, tokens de menu e sombras, `ui/select`, `Pagination` numerada, extração do `Segmented`, linha rica e grupos por dia, seletor `fit`, filtros desktop, folha de filtros, config/seed visual e composição da página
 - ✅ P34 e P36 com `Atualização` datada (o horário exibido é o atual; o "salvo por" do rascunho ficou visível); P61 item 3 com `Atualização` (ficou visível, não foi corrigido)
 - ✅ E2E com build: 57 cenários verdes; `check-types` e `lint` limpos; build de produção verde depois da correção do avatar do vazio (que era importado de módulo `server-only` num componente client)
 - ⬜ C4 (pixel): linha de base medida nos 14 estados (5–20% por par); ainda não convergida para 0,1–0,2%
 - ⬜ C5 (legibilidade), revisão final em 3 lentes, rodada de correções, documentos finais, portão e PR
+
+## Visual D, E, F e G (PRs #11 a #14) · ⬜
+
+Feitos por outra ferramenta e mergeados com o título "Visual novo", sem spec, plano, pixel, revisão final nem portão
+(auditoria de 2026-11-30, fora do git em `.git/sdd/auditoria/`).
+
+- 🟡 D Passagem de turno (PR #11, spec `docs/superpowers/specs/2026-11-29-visual-passagem-de-turno-design.md`): o
+  Preenchendo pela metade; o Resumo, o Corrigir e o Corrigir com motivo do handoff não foram feitos. As regressões
+  foram corrigidas no hotfix de 2026-11-30; o resto é a P121
+- ⬜ E Solicitações (PR #12): não redesenhada, só o `h1` pelo `PageHero`; o colapso dos filtros (regressão) foi
+  desfeito no hotfix. Refazer pela skill (P122)
+- ⬜ F Solicitação completa (PR #13): não redesenhada; entraram só o seed e a configuração de medição (P122, P123)
+- ⬜ G Dashboard (PR #14): não redesenhado; entraram só o seed, a configuração e o `VISUAL_NOW` no `src/` (P122, P123)
+
+## Hotfix das regressões das telas (2026-11-30) · 🟡
+
+Plano em `docs/superpowers/plans/2026-11-30-hotfix-regressoes-telas.md`; os ids (PT-01, PA-03, R-04…) são da auditoria.
+
+- ✅ Tokens que não existiam: `bg-surface2` → `bg-accent` e `var(--line)` → `var(--border)` no `--shadow-menu`
+  (voltam a pílula do contador, o fundo das caixas de texto, o realce do menu de turno e a sombra dos menus); o
+  marcador da linha do tempo com `border-muted-foreground/60`. Guarda novo `src/app/themeTokens.test.ts`: o compilador
+  do Tailwind recusa utilitário de cor que não gera CSS, e todo `var(--x)` do `globals.css` precisa de definição
+  (PT-01, PA-02, TR-06) (2026-11-30)
+- ✅ Campos: 16px em todos os breakpoints nas observações, no motivo e nas datas do Intervalo, e o contador com 16px no
+  celular e 20px no desktop; a ajuda do cartão amarelo em `on-highlight-muted`; foco visível nos campos escuros
+  (`outline-offset-2`) e nas datas; o ícone do calendário claro sobre o campo escuro (`scheme-dark`) (PT-03, PT-04,
+  PT-06, PA-09) (2026-11-30)
+- ✅ Passagem de turno: o seletor de turno trava enquanto salva; X e Esc descartam a edição da observação e o ✓ volta
+  a funcionar; o "Cancelar" de "Corrigir com motivo" pede confirmação quando há alteração ou motivo (PT-05, PT-02,
+  PT-D1) (2026-11-30)
+- ✅ Passagens e Solicitações: o Período centralizado; as datas do Intervalo seguem a URL sem tirar o foco
+  (`useRangeDraft`); o `?turno=` de outro setor é ignorado (fecha o item 3 da P61); os filtros de Solicitações sempre
+  visíveis (PA-01, PA-03, PA-23, R-04) (2026-11-30)
+- ✅ Provas por estilo calculado em `e2e/regressoes.spec.ts` (sombra e realce do menu, pílula, 16px a 390 e 1440, foco,
+  `color-scheme`, centralização do Período) (2026-11-30)
+- ⬜ Revisão final em 3 lentes com verificação adversarial, rodada de correções, portão e PR
 
 ## Histórico
 
@@ -184,3 +231,5 @@ Spec aprovada em `docs/superpowers/specs/2026-11-28-visual-passagens-design.md`,
 - **2026-11-26** — Fase 6 (código) concluída: configuração de produção, log sanitizado, trava de host, Better Auth endurecido, redefinição de senha pelo link do administrador, Sentry, alvos de toque, `/privacidade`, smoke e runbook; P16, P22 e P12 resolvidas. Falta o go-live (Parte B). Plano em `docs/superpowers/plans/2026-11-25-fase-6-producao.md`.
 - **2026-11-27** — Visual novo do Início e do shell (paleta e tema escuro padrão no app inteiro, Satoshi, cor do setor, seletor deslizante, avatares, shell e Início, mais o pack de correção do cartão do turno), revisado e documentado, com a `0005` aplicada no banco de dev; P17 resolvida e P81 a P108 registradas. Falta o portão e o PR; o go-live continua pendente. Plano em `docs/superpowers/plans/2026-11-27-visual-inicio.md`.
 - **2026-11-28** — Processo visual (PR B): o 404 do `next dev` corrigido pelo espelho exato do slot `@detalhe` (que tirou também o laço de prefetch do build de produção), as ferramentas visuais permanentes em `scripts/visual/`, as guardas de nomes, de hidratação e do `bg-muted`, a skill `handoff-visual` e o Motion (a fundação e os componentes que já se mexiam); P81 e P83 resolvidas, P44, P62, P87, P89 e P107 com `Atualização`, P109 a P118 registradas. Plano em `docs/superpowers/plans/2026-11-27-processo-visual.md`.
+- **2026-11-29** — PRs #10 a #14 (C, D, E, F e G do roteiro) feitos por outra ferramenta, durante o limite semanal do Claude, e mergeados na `main` sem a verificação visual, a revisão final, os documentos e o portão da skill `handoff-visual`.
+- **2026-11-30** — Auditoria dos PRs #10 a #14 (fora do git, `.git/sdd/auditoria/relatorio.md`) e as decisões do dono: (1) um termo da lista de nomes ficou na mensagem do commit `16a4212`, na `main` pública; aceito e registrado na P113, sem reescrever a história (o `refs/pull/10/head` aponta para ele e não sairia com um force-push); (2) 40 commits desses PRs levam um `Co-Authored-By` que atribui ao Claude um trabalho feito por outra ferramenta; registrado aqui, sem reescrever a história; (3) as senhas das contas fictícias do banco de dev foram trocadas e as sessões, encerradas; (4) a ordem das correções: hotfix, ambiente de medição e lista de nomes, fechar Passagens, refazer D a G pela skill. Hotfix das regressões em `fix/regressoes-telas`; P120 a P124 registradas, P61 e P113 com `Atualização`. Plano em `docs/superpowers/plans/2026-11-30-hotfix-regressoes-telas.md`.
