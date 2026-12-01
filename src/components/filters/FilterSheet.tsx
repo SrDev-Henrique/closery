@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { PressButton } from "@/components/motion/PressButton";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 
 /**
@@ -70,7 +71,7 @@ export function FilterSheet({
         </div>
 
         <div className="flex gap-2.5 border-t border-border px-5 pt-3 pb-5.5">
-          <button
+          <PressButton
             type="button"
             onClick={onClear}
             className={`h-[52px] rounded-full bg-accent px-5 font-heading text-base font-bold outline-none focus-visible:outline-solid focus-visible:ring-2 focus-visible:ring-ring ${
@@ -78,14 +79,14 @@ export function FilterSheet({
             }`}
           >
             {clearLabel}
-          </button>
-          <button
+          </PressButton>
+          <PressButton
             type="button"
             onClick={() => onOpenChange(false)}
             className="h-[52px] flex-1 rounded-full bg-primary font-heading text-base font-bold text-primary-foreground outline-none focus-visible:outline-solid focus-visible:ring-2 focus-visible:ring-ring"
           >
             {confirmLabel}
-          </button>
+          </PressButton>
         </div>
         <span className="sr-only" aria-live="polite">
           {liveRegion}

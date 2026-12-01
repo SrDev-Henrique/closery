@@ -301,7 +301,7 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Propósito:** o elemento de todo `Button` (pela prop `render` do Base UI): o aperto com escala.
 - **Como funciona:** `m.button` com `whileTap={{ scale: PRESS_SCALE }}` (0,97) na mola `MOTION_SPRING.press` e `data-press="motion"`, que desliga o aperto de CSS do `buttonVariants` (o do `<Link>` cru). Não encolhe com movimento reduzido (`usePrefersReducedMotion`) nem quando abre um popup (`aria-haspopup`): o popup se posiciona contra o tamanho do gatilho, que responde só com a cor. Sem valor inicial (o HTML do servidor é um `<button>` sem estilo); o `button.tsx` continua sem `"use client"` (o `buttonVariants` serve Server Components) e passa `<PressButton />` como elemento.
 - **Usa:** `motion/react-m`, `MOTION_SPRING`, `PRESS_SCALE`, `usePrefersReducedMotion`.
-- **Histórico:** 2026-11-27 — criado na emenda do Motion (M2).
+- **Histórico:** 2026-11-27 — criado na emenda do Motion (M2). 2026-12-01 - Fechamento de Passagens (Task 9): prop `pressScale` (padrão `PRESS_SCALE`; valor fora de (0, 1] cai no padrão e a prop nunca chega ao DOM); o botão de filtros do celular usa `PRESS_SCALE_ICON` (0,94), os chips e o rodapé da folha usam o 0,97.
 
 ### AppSidebar
 - **Status:** ✅ pronto (2026-11-20)
@@ -1179,7 +1179,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** abrir a folha de filtros no celular, com contagem de filtros ativos.
 - **Como funciona:** círculo de 48px em `--card`, `SlidersHorizontal` 20px, active `scale(.94)`; badge de 20px no canto com anel de 3px na cor do fundo e `aria-label` "Filtros"/"Filtros (N ativos)"; tooltip no ícone.
 - **Usa:** `Tooltip`, tokens `card`, `primary`, `background`.
-- **Histórico:** 2026-11-28 - Visual de Passagens (Task 10): componente novo. 2026-12-01 - Fechamento de Passagens (Task 3): movido para `src/components/filters/`; mesma API e mesmo visual.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 10): componente novo. 2026-12-01 - Fechamento de Passagens (Task 3): movido para `src/components/filters/`; mesma API e mesmo visual. 2026-12-01 - Fechamento de Passagens (Task 9): vira `PressButton` com `pressScale={PRESS_SCALE_ICON}` (0,94, sem `aria-haspopup`; sem encolher com movimento reduzido), e o `aria-label` e o tooltip passam por `pluralize` ("Filtros (1 ativo)", "Filtros (3 ativos)").
 
 ### FilterSheet
 
@@ -1188,7 +1188,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** o casco da folha de filtros do celular, para qualquer tela com filtros (hoje, Passagens).
 - **Como funciona:** `"use client"`; `Sheet` do Base UI preso embaixo (`motionKind="drawer"`, `max-height: 86%`, raio `32px 32px 0 0`, `--shadow-sheet`, scrim `--color-scrim`), alça, título (`title`), fechar com área de 44px (`size-11`) e círculo de 40px (`aria-label` "Fechar {título em minúsculas}"), corpo que rola (`children`: as seções) e rodapé fixo com `clearLabel` (esmaecido com `clearDisabled`) e `confirmLabel` (só fecha; os filtros se aplicam a cada escolha). `liveRegion` vai numa região `sr-only` `aria-live="polite"` depois do rodapé. Não sabe de histórico nem de URL.
 - **Usa:** `Sheet`, `SheetContent`, tokens `card`, `accent`, `primary`, `scrim`, `shadow-sheet`.
-- **Histórico:** 2026-12-01 - Fechamento de Passagens (Task 3): extraído do casco de `HistoryFiltersSheet`, sem mudar um valor visual.
+- **Histórico:** 2026-12-01 - Fechamento de Passagens (Task 3): extraído do casco de `HistoryFiltersSheet`, sem mudar um valor visual. 2026-12-01 - Fechamento de Passagens (Task 9): "Limpar" e "Ver N" do rodapé viram `PressButton` (0,97).
 
 ### ChipGroup
 
@@ -1197,7 +1197,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** escolha única em chips (Turno, Situação) dentro da folha de filtros.
 - **Como funciona:** `"use client"`; `RadioGroup` do Base UI com `aria-label={label}`; cada opção é um `Radio.Root` pílula de 44px (`h-11 min-w-11`, `px-4`, Satoshi 14/700), `bg-primary text-primary-foreground` no marcado e `bg-accent text-foreground` nos outros; foco por contorno com anel `ring`.
 - **Usa:** `Radio`, `RadioGroup`, `FilterOption`, tokens `primary`, `accent`.
-- **Histórico:** 2026-12-01 - Fechamento de Passagens (Task 3): extraído de `HistoryFiltersSheet`.
+- **Histórico:** 2026-12-01 - Fechamento de Passagens (Task 3): extraído de `HistoryFiltersSheet`. 2026-12-01 - Fechamento de Passagens (Task 9): o chip (`Radio.Root` com `nativeButton`) renderiza o `PressButton` e aperta a 0,97; altura de 44px e classes iguais.
 
 ### CheckList
 

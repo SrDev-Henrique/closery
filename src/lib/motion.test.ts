@@ -12,6 +12,7 @@ import {
   MOTION_SPRING,
   overlayMotion,
   PRESS_SCALE,
+  PRESS_SCALE_ICON,
   popupMotion,
   sheetMotion,
   tooltipMotion,
@@ -71,6 +72,12 @@ describe("tokens de movimento", () => {
   it("o aperto encolhe pouco: de 0,95 a 1 (sem chegar a 1)", () => {
     expect(PRESS_SCALE).toBeGreaterThanOrEqual(0.95);
     expect(PRESS_SCALE).toBeLessThan(1);
+  });
+
+  it("o aperto do botão só de ícone é mais fundo que o do botão com texto, mas ainda curto (0,9 a 1)", () => {
+    expect(PRESS_SCALE_ICON).toBe(0.94);
+    expect(PRESS_SCALE_ICON).toBeLessThan(PRESS_SCALE);
+    expect(PRESS_SCALE_ICON).toBeGreaterThanOrEqual(0.9);
   });
 
   it("a transição padrão e a troca de cor são tweens dos tokens", () => {

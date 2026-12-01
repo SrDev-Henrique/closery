@@ -58,6 +58,12 @@ export const MOTION_SPRING = {
 /** O aperto: o botão encolhe para isto. */
 export const PRESS_SCALE = 0.97;
 
+/**
+ * O aperto do botão só de ícone (o de filtros do celular, 48px; handoff README §1): mais fundo que o do
+ * botão com texto, porque o alvo é pequeno e o retorno tem que se ver.
+ */
+export const PRESS_SCALE_ICON = 0.94;
+
 /** A transição de quem não declarar nenhuma (o MotionConfig da raiz). */
 export const MOTION_DEFAULT_TRANSITION = {
   duration: MOTION_DURATION.base,

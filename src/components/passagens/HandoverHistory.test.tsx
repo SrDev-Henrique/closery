@@ -227,7 +227,7 @@ describe("HandoverHistory — composição do visual", () => {
       "Turno Manhã",
     );
     expect(
-      screen.getByRole("button", { name: "Filtros (1 ativos)" }),
+      screen.getByRole("button", { name: "Filtros (1 ativo)" }),
     ).toBeInTheDocument();
   });
 
