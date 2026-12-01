@@ -10,9 +10,10 @@ import {
 
 // Guarda de todo route.ts de src/app. Um Route Handler é um endpoint público
 // como uma Server Action: o proxy não cobre /api, então cada handler se
-// autentica sozinho, com requireUser()/requireAdmin() como PRIMEIRA instrução,
-// exporta só GET (nada escreve por aqui) e nunca usa "use cache" (dado por
-// usuário não se cacheia).
+// autentica sozinho como PRIMEIRA instrução: requireUser()/requireAdmin() (que
+// redirecionam) ou, para recurso que não pode redirecionar (imagem), `const x =
+// await getAuthz(); if (!x) return … 401`. Exporta só GET (nada escreve por
+// aqui) e nunca usa "use cache" (dado por usuário não se cacheia).
 
 const APP_DIR = join(process.cwd(), "src", "app");
 
@@ -30,6 +31,13 @@ export const MIN_GUARDED_ROUTE_HANDLERS = 1;
 const EXPORT_PATTERN =
   /^export\s+(async\s+function\s+([\w$]+)|default\b|(?:const|let|var|function|class)\s+([\w$]+)|\{|\*)/gm;
 
+const GUARD_PROBLEM =
+  "GET sem requireUser()/requireAdmin()/getAuthz() na primeira instrução";
+
+// `getAuthz()` não redireciona: o handler tem que recusar com 401 logo depois.
+const GETAUTHZ_401 =
+  /const\s+([\w$]+)\s*=\s*await\s+getAuthz\s*\(\s*\)\s*;\s*if\s*\(\s*!\1\s*\)\s*(?:\{\s*)?return\b[^;]*\b401\b/;
+
 /** Problemas do código-fonte de um route.ts; [] = tudo certo. */
 export function routeHandlerProblems(source: string): string[] {
   const code = stripComments(source);
@@ -46,9 +54,16 @@ export function routeHandlerProblems(source: string): string[] {
   }
   if (
     hasGet &&
-    actionsMissingGuard(source, ["requireUser", "requireAdmin"]).includes("GET")
+    actionsMissingGuard(source, [
+      "requireUser",
+      "requireAdmin",
+      "getAuthz",
+    ]).includes("GET")
   ) {
-    problems.push("GET sem requireUser()/requireAdmin() na primeira instrução");
+    problems.push(GUARD_PROBLEM);
+  }
+  if (/\bgetAuthz\s*\(/.test(code) && !GETAUTHZ_401.test(code)) {
+    problems.push("getAuthz() sem `if (!authz) return … 401` logo depois");
   }
   if (/["']use cache(?::\s*[\w-]+)?["']/.test(code)) {
     problems.push('"use cache" proibido');
@@ -98,13 +113,62 @@ export async function GET(request: Request): Promise<Response> {
     ).toEqual([]);
   });
 
+  const GOOD_AUTHZ = `import { getAuthz } from "@/lib/auth/session";
+export async function GET(_req: Request, ctx: RouteContext<"/api/x/[id]">): Promise<Response> {
+  const authz = await getAuthz();
+  if (!authz) return new Response(null, { status: 401, headers: { "Cache-Control": "private, no-store" } });
+  const { id } = await ctx.params;
+  return new Response(id);
+}`;
+
+  it("aceita getAuthz() + 401 como primeira instrução", () => {
+    expect(routeHandlerProblems(GOOD_AUTHZ)).toEqual([]);
+    expect(
+      routeHandlerProblems(
+        GOOD_AUTHZ.replace(
+          'if (!authz) return new Response(null, { status: 401, headers: { "Cache-Control": "private, no-store" } });',
+          "if (!authz) {\n    return new Response(null, { status: 401 });\n  }",
+        ),
+      ),
+    ).toEqual([]);
+  });
+
+  it("reprova getAuthz() sem recusar quem não tem sessão", () => {
+    const semIf = GOOD_AUTHZ.replace(/\n {2}if \(!authz\)[^\n]*/, "");
+    expect(routeHandlerProblems(semIf)).toEqual([
+      "getAuthz() sem `if (!authz) return … 401` logo depois",
+    ]);
+  });
+
+  it("reprova getAuthz() que recusa com outro status ou que redireciona", () => {
+    expect(routeHandlerProblems(GOOD_AUTHZ.replace("401", "200"))).toEqual([
+      "getAuthz() sem `if (!authz) return … 401` logo depois",
+    ]);
+    expect(
+      routeHandlerProblems(
+        GOOD_AUTHZ.replace(
+          /if \(!authz\)[^\n]*/,
+          'if (!authz) redirect("/entrar");',
+        ),
+      ),
+    ).toEqual(["getAuthz() sem `if (!authz) return … 401` logo depois"]);
+  });
+
+  it("reprova getAuthz() fora da primeira instrução", () => {
+    const segunda = `export async function GET() {
+  const now = new Date();
+  const authz = await getAuthz();
+  if (!authz) return new Response(null, { status: 401 });
+  return new Response(String(now));
+}`;
+    expect(routeHandlerProblems(segunda)).toEqual([GUARD_PROBLEM]);
+  });
+
   it("reprova o GET sem guarda", () => {
     const source = `export async function GET() {
   return new Response("oi");
 }`;
-    expect(routeHandlerProblems(source)).toEqual([
-      "GET sem requireUser()/requireAdmin() na primeira instrução",
-    ]);
+    expect(routeHandlerProblems(source)).toEqual([GUARD_PROBLEM]);
   });
 
   it("reprova o guarda na segunda instrução e o guarda só em comentário", () => {
@@ -117,12 +181,8 @@ export async function GET(request: Request): Promise<Response> {
   // await requireUser();
   return new Response("oi");
 }`;
-    expect(routeHandlerProblems(second)).toEqual([
-      "GET sem requireUser()/requireAdmin() na primeira instrução",
-    ]);
-    expect(routeHandlerProblems(commented)).toEqual([
-      "GET sem requireUser()/requireAdmin() na primeira instrução",
-    ]);
+    expect(routeHandlerProblems(second)).toEqual([GUARD_PROBLEM]);
+    expect(routeHandlerProblems(commented)).toEqual([GUARD_PROBLEM]);
   });
 
   it.each(["POST", "PUT", "PATCH", "DELETE"])("reprova o %s", (method) => {

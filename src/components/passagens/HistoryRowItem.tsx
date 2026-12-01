@@ -10,7 +10,7 @@ import type { HistoryRow } from "@/features/handovers/history";
 import { avatarTilt } from "@/features/handovers/historyPresentation";
 import { formatDateBR, formatTimeBR } from "@/features/handovers/saoPaulo";
 import { handoverHref, newHandoverHref } from "@/features/handovers/urls";
-import { avatarDataUri } from "@/lib/avatar";
+import { avatarUrl } from "@/lib/avatarUrl";
 
 // Uma linha da lista agrupada por dia. `sectorParam` é o que o admin está vendo
 // no `?setor=` (id ou "todos"); o operador passa `null`. A ação de entregar usa
@@ -71,7 +71,7 @@ export function HistoryRowItem({
         {seed === null ? (
           <DashedTile size={44} />
         ) : (
-          <UserAvatar src={avatarDataUri(seed)} size={44} tilt={tilt} />
+          <UserAvatar src={avatarUrl(seed)} size={44} tilt={tilt} />
         )}
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

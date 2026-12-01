@@ -598,6 +598,15 @@
   o **id do usuário** (o avatar não muda quando o nome muda); semente vazia lança erro (o DiceBear sozinho geraria um avatar).
   Os componentes recebem o data URI pronto (`UserAvatar src=...`); nenhum client importa `@/lib/avatar`.
 - **Sem rede:** nada de `api.dicebear.com`; o SVG nasce no processo do servidor.
+- **Rota de avatar (Passagens):** `GET /api/avatar/v1/<semente>` (`src/app/api/avatar/v1/[seed]/route.ts`) devolve o SVG cru
+  (`avatarSvg`). Fica em `/api`, que o `proxy.ts` não redireciona; autentica com `getAuthz()` como primeira instrução e responde
+  **401** (`Cache-Control: private, no-store`, sem `Location`) sem sessão ou com cookie inválido; `requireUser()` não serve porque
+  redireciona. Semente fora de `[A-Za-z0-9_-]{1,64}` é 400; semente que não é id de usuário existente nem uma de
+  `AVATAR_ART_SEEDS` é 404 (o cache de SVGs do processo não cresce com semente arbitrária). 200 com
+  `image/svg+xml; charset=utf-8` e `Cache-Control: private, max-age=31536000, immutable` (o `v1` do caminho muda se o estilo mudar).
+  `avatarUrl(seed)` (`src/lib/avatarUrl.ts`, sem `server-only`) monta o caminho; a lista de Passagens e os vazios dela usam a URL,
+  o resto do app segue com `avatarDataUri`. O guarda `routeHandlersAuth.test.ts` aceita `getAuthz()` + `return … 401` como
+  primeira instrução.
 - **Cores:** os 4 fundos (`AVATAR_BACKGROUNDS`) são dados da arte, a única exceção de cor crua do projeto (`ui-tokens.md`);
   o arquivo é `.ts`, fora do guarda `rawColors`.
 - **Licença:** código MIT; a arte `notionists` é CC0 1.0 (remix de Notionists, de Zoish). Nada a atribuir na interface.

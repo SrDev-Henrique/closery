@@ -314,6 +314,35 @@ describe("HandoverHistory — composição do visual", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("o vazio e as linhas usam a rota de avatar, nunca data URI", async () => {
+    const { sector, morning, ana, bia } = await seed();
+    mocks.requireUser.mockResolvedValue(
+      authzOf({ role: "operator", sectorId: sector.id, userId: bia.id }),
+    );
+    await db.update(shiftTable).set({ active: false });
+    await renderHistory({ periodo: "30" });
+    expect(
+      document.querySelector('img[src="/api/avatar/v1/vazio-lilac"]'),
+    ).not.toBeNull();
+    cleanup();
+
+    await db.update(shiftTable).set({ active: true });
+    await insertHandover(db, {
+      sectorId: sector.id,
+      shiftId: morning.id,
+      operationalDate: "2026-11-20",
+      status: "confirmed",
+      deliveredBy: ana.id,
+      confirmedBy: bia.id,
+      deliveredAt: new Date("2026-11-20T17:00:00Z"),
+    });
+    await renderHistory();
+    expect(
+      document.querySelector(`img[src="/api/avatar/v1/${ana.id}"]`),
+    ).not.toBeNull();
+    expect(document.body.innerHTML).not.toContain("data:image/svg+xml");
+  });
+
   it("paginação numerada: 20 por página, com os filtros preservados", async () => {
     const { sector, morning, ana, bia } = await seed();
     for (let day = 1; day <= 30; day++) {

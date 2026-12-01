@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { HistoryRow } from "@/features/handovers/history";
@@ -62,6 +62,53 @@ describe("HistoryRowItem", () => {
         name: "Abrir passagem de Turno Manhã em 20/11/2026",
       }),
     ).toHaveAttribute("href", `/passagens/${HANDOVER}`);
+  });
+
+  it("o avatar aponta para a rota com a semente de quem entregou (nunca data URI)", () => {
+    renderRow({ row: row(), showSector: false, sectorParam: null });
+    const img = screen.getByRole("listitem").querySelector("img");
+    expect(img).not.toBeNull();
+    expect(img).toHaveAttribute(
+      "src",
+      "/api/avatar/v1/11111111-1111-4111-8111-111111111111",
+    );
+    expect(img).toHaveAttribute("alt", "");
+    expect(screen.getByRole("listitem").innerHTML).not.toContain("data:image");
+  });
+
+  it("rascunho usa a semente de quem salvou; sem ninguém, o tile tracejado e nenhuma imagem", () => {
+    renderRow({
+      row: row({
+        handoverId: null,
+        deliveredById: null,
+        deliveredByName: null,
+        deliveredAt: null,
+        situation: "missing",
+        hasDraft: true,
+        draftSavedById: "22222222-2222-4222-8222-222222222222",
+        draftSavedByName: "Carla Teste",
+        draftSavedAt: spDate("2026-11-20", "13:00"),
+      }),
+      showSector: false,
+      sectorParam: null,
+    });
+    expect(screen.getByRole("listitem").querySelector("img")).toHaveAttribute(
+      "src",
+      "/api/avatar/v1/22222222-2222-4222-8222-222222222222",
+    );
+    cleanup();
+    renderRow({
+      row: row({
+        handoverId: null,
+        deliveredById: null,
+        deliveredByName: null,
+        deliveredAt: null,
+        situation: "missing",
+      }),
+      showSector: false,
+      sectorParam: null,
+    });
+    expect(screen.getByRole("listitem").querySelector("img")).toBeNull();
   });
 
   it("corrigida: o selo 'Corrigida' aparece ao lado da situação", () => {

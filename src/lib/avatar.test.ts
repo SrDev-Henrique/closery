@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { describe, expect, it } from "vitest";
 
-import { AVATAR_BACKGROUNDS, avatarDataUri } from "./avatar";
+import { AVATAR_BACKGROUNDS, avatarDataUri, avatarSvg } from "./avatar";
 
 describe("avatarDataUri", () => {
   it("devolve um data URI de SVG", () => {
@@ -59,5 +59,31 @@ describe("avatarDataUri", () => {
       "#ffd5dc",
       "#d1d4f9",
     ]);
+  });
+});
+
+describe("avatarSvg", () => {
+  it("devolve o SVG cru", () => {
+    const svg = avatarSvg("usuario-1");
+    expect(svg.startsWith("<svg")).toBe(true);
+    expect(svg).toContain("</svg>");
+  });
+
+  it("é determinístico e sementes diferentes dão SVGs diferentes", () => {
+    expect(avatarSvg("usuario-1")).toBe(avatarSvg("usuario-1"));
+    expect(avatarSvg("usuario-1")).not.toBe(avatarSvg("usuario-2"));
+  });
+
+  it("o data URI é derivado do SVG (mesma arte, mesmo byte)", () => {
+    const seed = "00000000-0000-4000-8000-000000000001";
+    expect(avatarDataUri(seed)).toBe(
+      `data:image/svg+xml;charset=utf-8,${encodeURIComponent(avatarSvg(seed))}`,
+    );
+  });
+
+  it.each(["", "   "])("semente vazia (%j) lança erro claro", (seed) => {
+    expect(() => avatarSvg(seed)).toThrow(
+      "avatarSvg: a semente não pode ser vazia",
+    );
   });
 });
