@@ -78,14 +78,16 @@ export function HistoryRowItem({
             <span className="min-w-0 font-heading text-[17px] leading-[normal] font-bold break-words">
               {row.shiftName}
             </span>
-            <span className="font-mono text-[12px] font-medium text-muted-foreground">
+            <span className="font-mono text-[12px] leading-[normal] font-medium text-muted-foreground">
               {row.shiftStartsAt}–{row.shiftEndsAt}
             </span>
             {showSector && (
               <SectorChip name={row.sectorName} color={row.sectorColor} />
             )}
           </div>
-          <p className="text-[13.5px] text-muted-foreground">{detail}</p>
+          <p className="text-[13.5px] leading-[normal] text-muted-foreground">
+            {detail}
+          </p>
         </div>
       </div>
 

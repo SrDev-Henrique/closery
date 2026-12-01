@@ -72,6 +72,7 @@ describe("HistoryDayGroup", () => {
     expect(screen.getByText("21/11/2026")).toHaveClass(
       "font-mono",
       "text-[13px]",
+      "leading-[normal]",
       "font-medium",
     );
   });

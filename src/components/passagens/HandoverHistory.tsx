@@ -206,7 +206,7 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
           // barra (desktop) ou seletor/descrição (celular) → resumo: 24; pela linha de base
           className="mt-6 flex flex-wrap items-baseline justify-between gap-2"
         >
-          <p className="font-mono text-[13px] text-muted-foreground">
+          <p className="font-mono text-[13px] leading-[normal] text-muted-foreground">
             Período:{" "}
             <span className="tabular-nums">
               {formatDateBR(filters.from)} a {formatDateBR(filters.to)}

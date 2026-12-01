@@ -499,6 +499,9 @@ describe("HandoverHistory — o hero, as distâncias e o invólucro (spec §6.1)
     ).toBeInTheDocument();
     expect(slot("history-filters-bar")).toHaveClass("mt-8", "max-md:hidden");
     expect(slot("history-summary")).toHaveClass("mt-6", "items-baseline");
+    expect(slot("history-summary")?.querySelector("p")).toHaveClass(
+      "leading-[normal]",
+    );
     expect(slot("history-list")).toHaveClass("pt-4");
     // Sem gap no contêiner da tela: a distância é de cada bloco.
     const shell = slot("history-summary")?.parentElement;

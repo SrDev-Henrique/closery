@@ -48,6 +48,15 @@ function renderRow(
 }
 
 describe("HistoryRowItem", () => {
+  it("os textos da linha usam a altura de linha natural do protótipo (leading normal)", () => {
+    renderRow({ row: row(), showSector: false, sectorParam: null });
+
+    expect(screen.getByText("06:00–14:00")).toHaveClass("leading-[normal]");
+    expect(screen.getByText(/Entregue por Ana Teste/)).toHaveClass(
+      "leading-[normal]",
+    );
+  });
+
   it("confirmada: dia, turno, quem entregou, selo com o nome e link Abrir", () => {
     renderRow({ row: row(), showSector: false, sectorParam: null });
 
