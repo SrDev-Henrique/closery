@@ -1,6 +1,9 @@
 // Configuração da tela Passagens (spec §5.5): pares do protótipo com pessoas e textos inventados.
 // Os nomes ficam no mapa de trocas, fora do git; aqui só o slug do estado da semente visual.
 
+// O protótipo congela TODAY em 27/11/2026 (`new Date(2026, 10, 27)`): o instante do app e do seed vem do
+// relógio visual (`clock.json`, `bun run visual:app`), que parte de 27/11/2026 e corre; a data não mora aqui.
+
 /**
  * @param {string} theme
  * @param {"ana" | "bruno"} person
@@ -8,10 +11,6 @@
  * @param {string} [path]
  * @returns {import("../screen.mjs").StateConfig}
  */
-// O protótipo congela TODAY em 27/11/2026 (`new Date(2026, 10, 27)`): o dia
-// visual do app tem de ser o mesmo, senão o "Período" e os grupos mudam.
-const VISUAL_NOW = "2026-11-27T21:00:00.000Z";
-
 function state(theme, person, proto, path = "/passagens") {
   return {
     seed: `passagens:${proto}`,
@@ -19,7 +18,6 @@ function state(theme, person, proto, path = "/passagens") {
     theme: /** @type {"dark" | "light"} */ (theme),
     path,
     proto,
-    now: VISUAL_NOW,
   };
 }
 

@@ -1,6 +1,4 @@
 // Configuração da tela Solicitações (handoff #4): pares do protótipo com pessoas e textos inventados.
-const VISUAL_NOW = "2026-11-27T21:00:00.000Z";
-
 function state(theme, person, proto) {
   return {
     seed: `solicitacoes:${proto.includes("poucas") ? "quadro-poucas" : proto.includes("vazio") ? "quadro-vazio" : "quadro-varias"}`,
@@ -8,7 +6,6 @@ function state(theme, person, proto) {
     theme: /** @type {"dark" | "light"} */ (theme),
     path: "/solicitacoes",
     proto,
-    now: VISUAL_NOW,
   };
 }
 

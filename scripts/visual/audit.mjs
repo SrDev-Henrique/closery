@@ -10,8 +10,8 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import pg from "pg";
-
 import { HIDE_DEV_CSS, launchBrowser, loginAs, settle } from "./capture.mjs";
+import { clockInitScript } from "./clockFile.mjs";
 import {
   assertVisualBaseUrl,
   assertVisualDbUrl,
@@ -183,6 +183,7 @@ async function main() {
   const sessions = {};
   let failures = 0;
 
+  const clockShim = clockInitScript();
   const browser = await launchBrowser();
   /** @param {PersonKey} person */
   const sessionOf = async (person) => {
@@ -219,6 +220,7 @@ async function main() {
               : {}),
           });
           try {
+            await context.addInitScript(clockShim);
             await context.addInitScript(
               ({ key, value }) => {
                 try {

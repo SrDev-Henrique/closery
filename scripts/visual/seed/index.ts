@@ -10,7 +10,7 @@ import { isNull } from "drizzle-orm";
 
 import { createDb, createPool } from "@/db/client";
 import { invite } from "@/db/schema/invites";
-
+import { readClock } from "../clockFile.mjs";
 import { assertVisualDbUrl, parseCliArgs, VISUAL_DB_URL } from "../config.mjs";
 import { VISUAL_DB_FILES, visualDbDir, writeInsideSdd } from "../paths.mjs";
 import { VISUAL_PEOPLE } from "../vocabulary.mjs";
@@ -26,6 +26,20 @@ function writeVisualJson(name: string, value: unknown): void {
     join(visualDbDir(), name),
     `${JSON.stringify(value, null, 1)}\n`,
   );
+}
+
+// Sem --now, o instante do seed é o do relógio visual (o mesmo do app visual e das páginas); sem o
+// arquivo do relógio, a hora real, com aviso: o app e o seed discordariam da data.
+function defaultNow(): Date {
+  try {
+    const { offsetMs } = readClock();
+    return new Date(Date.now() + offsetMs);
+  } catch (error) {
+    console.error(
+      `aviso: ${error instanceof Error ? error.message : String(error)}; o seed usa a hora real`,
+    );
+    return new Date();
+  }
 }
 
 async function runCommand(
@@ -59,7 +73,7 @@ async function runCommand(
     }
     const file = await seedState(db, name, {
       sector: setor === "" ? undefined : setor,
-      now: now === undefined || now === "" ? undefined : new Date(now),
+      now: now === undefined || now === "" ? defaultNow() : new Date(now),
     });
     writeVisualJson(VISUAL_DB_FILES.state, file);
     console.log(`estado ${name} pronto (setor ${file.sector})`);

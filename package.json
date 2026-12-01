@@ -24,6 +24,7 @@
     "test:e2e": "playwright test",
     "smoke": "bun scripts/smoke.mjs",
     "visual:db": "bun scripts/visual/db.ts",
+    "visual:app": "sh scripts/visual/app.sh",
     "visual:seed": "bun scripts/visual/seed/index.ts",
     "visual:people": "node scripts/visual/people.mjs",
     "visual:proto": "node scripts/visual/proto.mjs",

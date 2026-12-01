@@ -169,6 +169,7 @@ describe("no repositório atual", () => {
       world: "world.json",
       state: "state.json",
       avatars: "avatars.json",
+      clock: "clock.json",
       secret: "secret",
       data: "pgdata",
     });

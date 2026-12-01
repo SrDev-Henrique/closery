@@ -13,6 +13,7 @@ export const VISUAL_DB_FILES = Object.freeze({
   world: "world.json",
   state: "state.json",
   avatars: "avatars.json",
+  clock: "clock.json",
   secret: "secret",
   data: "pgdata",
 });

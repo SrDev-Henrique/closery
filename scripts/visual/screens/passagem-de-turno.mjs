@@ -1,8 +1,6 @@
 // Configuração da tela Passagem de turno (handoff #3): pares do protótipo com pessoas e textos
 // inventados. O nome do arquivo é o nome da tela; os protótipos ficam em
 // .git/sdd/visual-passagem-de-turno/proto/ (fora do git).
-const VISUAL_NOW = "2026-11-27T21:00:00.000Z";
-
 function state(theme, person, proto) {
   return {
     seed: `passagem-de-turno:preenchendo`,
@@ -10,7 +8,6 @@ function state(theme, person, proto) {
     theme: /** @type {"dark" | "light"} */ (theme),
     path: "/passagens/nova?setor={setor}",
     proto,
-    now: VISUAL_NOW,
   };
 }
 
