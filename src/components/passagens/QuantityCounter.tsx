@@ -2,7 +2,7 @@
 
 import { cn } from "cn";
 import { Minus, Plus } from "lucide-react";
-import { type ChangeEvent, useState } from "react";
+import { type ChangeEvent, type KeyboardEvent, useState } from "react";
 
 import { PressButton } from "@/components/motion/PressButton";
 import { Input } from "@/components/ui/input";
@@ -23,7 +23,7 @@ import { PRESS_SCALE_COUNTER } from "@/lib/motion";
 // por lado dá a área de toque de 44px sem mudar o desenho (cabe dentro da pílula de 48). O aperto é do
 // Motion (`PressButton`, 0,9): por isso a lista de transições não tem `transform`.
 const STEP_BUTTON =
-  "grid size-10 flex-none place-items-center rounded-full border-0 outline-none transition-[background-color,color,opacity] focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none max-md:relative max-md:after:absolute max-md:after:-inset-0.5 max-md:after:content-[''] [&_svg]:pointer-events-none";
+  "grid size-10 flex-none place-items-center rounded-full border-0 outline-none transition-[background-color,color,opacity] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground focus-visible:outline-solid disabled:pointer-events-none max-md:relative max-md:after:absolute max-md:after:-inset-0.5 max-md:after:content-[''] [&_svg]:pointer-events-none";
 
 // Contador de uma contagem inteira de `min` (padrão 0) a 99.999 (ui-rules §2.2:
 // número nunca em branco). Só dígitos; o campo pode ficar vazio, ou abaixo do
@@ -61,6 +61,13 @@ export function QuantityCounter({
     setDraft(text);
     const parsed = parseQuantity(text);
     if (parsed !== null && parsed >= min) onChange(parsed);
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key !== "Enter") return;
+    // Grava como no blur e não deixa o envio implícito do <form> (a correção) disparar.
+    event.preventDefault();
+    handleBlur();
   }
 
   function handleBlur() {
@@ -111,6 +118,7 @@ export function QuantityCounter({
           onFocus={(event) => event.currentTarget.select()}
           onChange={handleChange}
           onBlur={handleBlur}
+          onKeyDown={handleKeyDown}
         />
         <Tooltip>
           <TooltipTrigger

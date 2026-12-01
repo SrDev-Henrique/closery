@@ -54,6 +54,36 @@ function hover(element: HTMLElement) {
   fireEvent.mouseMove(element);
 }
 
+describe("QuantityCounter — Enter e foco", () => {
+  it("Enter no campo grava como o blur e cancela o evento (sem envio implícito do form)", () => {
+    const { onCommit } = setup({ initial: 3 });
+
+    fireEvent.change(input(), { target: { value: "7" } });
+    const notCancelled = fireEvent.keyDown(input(), { key: "Enter" });
+
+    expect(notCancelled).toBe(false);
+    expect(onCommit).toHaveBeenCalledWith(7);
+  });
+
+  it("outras teclas não são canceladas", () => {
+    setup();
+    expect(fireEvent.keyDown(input(), { key: "a" })).toBe(true);
+  });
+
+  it("os botões de passo usam contorno de 2px no foco, sem ring", () => {
+    setup();
+    for (const button of [minus(), plus()]) {
+      expect(button).toHaveClass(
+        "focus-visible:outline-2",
+        "focus-visible:outline-solid",
+        "focus-visible:outline-foreground",
+        "focus-visible:outline-offset-2",
+      );
+      expect(button.className).not.toMatch(/focus-visible:ring/);
+    }
+  });
+});
+
 describe("QuantityCounter — pílula do handoff de passagem", () => {
   it("a pílula é de 48px em accent, com padding 4, em todas as larguras (PD-E16)", () => {
     setup();

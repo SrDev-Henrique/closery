@@ -98,6 +98,19 @@ describe("ZeroedItems", () => {
     );
   });
 
+  it("o foco no resumo é um contorno de 2px por dentro do cartão, sem ring", () => {
+    renderZeroed();
+
+    const summary = detailsOf().querySelector("summary");
+    expect(summary).toHaveClass(
+      "focus-visible:outline-2",
+      "focus-visible:outline-solid",
+      "focus-visible:outline-foreground",
+      "focus-visible:-outline-offset-2",
+    );
+    expect(summary?.className).not.toMatch(/focus-visible:ring/);
+  });
+
   it("limite: nome de item muito longo quebra linha, sem estourar o cartão", () => {
     const long =
       "Capa plástica de proteção para palete de carga especial ".repeat(4);

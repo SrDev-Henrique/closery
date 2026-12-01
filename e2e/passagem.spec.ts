@@ -1250,3 +1250,86 @@ test("(r) PT-D1: no Corrigir, a observação digitada sem confirmar e o voltar '
     ),
   ).toBe("Digitada no corrigir");
 });
+
+test("(s) PT-D1: sair pelo link 'Passagens' do shell com a observação aberta não perde o texto", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const data = await seedSector();
+  await signUpOperator(page, data.sector.id, "Ana Teste");
+  const ref = {
+    sectorId: data.sector.id,
+    shiftId: data.shift.id,
+    operationalDate: data.today,
+  };
+  await page.goto(newHandoverPath(data));
+  await expect(
+    page.getByRole("heading", { name: "Passagem de turno" }),
+  ).toBeVisible();
+  // Um primeiro salvamento cria o rascunho: o "Continuar passagem" do Início depende dele.
+  await page.getByRole("button", { name: "Aumentar Rede de proteção" }).click();
+  await expect(page.getByRole("status")).toContainText("Salvo às");
+
+  await page
+    .getByRole("button", { name: "Adicionar observação em Rede de proteção" })
+    .click();
+  await page
+    .getByRole("textbox", {
+      name: "Observação de Rede de proteção",
+      exact: true,
+    })
+    .fill("Aberta e nunca confirmada");
+
+  // O link do shell tira a tela sem passar por "Entregar" nem pelo ✓.
+  await page
+    .getByRole("link", { name: "Passagens", exact: true })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/passagens$/);
+  await expect(
+    page.getByRole("heading", { name: "Passagens", level: 1 }),
+  ).toBeVisible();
+
+  await expect
+    .poll(() => noteOf(ref, data.net.id))
+    .toBe("Aberta e nunca confirmada");
+
+  await page.goto(newHandoverPath(data));
+  await expect(
+    page.getByRole("button", { name: "Editar observação de Rede de proteção" }),
+  ).toContainText("Aberta e nunca confirmada");
+});
+
+test("(t) o foco do teclado no contador e no 'Demais itens' é um contorno sólido de 2px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const data = await seedSector();
+  const email = await signUpOperator(page, data.sector.id, "Ana Teste");
+  const outlineOf = (locator: ReturnType<Page["locator"]>) =>
+    locator.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return { style: style.outlineStyle, width: style.outlineWidth };
+    });
+
+  await page.goto(newHandoverPath(data));
+  await page.getByLabel("Quantidade de Stretch").click();
+  await page.keyboard.press("Tab");
+  const plus = page.getByRole("button", { name: "Aumentar Stretch" });
+  await expect(plus).toBeFocused();
+  expect(await outlineOf(plus)).toEqual({ style: "solid", width: "2px" });
+
+  const created = await seedDeliveredHandover(
+    data,
+    await userIdByEmail(db, email),
+  );
+  await page.goto(`/passagens/${created.id}`);
+  const summary = page.locator("summary", { hasText: "Demais itens" });
+  await expect(summary).toBeVisible();
+  for (let i = 0; i < 60; i++) {
+    await page.keyboard.press("Tab");
+    if (await summary.evaluate((el) => el === document.activeElement)) break;
+  }
+  await expect(summary).toBeFocused();
+  expect(await outlineOf(summary)).toEqual({ style: "solid", width: "2px" });
+});

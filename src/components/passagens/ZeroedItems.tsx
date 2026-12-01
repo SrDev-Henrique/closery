@@ -29,7 +29,7 @@ export function ZeroedItems({
       className="overflow-hidden rounded-[24px] bg-card"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-[22px] font-heading text-base leading-[normal] font-bold outline-none select-none focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-[22px] font-heading text-base leading-[normal] font-bold outline-none select-none focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-foreground focus-visible:outline-solid [&::-webkit-details-marker]:hidden">
         <span>{`Demais itens: 0 (${count})`}</span>
         <m.span
           data-slot="zeroed-chevron"
