@@ -419,7 +419,7 @@ describe("HistoryRowItem", () => {
       const link = screen.getByRole("link", { name: new RegExp(label) });
       expect(link).toHaveClass("gap-2", "bg-primary", "h-10", "max-md:h-11");
       expect(link.className).not.toMatch(/brightness/);
-      expect(link.className).not.toMatch(/transition-[filter]/);
+      expect(link.className).not.toMatch(/transition-\[filter\]/);
       expect(link.querySelector("svg")).toHaveClass("size-[15px]");
     });
 

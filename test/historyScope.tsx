@@ -41,7 +41,7 @@ export type NavigationHold = {
 
 /**
  * Simula a navegação do Next, que mantém a transição pendente até a resposta do servidor. O
- * `replace` mockado chama `arm()`; isso monta um filho que suspende (`use`) dentro da mesma
+ * `replace` mockado chama `arm()`; isso monta um filho que suspende (lança a promessa, como o `use`) dentro da mesma
  * transição, então `isPending` fica verdadeiro até o `release()`. Renderize `<NavigationHolder hold={hold} />`
  * em qualquer lugar da árvore.
  */

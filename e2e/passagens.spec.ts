@@ -548,7 +548,7 @@ for (const role of ["admin", "operator"] as const) {
 
 // ------------------------------------------------------------------ popup do Select
 
-test("admin (1440): o popup do Select abre 52px abaixo do gatilho, com 232 (Turno) e 332 (Item) de largura mínima e opção de 220", async ({
+test("admin (1440): o popup do Select abre 52px abaixo do gatilho, com 232 (Turno) e 332 (Item) de largura mínima e opção com a largura do popup menos 12 (220 e 320)", async ({
   page,
 }) => {
   test.slow();

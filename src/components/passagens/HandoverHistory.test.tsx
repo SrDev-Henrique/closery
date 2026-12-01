@@ -525,7 +525,7 @@ describe("HandoverHistory — o hero, as distâncias e o invólucro (spec §6.1)
     expect(slot("history-summary")).toHaveClass("mt-6");
   });
 
-  it("lista → paginação: o mt-8 da paginação soma com nada (a área da lista não tem gap) e os grupos ficam a 28", async () => {
+  it("lista → paginação: os 32px da lista à paginação vêm só do mt-8 (a área da lista não tem gap) e os grupos ficam a 28", async () => {
     const { sector, ana } = await seed();
     mocks.requireUser.mockResolvedValue(
       authzOf({ role: "operator", sectorId: sector.id, userId: ana.id }),
