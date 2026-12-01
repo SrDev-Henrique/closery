@@ -1,5 +1,7 @@
 # Plano: visual da tela Passagens
 
+> **Aviso (2026-12-01):** esta peça foi complementada e corrigida pela spec `docs/superpowers/specs/2026-12-01-visual-passagens-fechamento-design.md` e pelo plano `docs/superpowers/plans/2026-12-01-visual-passagens-fechamento.md`, a partir da auditoria de 2026-11-30 (achados PA-01 a PA-29, `.git/sdd/auditoria/relatorio.md`, fora do git). Onde divergirem, valem as de 2026-12-01. O resto abaixo não foi reescrito.
+
 Branch `feat/visual-passagens` (base `e72170f`) · Spec aprovada:
 `docs/superpowers/specs/2026-11-28-visual-passagens-design.md` · Contrato:
 `.git/sdd/visual-passagens/plan-contract.md` · 2026-11-28.

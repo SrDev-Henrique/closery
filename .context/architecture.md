@@ -458,3 +458,20 @@ Rotas públicas: `/entrar`, `/convite/[token]`, `/redefinir-senha`, `/privacidad
   - (h) **Prova:** na primeira rodada dos pares, o sem-turnos-390 deu 0,129% (fora da faixa). O lado do app saiu idêntico entre as rodadas e o do protótipo, não; seis repetições deram 0,101%, e ficou aceito como oscilação do protótipo (as fontes dele vêm da rede, P114).
   - (i) **O que a revisão final achou e não foi corrigido** virou as pendências P109 a P118: os dois Important da lente de interface (o trilho do `BarList` no hover da linha e o "Agora não" do `PasskeyOffer` no escuro, os dois de `accent` sobre `accent`) e os Minor.
 - **Verificado:** `check-types`, `lint`, `test` (5795 testes em 383 arquivos, em seis partes), `build` e `test:e2e` (57 passed) verdes em 2026-11-28. Os pares do Início pelas ferramentas permanentes ficaram dentro da faixa da spec §15.2 (o maior, menu-390 com 0,210%), a falha de rede injetada derrubou a Server Action do "Agora não" e o cartão ficou na tela, os hovers do `outline` e do `ghost` dentro de cartão mudam o fundo (a sonda do `StatLink` não distingue o antes do depois, P117), e o hook recusou o texto plantado. O Motion: os dois ramos de cada componente nos testes, e no Chromium (`e2e/motion.spec.ts`) o aperto, a saída da gaveta esperada pelo Base UI e a camada de cor. P81 e P83 resolvidas; P44, P62, P87, P89 e P107 com `Atualização`; P109 a P118 registradas.
+
+### 2026-12-01 — Fechamento do visual de Passagens (branch `feat/visual-passagens-fechamento`)
+
+- **Decisão:** fechar o que a branch de Passagens (2026-11-28) e o hotfix (2026-11-30) deixaram, pela spec e pelo plano de 2026-12-01, e deixar as peças compartilhadas prontas para as telas D, E, F e G. As duas decisões do dono e as de engenharia (ciência):
+  - **PF-D1, ordem dos setores:** alfabética em todas as telas (a de `listActiveSectors`); sai o `COLOR_ORDER` de Passagens.
+  - **PF-D2, avatares das linhas:** rota GET autenticada com cache longo, `/api/avatar/v1/<semente>` (401 sem sessão, 400 e 404 para semente inválida ou desconhecida), só na lista de Passagens; o Início segue com data URI. **A rota substitui o `avatarMap(ids)` do roteiro nas listas:** a D, a E e a F usam o `UserAvatar` com a URL da rota (`avatarUrl`).
+  - **PF-E1:** o thumb `fit` do `Segmented` segue as regras de movimento do projeto (`transform` com `MOTION_SPRING.thumb`), não a transição de `left/width` do README.
+  - **PF-E2:** `SwitchRow` e o modo link do `Segmented` nascem na E; `ShiftSelect` sobre `ui/select` e o `tone` do `EmptyCard` na D. Aqui entram `filters/` (`FilterSheet`, `ChipGroup`, `CheckList`, `FiltersButton`, `DateRangeField`), `EmptyCard`, `SectorChip`, `DashedTile`, `OPERATION_PAGE_SIZE` e `pageWindow`.
+  - **PF-E3:** a escala do `Button` fica com os nomes da D (`pill` 48, `pill-md` 52, `pill-lg` 56, `icon-pill` 44), sem renomear para `pill-sm`/`pill-xl`.
+  - **PF-E4:** o cartão de raio 28 é classe (`rounded-[28px] bg-card`, padding por uso), não componente.
+  - **PF-E5:** o campo de data não tem `min` (o servidor aceita qualquer início, com janela de 93 dias); só `max` = hoje.
+  - **PF-E6:** o esqueleto não desenha o seletor de setor (o fallback do `Suspense` não sabe o papel; o operador nunca o vê).
+  - **PF-E7:** Solicitações segue com 50 por página até a E adotar o `OPERATION_PAGE_SIZE`.
+  - **PF-E8:** em "Todos os setores" vale o README (Turno e Item somem); o protótipo os mantém, resíduo de pixel declarado.
+  - **PF-E9:** chips da folha e setas da paginação com 44px no celular, contra 40 do protótipo, desvio declarado.
+- **Também entrou:** o escopo otimista dos filtros (`HistoryScope` sobre o `TransitionScope`) e a correção do erro #418 abaixo de 860px (P125: o snapshot de servidor do `useSyncExternalStore`).
+- **Pendências:** P120 resolvida; P127 reúne as pontas soltas.

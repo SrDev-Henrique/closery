@@ -82,6 +82,10 @@
   a doc atual está em `node_modules/@base-ui/react/docs/react/components/select.md` e o wrapper
   `src/components/ui/select.tsx` é registrado no `ui-registry.md`. `radio-group` e `alert-dialog`
   seguem fora; `<select>` nativo segue nos cadastros e no primeiro acesso.
+- **`Select` (Base UI) do `ui/select`, ajustes do fechamento de Passagens.** `alignItemWithTrigger={false}` (o popup não cobre o gatilho)
+  e `sideOffset={8}` (52px abaixo do gatilho de 44); `Select.ItemIndicator` com `keepMounted`, para o check não entrar nem sair do
+  layout; o popup é um `m.div` (`popupMotion`) e a saída termina na opacidade 0, que é o que o Base UI espera antes de desmontar;
+  o chevron gira pelo `chevronMotion`. Os dois com o ramo reduzido (`ui-tokens.md §8`).
 - **`table` (Fase 4).** A Tabela de `/solicitacoes` é a primeira tabela do projeto e vem pelo CLI:
   `bunx shadcn@latest add table --yes`, depois `git status` e `git checkout -- src/components/ui/<arquivo>.tsx`
   para qualquer outro primitivo que o CLI tenha tocado, e `bun run format`. O primitivo traz o contêiner com
@@ -598,6 +602,8 @@
   de 16 KB na mediana, medido com 40 sementes em 2026-11-27) e sai no HTML e no payload RSC (P92). A semente é
   o **id do usuário** (o avatar não muda quando o nome muda); semente vazia lança erro (o DiceBear sozinho geraria um avatar).
   Os componentes recebem o data URI pronto (`UserAvatar src=...`); nenhum client importa `@/lib/avatar`.
+- **Os dois itens acima valem para o resto do app** ("Só no servidor" e o data URI pronto); **a lista de Passagens é a exceção** e usa a
+  rota `/api/avatar/v1/<semente>` descrita abaixo (PF-D2: com 20 linhas o HTML ia a 846 KB com os data URIs, 230 KB sem eles).
 - **Sem rede:** nada de `api.dicebear.com`; o SVG nasce no processo do servidor.
 - **Rota de avatar (Passagens):** `GET /api/avatar/v1/<semente>` (`src/app/api/avatar/v1/[seed]/route.ts`) devolve o SVG cru
   (`avatarSvg`). Fica em `/api`, que o `proxy.ts` não redireciona; autentica com `getAuthz()` como primeira instrução e responde

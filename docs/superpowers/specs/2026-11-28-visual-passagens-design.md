@@ -1,5 +1,7 @@
 # Visual Passagens — spec de design
 
+> **Aviso (2026-12-01):** esta peça foi complementada e corrigida pela spec `docs/superpowers/specs/2026-12-01-visual-passagens-fechamento-design.md` e pelo plano `docs/superpowers/plans/2026-12-01-visual-passagens-fechamento.md`, a partir da auditoria de 2026-11-30 (achados PA-01 a PA-29, `.git/sdd/auditoria/relatorio.md`, fora do git). Onde divergirem, valem as de 2026-12-01. O resto abaixo não foi reescrito.
+
 Data: 2026-11-28 · Branch: `feat/visual-passagens` (base `e72170f`) · Handoff #2
 (`design_handoff_passagens/`). Processo: `/handoff-visual` Etapa 2.
 

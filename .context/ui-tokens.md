@@ -184,6 +184,7 @@ Base `--radius: 0.625rem`; escala `rounded-sm` … `rounded-4xl` derivada dela (
 | Elemento | Raio |
 |---|---|
 | botão, badge, seletor, thumb, switch de tema | pílula (`rounded-full`), **no app inteiro** (C-V2) |
+| `Badge size="lg"` | 26px de altura, padding horizontal 11, 12,5px/600, gap 6, ícone de 13px, sem borda (`md` é 24px; `default`, 20px) |
 | card `feature` | 32px (padding 32px, 22px abaixo de 860px) |
 | grupo da nav | 28px |
 | card do usuário | 24px |
@@ -227,4 +228,7 @@ A fonte única é `src/lib/motion.ts` (o guarda `src/app/motionUsage.test.ts` re
 | `MOTION_EASE.out` · `in` · `inOut` | `cubic-bezier(.2,.8,.2,1)` · `(.4,0,1,1)` · `(.65,0,.35,1)` | entrada · saída · o que muda na tela |
 | `MOTION_SPRING.press` · `knob` · `thumb` · `panel` | mola com tempo visual de 0,15 s sem sobra · 0,3 s, sobra 0,15 · 0,35 s, sobra 0,2 · 0,3 s sem sobra | aperto · knob do `ThemeSwitch` · thumb do `SectorPicker` · Sheet e gaveta |
 | `PRESS_SCALE` | 0,97 | aperto do `Button` |
+| `PRESS_SCALE_ICON` | 0,94 | aperto do botão só de ícone (o de filtros do celular, 48px): mais fundo, porque o alvo é pequeno |
+| `popupMotion(reduce)` | entra de escala 0,96 a partir de `--transform-origin`, com fade, pela mola `panel` (opacidade em `ENTER_FADE`); sai levando a opacidade a 0 em `EXIT` (0,18 s), que é por onde o Base UI espera antes de desmontar. Reduzido: só o fade curto, sem escala nem mola | popup do `Select` (`ui/select`) |
+| `chevronMotion(open, reduce)` | gira 180° com o popup aberto, pela mola `panel`. Reduzido: troca na hora (`duration: 0`) | chevron do `Select` |
 | deslocamentos dos presets | painel 40px · gaveta 105% · tooltip 4px e escala 0,96 | `sheetMotion`, `tooltipMotion` |

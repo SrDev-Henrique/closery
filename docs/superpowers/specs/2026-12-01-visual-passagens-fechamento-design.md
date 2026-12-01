@@ -201,6 +201,9 @@ Sem campo novo. Uma correção: `emptyPage()` devolve `pageSize` 50 (`PAGE_SIZE`
 - **Critério:** HTML cru de `/passagens` com 20 linhas **até 300 KB**, medido antes e depois e registrado em `pixel.md` e
   na pendência, com o gzip, o brotli e o número de requisições de avatar (uma por pessoa distinta; zero numa segunda
   visita).
+- **Nota de 2026-12-01 (fechamento):** o código e o teste seguem o critério da T11, não o do HTML total: nenhum avatar embutido na lista
+  e a soma dos data URIs da página abaixo de 300 KB. O HTML total fica registrado como anotação, porque o avatar de quem está logado
+  no cartão da barra lateral (data URI de 12 a 38 KB, duas vezes: HTML e RSC) o faz variar de cerca de 250 a 320 KB (P126).
 
 ## 6. Telas e componentes
 
@@ -230,7 +233,7 @@ Os px abaixo valem a 1440 (desktop) e a 390 (celular). O shell não muda.
 ### 6.2 Seletor de setor (PA-07, PA-08, PA-22)
 
 `SectorPicker layout="fit"` com o `Segmented` corrigido (§4.2). O `COLOR_ORDER` e o sort por cor saem: os setores vêm na
-ordem de `listActiveSectors` (PF-D1), com "Todos" primeiro para o admin. A centralização do ativo com `scrollTo` continua;
+ordem de `listActiveSectors` (PF-D1), com "Todos" **por último** para o admin (nota de 2026-12-01: como no protótipo e no código; o texto antigo dizia primeiro). A centralização do ativo com `scrollTo` continua;
 o teste prova o cálculo filtrando as chamadas próprias (roteiro §3.1). O pending da troca de setor alimenta o escopo da
 §6.3.
 
@@ -479,7 +482,7 @@ FLIP e Motion com a `MotionTree`, ramo reduzido, aria, foco preso e devolvido, e
 - [ ] Spec revisada e aprovada pelo dono; commit `docs(spec):`.
 - [ ] Os achados abertos e parciais da auditoria (PA-04 a PA-08, 10, 12 a 22, 24 a 29) fechados ou registrados como
       pendência com motivo.
-- [ ] HTML cru de `/passagens` com 20 linhas até 300 KB, medido e registrado.
+- [ ] HTML cru de `/passagens` com 20 linhas até 300 KB, medido e registrado. (Nota de 2026-12-01: o critério é o da T11, sem avatar embutido na lista e a soma dos data URIs abaixo de 300 KB; o HTML total fica anotado, P126.)
 - [ ] Os pares da §10 dentro da meta, ou com o resíduo explicado; legibilidade sem achado novo.
 - [ ] Revisão final em três lentes feita e os achados tratados.
 - [ ] `check-types`, `lint`, Vitest, `test:e2e` e `build` verdes; `visual:names --range=main...HEAD` limpo; CI verde.

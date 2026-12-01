@@ -135,6 +135,20 @@ Valores em `ui-tokens.md`; a decisão e os desvios no `architecture.md §10` (20
   lê o token e o alfa das classes que o componente renderiza, nunca de número escrito à mão; os casos
   que hoje ficam abaixo do piso estão listados nele (`belowFloor`) e no P109, e um caso novo abaixo
   falha.
+- **Chip de setor (`SectorChip`, 22px)** só aparece na visão "Todos os setores", ao lado do horário da linha: pílula `accent` com a
+  bolinha na cor fixa do setor e o nome em mono 11. Com um setor só ele não aparece (o setor já é o contexto da tela).
+- **Tile tracejado (`DashedTile`)** ocupa o lugar do avatar quando não há pessoa (turno que ninguém entregou). Ele inclina com o
+  mesmo `tilt` do avatar da linha (`avatarTilt`), para a coluna não parecer quebrada; tilt 0 não escreve `transform`.
+- **Cartão de raio 28** é a classe `rounded-[28px] bg-card`, com o padding de cada uso (PF-E4): os três usos têm elemento e padding
+  diferentes, então não há componente. O `Card variant="feature"` (raio 32) segue só para o destaque do Início.
+- **Popup de escolha (`ui/select`):** abre 52px abaixo do gatilho (`alignItemWithTrigger={false}`, `sideOffset` de 8), sem cobri-lo, com a
+  largura mínima do conteúdo (a do gatilho mais o respiro) e entra e sai pelo `popupMotion` (§9).
+- **Filtros com estado otimista.** A escolha aparece na hora e a lista e a paginação ficam a .6 de opacidade até o servidor
+  responder; o total, o resumo e o "Ver N" seguem o servidor. O padrão é o do `HistoryScope` e do `TransitionScope`
+  (`library-docs.md §1`); tela nova de listagem com filtro o reutiliza em vez de montar o dela.
+- **Largura de tela por `useSyncExternalStore` com snapshot de servidor.** O primeiro render é o do servidor (desktop) e a mídia só
+  muda depois da hidratação. Nunca troque, no primeiro render do cliente, um contexto que um `Suspense` ainda desidratado lê: era
+  o erro #418 abaixo de 860px (P125).
 - **Valor fino é do protótipo.** Onde a spec e o protótipo divergem num padding, raio ou altura de
   linha, vale o protótipo (por exemplo, `leading-[normal]` onde ele não declara `line-height`).
 

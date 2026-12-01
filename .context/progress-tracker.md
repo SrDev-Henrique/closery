@@ -11,6 +11,7 @@
 
 ## ▸ Próximo passo
 
+- **2026-12-01 — Passo 3 (fechamento de Passagens, P120) pronto na branch `feat/visual-passagens-fechamento`, aguardando o merge do dono.** Depois do merge, o passo 4: refazer D, E, F e G pela skill `/handoff-visual`, **uma por vez**, cada uma a partir da `main` depois do merge da anterior (P121, P122), começando pela D (Passagem de turno), que já tem as peças prontas (`DashedTile`, `ShiftSelect`, `tone` do `EmptyCard`, a escala do `Button`). As pontas soltas do fechamento estão na P127.
 - **2026-12-01 — Passo 2 (ambiente de medição e lista de nomes, branch `chore/ambiente-medicao`) a caminho do PR; o
   hotfix (passo 1) foi mergeado no PR #15.** Depois do merge, o passo 3: fechar Passagens (P120) pela skill
   `/handoff-visual`, com o app visual subindo por `bun run visual:app`.
@@ -169,7 +170,7 @@ visual (PR B)").
 - ✅ Testes: Vitest 5795 testes em 383 arquivos (em seis partes; a soma bate com o `git ls-files` dos testes); E2E com 57 cenários (os 49 de antes, 3 de hidratação, 3 do Motion e 2 do laço de prefetch, o segundo no `SectorSwitcher`). Verificado: `check-types`, `lint`, `test`, `test:e2e` (57 passed) e `build` verdes (2026-11-28)
 - ⬜ PR da `chore/processo-visual` e o merge pelo dono
 
-## Visual Passagens (branch C) · 🟡
+## Visual Passagens (branch C) · ✅
 
 Spec aprovada em `docs/superpowers/specs/2026-11-28-visual-passagens-design.md`, plano em
 `docs/superpowers/plans/2026-11-28-visual-passagens.md`.
@@ -182,8 +183,18 @@ Spec aprovada em `docs/superpowers/specs/2026-11-28-visual-passagens-design.md`,
 - ✅ 12 tarefas de implementação commitadas: dados e paginação de 20, utilitários puros, tokens de menu e sombras, `ui/select`, `Pagination` numerada, extração do `Segmented`, linha rica e grupos por dia, seletor `fit`, filtros desktop, folha de filtros, config/seed visual e composição da página
 - ✅ P34 e P36 com `Atualização` datada (o horário exibido é o atual; o "salvo por" do rascunho ficou visível); P61 item 3 com `Atualização` (ficou visível, não foi corrigido)
 - ✅ E2E com build: 57 cenários verdes; `check-types` e `lint` limpos; build de produção verde depois da correção do avatar do vazio (que era importado de módulo `server-only` num componente client)
-- ⬜ C4 (pixel): linha de base medida nos 14 estados (5–20% por par); ainda não convergida para 0,1–0,2%
-- ⬜ C5 (legibilidade), revisão final em 3 lentes, rodada de correções, documentos finais, portão e PR
+- ✅ C4 (pixel), C5 (legibilidade), revisão final, rodada de correções, documentos e portão: feitos no fechamento (abaixo)
+
+### Fechamento (passo 3, branch `feat/visual-passagens-fechamento`, 2026-12-01) · ✅
+
+Spec `docs/superpowers/specs/2026-12-01-visual-passagens-fechamento-design.md`, plano `docs/superpowers/plans/2026-12-01-visual-passagens-fechamento.md`; P120 resolvida.
+
+- ✅ Peças compartilhadas em `refactor`/`feat` próprios: `filters/` (`FilterSheet`, `ChipGroup`, `CheckList`, `FiltersButton`, `DateRangeField`), `EmptyCard`, `SectorChip`, `DashedTile`, `OPERATION_PAGE_SIZE`, `pageWindow`, `useDebouncedCommit`; o `useRangeDraft` foi absorvido pelo `DateRangeField`
+- ✅ Escopo otimista dos filtros (`HistoryScope` sobre o `TransitionScope`: a escolha aparece na hora e a lista fica a .6), thumb `fit` pelo Motion, paginação numerada com a ilha `PaginationControls`, popup do `Select` pelo `popupMotion`
+- ✅ Avatares das linhas pela rota `/api/avatar/v1/<semente>` (PF-D2); ordem alfabética dos setores (PF-D1); P125 (erro #418 abaixo de 860px) corrigida com `useSyncExternalStore`
+- ✅ Pixel: desktop 0,02 a 0,05% e celular simulado 0 a 0,04%; resíduos declarados (PF-E8, PF-E9, item-longo); legibilidade sem defeito novo
+- ✅ Revisão final em três lentes: nenhum Critical nem Important sobreviveu; as correções entraram nesta rodada e as pontas soltas viraram a P127
+- ⬜ Merge pelo dono; depois, o passo 4
 
 ## Visual D, E, F e G (PRs #11 a #14) · ⬜
 
@@ -268,3 +279,4 @@ Plano em `docs/superpowers/plans/2026-12-01-ambiente-medicao.md`; os ids (PA-11,
 - **2026-11-29** — PRs #10 a #14 (C, D, E, F e G do roteiro) feitos por outra ferramenta, durante o limite semanal do Claude, e mergeados na `main` sem a verificação visual, a revisão final, os documentos e o portão da skill `handoff-visual`.
 - **2026-11-30** — Auditoria dos PRs #10 a #14 (fora do git, `.git/sdd/auditoria/relatorio.md`) e as decisões do dono: (1) um termo da lista de nomes ficou na mensagem do commit `16a4212`, na `main` pública; aceito e registrado na P113, sem reescrever a história (o `refs/pull/10/head` aponta para ele e não sairia com um force-push); (2) 40 commits desses PRs levam um `Co-Authored-By` que atribui ao Claude um trabalho feito por outra ferramenta; registrado aqui, sem reescrever a história; (3) as senhas das contas fictícias do banco de dev foram trocadas e as sessões, encerradas; (4) a ordem das correções: hotfix, ambiente de medição e lista de nomes, fechar Passagens, refazer D a G pela skill. Hotfix das regressões em `fix/regressoes-telas`; P120 a P124 registradas, P61 e P113 com `Atualização`. Plano em `docs/superpowers/plans/2026-11-30-hotfix-regressoes-telas.md`.
 - **2026-12-01** — PR #15 (hotfix das regressões) mergeado. Passo 2, ambiente de medição e lista de nomes, em `chore/ambiente-medicao`: relógio visual fora do `src/`, seeds, configuração de Passagens, guarda de 44px com a folha aberta, lista de nomes de volta à regra e hook `commit-msg`; P123 e P124 resolvidas, P122 com `Atualização`. Plano em `docs/superpowers/plans/2026-12-01-ambiente-medicao.md`.
+- **2026-12-01** — Passo 3, fechamento de Passagens (branch `feat/visual-passagens-fechamento`, P120): peças compartilhadas, escopo otimista dos filtros, rota de avatar, paginação numerada, correção do #418 (P125), pixel em 0,02 a 0,05% (desktop), revisão final em três lentes e documentos. Aguarda o merge do dono; o passo 4 refaz D, E, F e G, uma por vez. Pontas soltas na P127.
