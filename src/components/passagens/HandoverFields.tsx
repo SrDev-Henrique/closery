@@ -70,7 +70,7 @@ function ItemSection({
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <h2
           id={headingId}
-          className="font-heading text-[20px] leading-none font-bold"
+          className="font-heading text-[20px] leading-[normal] font-bold"
         >
           {title}
         </h2>

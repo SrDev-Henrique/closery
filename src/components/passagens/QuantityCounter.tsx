@@ -133,7 +133,7 @@ export function QuantityCounter({
           <TooltipContent>Aumentar</TooltipContent>
         </Tooltip>
       </div>
-      <span className="min-w-[52px] text-[14px] text-muted-foreground">
+      <span className="min-w-[52px] text-[14px] leading-[normal] text-muted-foreground">
         {unit}
       </span>
     </fieldset>
