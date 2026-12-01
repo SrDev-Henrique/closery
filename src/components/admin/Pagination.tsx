@@ -2,8 +2,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 
 import { Button, buttonVariants } from "@/components/ui/button";
-import { buildPageHref } from "@/features/admin/pagination";
-import { pageWindow } from "@/features/handovers/historyPresentation";
+import { buildPageHref, pageWindow } from "@/features/admin/pagination";
 
 export function Pagination({
   page,

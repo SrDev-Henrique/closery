@@ -7,7 +7,6 @@ export const REASON_MAX_LENGTH = 500;
 export const MAX_DAYS_BACK = 31;
 export const HISTORY_MAX_DAYS = 93;
 export const HISTORY_DEFAULT_DAYS = 7;
-export const HISTORY_PAGE_SIZE = 20;
 export const AUTOSAVE_DEBOUNCE_MS = 800;
 export const SECTOR_COOKIE = "closery_setor";
 export const SECTOR_COOKIE_MAX_AGE_SECONDS = 31_536_000;

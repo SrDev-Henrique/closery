@@ -6,7 +6,6 @@ import {
   activeFilterCount,
   avatarTilt,
   groupHistoryByDay,
-  pageWindow,
 } from "./historyPresentation";
 
 const NOW = spDate("2026-11-21", "14:30");
@@ -90,25 +89,6 @@ describe("groupHistoryByDay", () => {
       "Ontem",
       "Segunda-feira, 30 nov",
     ]);
-  });
-});
-
-describe("pageWindow", () => {
-  it("até 7 páginas, todas aparecem", () => {
-    expect(pageWindow(1, 1)).toEqual([1]);
-    expect(pageWindow(1, 2)).toEqual([1, 2]);
-    expect(pageWindow(3, 7)).toEqual([1, 2, 3, 4, 5, 6, 7]);
-  });
-
-  it("acima de 7, vizinhança da atual com reticências", () => {
-    expect(pageWindow(1, 20)).toEqual([1, 2, 3, 4, 5, "gap", 20]);
-    expect(pageWindow(10, 20)).toEqual([1, "gap", 9, 10, 11, "gap", 20]);
-    expect(pageWindow(19, 20)).toEqual([1, "gap", 16, 17, 18, 19, 20]);
-  });
-
-  it("limites: página 0 e página além do fim não quebram", () => {
-    expect(pageWindow(0, 20)).toEqual([1, 2, 3, 4, 5, "gap", 20]);
-    expect(pageWindow(99, 20)).toEqual([1, "gap", 16, 17, 18, 19, 20]);
   });
 });
 

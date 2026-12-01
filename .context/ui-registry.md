@@ -603,8 +603,8 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Local:** `src/components/admin/Pagination.tsx` (server-safe)
 - **Propósito:** paginação das listas (toda lista é paginada).
 - **Como funciona:** `<nav aria-label={label}>` (`label` opcional, padrão "Paginação"; a Equipe usa "Paginação dos convites pendentes" e "Paginação das pessoas" para as duas listas terem nomes distintos) com "Anterior", "Página {n} de {m}" (`tabular-nums`) e "Próxima"; `param` (padrão `pagina`; `convites` na Equipe) e `params` preservam os demais parâmetros da URL via `buildPageHref`; página 1 remove o parâmetro. Na borda o lado sem destino é um `<Button type="button" variant="outline" disabled>` (botão desativado, nem link nem texto solto). Com `pageCount <= 1` renderiza `null`.
-- **Usa:** `Button`, `buttonVariants`, `buildPageHref`, `next/link`, `pageWindow` (só na variante numerada).
-- **Histórico:** 2026-11-21 - criado na Fase 2. 2026-11-24 - Fase 4 (Tarefa 3, P29): prop `label` e desativado como `<Button disabled>`. 2026-11-28 - Visual de Passagens (Task 5): `variant="numbered"` opt-in, "Mostrando a–b de N", botões numerados com `aria-current` e `aria-label`, reticências e "{p} de {n}" no celular; a compacta segue intacta.
+- **Usa:** `Button`, `buttonVariants`, `buildPageHref`, `next/link`, `pageWindow` de `features/admin/pagination` (só na variante numerada).
+- **Histórico:** 2026-11-21 - criado na Fase 2. 2026-11-24 - Fase 4 (Tarefa 3, P29): prop `label` e desativado como `<Button disabled>`. 2026-11-28 - Visual de Passagens (Task 5): `variant="numbered"` opt-in, "Mostrando a–b de N", botões numerados com `aria-current` e `aria-label`, reticências e "{p} de {n}" no celular; a compacta segue intacta. 2026-12-01 - Fechamento de Passagens (Task 1): `pageWindow` mora em `features/admin/pagination.ts`; o desenho não muda.
 
 ### SectorSwitcher
 - **Status:** ✅ pronto (2026-11-21)

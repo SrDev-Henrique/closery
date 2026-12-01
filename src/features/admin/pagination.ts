@@ -1,4 +1,6 @@
 export const PAGE_SIZE = 50;
+// Telas de operação (o histórico de Passagens): páginas curtas, lidas no celular. O cadastro do admin segue em PAGE_SIZE.
+export const OPERATION_PAGE_SIZE = 20;
 export const CHOICE_LIST_LIMIT = 200;
 export const MAX_PAGE = 10_000;
 
@@ -45,4 +47,24 @@ export function buildPageHref(
   if (page > 1) search.set(param, String(Math.floor(page)));
   const query = search.toString();
   return query === "" ? pathname : `${pathname}?${query}`;
+}
+
+/** 1, 2, 3, 4, 5 … 20 na primeira página; 1 … 9 10 11 … 20 no meio; 1 … 16…20 no fim. */
+export function pageWindow(
+  page: number,
+  pageCount: number,
+): (number | "gap")[] {
+  if (pageCount <= 7)
+    return Array.from(
+      { length: Math.max(0, pageCount) },
+      (_, index) => index + 1,
+    );
+  const from = Math.max(2, Math.min(page - 1, pageCount - 4));
+  const to = Math.min(pageCount - 1, Math.max(page + 1, 5));
+  const out: (number | "gap")[] = [1];
+  if (from > 2) out.push("gap");
+  for (let index = from; index <= to; index++) out.push(index);
+  if (to < pageCount - 1) out.push("gap");
+  out.push(pageCount);
+  return out;
 }

@@ -5,7 +5,7 @@ import { HistoryFilters } from "@/components/passagens/HistoryFilters";
 import { HistoryFiltersMobile } from "@/components/passagens/HistoryFiltersMobile";
 import { SectorPicker } from "@/components/passagens/SectorPicker";
 import { db } from "@/db";
-import { parsePage } from "@/features/admin/pagination";
+import { OPERATION_PAGE_SIZE, parsePage } from "@/features/admin/pagination";
 import { isAdmin } from "@/features/authz/authz";
 import { listHandoverHistory } from "@/features/handovers/history";
 import {
@@ -18,7 +18,7 @@ import {
   parseHistoryFilters,
 } from "@/features/handovers/historyFilters";
 import { groupHistoryByDay } from "@/features/handovers/historyPresentation";
-import { HISTORY_PAGE_SIZE, MAX_DAYS_BACK } from "@/features/handovers/limits";
+import { MAX_DAYS_BACK } from "@/features/handovers/limits";
 import {
   addDays,
   formatDateBR,
@@ -222,7 +222,7 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
           params={paginationParams(buildHistoryHref(applied, extras))}
           variant="numbered"
           total={history.total}
-          pageSize={HISTORY_PAGE_SIZE}
+          pageSize={OPERATION_PAGE_SIZE}
         />
       </div>
     </div>
