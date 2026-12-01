@@ -997,8 +997,10 @@ describe("CorrectionForm: aviso ao fechar a aba (beforeunload, PD-E14)", () => {
       name: "Quantidade de Rede de proteção",
     });
     await user.click(field);
-    await user.keyboard("{Enter}");
+    // jsdom não faz o envio implícito: a prova é o preventDefault do keydown.
+    const notPrevented = fireEvent.keyDown(field, { key: "Enter" });
 
+    expect(notPrevented).toBe(false);
     expect(mocks.correctHandoverAction).not.toHaveBeenCalled();
   });
 
