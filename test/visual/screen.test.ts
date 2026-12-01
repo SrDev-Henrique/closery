@@ -93,7 +93,11 @@ describe("validateScreen", () => {
   it("passos: os erros do validateSteps com o lado; protótipo nulo não tem passos nem regiões", () => {
     const errors = validateScreen(
       screenWith({
-        a: { ...STATE, steps: { app: [{ kind: "wait" }] } },
+        a: {
+          ...STATE,
+          equivalence: "o outro lado já chega lá",
+          steps: { app: [{ kind: "wait" }] },
+        },
         b: {
           ...STATE,
           proto: null,
@@ -108,6 +112,41 @@ describe("validateScreen", () => {
       "estado b: steps.proto sem cópia do protótipo",
       "estado b: região sem cópia do protótipo",
       "estado c: steps: campo desconhecido: meio",
+    ]);
+  });
+
+  it("passo só de um lado, com cópia do protótipo, exige o outro lado ou equivalence", () => {
+    const click = { kind: "click", target: { text: "30 dias" } };
+    const wait = { kind: "wait", ms: 10 };
+    const fail = {
+      kind: "failRequests",
+      match: { method: "POST", header: "next-action" },
+    };
+    const ok = (state: Record<string, unknown>) =>
+      validateScreen(screenWith({ a: { ...STATE, ...state } }));
+    expect(ok({ steps: { proto: [click] } })).toEqual([
+      "estado a: passos só em steps.proto: o outro lado precisa dos seus (ou de equivalence, que diz como chega ao mesmo estado)",
+    ]);
+    expect(ok({ steps: { app: [click] } })).toEqual([
+      "estado a: passos só em steps.app: o outro lado precisa dos seus (ou de equivalence, que diz como chega ao mesmo estado)",
+    ]);
+    // Passos nos dois lados, a equivalência declarada, ou sem cópia: válido.
+    expect(ok({ steps: { app: [click], proto: [click, wait] } })).toEqual([]);
+    expect(
+      ok({
+        equivalence: "a URL do app traz o filtro",
+        steps: { proto: [click] },
+      }),
+    ).toEqual([]);
+    expect(ok({ proto: null, steps: { app: [click] } })).toEqual([]);
+    // Falha de rede é só do app por natureza.
+    expect(ok({ steps: { app: [fail] } })).toEqual([]);
+    // Lista vazia de um lado conta como sem passos; equivalence vazia não vale.
+    expect(ok({ steps: { app: [click], proto: [] } })).toEqual([
+      "estado a: passos só em steps.app: o outro lado precisa dos seus (ou de equivalence, que diz como chega ao mesmo estado)",
+    ]);
+    expect(ok({ equivalence: " ", steps: { app: [click] } })).toEqual([
+      "estado a: equivalence é o texto de como o outro lado chega ao mesmo estado",
     ]);
   });
 

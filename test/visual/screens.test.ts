@@ -318,3 +318,29 @@ describe("screens/provas.mjs", () => {
     });
   });
 });
+
+describe("passagens.mjs: o estado páginas chega ao mesmo estado nos dois lados", () => {
+  it("o protótipo clica em 30 dias e o app abre com periodo=30 na URL", async () => {
+    const { default: passagens } = (await import(
+      pathToFileURL(join(SCREENS_DIR, "passagens.mjs")).href
+    )) as {
+      default: {
+        states: Record<
+          string,
+          {
+            path: string;
+            equivalence?: string;
+            steps?: { app?: unknown[]; proto?: unknown[] };
+          }
+        >;
+      };
+    };
+    const state = passagens.states["paginas-admin-escuro"];
+    expect(state.path).toContain("periodo=30");
+    expect(state.steps?.proto).toContainEqual(
+      expect.objectContaining({ target: { role: "radio", name: "30 dias" } }),
+    );
+    expect(state.steps?.app).toBeUndefined();
+    expect(state.equivalence).toBeTruthy();
+  });
+});

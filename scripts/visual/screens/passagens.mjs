@@ -90,7 +90,10 @@ const passagens = {
     ),
     // Estados de interação que as screenshots desenham: só para medir (Etapa 0.6).
     "paginas-admin-escuro": {
-      ...state("dark", "ana", "varias-admin-escuro", SCOPED),
+      // O protótipo clica em "30 dias"; o app abre direto com `periodo=30` na URL (o período é da URL).
+      ...state("dark", "ana", "varias-admin-escuro", `${SCOPED}&periodo=30`),
+      equivalence:
+        "o app abre com periodo=30 na URL; o protótipo clica em 30 dias",
       // No celular o seletor "30 dias" fica dentro da folha de filtros, fora do viewport.
       sizes: [1440],
       steps: {

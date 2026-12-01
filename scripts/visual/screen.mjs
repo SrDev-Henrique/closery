@@ -85,6 +85,7 @@ const STATE_FIELDS = [
   "viewportOnly",
   "proto",
   "steps",
+  "equivalence",
   "now",
   "css",
   "regions",
@@ -229,6 +230,7 @@ function validateState(name, state, errors) {
       if (state.proto === null && state.steps.proto !== undefined) {
         errors.push(`${at}: steps.proto sem cópia do protótipo`);
       }
+      errors.push(...oneSidedStepsErrors(state, at));
     }
   }
   if (state.css !== undefined && typeof state.css !== "string")
@@ -273,6 +275,37 @@ function validateState(name, state, errors) {
         );
     }
   }
+}
+
+/**
+ * Um passo que só um lado executa deixa o app e o protótipo em estados diferentes (a medição vira
+ * ruído). Com cópia do protótipo, passos só no app ou só no protótipo exigem `equivalence`: o texto
+ * de como o outro lado chega ao mesmo estado (por exemplo, a URL do app já traz o filtro). Injetar
+ * falha de rede (`failRequests`) é só do app por natureza e não conta.
+ * @param {Record<string, any>} state
+ * @param {string} at
+ * @returns {string[]}
+ */
+function oneSidedStepsErrors(state, at) {
+  if (state.proto === null) return [];
+  /** @param {unknown} list */
+  const real = (list) =>
+    Array.isArray(list) &&
+    list.some((step) => isPlainObject(step) && step.kind !== "failRequests");
+  const hasApp = real(state.steps.app);
+  const hasProto = real(state.steps.proto);
+  if (hasApp === hasProto) return [];
+  if (state.equivalence !== undefined) {
+    return isText(state.equivalence)
+      ? []
+      : [
+          `${at}: equivalence é o texto de como o outro lado chega ao mesmo estado`,
+        ];
+  }
+  const only = hasApp ? "app" : "proto";
+  return [
+    `${at}: passos só em steps.${only}: o outro lado precisa dos seus (ou de equivalence, que diz como chega ao mesmo estado)`,
+  ];
 }
 
 /**
