@@ -46,21 +46,23 @@ type HandoverDetailProps = {
 function EditShell({
   description,
   context,
+  backHref,
   children,
 }: {
   description: string;
   context: string;
+  backHref: string;
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Corrigir passagem
-        </h1>
-        <p className="text-muted-foreground">{description}</p>
-        <p className="text-sm text-muted-foreground">{context}</p>
-      </header>
+    <div className="flex flex-col gap-8">
+      <PageHero
+        title="Corrigir passagem"
+        subtitle={description}
+        context={context}
+        backHref={backHref}
+        backLabel="Resumo"
+      />
       {children}
     </div>
   );
@@ -74,30 +76,28 @@ export async function HandoverDetail({
   // Id malformado nem chega ao banco (uuid inválido estouraria no Postgres).
   if (!idSchema.safeParse(id).success) notFound();
 
-  const result = await getHandoverSummary(db, actor, id);
-  if (!result.ok) notFound();
-  const { summary } = result;
-
-  // Rascunho não tem resumo: o lugar dele é o formulário daquele turno e dia.
-  if (summary.status === "draft") {
-    redirect(newHandoverHref(summary.ref, summary.ref.sectorId));
-  }
-
-  // ?editar=1: o formulário só aparece para quem pode (quem entregou e o admin
-  // na entregue; só o admin, com motivo, na confirmada). Quem não pode cai no
-  // resumo, sem aviso de que a opção existe.
+  // ?editar=1: o modo se decide ANTES do resumo, só pelo estado do formulário (uma
+  // leitura da passagem). O formulário só aparece para quem pode (quem entregou e o
+  // admin na entregue; só o admin, com motivo, na confirmada). Quem não pode, e o
+  // setor inativo, caem no resumo logo abaixo, sem aviso de que a opção existe.
   const params = await searchParams;
   if (params.editar === "1") {
     const editable = await getHandoverFormStateById(db, actor, id);
     if (editable.ok) {
       const { state } = editable;
+      // Rascunho não tem resumo: o lugar dele é o formulário daquele turno e dia.
+      if (state.mode === "draft") {
+        redirect(newHandoverHref(state.ref, state.ref.sectorId));
+      }
       const context = `${state.sectorName} · ${state.shiftName} · ${formatDateBR(state.ref.operationalDate)}`;
+      const summaryHref = handoverHref(id);
       if (state.mode === "edit") {
         const today = todayInSaoPaulo(new Date());
         return (
           <EditShell
             description="As alterações valem na hora. Quem recebe vê a versão atual."
             context={context}
+            backHref={summaryHref}
           >
             <HandoverForm
               key={`${state.ref.shiftId}:${state.ref.operationalDate}`}
@@ -116,12 +116,22 @@ export async function HandoverDetail({
           <EditShell
             description="Esta passagem já foi confirmada. A correção fica registrada com o motivo."
             context={context}
+            backHref={summaryHref}
           >
             <CorrectionForm state={{ ...state, mode: state.mode }} />
           </EditShell>
         );
       }
     }
+  }
+
+  const result = await getHandoverSummary(db, actor, id);
+  if (!result.ok) notFound();
+  const { summary } = result;
+
+  // Rascunho não tem resumo: o lugar dele é o formulário daquele turno e dia.
+  if (summary.status === "draft") {
+    redirect(newHandoverHref(summary.ref, summary.ref.sectorId));
   }
 
   // Setor inativo é só leitura (P37): nenhuma ação de escrita é oferecida.

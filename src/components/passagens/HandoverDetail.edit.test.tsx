@@ -1,5 +1,5 @@
 import type { PGlite } from "@electric-sql/pglite";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
@@ -28,10 +28,14 @@ const mocks = vi.hoisted(
   (): {
     requireUser: Mock;
     saveHandoverFieldAction: Mock;
+    getHandoverSummary: Mock;
+    findHandoverById: Mock;
     client: PGlite | undefined;
   } => ({
     requireUser: vi.fn(),
     saveHandoverFieldAction: vi.fn(),
+    getHandoverSummary: vi.fn(),
+    findHandoverById: vi.fn(),
     client: undefined,
   }),
 );
@@ -51,6 +55,19 @@ vi.mock("@/db", async () => {
   const { client, db } = await createTestDb();
   mocks.client = client;
   return { db };
+});
+// Espiões que repassam para o código de verdade: contam as leituras que o ?editar=1 faz.
+vi.mock("@/features/handovers/summary", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/features/handovers/summary")>();
+  mocks.getHandoverSummary.mockImplementation(actual.getHandoverSummary);
+  return { ...actual, getHandoverSummary: mocks.getHandoverSummary };
+});
+vi.mock("@/features/handovers/loaders", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/features/handovers/loaders")>();
+  mocks.findHandoverById.mockImplementation(actual.findHandoverById);
+  return { ...actual, findHandoverById: mocks.findHandoverById };
 });
 vi.mock("@/app/(app)/passagens/actions", () => ({
   saveHandoverFieldAction: mocks.saveHandoverFieldAction,
@@ -173,11 +190,21 @@ const isSummary = () =>
 const isEditPage = () =>
   screen.getByRole("heading", { level: 1, name: "Corrigir passagem" });
 
+// O RailLayout desenha o rail e a barra no DOM nas duas larguras (PD-E3): no jsdom os dois
+// aparecem, então o teste escolhe a região.
+const regionNode = (slot: "rail" | "bar"): HTMLElement => {
+  const element = document.querySelector<HTMLElement>(`[data-slot="${slot}"]`);
+  if (!element) throw new Error(`região ${slot} ausente`);
+  return element;
+};
+
 describe("HandoverDetail com ?editar=1", () => {
   beforeEach(async () => {
     if (mocks.client) await resetDb(mocks.client);
     mocks.requireUser.mockReset();
     mocks.saveHandoverFieldAction.mockReset();
+    mocks.getHandoverSummary.mockClear();
+    mocks.findHandoverById.mockClear();
   });
 
   describe("passagem entregue (edição direta com salvamento automático)", () => {
@@ -461,5 +488,173 @@ describe("HandoverDetail com ?editar=1", () => {
         screen.queryByRole("textbox", { name: "Motivo da correção" }),
       ).not.toBeInTheDocument();
     });
+  });
+});
+
+const follows = (before: Node, after: Node) =>
+  Boolean(
+    before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+
+describe("HandoverDetail com ?editar=1: hero e leitura única", () => {
+  beforeEach(async () => {
+    if (mocks.client) await resetDb(mocks.client);
+    mocks.requireUser.mockReset();
+    mocks.saveHandoverFieldAction.mockReset();
+    mocks.getHandoverSummary.mockClear();
+    mocks.findHandoverById.mockClear();
+  });
+
+  it("entregue: o hero tem o voltar 'Resumo' (para o resumo), o título, o subtítulo e a linha de contexto, nessa ordem", async () => {
+    const world = await seed();
+    const id = await delivered(world);
+    mocks.requireUser.mockResolvedValue(world.asAna);
+
+    await renderDetail(id, EDIT);
+
+    const back = screen.getByRole("link", { name: "Resumo" });
+    expect(back).toHaveAttribute("href", `/passagens/${id}`);
+    const title = screen.getByRole("heading", {
+      level: 1,
+      name: "Corrigir passagem",
+    });
+    const subtitle = screen.getByText(
+      "As alterações valem na hora. Quem recebe vê a versão atual.",
+    );
+    const context = screen.getByText("ULD · Manhã · 20/11/2026");
+    expect(follows(back, title)).toBe(true);
+    expect(follows(title, subtitle)).toBe(true);
+    expect(follows(subtitle, context)).toBe(true);
+  });
+
+  it("confirmada (admin): o mesmo hero, com o subtítulo da correção com motivo", async () => {
+    const world = await seed();
+    const id = await confirmed(world);
+    mocks.requireUser.mockResolvedValue(world.asAdmin);
+
+    await renderDetail(id, EDIT);
+
+    expect(screen.getByRole("link", { name: "Resumo" })).toHaveAttribute(
+      "href",
+      `/passagens/${id}`,
+    );
+    expect(
+      screen.getByText(
+        "Esta passagem já foi confirmada. A correção fica registrada com o motivo.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("ULD · Manhã · 19/11/2026")).toBeInTheDocument();
+  });
+
+  it("entregue: 'Ver resumo' no rail e na barra, e nenhum checklist 'Antes de entregar'", async () => {
+    const world = await seed();
+    const id = await delivered(world);
+    mocks.requireUser.mockResolvedValue(world.asAna);
+
+    await renderDetail(id, EDIT);
+
+    expect(
+      within(regionNode("rail")).getByRole("button", { name: "Ver resumo" }),
+    ).toBeInTheDocument();
+    expect(
+      within(regionNode("bar")).getByRole("button", { name: "Ver resumo" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { name: "Antes de entregar" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Entregar turno" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("entregue: o formulário abre sem montar o resumo e lê a passagem uma vez", async () => {
+    const world = await seed();
+    const id = await delivered(world);
+    mocks.requireUser.mockResolvedValue(world.asAna);
+
+    await renderDetail(id, EDIT);
+
+    isEditPage();
+    expect(mocks.getHandoverSummary).not.toHaveBeenCalled();
+    expect(mocks.findHandoverById).toHaveBeenCalledTimes(1);
+  });
+
+  it("confirmada (admin): a correção abre sem montar o resumo e lê a passagem uma vez", async () => {
+    const world = await seed();
+    const id = await confirmed(world);
+    mocks.requireUser.mockResolvedValue(world.asAdmin);
+
+    await renderDetail(id, EDIT);
+
+    isEditPage();
+    expect(mocks.getHandoverSummary).not.toHaveBeenCalled();
+    expect(mocks.findHandoverById).toHaveBeenCalledTimes(1);
+  });
+
+  it("quem não pode editar cai no resumo, que é montado uma vez", async () => {
+    const world = await seed();
+    const id = await delivered(world);
+    mocks.requireUser.mockResolvedValue(world.asBia);
+
+    await renderDetail(id, EDIT);
+
+    isSummary();
+    expect(mocks.getHandoverSummary).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByRole("textbox", { name: "Ocorrências do turno" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("sem ?editar o resumo continua sendo montado uma vez", async () => {
+    const world = await seed();
+    const id = await delivered(world);
+    mocks.requireUser.mockResolvedValue(world.asAna);
+
+    await renderDetail(id, {});
+
+    isSummary();
+    expect(mocks.getHandoverSummary).toHaveBeenCalledTimes(1);
+    expect(mocks.findHandoverById).toHaveBeenCalledTimes(1);
+  });
+
+  it("rascunho com ?editar=1 redireciona sem montar o resumo", async () => {
+    const world = await seed();
+    const draft = await insertHandover(db, {
+      sectorId: world.sector.id,
+      shiftId: world.shift.id,
+      operationalDate: "2026-11-18",
+    });
+    mocks.requireUser.mockResolvedValue(world.asAdmin);
+
+    await expect(
+      HandoverDetail({ id: draft.id, searchParams: Promise.resolve(EDIT) }),
+    ).rejects.toThrow("NEXT_REDIRECT;/passagens/nova?turno=");
+    expect(mocks.getHandoverSummary).not.toHaveBeenCalled();
+  });
+
+  it("id malformado: 404 sem consultar a passagem", async () => {
+    const world = await seed();
+    mocks.requireUser.mockResolvedValue(world.asAna);
+
+    await expect(
+      HandoverDetail({
+        id: "nao-e-um-uuid",
+        searchParams: Promise.resolve(EDIT),
+      }),
+    ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
+    expect(mocks.findHandoverById).not.toHaveBeenCalled();
+    expect(mocks.getHandoverSummary).not.toHaveBeenCalled();
+  });
+
+  it("passagem que não existe: 404 mesmo com ?editar=1", async () => {
+    const world = await seed();
+    mocks.requireUser.mockResolvedValue(world.asAdmin);
+
+    await expect(
+      HandoverDetail({
+        id: "6f1d2a3b-4c5d-4e6f-8a9b-0c1d2e3f4a5b",
+        searchParams: Promise.resolve(EDIT),
+      }),
+    ).rejects.toThrow("NEXT_HTTP_ERROR_FALLBACK;404");
   });
 });
