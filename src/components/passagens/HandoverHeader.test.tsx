@@ -98,6 +98,29 @@ describe("HandoverHeader", () => {
     expect(beforeNavigate).toHaveBeenCalledTimes(1);
   });
 
+  it("enquanto salva a troca, o turno fica travado; fora disso, abre", async () => {
+    let finish: (value: boolean) => void = () => {};
+    const beforeNavigate = vi.fn().mockReturnValue(
+      new Promise<boolean>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    setup({ beforeNavigate });
+
+    const trigger = screen.getByRole("combobox", { name: "Turno" });
+    expect(trigger).toBeEnabled();
+
+    await chooseShift("Turno Tarde");
+    await waitFor(() => expect(trigger).toBeDisabled());
+    await userEvent.click(trigger);
+    expect(screen.queryByRole("option")).not.toBeInTheDocument();
+
+    await act(async () => finish(false));
+    await waitFor(() => expect(trigger).toBeEnabled());
+    await userEvent.click(trigger);
+    expect(await screen.findAllByRole("option")).toHaveLength(2);
+  });
+
   it("trocar a data navega mantendo o turno", async () => {
     setup();
 

@@ -66,7 +66,7 @@ export function QuantityCounter({
   return (
     <fieldset className="flex min-w-0 items-center gap-2.5">
       <legend className="sr-only">{label}</legend>
-      <div className="flex h-12 items-center gap-1 rounded-full bg-surface2 p-1 max-md:h-[52px]">
+      <div className="flex h-12 items-center gap-1 rounded-full bg-accent p-1 max-md:h-[52px]">
         <Tooltip>
           <TooltipTrigger
             render={
@@ -91,7 +91,7 @@ export function QuantityCounter({
           pattern="[0-9]*"
           maxLength={String(MAX_QUANTITY).length}
           autoComplete="off"
-          className="w-14 max-md:h-11 border-0 bg-transparent text-center font-heading text-[20px] leading-none font-black tabular-nums outline-none max-md:text-base"
+          className="w-14 max-md:h-11 border-0 bg-transparent text-center font-heading text-base md:text-[20px] leading-none font-black tabular-nums outline-none"
           aria-label={`Quantidade de ${label}`}
           value={draft ?? String(value)}
           disabled={disabled}

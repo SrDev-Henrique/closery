@@ -106,6 +106,7 @@ export function HandoverHeader({
             name: shift.name,
             hours: `${shift.startsAt}–${shift.endsAt}`,
           }))}
+          disabled={busy}
           onValueChange={(value) => {
             if (value !== shiftId) void go({ shiftId: value, operationalDate });
           }}

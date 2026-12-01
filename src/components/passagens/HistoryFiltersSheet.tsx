@@ -4,8 +4,9 @@ import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { Check, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { PeriodSegmented } from "@/components/passagens/PeriodSegmented";
+import { useRangeDraft } from "@/components/passagens/useRangeDraft";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import {
   buildHistoryHref,
@@ -115,8 +116,7 @@ export function HistoryFiltersSheet({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [from, setFrom] = useState(filters.from);
-  const [to, setTo] = useState(filters.to);
+  const { from, to, setFrom, setTo } = useRangeDraft(filters);
   const extras = sectorParam === null ? {} : { sector: sectorParam };
   const count = activeFilterCount(filters);
 

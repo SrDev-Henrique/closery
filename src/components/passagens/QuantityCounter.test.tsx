@@ -48,12 +48,12 @@ function hover(element: HTMLElement) {
 }
 
 describe("QuantityCounter — pílula do handoff de passagem", () => {
-  it("a pílula é de 48px em surface2, com botões de 40px e valor Satoshi 900/20", () => {
+  it("a pílula é de 48px em accent, com botões de 40px e valor Satoshi 900/20", () => {
     setup();
     expect(minus().parentElement).toHaveClass(
       "h-12",
       "rounded-full",
-      "bg-surface2",
+      "bg-accent",
       "p-1",
     );
     expect(minus()).toHaveClass("size-10", "rounded-full", "border-0");
@@ -61,7 +61,7 @@ describe("QuantityCounter — pílula do handoff de passagem", () => {
     expect(input()).toHaveClass(
       "w-14",
       "font-heading",
-      "text-[20px]",
+      "md:text-[20px]",
       "font-black",
       "tabular-nums",
     );
@@ -202,8 +202,8 @@ describe("QuantityCounter", () => {
     expect(heightUnit(input().className, "max-md:")).toBe(TOUCH_UNIT);
     expect(input()).toHaveClass(
       "font-heading",
-      "text-[20px]",
-      "max-md:text-base",
+      "text-base",
+      "md:text-[20px]",
       "tabular-nums",
       "text-center",
     );

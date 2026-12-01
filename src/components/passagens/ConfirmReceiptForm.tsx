@@ -63,7 +63,7 @@ export function ConfirmReceiptForm({ id }: { id: string }) {
           <Textarea
             id={`${uid}-note`}
             maxLength={CONFIRMATION_NOTE_MAX_LENGTH}
-            className="min-h-21 rounded-[18px] bg-surface2 p-3.5 text-[15px] leading-[1.5] outline-none"
+            className="min-h-21 rounded-[18px] bg-accent dark:bg-accent dark:disabled:bg-accent p-3.5 text-base md:text-base leading-[1.5] outline-none"
             value={note}
             onChange={(event) => setNote(event.target.value)}
             aria-invalid={noteError ? true : undefined}

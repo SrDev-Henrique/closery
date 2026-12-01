@@ -55,15 +55,15 @@ describe("ItemLineField — estados da observação", () => {
       screen.getByRole("button", {
         name: "Cancelar observação de Rede de proteção",
       }),
-    ).toHaveClass("size-11", "rounded-full", "bg-surface2");
+    ).toHaveClass("size-11", "rounded-full", "bg-accent");
     const save = screen.getByRole("button", {
       name: "Salvar observação de Rede de proteção",
     });
     expect(save).toHaveClass("size-11", "rounded-full", "bg-primary");
-    expect(save).toBeDisabled();
+    expect(save).toBeEnabled();
 
     const field = screen.getByLabelText("Observação de Rede de proteção");
-    expect(field).toHaveClass("h-11", "rounded-[16px]", "bg-surface2");
+    expect(field).toHaveClass("h-11", "rounded-[16px]", "bg-accent");
     await user.clear(field);
     await user.type(field, "nova");
     expect(save).toBeEnabled();
@@ -117,12 +117,13 @@ describe("ItemLineField", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("a observação aceita 200 caracteres, com fonte de 15px do protótipo", () => {
+  it("a observação aceita 200 caracteres, com fonte de 16px", () => {
     setup({ note: "x" });
 
     const field = screen.getByLabelText("Observação de Rede de proteção");
     expect(field).toHaveAttribute("maxlength", "200");
-    expect(field).toHaveClass("text-[15px]");
+    expect(field).toHaveClass("text-base", "md:text-base");
+    expect(field).not.toHaveClass("text-[15px]");
   });
 
   it("o autosave continua a cada tecla; salvar/cancelar comitam explicitamente", async () => {

@@ -22,7 +22,7 @@ export function CorrectionsTimeline({
               <span className="absolute top-10 -bottom-1 w-0.5 rounded-sm bg-border" />
             )}
             <span className="size-9 rounded-[12px] bg-frame p-0.5">
-              <span className="block size-full rounded-[10px] bg-surface2" />
+              <span className="block size-full rounded-[10px] bg-accent" />
             </span>
           </div>
           <div className="flex min-w-0 flex-col gap-1 pt-0.5">

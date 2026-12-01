@@ -36,13 +36,39 @@ function setup(
       sectorParam={sectorParam}
     />,
   );
-  // No visual novo os filtros extras começam fechados; os testes abaixo precisam deles.
-  fireEvent.click(screen.getByRole("button", { name: "Filtros" }));
 }
 
 describe("RequestFiltersForm", () => {
   beforeEach(() => {
     mocks.push.mockReset();
+  });
+
+  it("os filtros ficam sempre visíveis: não há botão que os abra ou feche", () => {
+    setup();
+
+    expect(
+      screen.queryByRole("button", { name: "Filtros" }),
+    ).not.toBeInTheDocument();
+    const form = screen.getByRole("form", { name: "Filtros das solicitações" });
+    for (const label of ["Destino", "Status", "Período", "Quem criou"]) {
+      const control = within(form).getByLabelText(label);
+      expect(control).toBeVisible();
+      expect(control.closest(".hidden")).toBeNull();
+    }
+  });
+
+  it("com um link filtrado o controle aparece com o valor, e segue visível depois de aplicar", async () => {
+    setup(parseRequestFilters({ status: "abertas" }, "2026-11-21"));
+    const status = screen.getByLabelText("Status");
+    expect(status).toBeVisible();
+    expect(status).toHaveValue("open");
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Aplicar filtros" }),
+    );
+    expect(mocks.push).toHaveBeenCalledTimes(1);
+    expect(screen.getByLabelText("Status")).toBeVisible();
+    expect(screen.getByLabelText("Destino")).toBeVisible();
   });
 
   it("é um formulário nomeado e nunca começa em branco nas escolhas", () => {

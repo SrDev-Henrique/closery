@@ -25,16 +25,19 @@ export function ShiftSelect({
   options,
   onValueChange,
   label = "Turno",
+  disabled = false,
 }: {
   value: string;
   options: readonly ShiftOption[];
   onValueChange: (value: string) => void;
   label?: string;
+  disabled?: boolean;
 }) {
   const current = options.find((option) => option.value === value);
   return (
     <BaseSelect.Root
       value={value}
+      disabled={disabled}
       onValueChange={(next) => onValueChange(String(next))}
       items={options.map((option) => ({
         value: option.value,
@@ -46,7 +49,8 @@ export function ShiftSelect({
         className={cn(
           FIELD,
           "flex w-full items-center gap-3 text-left outline-none select-none",
-          "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-on-pastel",
+          "data-disabled:cursor-not-allowed data-disabled:opacity-60",
+          "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-on-pastel",
         )}
       >
         <span className="flex min-w-0 flex-1 flex-col gap-1">
@@ -76,7 +80,7 @@ export function ShiftSelect({
                   value={option.value}
                   className={cn(
                     "flex min-h-[46px] cursor-default items-center gap-2.5 rounded-[14px] px-3.5 outline-none select-none",
-                    "data-highlighted:bg-surface2",
+                    "data-highlighted:bg-accent",
                   )}
                 >
                   <BaseSelect.ItemIndicator className="flex-none">
@@ -124,7 +128,12 @@ export function DarkField({
   return (
     <label
       htmlFor={id}
-      className={cn(FIELD, "flex min-w-45 flex-col justify-center gap-1")}
+      className={cn(
+        FIELD,
+        "flex min-w-45 scheme-dark flex-col justify-center gap-1",
+        "has-disabled:cursor-not-allowed has-disabled:opacity-60",
+        "focus-within:outline-2 focus-within:outline-solid focus-within:outline-offset-2 focus-within:outline-on-pastel",
+      )}
     >
       <span className={EYEBROW}>{label}</span>
       <input

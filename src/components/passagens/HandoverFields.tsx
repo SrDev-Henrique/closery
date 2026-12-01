@@ -123,14 +123,23 @@ function TextSection({
           )}
           {title}
         </FieldLabel>
-        <FieldDescription className="text-[14px] leading-[normal]">
+        <FieldDescription
+          className={cn(
+            "text-[14px] leading-[normal]",
+            emphasized && "text-on-highlight-muted",
+          )}
+        >
           {description}
         </FieldDescription>
         <Textarea
           id={id}
           rows={4}
           maxLength={TEXT_MAX_LENGTH}
-          className="text-base md:text-base"
+          className={cn(
+            "text-base md:text-base",
+            emphasized &&
+              "border-0 bg-on-pastel-soft focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-on-pastel dark:bg-on-pastel-soft dark:disabled:bg-on-pastel-soft",
+          )}
           value={value}
           disabled={disabled}
           onChange={(event) => onChange(event.target.value)}
