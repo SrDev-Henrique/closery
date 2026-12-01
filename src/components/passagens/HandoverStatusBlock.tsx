@@ -1,5 +1,10 @@
 import { cn } from "cn";
-import { CircleCheck, Clock, type LucideIcon } from "lucide-react";
+import {
+  CircleCheck,
+  Clock,
+  type LucideIcon,
+  TriangleAlert,
+} from "lucide-react";
 import type { ReactNode } from "react";
 
 // Bloco de status da passagem (pack de correção do Início, spec §6.4.1):
@@ -17,6 +22,12 @@ export const STATUS_TONE = {
   confirmed: {
     className: "bg-on-pastel-success-soft text-on-pastel-success",
     Icon: CircleCheck,
+  },
+  // "Não confirmada" (PD-E9): o aviso fixo, igual nos dois temas. `--warning` muda com o tema e
+  // não foi medido sobre os pastéis; estes dois tokens foram (themeContrast.test.ts, cinco setores).
+  unconfirmed: {
+    className: "bg-on-pastel-warning-soft text-on-pastel-warning",
+    Icon: TriangleAlert,
   },
 } as const satisfies Record<string, { className: string; Icon: LucideIcon }>;
 

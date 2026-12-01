@@ -100,3 +100,41 @@ describe("HandoverStatusBlock", () => {
     expect(block).toHaveTextContent(long);
   });
 });
+
+describe("HandoverStatusBlock — não confirmada (PD-E9)", () => {
+  it("usa o fundo e a tinta fixos do aviso e o TriangleAlert, com o texto", () => {
+    const { container } = render(
+      <HandoverStatusBlock tone="unconfirmed">
+        Não confirmada
+      </HandoverStatusBlock>,
+    );
+
+    const block = screen.getByText("Não confirmada");
+    expect(block.tagName).toBe("P");
+    expect(block).toHaveClass(
+      "bg-on-pastel-warning-soft",
+      "text-on-pastel-warning",
+    );
+    const icon = container.querySelector("svg");
+    expect(icon).not.toBeNull();
+    expect(icon).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("o tom não usa o --warning do tema (ele muda no escuro; o aviso é fixo nos cinco pastéis)", () => {
+    expect(STATUS_TONE.unconfirmed.className).not.toMatch(
+      /(?:^|\s)(?:bg|text)-warning(?:-foreground)?(?:\s|$)/,
+    );
+  });
+
+  it("os três tons existem, cada um com classe e ícone", () => {
+    expect(Object.keys(STATUS_TONE).sort()).toEqual([
+      "confirmed",
+      "pending",
+      "unconfirmed",
+    ]);
+    for (const tone of Object.values(STATUS_TONE)) {
+      expect(tone.className).not.toBe("");
+      expect(tone.Icon).toBeTruthy();
+    }
+  });
+});

@@ -17,22 +17,28 @@ function line(overrides: Partial<SummaryItem> = {}): SummaryItem {
 }
 
 describe("SummaryItemList — cards do resumo", () => {
-  it("a seção é um card de 32px e o valor é Satoshi 900/24", () => {
+  it("a seção é um card de 32px, com 12px do título à lista, e o valor é Satoshi 900/24", () => {
     const { container } = render(
       <SummaryItemList title="Controles" items={[line()]} />,
     );
     expect(container.firstElementChild).toHaveClass(
       "rounded-[32px]",
       "bg-card",
-      "gap-1.5",
+      "gap-3",
     );
     expect(screen.getByRole("heading", { name: "Controles" })).toHaveClass(
       "font-heading",
       "text-[20px]",
+      "leading-[normal]",
       "font-bold",
     );
     const value = screen.getByText("3");
-    expect(value).toHaveClass("font-heading", "text-[24px]", "font-black");
+    expect(value).toHaveClass(
+      "font-heading",
+      "text-[24px]",
+      "leading-[normal]",
+      "font-black",
+    );
   });
 
   it("cada linha tem divisória no topo e nome Satoshi 700/16", () => {

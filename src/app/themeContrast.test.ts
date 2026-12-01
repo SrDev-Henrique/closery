@@ -1286,6 +1286,19 @@ describe("blocos de status do cartão de turno: o guarda mede o que o componente
       "text-on-pastel-success",
     ]);
   });
+
+  it("o 'Não confirmada' usa on-pastel-warning-soft e on-pastel-warning, e o guarda mede esse par nos cinco setores", () => {
+    expect(STATUS_TONE.unconfirmed.className.split(/\s+/).sort()).toEqual([
+      "bg-on-pastel-warning-soft",
+      "text-on-pastel-warning",
+    ]);
+    for (const base of SECTOR_TOKENS) {
+      expect(
+        OVERLAY_CASES,
+        `falta medir on-pastel-warning sobre o bloco em ${base}`,
+      ).toContainEqual(["on-pastel-warning", "on-pastel-warning-soft", base]);
+    }
+  });
 });
 
 function pendingBlockRatio(base: string): number {
