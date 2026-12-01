@@ -49,7 +49,7 @@ export function OpenRequestItem({
               <StaleBadge days={request.daysInStatus} showIcon={badgeIcons} />
             )}
             {statusNow !== undefined && statusNow !== request.status && (
-              <span className="text-[13px] text-muted-foreground">
+              <span className="text-[13px] leading-[normal] text-muted-foreground">
                 Agora: {REQUEST_STATUS_LABEL[statusNow]}
               </span>
             )}

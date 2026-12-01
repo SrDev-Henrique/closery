@@ -159,7 +159,7 @@ export async function HandoverDetail({
   }));
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8 max-md:gap-6">
       <PageHero
         title="Passagem de turno"
         subtitle={`${summary.sectorName} · ${summary.shiftName} · ${formatDateBR(summary.ref.operationalDate)}`}
