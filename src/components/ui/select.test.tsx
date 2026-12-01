@@ -269,8 +269,13 @@ describe("Select — Motion", () => {
       fireEvent.click(screen.getByRole("combobox"));
     });
     const angles = seen.map(rotateOf);
-    expect(angles.at(-1)).toBe(180);
     expect(angles.some((angle) => angle > 0 && angle < 180)).toBe(true);
+    // A mola assenta no fim; com a máquina carregada (a suíte inteira em paralelo) ela pode ainda estar
+    // a menos de 1° do alvo no fim da janela de 700 ms. O fim se espera, não se cronometra.
+    await waitFor(
+      () => expect(rotateOf(element(CHEVRON).style.transform)).toBe(180),
+      { timeout: 3000 },
+    );
   });
 
   it("com movimento reduzido, o chevron troca na hora (nenhum valor no meio)", async () => {
