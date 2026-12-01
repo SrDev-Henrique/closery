@@ -86,6 +86,7 @@
   e `sideOffset={8}` (52px abaixo do gatilho de 44); `Select.ItemIndicator` com `keepMounted`, para o check não entrar nem sair do
   layout; o popup é um `m.div` (`popupMotion`) e a saída termina na opacidade 0, que é o que o Base UI espera antes de desmontar;
   o chevron gira pelo `chevronMotion`. Os dois com o ramo reduzido (`ui-tokens.md §8`).
+  O painel e a opção são partes exportadas (Passagem de turno refeita, Task 4): `SelectPopup` (portal, posicionador, popup e lista; `width` numérico ou `"anchor"`) e `SelectItem` (42px, `Check` reservado; a `className` vence a base). Um gatilho que não é a pílula de filtro (o campo escuro de turno do `ShiftSelect`) monta o `Select.Root` e o `Select.Trigger` do Base UI e usa as duas partes, em vez de copiar o painel.
 - **`table` (Fase 4).** A Tabela de `/solicitacoes` é a primeira tabela do projeto e vem pelo CLI:
   `bunx shadcn@latest add table --yes`, depois `git status` e `git checkout -- src/components/ui/<arquivo>.tsx`
   para qualquer outro primitivo que o CLI tenha tocado, e `bun run format`. O primitivo traz o contêiner com
@@ -892,7 +893,8 @@ Decisão: `architecture.md` (PD-E4 e PD-E5, 2026-12-01) e a spec de 2026-12-01 �
   O sonner pausa o relógio com o ponteiro sobre o toast e com a aba escondida; o foco não pausa: por isso o
   `showUndoToast` reemite o toast com o mesmo `id` e `duration: Infinity` no foco do botão e com 7000 no blur
   (WCAG 2.2.1). Reemitir com o `id` de um toast ativo o atualiza; depois de `toast.dismiss(id)` um novo `toast(...)` com
-  o mesmo `id` cria outro: confira `toast.getToasts()` (só os ativos) antes de reemitir de um evento tardio.
+  o mesmo `id` cria outro: confira `toast.getToasts()` (só os ativos) antes de reemitir de um evento tardio. O `onUndo` que lança não deixa o toast preso: o `undo` fecha o toast num `finally`.
+- **Fechar por fora.** `showUndoToast` devolve o id do toast; quem o dispara de um formulário guarda os ids e chama `dismissUndoToast(id)` (um `toast.dismiss` fino) ao desmontar, para um "Desfazer" inerte não ficar na tela depois de entregar, registrar ou descartar.
 - **Texto.** `containerAriaLabel="Notificações"` (o padrão é inglês); nenhum botão de fechar. O ícone de sucesso é o
   círculo de 24 com o check de 13; o de erro é o `CircleAlert`.
 - **Testes.** O `<ol data-sonner-toaster>` só existe com toast na tela. O sonner entrega o toast ao `Toaster` num
