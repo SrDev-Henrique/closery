@@ -30,48 +30,17 @@ import {
 } from "@/features/admin/result";
 import { firstFieldErrors } from "@/features/admin/schemas";
 import type { HandoverFormState } from "@/features/handovers/formState";
+import {
+  applyChange,
+  initialValues,
+  sameValues,
+} from "@/features/handovers/handoverValues";
 import { REASON_MAX_LENGTH } from "@/features/handovers/limits";
 import { HANDOVER_NOT_FOUND_MESSAGE } from "@/features/handovers/messages";
 import { correctHandoverSchema } from "@/features/handovers/schemas";
-import type { FieldChange, FieldValues } from "@/features/handovers/types";
 import { handoverHref } from "@/features/handovers/urls";
 
 import { HandoverFields } from "./HandoverFields";
-
-function initialValues(state: HandoverFormState): FieldValues {
-  const lines = [...state.controls, ...state.stock];
-  return {
-    occurrencesText: state.occurrencesText,
-    nextShiftText: state.nextShiftText,
-    quantities: Object.fromEntries(
-      lines.map((line) => [line.itemId, line.quantity]),
-    ),
-    notes: Object.fromEntries(lines.map((line) => [line.itemId, line.note])),
-  };
-}
-
-function sameValues(a: FieldValues, b: FieldValues): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
-}
-
-function applyChange(values: FieldValues, change: FieldChange): FieldValues {
-  switch (change.field) {
-    case "occurrences":
-      return { ...values, occurrencesText: change.value };
-    case "nextShift":
-      return { ...values, nextShiftText: change.value };
-    case "quantity":
-      return {
-        ...values,
-        quantities: { ...values.quantities, [change.itemId]: change.value },
-      };
-    case "note":
-      return {
-        ...values,
-        notes: { ...values.notes, [change.itemId]: change.value },
-      };
-  }
-}
 
 // Correção de passagem confirmada (D13): sem salvamento automático. Tudo vai
 // de uma vez, com o motivo, e é o servidor que calcula o que mudou.

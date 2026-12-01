@@ -12,12 +12,15 @@ import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import type { HandoverFormState } from "@/features/handovers/formState";
 import {
+  applyChange,
+  initialValues,
+} from "@/features/handovers/handoverValues";
+import {
   UNSAVED_DELIVER_MESSAGE,
   UNSAVED_SUMMARY_MESSAGE,
 } from "@/features/handovers/messages";
 import type {
   FieldChange,
-  FieldValues,
   FormMode,
   ShiftChoice,
 } from "@/features/handovers/types";
@@ -28,37 +31,6 @@ import { AutosaveIndicator } from "./AutosaveIndicator";
 import { HandoverFields } from "./HandoverFields";
 import { HandoverHeader } from "./HandoverHeader";
 import { useHandoverAutosave } from "./useHandoverAutosave";
-
-function initialValues(state: HandoverFormState): FieldValues {
-  const lines = [...state.controls, ...state.stock];
-  return {
-    occurrencesText: state.occurrencesText,
-    nextShiftText: state.nextShiftText,
-    quantities: Object.fromEntries(
-      lines.map((line) => [line.itemId, line.quantity]),
-    ),
-    notes: Object.fromEntries(lines.map((line) => [line.itemId, line.note])),
-  };
-}
-
-function applyChange(values: FieldValues, change: FieldChange): FieldValues {
-  switch (change.field) {
-    case "occurrences":
-      return { ...values, occurrencesText: change.value };
-    case "nextShift":
-      return { ...values, nextShiftText: change.value };
-    case "quantity":
-      return {
-        ...values,
-        quantities: { ...values.quantities, [change.itemId]: change.value },
-      };
-    case "note":
-      return {
-        ...values,
-        notes: { ...values.notes, [change.itemId]: change.value },
-      };
-  }
-}
 
 // Formulário da passagem com salvamento automático por campo. O chamador põe
 // `key={`${shiftId}:${operationalDate}`}` para remontar ao trocar turno/data.
