@@ -37,4 +37,16 @@ describe("PeriodSegmented — campos de data do Intervalo", () => {
       );
     }
   });
+
+  it("cada opção centraliza o texto (o Radio da Base UI é um span)", () => {
+    setup();
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio).toHaveClass(
+        "inline-flex",
+        "items-center",
+        "justify-center",
+        "text-center",
+      );
+    }
+  });
 });

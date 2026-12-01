@@ -226,3 +226,46 @@ test("foco por teclado: as datas do Intervalo mostram o anel no rótulo", async 
   const shadow = await label.evaluate((el) => getComputedStyle(el).boxShadow);
   expect(shadow).not.toBe("none");
 });
+
+// ---------------------------------------------------------------- Período centralizado (Task 4, PA-01)
+// O Radio da Base UI é um <span>: sem `inline-flex`, o texto cola no topo/esquerda da opção.
+for (const viewport of WIDTHS) {
+  test(`passagens (${viewport.name}): o texto de cada opção do Período fica centralizado`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({
+      width: viewport.width,
+      height: viewport.height,
+    });
+    const data = await seedSector(db);
+    await signUpOperator(page, db, data.sector.id, "Ana Teste");
+    await page.goto("/passagens");
+    await expect(
+      page.getByRole("heading", { name: "Passagens" }),
+    ).toBeVisible();
+    // No celular o Período fica na folha de filtros.
+    if (viewport.name === "celular") {
+      await page.getByRole("button", { name: /^Filtros/ }).click();
+    }
+
+    const options = page
+      .getByRole("radiogroup", { name: "Período" })
+      .filter({ visible: true })
+      .getByRole("radio");
+    await expect(options).toHaveCount(3);
+    for (const option of await options.all()) {
+      const offsets = await option.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(element);
+        const text = range.getBoundingClientRect();
+        return {
+          x: text.left + text.width / 2 - (box.left + box.width / 2),
+          y: text.top + text.height / 2 - (box.top + box.height / 2),
+        };
+      });
+      expect(Math.abs(offsets.x)).toBeLessThanOrEqual(2);
+      expect(Math.abs(offsets.y)).toBeLessThanOrEqual(2);
+    }
+  });
+}
