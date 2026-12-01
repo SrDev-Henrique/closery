@@ -1,6 +1,6 @@
 # Memory — Fases 0 a 6 (código) prontas; visual do Início e processo na main; telas C a G auditadas e em correção; o go-live continua pendente
 
-Last updated: 2026-11-30 (UTC-3)
+Last updated: 2026-12-01 (UTC-3)
 
 ---
 
@@ -11,9 +11,12 @@ Last updated: 2026-11-30 (UTC-3)
   `.git/sdd/auditoria/relatorio.md` (os relatórios por frente ao lado). As decisões do dono estão em
   `.git/sdd/roadmap/decisions.md` ("2026-11-30 — Auditoria") e no Histórico do `progress-tracker.md`.
 - **A ordem aprovada:**
-  1. o hotfix das regressões, na branch `fix/regressoes-telas` (plano em
-     `docs/superpowers/plans/2026-11-30-hotfix-regressoes-telas.md`; ledger em `.git/sdd/hotfix/progress.md`);
-  2. o ambiente de medição e a lista de nomes (P123, P124);
+  1. ✅ o hotfix das regressões (PR #15, mergeado em 2026-12-01; plano em
+     `docs/superpowers/plans/2026-11-30-hotfix-regressoes-telas.md`);
+  2. o ambiente de medição e a lista de nomes, na branch `chore/ambiente-medicao` (plano em
+     `docs/superpowers/plans/2026-12-01-ambiente-medicao.md`; ledger em `.git/sdd/medicao/progress.md`). O app visual
+     agora sobe com `bun run visual:app` (o relógio visual é uma pré-carga fora do `src/`; o dia visual vale ~6 h
+     depois da subida). Os hooks `pre-commit` e `commit-msg` saem do `bun run visual:hooks`;
   3. fechar Passagens em cima do que existe (P120);
   4. refazer D, E, F e G pela skill `/handoff-visual`, uma por vez, cada uma da `main` depois do merge da anterior
      (P121, P122).
@@ -21,10 +24,10 @@ Last updated: 2026-11-30 (UTC-3)
 - **O banco de dev do Neon mudou de host** (a outra ferramenta criou uma branch nova). Antes de qualquer escrita no Neon,
   confira o host com `bun run db:hosts`. As quatro contas fictícias de lá tiveram as senhas trocadas (fora do git, em
   `.git/sdd/contas-dev.txt`). O mundo visual nunca é semeado no Neon, só no PGlite da porta 54332.
-- **A lista de nomes está enfraquecida** (P124): exceções `!` feitas por script, termos genéricos e nenhum texto dos
-  protótipos #4 a #6. No hotfix saíram só os dois termos genéricos que a auditoria apontou (TR-02); o backup está em
-  `.git/sdd/hotfix/`. Até o passo 2, o portão `visual:names --range=main...HEAD` continua obrigatório antes de todo PR,
-  e um achado é texto a trocar, nunca um hook a contornar.
+- **A lista de nomes voltou à regra** (P124, passo 2): sem exceções `!`, com os nomes e textos dos seis protótipos. As
+  cópias de protótipo de D a G são refeitas na Etapa 0 de cada tela (o `visual:proto` recusa as antigas). O portão
+  `visual:names --range=main...HEAD` continua obrigatório antes de todo PR, e um achado é texto a trocar, nunca um
+  hook a contornar.
 
 ## Estado anterior (2026-11-28)
 

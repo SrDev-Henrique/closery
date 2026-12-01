@@ -722,7 +722,9 @@ trocas, cópias, capturas e a lista de nomes) fica em `.git/sdd/`. O processo qu
 Onde a tabela diz `--screen=<tela>`, vale também `--config=<arquivo relativo a .git/sdd>` (uma configuração de rascunho,
 fora do git). O `pairs`, o `measure`, o `probe` e o `interact` semeiam o estado de cada par antes de abrir o app (o
 `measure --so-proto` não abre o app nem semeia); o `audit` usa o estado que estiver no banco (semeie `geral:rico` antes).
-O `visual:proto` lê os avatares do `.git/sdd/visual-db/avatars.json` (`bun run visual:seed avatars`).
+O `visual:proto` lê os avatares do `.git/sdd/visual-db/avatars.json` (`bun run visual:seed avatars`) e o instante das
+trocas (`ctx.now`) do relógio visual: ele exige o `clock.json` do dia visual corrente, então suba o app com
+`bun run visual:app` antes de gerar as cópias (diferente do seed, que cai para a hora real com um aviso).
 
 **Configuração de tela:** `scripts/visual/screens/<tela>.mjs`, um `export default` validado por `validateScreen`
 (`test/visual/screens.test.ts` lê a pasta, valida cada arquivo, confere que o `name` é o nome do arquivo e que cada
@@ -754,8 +756,9 @@ nos dois lados, ou em nenhum, é recusada (não há o que declarar).
   linha `!<frase>`.
 - **Os hooks:** `bun run visual:hooks` instala **dois**, tudo ou nada, em `git rev-parse --git-path hooks/` (respeita o
   `core.hooksPath`): o `pre-commit` (`--staged`) e o `commit-msg` (a mensagem). O `commit-msg` tira da mensagem os
-  comentários (`#`) e tudo depois da linha de tesoura do `commit -v` antes de conferir, num arquivo temporário. Cada hook é um script que primeiro confere se `scripts/visual/check-names.mjs` existe (sem ele: aviso no stderr e código 0; com ele:
-  `exec node scripts/visual/check-names.mjs --staged` decide), marcado com `# closery:check-names`; regravar é
+  comentários (`#`) e tudo depois da linha de tesoura do `commit -v` antes de conferir, num arquivo temporário. Cada hook é um script que primeiro confere se `scripts/visual/check-names.mjs` existe (sem ele: aviso no stderr, que nomeia o hook, e código 0; com ele:
+  o `pre-commit` faz `exec node scripts/visual/check-names.mjs --staged`, e o `commit-msg` roda o `check-names --file`
+  sobre a cópia limpa da mensagem e devolve o código dele), marcado com `# closery:check-names`; regravar é
   idempotente; um hook sem a marca é recusado (código 1, e nenhum dos dois é gravado) e fica para juntar à mão; `--remove` apaga só os nossos.
   Um achado é texto a trocar, nunca hook a contornar.
 - **Branch sem `scripts/visual/`** (uma branch antiga, ou a `main` antes do merge do PR B): o hook não acha o script,
