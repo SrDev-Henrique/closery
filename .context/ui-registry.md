@@ -64,7 +64,7 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Como funciona:** `@base-ui/react/input`; `text-base` no celular (16px, sem zoom do iOS) e
   `md:text-sm`; estilo `aria-invalid` pronto. Altura `h-9 max-md:h-11`.
 - **Usa:** tokens `input`, `ring`, `destructive`, `muted-foreground`.
-- **Histórico:** 2026-11-20 — `shadcn add`; altura sobe de h-8 para `h-9 max-md:h-11` (P3).
+- **Histórico:** 2026-11-20 — `shadcn add`; altura sobe de h-8 para `h-9 max-md:h-11` (P3). 2026-12-01 — Passagem de turno refeita (Task 6, PD-E12): props `variant` (default ou surface) e `tone` (accent, card ou on-pastel; só com surface, erro de tipo sem ele). O surface tem 44px e 16px em toda largura (sem `max-md:h-11` nem `md:text-sm`), raio 16, sem borda, fundo pelo tom (accent sobre cartão, card dentro de bloco accent ou danger, on-pastel no cartão amarelo) e foco por anel de 2px na tinta (`focus-visible:ring-2` com `ring-foreground` ou `ring-on-pastel`), sem outline-offset. As classes dos tons moram em `ui/surface-field.ts`, compartilhadas com o Textarea; `data-variant` e `data-tone` marcam o campo. O padrão não muda.
 
 ### Label
 - **Status:** ✅ pronto (2026-11-20)
@@ -102,7 +102,7 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Propósito:** campo de texto de várias linhas (veio como dependência do `InputGroup`).
 - **Como funciona:** `<textarea>` estilizado igual ao `Input`.
 - **Usa:** tokens `input`, `ring`, `destructive`.
-- **Histórico:** 2026-11-20 — `shadcn add`, sem alteração.
+- **Histórico:** 2026-11-20 — `shadcn add`, sem alteração. 2026-12-01 — Passagem de turno refeita (Task 6, PD-E12): props `variant` (default ou surface) e `tone` (accent, card ou on-pastel), como no Input. O surface tem raio 20, padding 14/16, 16px com linha de 24 em toda largura, alça `resize-y` e a altura de `rows` (sem `field-sizing-content`, que a faria crescer com o texto); o mínimo de cada uso (120, 96 ou 84) vai no `className`. Foco por anel de 2px na tinta, sem outline-offset. O padrão (autocrescente, `min-h-16`, `md:text-sm`) não muda; teste novo em `textarea.test.tsx`.
 
 ### Card
 - **Status:** ✅ pronto (2026-11-20)
@@ -393,9 +393,9 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Status:** ✅ pronto (2026-11-27)
 - **Local:** `src/components/app-shell/UserAvatar.tsx` (sem `"use client"`, sem `server-only`: só desenha)
 - **Propósito:** avatar decorativo da pessoa (sidebar, "Passagem para confirmar", turno, solicitações vazias, convite).
-- **Como funciona:** props `{ src, size: 34 | 36 | 40 | 44 | 52 | 84, tilt?, frame?: "default" | "on-pastel", className? }`. `src` é o data URI de `avatarDataUri(userId)` (`src/lib/avatar.ts`, `server-only`, DiceBear `notionists`, semente = id do usuário, cache por semente; semente vazia lança erro). Moldura de tamanho cheio com padding e raios do protótipo (34 → 2,5px e 11px; 36 → 2,5px e 12px; 40 → 3px e 14px; 44 → 3px e 15px; 52 → 3px e 17px; 84 → 4px e 26px), imagem com o raio que acompanha a moldura (9, 10, 11, 12, 14 e 22px); `bg-frame` (padrão) ou `bg-on-pastel` sobre os cards coloridos; `tilt` em graus via `style.transform` (geometria, não cor). `<img alt="" draggable={false}>` com `width`/`height`: o nome da pessoa sempre aparece ao lado, então a imagem não entra na árvore de acessibilidade. `biome-ignore noImgElement` com motivo (SVG em data URI não passa pelo `next/image`).
+- **Como funciona:** props `{ src, size: 34 | 36 | 40 | 44 | 52 | 64 | 84, tilt?, frame?: "default" | "on-pastel", className? }`. `src` é o data URI de `avatarDataUri(userId)` (`src/lib/avatar.ts`, `server-only`, DiceBear `notionists`, semente = id do usuário, cache por semente; semente vazia lança erro). Moldura de tamanho cheio com padding e raios do protótipo (34 → 2,5px e 11px; 36 → 2,5px e 12px; 40 → 3px e 14px; 44 → 3px e 15px; 52 → 3px e 17px; 84 → 4px e 26px), imagem com o raio que acompanha a moldura (9, 10, 11, 12, 14 e 22px); `bg-frame` (padrão) ou `bg-on-pastel` sobre os cards coloridos; `tilt` em graus via `style.transform` (geometria, não cor). `<img alt="" draggable={false}>` com `width`/`height`: o nome da pessoa sempre aparece ao lado, então a imagem não entra na árvore de acessibilidade. `biome-ignore noImgElement` com motivo (SVG em data URI não passa pelo `next/image`).
 - **Usa:** tokens `frame`, `on-pastel`; `avatarDataUri` (quem chama, no servidor).
-- **Histórico:** 2026-11-27 — criado no visual novo do Início (Task 8). 2026-11-27 — Pack de correção (Task 18): também na linha de entrega do `MyShiftCard` (36 px, +3° quem entregou, −4° quem confirmou), pelo `AvatarStack`. 2026-11-29 — Visual da passagem de turno (Task 1): tamanho 40 px (moldura `rounded-[14px]` com `p-[3px]`, imagem `rounded-[11px]`, 34 px de lado) para a timeline de entrega; raios lidos do protótipo renderizado, não da spec.
+- **Histórico:** 2026-11-27 — criado no visual novo do Início (Task 8). 2026-11-27 — Pack de correção (Task 18): também na linha de entrega do `MyShiftCard` (36 px, +3° quem entregou, −4° quem confirmou), pelo `AvatarStack`. 2026-11-29 — Visual da passagem de turno (Task 1): tamanho 40 px (moldura `rounded-[14px]` com `p-[3px]`, imagem `rounded-[11px]`, 34 px de lado) para a timeline de entrega; raios lidos do protótipo renderizado, não da spec. 2026-12-01 — Passagem de turno refeita (Task 6): tamanho 64px (moldura `rounded-[21px]` com `p-[3px]`, imagem `rounded-[18px]` de 58px de lado) para o vazio sem itens; valores lidos do protótipo renderizado.
 
 ### AvatarStack
 - **Status:** ✅ pronto (2026-11-27)
@@ -1164,18 +1164,18 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Status:** ✅ pronto (2026-12-01)
 - **Local:** `src/components/app-shell/EmptyCard.tsx` (server-safe, sem `"use client"`)
 - **Propósito:** vazio em cartão grande com avatar genérico, o das telas de Passagens (`HandoverHistory`: nenhum setor ativo, setor inativo, sem passagens no período). O vazio das listas de cadastro continua sendo o `EmptyState`.
-- **Como funciona:** props `{ title, description?, avatarSrc, avatarSize? (padrão 84), action? }`. Cartão `bg-card` de raio 32, padding 32 (22 no celular), `gap-4`; `UserAvatar` inclinado −5°; `<h2>` Satoshi 900 28px/1,1 com `tracking-[-0.02em]`; descrição 15px `muted-foreground` com `leading-[normal]`. `action` é um nó: quem chama passa o `<Link>` com `EMPTY_CARD_ACTION_CLASS` (botão primário de 48px, raio cheio, Satoshi 16/700, foco por contorno sólido mais anel). `avatarSrc` é gerado por quem chama (servidor).
+- **Como funciona:** props `{ title, description?, avatarSrc, avatarSize? (padrão 84; aceita 64), action?, tone? (card padrão ou sector), color? (SectorColor, obrigatória com sector e recusada no card, por tipo) }`. Cartão `bg-card` de raio 32, padding 32 (22 no celular), `gap-4`; `UserAvatar` inclinado −5°; `<h2>` Satoshi 900 28px/1,1 com `tracking-[-0.02em]`; descrição 15px `muted-foreground` com `leading-[normal]`. `action` é um nó: quem chama passa o `<Link>` com `EMPTY_CARD_ACTION_CLASS` (botão primário de 48px, raio cheio, Satoshi 16/700, foco por contorno sólido mais anel). `avatarSrc` é gerado por quem chama (servidor).
 - **Usa:** `UserAvatar`, tokens `card`, `primary`, `primary-foreground`, `muted-foreground`, `ring`.
-- **Histórico:** 2026-12-01 - Fechamento do visual de Passagens (Task 4): extraído do `EmptyState visual="card"`, sem mudar nenhum valor. 2026-12-01 — passe de pixel (rodada 2): título e descrição a 6px (`gap-1.5`; era `gap-1`, 4px).
+- **Histórico:** 2026-12-01 - Fechamento do visual de Passagens (Task 4): extraído do `EmptyState visual="card"`, sem mudar nenhum valor. 2026-12-01 — passe de pixel (rodada 2): título e descrição a 6px (`gap-1.5`; era `gap-1`, 4px). 2026-12-01 — Passagem de turno refeita (Task 6, PF-E2): `tone` sector pinta o cartão na cor do setor (`bg-sector-*`, texto `text-on-pastel` e `text-on-pastel-muted`, moldura do avatar `on-pastel`, padding 28/32, título 32/1,05) e a ação usa `EMPTY_CARD_ACTION_ON_PASTEL_CLASS` (tinta fixa, contorno de 2px no foco); `avatarSize` 64 desenha o compacto do vazio sem itens (gap 14, padding 28/32, título 26, texto de 1,5 com 520px no máximo). `data-slot` e `data-tone` marcam o cartão. O card de hoje (84, título 28, padding 32) não muda.
 
 ### DashedTile
 
 - **Status:** ✅ pronto (2026-12-01)
 - **Local:** `src/components/app-shell/DashedTile.tsx` (server-safe)
 - **Propósito:** o quadro tracejado no lugar do avatar quando não há pessoa (turno que ninguém entregou).
-- **Como funciona:** props `{ size, tilt?, className?, children? }`. `<span aria-hidden="true">` com `rounded-[15px]`, `border-2 border-dashed border-muted-foreground/60`, `flex-none`; largura e altura por `size` e giro por `tilt` (graus) no `style`, porque são geometria, não token. `tilt` 0 ou ausente não escreve `transform`.
+- **Como funciona:** props `{ size, tilt?, radius? (número em px ou full; o padrão é o 15 de hoje), className?, children? }`. `<span aria-hidden="true">` com `rounded-[15px]`, `border-2 border-dashed border-muted-foreground/60`, `flex-none`; largura e altura por `size` e giro por `tilt` (graus) no `style`, porque são geometria, não token. `tilt` 0 ou ausente não escreve `transform`.
 - **Usa:** token `muted-foreground`, `cn`.
-- **Histórico:** 2026-12-01 - Fechamento do visual de Passagens (Task 4): extraído do `HistoryRowItem` (44px, sem inclinação; a Task 18 passa o `tilt`).
+- **Histórico:** 2026-12-01 - Fechamento do visual de Passagens (Task 4): extraído do `HistoryRowItem` (44px, sem inclinação; a Task 18 passa o `tilt`). 2026-12-01 — Passagem de turno refeita (Task 6): prop `radius` (número vai no `style`, full vira `rounded-full`; negativo, NaN ou infinito caem no 15 de hoje). O tile de 40 da linha do tempo usa 14 e o indicador de 22px do checklist usa full, com `border-muted-foreground` no `className` quando a borda precisa de cheio.
 
 ### SectorChip
 

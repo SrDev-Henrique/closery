@@ -24,6 +24,7 @@ describe("UserAvatar — tamanhos, padding e raios (protótipo Inicio.dc.html)",
     [40, "size-[40px]", "p-[3px]", "rounded-[14px]", "rounded-[11px]", 34],
     [44, "size-[44px]", "p-[3px]", "rounded-[15px]", "rounded-[12px]", 38],
     [52, "size-[52px]", "p-[3px]", "rounded-[17px]", "rounded-[14px]", 46],
+    [64, "size-[64px]", "p-[3px]", "rounded-[21px]", "rounded-[18px]", 58],
     [84, "size-[84px]", "p-1", "rounded-[26px]", "rounded-[22px]", 76],
   ] as const)("size=%s: moldura %s %s %s, imagem %s e %spx de lado", (size, sizeClass, padding, frameRadius, imgRadius, inner) => {
     const { container } = render(<UserAvatar src={SRC} size={size} />);
@@ -32,6 +33,23 @@ describe("UserAvatar — tamanhos, padding e raios (protótipo Inicio.dc.html)",
     expect(img).toHaveClass(imgRadius, "size-full");
     expect(img).toHaveAttribute("width", String(inner));
     expect(img).toHaveAttribute("height", String(inner));
+  });
+});
+
+describe("UserAvatar — 64px (o vazio 'sem itens', handoff #3)", () => {
+  it("a moldura de 64 tem 3px de padding e a imagem 58px: 64 = 3 + 58 + 3", () => {
+    const { container } = render(<UserAvatar src={SRC} size={64} tilt={-5} />);
+    const { frame, img } = parts(container);
+    expect(frame).toHaveClass("size-[64px]", "p-[3px]", "bg-frame");
+    expect(frame.style.transform).toBe("rotate(-5deg)");
+    expect(Number(img.getAttribute("width")) + 2 * 3).toBe(64);
+  });
+
+  it("com frame=on-pastel usa a tinta fixa (o vazio na cor do setor)", () => {
+    const { container } = render(
+      <UserAvatar src={SRC} size={64} frame="on-pastel" />,
+    );
+    expect(parts(container).frame).toHaveClass("bg-on-pastel");
   });
 });
 
