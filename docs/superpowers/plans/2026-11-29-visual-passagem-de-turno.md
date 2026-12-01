@@ -1,5 +1,8 @@
 # Plano: visual da passagem de turno
 
+> **Substituído em 2026-12-01**: a D é refeita pela spec `2026-12-01-visual-passagem-de-turno-refeita-design.md` e pelo
+> plano que nasce dela. Este plano é da outra IA (PR #11), mergeado com o ledger em "Próximo: Task 16" (P121).
+
 Branch `feat/visual-passagem-de-turno` (base `bb902b7`) · Spec aprovada:
 `docs/superpowers/specs/2026-11-29-visual-passagem-de-turno-design.md` · Decisões:
 `.git/sdd/visual-passagem-de-turno/decisions.md` · 2026-11-29.
