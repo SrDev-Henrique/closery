@@ -216,7 +216,13 @@ Plano em `docs/superpowers/plans/2026-11-30-hotfix-regressoes-telas.md`; os ids 
   visíveis (PA-01, PA-03, PA-23, R-04) (2026-11-30)
 - ✅ Provas por estilo calculado em `e2e/regressoes.spec.ts` (sombra e realce do menu, pílula, 16px a 390 e 1440, foco,
   `color-scheme`, centralização do Período) (2026-11-30)
-- ⬜ Revisão final em 3 lentes com verificação adversarial, rodada de correções, portão e PR
+- ✅ Revisões: as 4 tarefas limpas na primeira rodada; a final em 3 lentes com verificação adversarial (1 Important e 8
+  Minor confirmados, 3 refutados), todos corrigidos numa rodada com a revisão das correções aprovada. O Important: o
+  `dark:bg-input/30` do `Input`/`Textarea` base vencia os tokens novos no tema escuro (cartão amarelo, observações e
+  motivo), agora com `dark:` próprio e provado no E2E nos dois temas. Fica de fora: devolver o foco ao gatilho do turno
+  quando ele reabilita (a D redesenha o cabeçalho, P121) (2026-11-30)
+- ✅ Testes: Vitest 6077 testes em 394 arquivos; E2E com 75 cenários (os 57 de antes e 18 de `e2e/regressoes.spec.ts`), com o build de produção. Verificado: `check-types`, `lint`, `test`, `test:e2e` (75 passed) e `visual:names --range=main...HEAD` limpos (2026-11-30)
+- ⬜ PR da `fix/regressoes-telas` e o merge pelo dono
 
 ## Histórico
 
