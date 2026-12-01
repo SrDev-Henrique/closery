@@ -1196,7 +1196,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** o casco da folha de filtros do celular, para qualquer tela com filtros (hoje, Passagens).
 - **Como funciona:** `"use client"`; `Sheet` do Base UI preso embaixo (`motionKind="drawer"`, `max-height: 86%`, raio `32px 32px 0 0`, `--shadow-sheet`, scrim `--color-scrim`), alça, título (`title`), fechar com área de 44px (`size-11`) e círculo de 40px (`aria-label` "Fechar {título em minúsculas}"), corpo que rola (`children`: as seções) e rodapé fixo com `clearLabel` (esmaecido com `clearDisabled`) e `confirmLabel` (só fecha; os filtros se aplicam a cada escolha). Não sabe de histórico nem de URL.
 - **Usa:** `Sheet`, `SheetContent`, tokens `card`, `accent`, `primary`, `scrim`, `shadow-sheet`.
-- **Histórico:** 2026-12-01 - Fechamento de Passagens (Task 3): extraído do casco de `HistoryFiltersSheet`, sem mudar um valor visual. 2026-12-01 - Fechamento de Passagens (Task 9): "Limpar" e "Ver N" do rodapé viram `PressButton` (0,97). 2026-12-01 — fechamento do visual de Passagens (Task 14): sai a prop liveRegion e a região aria-live da folha; o aviso mora no HistoryPendingArea.
+- **Histórico:** 2026-12-01 - Fechamento de Passagens (Task 3): extraído do casco de `HistoryFiltersSheet`, sem mudar um valor visual. 2026-12-01 - Fechamento de Passagens (Task 9): "Limpar" e "Ver N" do rodapé viram `PressButton` (0,97). 2026-12-01 — fechamento do visual de Passagens (Task 14): sai a prop liveRegion e a região aria-live da folha; o aviso mora no HistoryPendingArea. 2026-12-01 - Fechamento do visual de Passagens (Task 17): rodapé em 15px, 'Limpar' aria-disabled (focável, não navega, .45) e tooltip 'Fechar filtros' no fechar.
 
 ### ChipGroup
 
@@ -1214,7 +1214,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** escolha única em lista com visto (Item) dentro da folha de filtros; o `ItemList` de antes.
 - **Como funciona:** `"use client"`; `RadioGroup` com `aria-label={label}` num bloco `bg-accent` de raio 22 e padding 4; cada linha é um `Radio.Root` de no mínimo 46px, raio 18, com `Check` de 16px (`opacity-100` na marcada e `opacity-0` nas outras, para o texto não pular) e a marcada em semibold.
 - **Usa:** `Radio`, `RadioGroup`, `Check`, `FilterOption`, token `accent`.
-- **Histórico:** 2026-12-01 - Fechamento de Passagens (Task 3): extraído de `HistoryFiltersSheet` (o `ItemList`), ganhando a prop `label`.
+- **Histórico:** 2026-12-01 - Fechamento de Passagens (Task 3): extraído de `HistoryFiltersSheet` (o `ItemList`), ganhando a prop `label`. 2026-12-01 - Fechamento do visual de Passagens (Task 17): linhas coladas (sem gap), 46px, raio 18, padding 8/14/8/12, gap 10, Geist 14,5px/1,35, Check reservado, nome longo quebra.
 
 ### CorrectionForm
 - **Status:** ✅ pronto (2026-11-21)

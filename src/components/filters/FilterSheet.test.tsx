@@ -79,13 +79,6 @@ describe("FilterSheet", () => {
     expect(onClear).toHaveBeenCalledTimes(1);
   });
 
-  it("clearDisabled esmaece o 'Limpar' (hoje só o visual; a Task 17 troca por aria-disabled)", () => {
-    renderSheet({ clearDisabled: true });
-    expect(screen.getByRole("button", { name: "Limpar" })).toHaveClass(
-      "opacity-45",
-    );
-  });
-
   it("rótulos vêm das props, inclusive o do fechar derivado do título", () => {
     renderSheet({
       title: "Filtros",

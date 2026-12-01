@@ -173,16 +173,19 @@ describe("HistoryFiltersSheet", () => {
     ).toBeInTheDocument();
   });
 
-  it("sem filtro ativo, 'Limpar' fica esmaecido; com filtro, volta ao padrão", async () => {
+  it("sem filtro ativo, 'Limpar' é aria-disabled e não navega; com filtro, volta ao padrão", async () => {
+    const user = userEvent.setup();
     const { rerender } = renderSheet();
-    expect(screen.getByRole("button", { name: "Limpar" })).toHaveClass(
-      "opacity-45",
-    );
+    const clear = screen.getByRole("button", { name: "Limpar" });
+    expect(clear).toHaveAttribute("aria-disabled", "true");
+    expect(clear).not.toHaveClass("opacity-45");
+    await user.click(clear);
+    expect(mocks.replace).not.toHaveBeenCalled();
+
     rerender(sheet({ ...FILTERS, situation: "missing" }));
-    expect(screen.getByRole("button", { name: "Limpar" })).not.toHaveClass(
-      "opacity-45",
-    );
-    await userEvent.click(screen.getByRole("button", { name: "Limpar" }));
+    const active = screen.getByRole("button", { name: "Limpar" });
+    expect(active).not.toHaveAttribute("aria-disabled");
+    await user.click(active);
     expect(mocks.replace).toHaveBeenCalledWith("/passagens");
   });
 

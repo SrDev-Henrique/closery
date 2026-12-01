@@ -1,10 +1,16 @@
 "use client";
 
+import { cn } from "cn";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { PressButton } from "@/components/motion/PressButton";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 /**
  * Casco da folha de filtros do celular: `Sheet` do Base UI preso embaixo, alça, título, fechar, corpo
@@ -52,16 +58,25 @@ export function FilterSheet({
           <span className="font-heading text-[26px] leading-[normal] font-black tracking-[-0.02em]">
             {title}
           </span>
-          <button
-            type="button"
-            aria-label={`Fechar ${title.toLowerCase()}`}
-            onClick={() => onOpenChange(false)}
-            className="-my-0.5 -mr-0.5 flex size-11 items-center justify-center rounded-full outline-none focus-visible:outline-solid focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <span className="flex size-10 items-center justify-center rounded-full bg-accent">
-              <X aria-hidden="true" className="size-4" />
-            </span>
-          </button>
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <button
+                  type="button"
+                  aria-label={`Fechar ${title.toLowerCase()}`}
+                  onClick={() => onOpenChange(false)}
+                  className="-my-0.5 -mr-0.5 flex size-11 items-center justify-center rounded-full outline-none focus-visible:outline-solid focus-visible:ring-2 focus-visible:ring-ring"
+                />
+              }
+            >
+              <span className="flex size-10 items-center justify-center rounded-full bg-accent">
+                <X aria-hidden="true" className="size-4" />
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">
+              {`Fechar ${title.toLowerCase()}`}
+            </TooltipContent>
+          </Tooltip>
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-5 pt-2 pb-5">
@@ -71,17 +86,22 @@ export function FilterSheet({
         <div className="flex gap-2.5 border-t border-border px-5 pt-3 pb-5.5">
           <PressButton
             type="button"
-            onClick={onClear}
-            className={`h-[52px] rounded-full bg-accent px-5 font-heading text-base font-bold outline-none focus-visible:outline-solid focus-visible:ring-2 focus-visible:ring-ring ${
-              clearDisabled ? "opacity-45" : ""
-            }`}
+            aria-disabled={clearDisabled ? true : undefined}
+            {...(clearDisabled ? { whileTap: undefined } : {})}
+            onClick={() => {
+              if (!clearDisabled) onClear();
+            }}
+            className={cn(
+              "h-[52px] rounded-full bg-accent px-5 font-heading text-[15px] leading-[normal] font-bold text-foreground outline-none focus-visible:outline-solid focus-visible:ring-2 focus-visible:ring-ring",
+              "aria-disabled:cursor-default aria-disabled:opacity-45",
+            )}
           >
             {clearLabel}
           </PressButton>
           <PressButton
             type="button"
             onClick={() => onOpenChange(false)}
-            className="h-[52px] flex-1 rounded-full bg-primary font-heading text-base font-bold text-primary-foreground outline-none focus-visible:outline-solid focus-visible:ring-2 focus-visible:ring-ring"
+            className="h-[52px] flex-1 rounded-full bg-primary font-heading text-[15px] leading-[normal] font-bold text-primary-foreground outline-none focus-visible:outline-solid focus-visible:ring-2 focus-visible:ring-ring"
           >
             {confirmLabel}
           </PressButton>
