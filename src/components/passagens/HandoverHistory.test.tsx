@@ -196,6 +196,41 @@ describe("HandoverHistory — composição do visual", () => {
     expect(sector.id).not.toBe(other.id);
   });
 
+  it("?turno= de outro setor ou inexistente é ignorado: sem UUID na tela e sem contar como filtro", async () => {
+    const { sector, otherShift, ana } = await seed();
+    mocks.requireUser.mockResolvedValue(
+      authzOf({ role: "operator", sectorId: sector.id, userId: ana.id }),
+    );
+    const missing = "99999999-9999-4999-8999-999999999999";
+
+    for (const turno of [otherShift.id, missing]) {
+      cleanup();
+      await renderHistory({ turno });
+      expect(document.body.textContent).not.toContain(turno);
+      expect(screen.getByRole("combobox", { name: "Turno" })).toHaveTextContent(
+        "Todos os turnos",
+      );
+      // Sem filtro ativo o botão do celular não leva contagem.
+      expect(
+        screen.getByRole("button", { name: "Filtros" }),
+      ).toBeInTheDocument();
+    }
+  });
+
+  it("?turno= válido do setor continua aplicado", async () => {
+    const { sector, morning, ana } = await seed();
+    mocks.requireUser.mockResolvedValue(
+      authzOf({ role: "operator", sectorId: sector.id, userId: ana.id }),
+    );
+    await renderHistory({ turno: morning.id });
+    expect(screen.getByRole("combobox", { name: "Turno" })).toHaveTextContent(
+      "Turno Manhã",
+    );
+    expect(
+      screen.getByRole("button", { name: "Filtros (1 ativos)" }),
+    ).toBeInTheDocument();
+  });
+
   it("sem passagens: card vazio com Limpar filtros e sem paginação", async () => {
     const { sector } = await seed();
     await db.update(shiftTable).set({ active: false });

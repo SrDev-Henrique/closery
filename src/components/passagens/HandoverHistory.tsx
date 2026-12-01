@@ -134,6 +134,9 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
         ]);
   const applied: AppliedFilters = {
     ...filters,
+    shiftId: shifts.some((entry) => entry.id === filters.shiftId)
+      ? filters.shiftId
+      : null,
     itemId: items.some((entry) => entry.id === filters.itemId)
       ? filters.itemId
       : null,
