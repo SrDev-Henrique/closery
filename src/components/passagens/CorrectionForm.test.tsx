@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -75,12 +75,12 @@ function makeState(overrides: Partial<CorrectionState> = {}): CorrectionState {
 
 function setup(state: CorrectionState = makeState()) {
   const user = userEvent.setup();
-  render(
+  const { container } = render(
     <TooltipProvider>
       <CorrectionForm state={state} />
     </TooltipProvider>,
   );
-  return { user };
+  return { user, container };
 }
 
 const reasonField = () =>
@@ -372,10 +372,49 @@ describe("CorrectionForm — Cancelar", () => {
   const cancelLink = () => screen.getByRole("link", { name: "Cancelar" });
 
   it("sem alteração e sem motivo navega direto, sem diálogo", async () => {
-    const { user } = setup();
-    await user.click(cancelLink());
+    setup();
+    // `fireEvent.click` devolve false quando alguém chamou preventDefault: aqui o navegador tem de seguir o link.
+    expect(fireEvent.click(cancelLink())).toBe(true);
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(cancelLink()).toHaveAttribute("href", `/passagens/${HANDOVER_ID}`);
+  });
+
+  it("ctrl+clique com alteração deixa o navegador abrir em outra aba, sem diálogo", async () => {
+    const { user } = setup();
+    await user.type(reasonField(), "Contagem errada");
+    expect(fireEvent.click(cancelLink(), { ctrlKey: true })).toBe(true);
+    expect(fireEvent.click(cancelLink(), { metaKey: true })).toBe(true);
+    expect(fireEvent.click(cancelLink(), { shiftKey: true })).toBe(true);
+    expect(fireEvent.click(cancelLink(), { button: 1 })).toBe(true);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("com o envio pendente o Cancelar não abre o diálogo", async () => {
+    mocks.correctHandoverAction.mockReturnValue(new Promise(() => {}));
+    const { user } = setup();
+    await user.type(reasonField(), "Contagem errada");
+    await user.click(submit());
+    await waitFor(() => expect(submit()).toBeDisabled());
+    expect(fireEvent.click(cancelLink())).toBe(false);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(cancelLink()).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("com o envio pendente o Descartar correção fica desabilitado", async () => {
+    mocks.correctHandoverAction.mockReturnValue(new Promise(() => {}));
+    const { user, container } = setup();
+    await user.type(reasonField(), "Contagem errada");
+    await user.click(cancelLink());
+    const discard = await screen.findByRole("button", {
+      name: "Descartar correção",
+    });
+    expect(discard).toBeEnabled();
+    const form = container.querySelector("form");
+    if (!form) throw new Error("form ausente");
+    fireEvent.submit(form);
+    await waitFor(() => expect(discard).toBeDisabled());
+    await user.click(discard);
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 
   it("com motivo digitado abre o diálogo e Continuar mantém o texto", async () => {
