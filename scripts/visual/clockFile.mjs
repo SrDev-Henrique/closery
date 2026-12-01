@@ -19,6 +19,39 @@ const { clockOffset, browserShim } = createRequire(import.meta.url)(
 export const MISSING_CLOCK =
   "relógio visual ausente: suba o app visual com bun run visual:app";
 
+export const STALE_CLOCK =
+  "o dia visual virou: suba o app visual de novo (bun run visual:app)";
+
+const SAO_PAULO_DAY = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Sao_Paulo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/**
+ * O dia (AAAA-MM-DD) de São Paulo de um instante.
+ * @param {number} ms
+ * @returns {string}
+ */
+function saoPauloDay(ms) {
+  return SAO_PAULO_DAY.format(new Date(ms));
+}
+
+/**
+ * A âncora velha: o dia de São Paulo de (agora real + deslocamento) já não é o do instante visual, e
+ * as datas do mundo visual (relativas ao dia visual) deixariam de bater com o app. Pura.
+ * @param {{ visualNow: string, offsetMs: number }} clock
+ * @param {number} [realNowMs]
+ * @returns {boolean}
+ */
+export function isClockStale(clock, realNowMs = Date.now()) {
+  return (
+    saoPauloDay(realNowMs + clock.offsetMs) !==
+    saoPauloDay(Date.parse(clock.visualNow))
+  );
+}
+
 /** @returns {string} */
 export function clockFilePath() {
   return join(visualDbDir(), VISUAL_DB_FILES.clock);
@@ -37,26 +70,38 @@ export function writeClock(visualNow, anchorMs) {
 }
 
 /**
- * Lê e valida o `clock.json`.
+ * Lê e valida o `clock.json`. Arquivo ausente, JSON ilegível, campos errados e dia visual que virou
+ * são erros diferentes, cada um com a sua mensagem.
+ * @param {number} [realNowMs]
  * @returns {{ visualNow: string, anchorMs: number, offsetMs: number }}
  */
-export function readClock() {
+export function readClock(realNowMs = Date.now()) {
   let raw;
   try {
-    raw = /** @type {{ visualNow?: unknown, anchorMs?: unknown }} */ (
+    raw = /** @type {{ visualNow?: unknown, anchorMs?: unknown } | null} */ (
       readJsonInsideSdd(clockFilePath())
     );
-  } catch {
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      throw new Error(`clock.json ilegível (JSON inválido): ${MISSING_CLOCK}`);
+    }
     throw new Error(MISSING_CLOCK);
   }
-  if (typeof raw.visualNow !== "string" || typeof raw.anchorMs !== "number") {
+  if (
+    raw === null ||
+    typeof raw !== "object" ||
+    typeof raw.visualNow !== "string" ||
+    typeof raw.anchorMs !== "number"
+  ) {
     throw new Error(`clock.json inválido: ${MISSING_CLOCK}`);
   }
-  return {
+  const clock = {
     visualNow: raw.visualNow,
     anchorMs: raw.anchorMs,
     offsetMs: clockOffset(raw.visualNow, raw.anchorMs),
   };
+  if (isClockStale(clock, realNowMs)) throw new Error(STALE_CLOCK);
+  return clock;
 }
 
 /**
@@ -65,7 +110,25 @@ export function readClock() {
  * @returns {Date}
  */
 export function visualNowDate(realNowMs = Date.now()) {
-  return new Date(realNowMs + readClock().offsetMs);
+  return new Date(realNowMs + readClock(realNowMs).offsetMs);
+}
+
+/**
+ * O instante do seed sem --now: o do relógio visual. Sem o arquivo do relógio, a hora real, com aviso
+ * (o app e o seed discordariam da data); com o dia visual virado, recusa.
+ * @param {number} [realNowMs]
+ * @param {(message: string) => void} [warn]
+ * @returns {Date}
+ */
+export function defaultNow(realNowMs = Date.now(), warn = console.error) {
+  try {
+    return new Date(realNowMs + readClock(realNowMs).offsetMs);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (message === STALE_CLOCK) throw error;
+    warn(`aviso: ${message}; o seed usa a hora real`);
+    return new Date(realNowMs);
+  }
 }
 
 /**
