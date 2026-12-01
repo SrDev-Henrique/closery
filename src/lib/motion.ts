@@ -158,6 +158,40 @@ export function overlayMotion(reduce: boolean): PopupMotion {
   };
 }
 
+const POPUP_FROM_SCALE = 0.96;
+
+/**
+ * Entrada e saída do popup do `Select`: cresce de 0,96 a partir de `--transform-origin` com fade, pela
+ * mola `panel`; a saída leva a opacidade a 0 (é por ela que o Base UI espera antes de desmontar). Com
+ * movimento reduzido, só o fade curto: sem escala nem mola.
+ */
+export function popupMotion(reduce: boolean): PopupMotion {
+  if (reduce) return FADE_ONLY;
+  return {
+    initial: { opacity: 0, scale: POPUP_FROM_SCALE },
+    open: {
+      opacity: 1,
+      scale: 1,
+      transition: { default: MOTION_SPRING.panel, opacity: ENTER_FADE },
+    },
+    closed: { opacity: 0, scale: POPUP_FROM_SCALE, transition: EXIT },
+  };
+}
+
+/**
+ * O giro do chevron do `Select`: 180° com o popup aberto, pela mola `panel`. Com movimento reduzido,
+ * a troca é na hora.
+ */
+export function chevronMotion(
+  open: boolean,
+  reduce: boolean,
+): { animate: { rotate: number }; transition: Transition } {
+  return {
+    animate: { rotate: open ? 180 : 0 },
+    transition: reduce ? { duration: 0 } : MOTION_SPRING.panel,
+  };
+}
+
 export type TooltipSide =
   | "top"
   | "bottom"

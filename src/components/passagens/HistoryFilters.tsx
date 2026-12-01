@@ -86,7 +86,7 @@ export function HistoryFilters({
             onSelect={(value) =>
               apply({ shiftId: value === ALL_VALUE ? null : value })
             }
-            minWidth={199}
+            popupMinWidth={220}
           />
         )}
         {items.length > 0 && (
@@ -97,7 +97,7 @@ export function HistoryFilters({
             onSelect={(value) =>
               apply({ itemId: value === ALL_VALUE ? null : value })
             }
-            minWidth={181}
+            popupMinWidth={320}
           />
         )}
         <FilterPill
@@ -107,7 +107,7 @@ export function HistoryFilters({
           onSelect={(value) =>
             apply({ situation: value as HistorySituationFilter })
           }
-          minWidth={156}
+          popupMinWidth={220}
         />
         {activeFilterCount(filters) > 0 && (
           <Link

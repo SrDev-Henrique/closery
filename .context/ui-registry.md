@@ -257,9 +257,9 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
   `onValueChange` recebe **só** o valor (a wrapper descarta os detalhes de evento da Base UI).
   Gatilho pílula de 44px (`h-11`), `bg-card`, foco `focus-visible:outline-solid`; painel `bg-menu`
   com `--shadow-menu`, raio 22, padding 6; opções mínimas de 42px, raio 14, hover `bg-accent` e
-  `Check` na selecionada. `minWidth` aplica ao gatilho e ao painel.
+  `Check` na selecionada. Gatilho com a largura do conteúdo (teto de 320, padding 0 14px 0 16px, gap 8) e chevron de 14px que gira 180° com o popup aberto (Motion, ramo reduzido troca na hora). `Positioner` `side="bottom" align="start" alignItemWithTrigger={false} sideOffset={8}`: o popup fica 52px abaixo do topo do gatilho e não o cobre. `popupMinWidth` é a largura mínima do conteúdo (220; 320 no Item) e o popup soma o padding (232 e 332). Opções de 42px com 1px entre elas, `Check` reservado em todas (`ItemIndicator keepMounted`, `opacity-0` nas não marcadas) e a marcada em 600. Entrada e saída do popup por `m` com `popupMotion` (escala e opacidade; a saída é pela opacidade). `PILL_EYEBROW_OPACITY` (0,7) é a opacidade do rótulo mono.
 - **Usa:** tokens `card`, `foreground`, `accent`, `menu`, `shadow-menu`, `ring`.
-- **Histórico:** 2026-11-28 - Visual de Passagens (Task 4): primitivo novo sobre Base UI `Select`. 2026-11-28 - Task 9: prop `eyebrow` para o rótulo mono dentro do gatilho, usada pelo `FilterPill`.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 4): primitivo novo sobre Base UI `Select`. 2026-11-28 - Task 9: prop `eyebrow` para o rótulo mono dentro do gatilho, usada pelo `FilterPill`. 2026-12-01 - Fechamento de Passagens (Task 7): posição e larguras do handoff (52px abaixo do gatilho, 232/332), opção com Check reservado, chevron e popup com Motion; a prop `minWidth` vira `popupMinWidth` (do conteúdo do popup) e o gatilho deixa de ter largura mínima.
 
 ### Dialog
 - **Status:** ✅ pronto (2026-11-21)
@@ -1106,9 +1106,9 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Status:** ✅ pronto (2026-11-28)
 - **Local:** `src/components/passagens/FilterPill.tsx`
 - **Propósito:** pílula-dropdown dos filtros do histórico, reutilizável por Solicitações e Dashboard.
-- **Como funciona:** `Select` com `eyebrow` mono e valor em Satoshi 700; inativa em `--card`, ativa (valor diferente do primeiro) em `--primary`/`primary-foreground`. `minWidth` vem do protótipo (220/320px).
+- **Como funciona:** `Select` com `eyebrow` mono e valor em Satoshi 700; inativa em `--card`, ativa (valor diferente do primeiro) em `--primary`/`primary-foreground`. `popupMinWidth` vem do protótipo (220; 320 no Item).
 - **Usa:** `Select`, tokens `card`, `primary`.
-- **Histórico:** 2026-11-28 - Visual de Passagens (Task 9): componente novo.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 9): componente novo. 2026-12-01 - Task 7: minWidth vira popupMinWidth (220, 320 no Item); o gatilho tem a largura do valor.
 
 ### HistoryRowItem
 - **Status:** ✅ pronto (2026-11-21)

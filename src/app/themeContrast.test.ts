@@ -29,6 +29,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardFooter } from "@/components/ui/card";
 import { DialogFooter } from "@/components/ui/dialog";
 import { FieldLabel } from "@/components/ui/field";
+import { PILL_EYEBROW_OPACITY } from "@/components/ui/select";
 import { TableRow } from "@/components/ui/table";
 
 // O PasskeyOffer é renderizado só para ler as classes (P109): sem cliente de
@@ -782,6 +783,52 @@ for (const [theme, selector] of THEMES) {
         ratio,
         `${fg} sobre ${bg}: ${ratio.toFixed(2)}:1`,
       ).toBeGreaterThanOrEqual(TEXT_MIN);
+    });
+  });
+}
+
+// ---------------------------------------------------------------- contraste: rótulo mono das pílulas
+/**
+ * O rótulo mono ("TURNO", "ITEM", "SITUAÇÃO") das pílulas de filtro é `foreground` a
+ * `PILL_EYEBROW_OPACITY` sobre o `card` (pílula inativa) e `primary-foreground` a essa opacidade sobre
+ * o `primary` (pílula com valor). Mede os dois e os hovers (`hover:bg-accent` e `hover:bg-primary/90`,
+ * este sobre o fundo da página) nos dois temas.
+ */
+for (const [theme, selector] of THEMES) {
+  describe(`rótulo mono das pílulas de filtro — tema ${theme}`, () => {
+    const token = (name: string) => solid(readToken(css, selector, name), name);
+    const label = (fg: string, base: Rgb) =>
+      contrast(
+        over({ rgb: token(fg), alpha: PILL_EYEBROW_OPACITY }, base),
+        base,
+      );
+
+    it("a opacidade lida é a do componente (0,7)", () => {
+      expect(PILL_EYEBROW_OPACITY).toBe(0.7);
+    });
+
+    it("foreground a 70% sobre card (inativa; ≥4,5:1)", () => {
+      const ratio = label("foreground", token("card"));
+      expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(TEXT_MIN);
+    });
+
+    it("foreground a 70% sobre accent (inativa em hover; ≥4,5:1)", () => {
+      const ratio = label("foreground", token("accent"));
+      expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(TEXT_MIN);
+    });
+
+    it("primary-foreground a 70% sobre primary (ativa; ≥4,5:1)", () => {
+      const ratio = label("primary-foreground", token("primary"));
+      expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(TEXT_MIN);
+    });
+
+    it("primary-foreground a 70% sobre primary/90 (ativa em hover; ≥4,5:1)", () => {
+      const hover = over(
+        { rgb: token("primary"), alpha: 0.9 },
+        token("background"),
+      );
+      const ratio = label("primary-foreground", hover);
+      expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(TEXT_MIN);
     });
   });
 }
