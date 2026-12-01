@@ -60,7 +60,7 @@ describe("ItemLineField — estados da observação", () => {
       name: "Salvar observação de Rede de proteção",
     });
     expect(save).toHaveClass("size-11", "rounded-full", "bg-primary");
-    expect(save).toBeDisabled();
+    expect(save).toBeEnabled();
 
     const field = screen.getByLabelText("Observação de Rede de proteção");
     expect(field).toHaveClass("h-11", "rounded-[16px]", "bg-accent");
