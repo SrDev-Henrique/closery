@@ -81,7 +81,9 @@ export async function seedState(
     await resetVariable(tx);
     await seeder(tx, { sector, now });
   });
-  const firstRequest = await db.query.request.findFirst();
+  const firstRequest = await db.query.request.findFirst({
+    orderBy: (r, { asc }) => [asc(r.createdAt), asc(r.id)],
+  });
   return {
     state: name,
     sector,

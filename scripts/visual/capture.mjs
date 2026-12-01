@@ -12,7 +12,7 @@ import { dirname } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { chromium } from "@playwright/test";
-
+import { clockInitScript } from "./clockFile.mjs";
 import {
   assertVisualBaseUrl,
   fakeClientIp,
@@ -151,8 +151,11 @@ export async function openApp(browser, opts) {
   const { path, width, theme, person, ready, css = "" } = opts;
   if (!path.startsWith("/"))
     throw new Error(`caminho do app começa com /: ${path}`);
+  // Sem o relógio visual o app e a página discordariam da hora: falha antes de abrir qualquer coisa.
+  const shim = clockInitScript();
   const context = await newContext(browser, width);
   try {
+    await context.addInitScript(shim);
     if (person) await loginAs(context, person);
     await context.addInitScript(
       ({ key, value }) => {

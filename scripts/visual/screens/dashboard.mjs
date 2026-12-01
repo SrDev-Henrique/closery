@@ -1,6 +1,4 @@
 // Configuração da tela Dashboard (handoff #6): pares do protótipo com números inventados.
-const VISUAL_NOW = "2026-11-27T21:00:00.000Z";
-
 function state(theme, person, proto) {
   return {
     seed: `dashboard:${proto}`,
@@ -8,7 +6,6 @@ function state(theme, person, proto) {
     theme: /** @type {"dark" | "light"} */ (theme),
     path: "/dashboard?setor={setor}",
     proto,
-    now: VISUAL_NOW,
   };
 }
 

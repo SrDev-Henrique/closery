@@ -163,9 +163,11 @@ export function HistoryFiltersSheet({
             type="button"
             aria-label="Fechar filtros"
             onClick={() => onOpenChange(false)}
-            className="flex size-10 items-center justify-center rounded-full bg-accent outline-none focus-visible:outline-solid focus-visible:ring-2 focus-visible:ring-ring"
+            className="-my-0.5 -mr-0.5 flex size-11 items-center justify-center rounded-full outline-none focus-visible:outline-solid focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <X aria-hidden="true" className="size-4" />
+            <span className="flex size-10 items-center justify-center rounded-full bg-accent">
+              <X aria-hidden="true" className="size-4" />
+            </span>
           </button>
         </div>
 

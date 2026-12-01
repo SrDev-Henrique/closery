@@ -69,6 +69,17 @@ async function smallTargets(page: Page): Promise<string[]> {
       if (rect.width === 0 || rect.height === 0) continue;
       const style = getComputedStyle(el);
       if (style.visibility === "hidden" || style.display === "none") continue;
+      // Só o input de rádio escondido do Base UI (type=radio, aria-hidden, caixa de
+      // até 1x1) não é um alvo: o alvo é o `role=radio` ao lado, que é medido. Um
+      // input escondido de outro tipo ou de tamanho real continua sendo medido.
+      if (
+        el.tagName === "INPUT" &&
+        el.getAttribute("aria-hidden") === "true" &&
+        (el as HTMLInputElement).type === "radio" &&
+        rect.width <= 1 &&
+        rect.height <= 1
+      )
+        continue;
       if (
         el.closest("[aria-hidden=true],[inert],[hidden]") &&
         !el.closest("[role=dialog]")
@@ -292,4 +303,79 @@ test("admin: telas de cadastro e o diálogo do link de nova senha têm alvos de 
   expect
     .soft(await smallTargets(page), "diálogo Link de nova senha")
     .toEqual([]);
+});
+
+test("admin: /passagens tem alvos de toque de 44px", async ({ page }) => {
+  test.slow();
+  await seedSector(db);
+  await signUpAdmin(page, db, "Helena Cadastros");
+  await expectTouchSized(page, "/passagens");
+});
+
+test("admin: a folha de filtros aberta em /passagens tem alvos de toque de 44px", async ({
+  page,
+}) => {
+  test.slow();
+  await seedSector(db);
+  await signUpAdmin(page, db, "Helena Cadastros");
+  await page.goto("/passagens");
+  await page.waitForLoadState("networkidle");
+
+  // O botão de fechar, os rádios do período e os chips ficam dentro do diálogo,
+  // que o guarda mede mesmo com o resto da página inerte.
+  await page.getByRole("button", { name: /^Filtros/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Filtros do histórico" });
+  await expect(sheet).toBeVisible();
+  await expect(
+    sheet.getByRole("button", { name: "Fechar filtros" }),
+  ).toBeVisible();
+  await expect(sheet.getByRole("radio").first()).toBeVisible();
+  expect
+    .soft(await smallTargets(page), "folha de filtros em /passagens")
+    .toEqual([]);
+
+  // O círculo de fechar (40px) continua onde o desenho o põe: a borda direita dele encosta na borda de conteúdo do
+  // cabeçalho (o padding de 20px), e a área de toque de 44px é que avança 2px além dela (-mr-0.5).
+  const close = await sheet
+    .getByRole("button", { name: "Fechar filtros" })
+    .evaluate((el) => {
+      const outer = el.getBoundingClientRect();
+      const inner = (
+        el.firstElementChild as HTMLElement
+      ).getBoundingClientRect();
+      const header = el.parentElement as HTMLElement;
+      const contentRight =
+        header.getBoundingClientRect().right -
+        Number.parseFloat(getComputedStyle(header).paddingRight);
+      return {
+        circle: Math.round(inner.width),
+        target: Math.round(outer.width),
+        circleToContentEdge: Math.round(contentRight - inner.right),
+      };
+    });
+  expect(close).toEqual({ circle: 40, target: 44, circleToContentEdge: 0 });
+
+  // O anel de foco do rádio é a pílula visível (36px, 4px para dentro do alvo de 44px), não o alvo.
+  await page.keyboard.press("Tab");
+  const radio = sheet.getByRole("radio").first();
+  await radio.focus();
+  const ring = await radio.evaluate((el) => {
+    const own = getComputedStyle(el);
+    const after = getComputedStyle(el, "::after");
+    const target = el.getBoundingClientRect();
+    return {
+      // o alvo de 44px em si não desenha anel nem contorno: o foco aparece só na pílula
+      ownRing:
+        (own.boxShadow !== "none" &&
+          !own.boxShadow.startsWith("rgba(0, 0, 0, 0)")) ||
+        own.outlineStyle !== "none",
+      pillRing: after.boxShadow !== "none",
+      pillHeight: Number.parseFloat(after.height),
+      targetHeight: target.height,
+    };
+  });
+  expect(ring.targetHeight).toBe(44);
+  expect(ring.pillHeight).toBe(36);
+  expect(ring.pillRing).toBe(true);
+  expect(ring.ownRing).toBe(false);
 });

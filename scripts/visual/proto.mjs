@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { visualNowDate } from "./clockFile.mjs";
 import { parseCliArgs } from "./config.mjs";
 import { findForbidden, loadNamesList, namesListPath } from "./names.mjs";
 import { sddPath, writeInsideSdd } from "./paths.mjs";
@@ -32,6 +33,15 @@ import {
  * @property {Date} now
  */
 /** @typedef {{ kind: "lista", listLine: number, line: number } | { kind: "extra", index: number }} Leftover */
+
+/**
+ * O `ctx.now` das trocas: o instante do relógio visual (o mesmo do app e do seed), nunca a hora real.
+ * @param {number} [realNowMs]
+ * @returns {Date}
+ */
+export function protoContextNow(realNowMs = Date.now()) {
+  return visualNowDate(realNowMs);
+}
 
 const PROPS_ATTR = /data-props="([^"]*)"/g;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -327,7 +337,7 @@ export async function buildProtoCopies(configRelPath) {
       destinations: VISUAL_DESTINATIONS,
       texts: VISUAL_TEXTS,
     },
-    now: new Date(),
+    now: protoContextNow(),
   };
   const outDir = sddPath(config.out);
   /** @type {readonly string[]} */

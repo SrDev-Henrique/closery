@@ -1,6 +1,4 @@
 // Configuração da tela Solicitação completa (handoff #5): pares do protótipo com textos inventados.
-const VISUAL_NOW = "2026-11-27T21:00:00.000Z";
-
 function state(theme, proto, situation) {
   return {
     seed: `solicitacao-completa:${situation}`,
@@ -8,7 +6,6 @@ function state(theme, proto, situation) {
     theme: /** @type {"dark" | "light"} */ (theme),
     path: "/solicitacoes/{request}",
     proto,
-    now: VISUAL_NOW,
   };
 }
 

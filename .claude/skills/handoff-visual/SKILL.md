@@ -124,7 +124,8 @@ Saída: a spec commitada e aprovada pelo dono.
    prefixo `<slug>:`) e promove o rascunho `.git/sdd/visual-<slug>/screen.mjs` da Etapa 0.6 para
    `scripts/visual/screens/<slug>.mjs`, sem nenhum nome (o que identifica pessoa fica no mapa de trocas, fora do git).
    O `test/visual/screens.test.ts` lê a pasta, valida cada arquivo e confere cada `seed` em `STATES`; dali em diante o
-   `--screen=<slug>` substitui o `--config=`.
+   `--screen=<slug>` substitui o `--config=`. Nos estados, passo que interage (clique, foco, digitação) vale dos dois
+   lados, o do app e o do protótipo; só um lado exige `equivalence`, o texto de como o outro chega ao mesmo estado.
 3. Redatores Sonnet em paralelo, 2 ou 3 tarefas cada, cada um no seu `draft-<X>.md`.
 4. Editor de consistência (Opus): cruza nomes, assinaturas, imports, arquivos, ordem, testes tocados por dois
    rascunhos e as classes que o `cn` funde; corrige no lugar e grava `consistency-report.md`.
@@ -157,7 +158,7 @@ O brief é `templates/pixel-brief.md`. Em resumo:
 
 ```sh
 bun run visual:db                                   # em segundo plano; idempotente
-. scripts/visual/env.sh && bun run build && bunx next start -H localhost -p 3202   # em segundo plano (next dev -H localhost -p 3202 para iterar)
+bun run visual:app            # em segundo plano: env.sh, relógio visual, build e next start na 3202 (bun run visual:app dev para iterar)
 bun run visual:seed base       # só na primeira vez: o banco visual fica em disco e é compartilhado (já semeado: sai com 1)
 bun run visual:people          # só na primeira vez (de novo: "já existe")
 bun run visual:seed avatars

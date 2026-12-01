@@ -4,11 +4,17 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { user } from "@/db/schema/auth";
 import { destination, item, shift } from "@/db/schema/catalog";
-import { handover, handoverCorrection } from "@/db/schema/handovers";
+import {
+  handover,
+  handoverCorrection,
+  handoverItem,
+} from "@/db/schema/handovers";
 import { invite } from "@/db/schema/invites";
-import { request } from "@/db/schema/requests";
+import { request, requestComment, requestItem } from "@/db/schema/requests";
 import { sector } from "@/db/schema/sectors";
+import { getPassagesData } from "@/features/dashboard/passages";
 import { STALE_AFTER_MS } from "@/features/requests/limits";
+import { isStale } from "@/features/requests/stale";
 import { STATES, seedState } from "../../scripts/visual/seed/states/index";
 import {
   type PersonKey,
@@ -21,6 +27,7 @@ import {
   VISUAL_PEOPLE,
   VISUAL_TEXTS,
 } from "../../scripts/visual/vocabulary.mjs";
+import { authzOf } from "../authz";
 import { createTestDb, resetDb, type TestDb } from "../db";
 import { insertUser } from "../fixtures";
 
@@ -448,3 +455,186 @@ function saoPauloAtTime(value: Date | null): string {
   const minute = parts.find((part) => part.type === "minute")?.value ?? "00";
   return `${hour === "24" ? "00" : hour}:${minute}`;
 }
+
+describe("solicitacao-completa — cada estado é o que o nome diz", () => {
+  async function onlyRequest() {
+    const rows = await db
+      .select()
+      .from(request)
+      .orderBy(request.createdAt, request.id);
+    expect(rows).toHaveLength(1);
+    const [row] = rows;
+    if (!row) throw new Error("teste: a solicitação não foi semeada");
+    return row;
+  }
+
+  it("separacao: em separação (in_transit), recente, não parada", async () => {
+    await seedState(db, "solicitacao-completa:separacao", { now: NOW });
+    const row = await onlyRequest();
+    expect(row.status).toBe("in_transit");
+    expect(isStale(row.status, row.statusChangedAt, NOW)).toBe(false);
+  });
+
+  it("parada: aberta há mais de 72 h no mesmo status, parada de verdade", async () => {
+    await seedState(db, "solicitacao-completa:parada", { now: NOW });
+    const row = await onlyRequest();
+    expect(["requested", "in_transit"]).toContain(row.status);
+    expect(NOW.getTime() - row.statusChangedAt.getTime()).toBeGreaterThan(
+      STALE_AFTER_MS,
+    );
+    expect(isStale(row.status, row.statusChangedAt, NOW)).toBe(true);
+  });
+
+  it("entregue e cancelada gravam o status do nome (e o motivo, na cancelada)", async () => {
+    await seedState(db, "solicitacao-completa:entregue", { now: NOW });
+    expect((await onlyRequest()).status).toBe("delivered");
+    await seedState(db, "solicitacao-completa:cancelada", { now: NOW });
+    expect((await onlyRequest()).status).toBe("cancelled");
+    const comments = await db
+      .select({ body: requestComment.body })
+      .from(requestComment)
+      .orderBy(requestComment.createdAt, requestComment.id);
+    expect(comments.map((c) => c.body)).toContain(VISUAL_TEXTS.cancelReason);
+  });
+
+  it.each([
+    "separacao",
+    "parada",
+    "entregue",
+    "cancelada",
+  ])("%s: texto e destino do vocabulário, itens e comentários, e o campo request aponta para ela", async (name) => {
+    const file = await seedState(db, `solicitacao-completa:${name}`, {
+      now: NOW,
+    });
+    const row = await onlyRequest();
+    expect(file.request).toBe(row.id);
+    expect(row.description).toBe(VISUAL_TEXTS.completeRequest.description);
+    for (const raw of ["requested", "in_transit", "delivered", "cancelled"]) {
+      expect(row.description).not.toContain(raw);
+    }
+    expect(row.destinationOther).toBeNull();
+    const [dest] = await db
+      .select({ name: destination.name })
+      .from(destination)
+      .where(eq(destination.id, row.destinationId ?? ""));
+    expect(dest?.name).toBe(VISUAL_TEXTS.recentRequests.destination);
+    expect(await db.$count(requestItem)).toBeGreaterThanOrEqual(2);
+    const comments = await db
+      .select({ body: requestComment.body })
+      .from(requestComment)
+      .orderBy(requestComment.createdAt, requestComment.id);
+    expect(comments.map((c) => c.body)).toEqual(
+      expect.arrayContaining([...VISUAL_TEXTS.completeRequest.comments]),
+    );
+  });
+
+  it("fora de ordem: o estado anterior não deixa itens nem comentários", async () => {
+    await seedState(db, "solicitacao-completa:separacao", { now: NOW });
+    await seedState(db, "inicio:primeiro", { now: NOW });
+    expect(await db.$count(request)).toBe(0);
+    expect(await db.$count(requestItem)).toBe(0);
+    expect(await db.$count(requestComment)).toBe(0);
+  });
+});
+
+describe("dashboard:vazio — não depende da ordem dos estados", () => {
+  async function snapshot() {
+    const shifts = await db
+      .select({ id: shift.id, createdAt: shift.createdAt })
+      .from(shift)
+      .orderBy(shift.id);
+    return {
+      shifts: shifts.map((s) => `${s.id}@${s.createdAt.toISOString()}`),
+      handovers: await db.$count(handover),
+      requests: await db.$count(request),
+    };
+  }
+
+  it("depois de dados ou de Passagens dá o mesmo que sozinho", async () => {
+    await seedState(db, "dashboard:vazio-admin-escuro", { now: NOW });
+    const alone = await snapshot();
+    expect(alone.handovers).toBe(0);
+    expect(alone.requests).toBe(0);
+
+    for (const before of [
+      "dashboard:dados-admin-escuro",
+      "passagens:varias-admin-escuro",
+      "passagens:poucas-admin-claro",
+      "passagens:vazio-admin-escuro",
+    ]) {
+      await seedState(db, before, { now: NOW });
+      await seedState(db, "dashboard:vazio-admin-escuro", { now: NOW });
+      expect(await snapshot(), `depois de ${before}`).toEqual(alone);
+    }
+  });
+
+  it("o vazio cria os turnos do setor depois do instante do estado e zera a fonte do Dashboard", async () => {
+    const sectorId = sectorOf("ULD");
+    const period = {
+      from: saoPauloDate(NOW, -6),
+      to: saoPauloDate(NOW, 0),
+    };
+    const query = {
+      sectorId,
+      period,
+      previous: { from: saoPauloDate(NOW, -13), to: saoPauloDate(NOW, -7) },
+    };
+    const admin = authzOf({ role: "admin" });
+    // O mundo base: os turnos são antigos, então todo par da janela é uma passagem que faltou.
+    const base = await getPassagesData(db, admin, query, NOW);
+    expect(base.missing).toBeGreaterThan(0);
+
+    await seedState(db, "dashboard:vazio-admin-escuro", { now: NOW });
+    const shifts = await db
+      .select({ createdAt: shift.createdAt, sectorId: shift.sectorId })
+      .from(shift);
+    const own = shifts.filter((s) => s.sectorId === sectorId);
+    expect(own.length).toBeGreaterThan(0);
+    for (const s of own)
+      expect(s.createdAt.getTime()).toBeGreaterThan(NOW.getTime());
+    // A contagem de "sem passagem" que o vazio promete: nenhuma (nem par esperado).
+    const empty = await getPassagesData(db, admin, query, NOW);
+    expect(empty).toEqual({
+      expected: 0,
+      delivered: 0,
+      confirmed: 0,
+      awaiting: 0,
+      unconfirmed: 0,
+      missing: 0,
+      listed: 0,
+    });
+  });
+
+  it("resetVariable devolve o createdAt dos turnos ao do mundo base", async () => {
+    const before = await snapshot();
+    await seedState(db, "dashboard:dados-admin-escuro", { now: NOW });
+    await seedState(db, "inicio:primeiro", { now: NOW });
+    expect((await snapshot()).shifts).toEqual(before.shifts);
+  });
+});
+
+describe("passagem-de-turno:preenchendo — faz o que o comentário promete", () => {
+  it("o rascunho tem a ocorrência salva e a observação de um item", async () => {
+    await seedState(db, "passagem-de-turno:preenchendo", { now: NOW });
+    const drafts = await db
+      .select({ id: handover.id, occurrences: handover.occurrencesText })
+      .from(handover)
+      .where(eq(handover.status, "draft"))
+      .orderBy(handover.id);
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0]?.occurrences).toBe(VISUAL_TEXTS.history.occurrences);
+    const lines = await db
+      .select({ note: handoverItem.note })
+      .from(handoverItem)
+      .where(eq(handoverItem.handoverId, drafts[0]?.id ?? ""))
+      .orderBy(handoverItem.itemId);
+    expect(lines.map((l) => l.note)).toContain(VISUAL_TEXTS.history.note);
+  });
+
+  it("o estado seguinte herda todos os turnos ativos", async () => {
+    await seedState(db, "passagem-de-turno:preenchendo", { now: NOW });
+    await seedState(db, "inicio:admin", { now: NOW });
+    expect(await db.$count(shift, eq(shift.active, false))).toBe(0);
+    expect(await db.$count(handoverItem)).toBe(0);
+  });
+});

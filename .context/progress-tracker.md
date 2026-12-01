@@ -11,7 +11,10 @@
 
 ## ▸ Próximo passo
 
-- **2026-11-30 — Hotfix das regressões das telas (branch `fix/regressoes-telas`) a caminho do PR.** Os PRs #10 a #14
+- **2026-12-01 — Passo 2 (ambiente de medição e lista de nomes, branch `chore/ambiente-medicao`) a caminho do PR; o
+  hotfix (passo 1) foi mergeado no PR #15.** Depois do merge, o passo 3: fechar Passagens (P120) pela skill
+  `/handoff-visual`, com o app visual subindo por `bun run visual:app`.
+- **2026-11-30 — Hotfix das regressões das telas (branch `fix/regressoes-telas`), mergeado no PR #15.** Os PRs #10 a #14
   (C Passagens, D Passagem de turno, E Solicitações, F Solicitação completa e G Dashboard) foram feitos por outra
   ferramenta e mergeados sem a verificação visual, a revisão final e os documentos que a skill `handoff-visual` exige.
   Uma auditoria (fora do git, `.git/sdd/auditoria/relatorio.md`) achou regressões em produção e telas que não foram
@@ -195,7 +198,7 @@ Feitos por outra ferramenta e mergeados com o título "Visual novo", sem spec, p
 - ⬜ F Solicitação completa (PR #13): não redesenhada; entraram só o seed e a configuração de medição (P122, P123)
 - ⬜ G Dashboard (PR #14): não redesenhado; entraram só o seed, a configuração e o `VISUAL_NOW` no `src/` (P122, P123)
 
-## Hotfix das regressões das telas (2026-11-30) · 🟡
+## Hotfix das regressões das telas (2026-11-30) · ✅
 
 Plano em `docs/superpowers/plans/2026-11-30-hotfix-regressoes-telas.md`; os ids (PT-01, PA-03, R-04…) são da auditoria.
 
@@ -222,7 +225,32 @@ Plano em `docs/superpowers/plans/2026-11-30-hotfix-regressoes-telas.md`; os ids 
   motivo), agora com `dark:` próprio e provado no E2E nos dois temas. Fica de fora: devolver o foco ao gatilho do turno
   quando ele reabilita (a D redesenha o cabeçalho, P121) (2026-11-30)
 - ✅ Testes: Vitest 6077 testes em 394 arquivos; E2E com 75 cenários (os 57 de antes e 18 de `e2e/regressoes.spec.ts`), com o build de produção. Verificado: `check-types`, `lint`, `test`, `test:e2e` (75 passed) e `visual:names --range=main...HEAD` limpos (2026-11-30)
-- ⬜ PR da `fix/regressoes-telas` e o merge pelo dono
+- ✅ PR #15 (`fix/regressoes-telas`) mergeado pelo dono (2026-12-01)
+
+## Ambiente de medição e lista de nomes (passo 2, 2026-12-01) · 🟡
+
+Plano em `docs/superpowers/plans/2026-12-01-ambiente-medicao.md`; os ids (PA-11, R-06, T06…) são da auditoria.
+
+- ✅ Relógio visual fora do `src/`: o `VISUAL_NOW` saiu de `HandoverHistory` e `DashboardScreen`; uma pré-carga do Node
+  (`scripts/visual/clock.cjs`, só com `VISUAL_CLOCK_INSTALL=1`) desloca o `Date` do app visual, que sobe com
+  `bun run visual:app` na 3202; o mesmo deslocamento vale nas páginas das ferramentas, no seed e nas cópias do
+  protótipo; o tempo corre a partir do instante visual, e as ferramentas recusam quando o dia visual vira (PA-11, R-13,
+  R-08) (2026-12-01)
+- ✅ Seeds: os estados "separação" e "parada" da Solicitação completa destrocados, o "vazio" do Dashboard sem depender
+  da ordem, o rascunho da Passagem de turno com a ocorrência e a observação, textos do vocabulário e `findFirst` com
+  ordem, com testes de comportamento (R-06, R-07, PT-19, R-16, R-18) (2026-12-01)
+- ✅ Passagens: o estado "páginas" igual nos dois lados; o validador recusa passo de um lado só sem `equivalence`. Guarda
+  de 44px com a folha de filtros aberta e `/passagens` como admin: o fechar da folha e as opções do Período ganharam
+  44px de área, com o desenho mantido (P4, T06) (2026-12-01)
+- ✅ Lista de nomes de volta à regra do §22 (sem `!`, duplicados, cores nem termos genéricos; com os nomes e textos dos
+  seis protótipos, lidos também nas 135 capturas e nos README); `cancelReason` trocado; hook `commit-msg` junto do
+  `pre-commit`; as cópias de Passagens abrem sem erro (TR-03, R-09, TR-01) (2026-12-01)
+- ✅ Revisões: as 4 tarefas limpas na primeira rodada; a final em 3 lentes com verificação adversarial mais uma passada
+  de privacidade (1 Important e 18 Minor confirmados, 1 refutado), corrigidos numa rodada (2026-12-01)
+- ✅ Testes: Vitest 6142 testes em 397 arquivos; E2E com 77 cenários (os 75 de antes e 2 de toque com a folha aberta),
+  com o build de produção. Verificado: `check-types`, `lint`, `test`, `test:e2e` (77 passed) e
+  `visual:names --range=main...HEAD` limpos (2026-12-01)
+- ⬜ PR da `chore/ambiente-medicao` e o merge pelo dono
 
 ## Histórico
 
@@ -239,3 +267,4 @@ Plano em `docs/superpowers/plans/2026-11-30-hotfix-regressoes-telas.md`; os ids 
 - **2026-11-28** — Processo visual (PR B): o 404 do `next dev` corrigido pelo espelho exato do slot `@detalhe` (que tirou também o laço de prefetch do build de produção), as ferramentas visuais permanentes em `scripts/visual/`, as guardas de nomes, de hidratação e do `bg-muted`, a skill `handoff-visual` e o Motion (a fundação e os componentes que já se mexiam); P81 e P83 resolvidas, P44, P62, P87, P89 e P107 com `Atualização`, P109 a P118 registradas. Plano em `docs/superpowers/plans/2026-11-27-processo-visual.md`.
 - **2026-11-29** — PRs #10 a #14 (C, D, E, F e G do roteiro) feitos por outra ferramenta, durante o limite semanal do Claude, e mergeados na `main` sem a verificação visual, a revisão final, os documentos e o portão da skill `handoff-visual`.
 - **2026-11-30** — Auditoria dos PRs #10 a #14 (fora do git, `.git/sdd/auditoria/relatorio.md`) e as decisões do dono: (1) um termo da lista de nomes ficou na mensagem do commit `16a4212`, na `main` pública; aceito e registrado na P113, sem reescrever a história (o `refs/pull/10/head` aponta para ele e não sairia com um force-push); (2) 40 commits desses PRs levam um `Co-Authored-By` que atribui ao Claude um trabalho feito por outra ferramenta; registrado aqui, sem reescrever a história; (3) as senhas das contas fictícias do banco de dev foram trocadas e as sessões, encerradas; (4) a ordem das correções: hotfix, ambiente de medição e lista de nomes, fechar Passagens, refazer D a G pela skill. Hotfix das regressões em `fix/regressoes-telas`; P120 a P124 registradas, P61 e P113 com `Atualização`. Plano em `docs/superpowers/plans/2026-11-30-hotfix-regressoes-telas.md`.
+- **2026-12-01** — PR #15 (hotfix das regressões) mergeado. Passo 2, ambiente de medição e lista de nomes, em `chore/ambiente-medicao`: relógio visual fora do `src/`, seeds, configuração de Passagens, guarda de 44px com a folha aberta, lista de nomes de volta à regra e hook `commit-msg`; P123 e P124 resolvidas, P122 com `Atualização`. Plano em `docs/superpowers/plans/2026-12-01-ambiente-medicao.md`.

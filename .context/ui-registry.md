@@ -1091,7 +1091,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** período do histórico (7 dias, 30 dias, intervalo) na barra desktop ou no sheet.
 - **Como funciona:** `RadioGroup`/`Radio` da Base UI com 3 opções e thumb calculado por `left: calc(4px + i*((100%-8px)/3))`. `variant="bar"` tem 330×44 e rótulos longos; `variant="sheet"` ocupa 100% e usa rótulos curtos. No intervalo, mostra os campos De/Até (`type="date"`) em cards de `--accent`; o chamador decide quando navegar. Hotfix: cada opção é `inline-flex items-center justify-center text-center` (texto centralizado); os campos De/Até têm 16px e anel de foco no `<label>` (`focus-within:ring-2 ring-ring`).
 - **Usa:** tokens `seg`, `thumb`, `shadow-thumb`, `accent`, `ring`.
-- **Histórico:** 2026-11-28 - Visual de Passagens (Task 9): componente novo. 2026-11-30 — hotfix das regressões (PA-01, PA-09, PT-03): opções centralizadas, anel de foco nas datas e 16px.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 9): componente novo. 2026-11-30 — hotfix das regressões (PA-01, PA-09, PT-03): opções centralizadas, anel de foco nas datas e 16px. 2026-12-01 - Histórico (ambiente de medição): no sheet cada opção tem `-my-1 h-11` de área de toque (44px) e o anel de foco vai na pílula visível (`after:inset-y-1`), não no alvo.
 
 ### FilterPill
 
@@ -1142,9 +1142,9 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Status:** ✅ pronto (2026-11-28)
 - **Local:** `src/components/passagens/HistoryFiltersSheet.tsx`
 - **Propósito:** filtros do histórico no celular (abaixo de 860px), em folha presa embaixo.
-- **Como funciona:** `Sheet` do Base UI (`side="bottom"`, `motionKind="drawer"`), `max-height: 86%`, raio `32px 32px 0 0`, `--shadow-sheet`, scrim `--color-scrim`; alça, topo com "Filtros" e fechar de 40px, corpo rolável com `PeriodSegmented variant="sheet"`, chips de Turno/Situação (`RadioGroup`) e lista de Item com `Check`. Rodapé com "Limpar" (esmaecido sem filtro) e "Ver N passagens" (`pluralize`). `router.replace` a cada escolha; foco preso e Esc do Base UI.
+- **Como funciona:** `Sheet` do Base UI (`side="bottom"`, `motionKind="drawer"`), `max-height: 86%`, raio `32px 32px 0 0`, `--shadow-sheet`, scrim `--color-scrim`; alça, topo com "Filtros" e fechar com área de toque de 44px (`size-11`, `-my-0.5 -mr-0.5`) e círculo de 40px alinhado à borda, corpo rolável com `PeriodSegmented variant="sheet"`, chips de Turno/Situação (`RadioGroup`) e lista de Item com `Check`. Rodapé com "Limpar" (esmaecido sem filtro) e "Ver N passagens" (`pluralize`). `router.replace` a cada escolha; foco preso e Esc do Base UI.
 - **Usa:** `Sheet`, `PeriodSegmented`, `useRangeDraft`, `RadioGroup`, `pluralize`, tokens `card`, `accent`, `primary`, `scrim`, `shadow-sheet`.
-- **Histórico:** 2026-11-28 - Visual de Passagens (Task 10): componente novo. 2026-11-30 — hotfix das regressões (PA-03): mesmo rascunho De/Até do `useRangeDraft`, que segue a URL.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 10): componente novo. 2026-11-30 — hotfix das regressões (PA-03): mesmo rascunho De/Até do `useRangeDraft`, que segue a URL. 2026-12-01 - Histórico (ambiente de medição): fechar com área de 44px e círculo de 40px alinhado à borda (`-mr-0.5`).
 
 ### FiltersButton
 

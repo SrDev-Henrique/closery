@@ -41,6 +41,7 @@ async function seedRequests(db: SeedDb, ctx: StateContext, count: number) {
         (
           await db.query.item.findFirst({
             where: (i, { eq: e }) => e(i.sectorId, sectorId),
+            orderBy: (i, { asc }) => [asc(i.sortOrder), asc(i.id)],
           })
         )?.id ?? "",
       quantity: index + 2,

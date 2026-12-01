@@ -10,7 +10,7 @@ import { isNull } from "drizzle-orm";
 
 import { createDb, createPool } from "@/db/client";
 import { invite } from "@/db/schema/invites";
-
+import { defaultNow } from "../clockFile.mjs";
 import { assertVisualDbUrl, parseCliArgs, VISUAL_DB_URL } from "../config.mjs";
 import { VISUAL_DB_FILES, visualDbDir, writeInsideSdd } from "../paths.mjs";
 import { VISUAL_PEOPLE } from "../vocabulary.mjs";
@@ -59,7 +59,7 @@ async function runCommand(
     }
     const file = await seedState(db, name, {
       sector: setor === "" ? undefined : setor,
-      now: now === undefined || now === "" ? undefined : new Date(now),
+      now: now === undefined || now === "" ? defaultNow() : new Date(now),
     });
     writeVisualJson(VISUAL_DB_FILES.state, file);
     console.log(`estado ${name} pronto (setor ${file.sector})`);

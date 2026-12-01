@@ -650,7 +650,7 @@ trocas, cópias, capturas e a lista de nomes) fica em `.git/sdd/`. O processo qu
   (vale em worktree, onde `.git` é um arquivo), pelo `scripts/visual/paths.mjs`: todo destino passa por
   `assertInsideSdd`, e um `--out` fora dele sai com código 1. Duas exceções, declaradas: `registry.mjs` grava só
   `.context/ui-registry.md`, e `install-hooks.mjs` grava só o `pre-commit` de `git rev-parse --git-path
-  hooks/pre-commit` (fora da árvore).
+  hooks/pre-commit` e `hooks/commit-msg` (fora da árvore).
 - **Node para o Chromium, Bun para o banco e o seed.** O Chromium do Playwright não abre pelo Bun no Windows: tudo o que
   abre navegador é `.mjs` rodado com `node` (os atalhos `visual:*` já chamam o certo); `db.ts` e `seed/*.ts` rodam com
   `bun`.
@@ -658,6 +658,21 @@ trocas, cópias, capturas e a lista de nomes) fica em `.git/sdd/`. O processo qu
   app é recusada. As portas 3000 (outro projeto), 3200 e 54329 (E2E) e 3201 e 54331 (o dono) nunca são usadas. O app
   sobe com `-H localhost` (`bunx next start -H localhost -p 3202`, e o mesmo no `next dev`): sem ele o Next escuta em
   todas as interfaces, e a rede local alcançaria as pessoas de teste com a senha conhecida.
+- **Relógio visual** (`clock.cjs`, `clockFile.mjs`, `app.sh`). O instante visual é o `VISUAL_NOW` do `env.sh`, o único
+  ponto; o app de produção nunca o lê (há um teste de varredura em `test/visual/clock.test.ts`: nenhum arquivo de `src/`
+  contém `VISUAL_NOW`). `bun run visual:app` (`bun run visual:app dev` para iterar) grava a âncora (ms reais em que o app
+  subiu) em `.git/sdd/visual-db/clock.json`, exporta `VISUAL_CLOCK_ANCHOR` e `NODE_OPTIONS=--require clock.cjs` e roda o
+  build e o `next start`. O tempo **corre** a partir do instante visual (deslocamento = instante visual − âncora), nunca
+  congela: congelar travaria o limite de tentativas do Better Auth e o cache. As páginas que o `capture.mjs` e o
+  `audit.mjs` abrem recebem o mesmo deslocamento por `addInitScript` (`clockInitScript()`); sem o `clock.json` elas falham
+  com "suba o app visual com bun run visual:app". O seed, sem `--now`, usa o instante visual deslocado (sem o arquivo,
+  a hora real e um aviso). As configurações de tela não guardam data: nada de cópia de `VISUAL_NOW` em `screens/*.mjs`.
+  Limite: o dia visual vale por cerca de 6 h depois da subida (21:00Z é 18:00 em São Paulo). Quando o dia de São Paulo
+  deixa de ser o do instante visual, as ferramentas (`readClock`, o seed, as páginas) **recusam** com "o dia visual virou";
+  suba o app de novo. O `VISUAL_CLOCK_INSTALL=1` (só o `app.sh` o põe) é o gate do `--require`: sem ele, um `require` comum
+  do `clock.cjs` não toca no `Date`. O `app.sh` confere o argumento e a porta 3202 livre antes de gravar o relógio.
+  `bun run visual:app dev` serve para iterar e **não é de medição**. Linha gravada por passo com `defaultNow()` do banco
+  usa o relógio real do PGlite, não o visual: passo de medição não grava, ou grava com data explícita.
 - **Pessoas e textos inventados.** `scripts/visual/vocabulary.mjs` é a fonte única: Ana, Bruno, Carla e Diego Teste
   (`@example.com`, senha `senha-de-teste-123`), os setores ULD, Carga, Operações e Rampa, os turnos, itens, destinos e
   textos. O seed escreve com ele, e o mapa de trocas do protótipo troca os originais por ele: o pixel compara texto
@@ -688,6 +703,7 @@ trocas, cópias, capturas e a lista de nomes) fica em `.git/sdd/`. O processo qu
 |---|---|---|
 | `paths.mjs`, `config.mjs`, `vocabulary.mjs` | caminhos conferidos; portas, URLs e argumentos; o vocabulário | importados |
 | `db.ts` (bun) | PGlite em disco com as migrações de `./drizzle`, servido na 54332; porta de pé com o banco visual: avisa e sai 0 | `bun run visual:db` |
+| `app.sh` | `bun run visual:app [dev]`: `env.sh`, âncora do relógio, `--require clock.cjs`, build e `next start` (ou `next dev`) na 3202 | `bun run visual:app` |
 | `env.sh` | exporta `DATABASE_URL` e `DATABASE_URL_POOLED` (54332), `DATABASE_POOL_MAX=1`, `BETTER_AUTH_URL` (3202) e o segredo; esvazia social e Sentry | `. scripts/visual/env.sh` |
 | `seed/index.ts` (bun) | `base` (`world.json`), `state <tela>:<estado> [--setor=<nome>]` (`state.json`), `reopen-invites`, `avatars` (`avatars.json`) | `bun run visual:seed …` |
 | `people.mjs` | cadastra as 4 pessoas pela API, com o cookie do convite; "já existe" conta como sucesso | `bun run visual:people` |
@@ -706,7 +722,9 @@ trocas, cópias, capturas e a lista de nomes) fica em `.git/sdd/`. O processo qu
 Onde a tabela diz `--screen=<tela>`, vale também `--config=<arquivo relativo a .git/sdd>` (uma configuração de rascunho,
 fora do git). O `pairs`, o `measure`, o `probe` e o `interact` semeiam o estado de cada par antes de abrir o app (o
 `measure --so-proto` não abre o app nem semeia); o `audit` usa o estado que estiver no banco (semeie `geral:rico` antes).
-O `visual:proto` lê os avatares do `.git/sdd/visual-db/avatars.json` (`bun run visual:seed avatars`).
+O `visual:proto` lê os avatares do `.git/sdd/visual-db/avatars.json` (`bun run visual:seed avatars`) e o instante das
+trocas (`ctx.now`) do relógio visual: ele exige o `clock.json` do dia visual corrente, então suba o app com
+`bun run visual:app` antes de gerar as cópias (diferente do seed, que cai para a hora real com um aviso).
 
 **Configuração de tela:** `scripts/visual/screens/<tela>.mjs`, um `export default` validado por `validateScreen`
 (`test/visual/screens.test.ts` lê a pasta, valida cada arquivo, confere que o `name` é o nome do arquivo e que cada
@@ -716,6 +734,10 @@ Sem nenhum nome: o que identifica pessoa mora no mapa de trocas, fora do git. Ca
 `.git/sdd/visual-<slug>/screen.mjs` para a pasta (skill `handoff-visual`, Etapa 3). Os passos de
 interação (`steps.mjs`): `click`, `hover`, `focus`, `tab`, `press`, `fill`, `drag`, `wait`, `waitFor`, `failRequests`,
 `restoreRequests` e `sample`; a Server Action é `{ method: "POST", header: "next-action" }`.
+Com cópia do protótipo, passo que **interage** (`click`, `hover`, `focus`, `tab`, `press`, `fill`, `drag`) só de um lado exige
+`equivalence` no estado: o texto de como o outro lado chega ao mesmo estado (a URL do app já traz o filtro, por exemplo).
+`wait`, `waitFor`, `sample`, `failRequests` e `restoreRequests` não contam como passo de um lado só. `equivalence` com passos
+nos dois lados, ou em nenhum, é recusada (não há o que declarar).
 
 **`check-names` e o hook** (spec §7):
 
@@ -723,7 +745,8 @@ interação (`steps.mjs`): `click`, `hover`, `focus`, `tab`, `press`, `fill`, `d
   permitida (sai do texto antes da busca: para a pessoa fictícia que contém um nome da lista). A busca ignora caixa e
   acento; palavra e frase casam só inteiras; e-mail (tem `@`) casa como trecho. Entram os nomes e e-mails do protótipo e
   das screenshots **e os textos operacionais** (descrições, frases, observações, itens e destinos próprios); a palavra
-  genérica do domínio que já está no código (setor, ULD, pátio) fica de fora.
+  genérica fica de fora: a do domínio que já está no código **ou** nos documentos versionados antes dos PRs #10 a #14
+  (setor, ULD, pátio). O termo da P113 é a exceção conhecida.
 - **Os modos:** `--staged` (linhas acrescentadas e caminhos de `git diff --cached`: o `pre-commit`), `--range=<a>...<b>`
   (o diff da branch e as mensagens de `git log <a>..<b>`: o portão, `--range=main...HEAD`) e `--file=<caminho>` (o
   arquivo inteiro, ex.: uma cópia do protótipo).
@@ -731,10 +754,12 @@ interação (`steps.mjs`): `click`, `hover`, `focus`, `tab`, `press`, `fill`, `d
   <sha>, linha L — …`: **nunca o termo**, e o caminho que contém um termo vira o número dele. Códigos: 0 limpo, 1 achou,
   2 lista ausente ou vazia ou uso errado (a mensagem diz como criar a lista ou tirar o hook). Falso positivo vira uma
   linha `!<frase>`.
-- **O hook:** `bun run visual:hooks` grava em `git rev-parse --git-path hooks/pre-commit` (respeita o `core.hooksPath`)
-  um script que primeiro confere se `scripts/visual/check-names.mjs` existe (sem ele: aviso no stderr e código 0; com ele:
-  `exec node scripts/visual/check-names.mjs --staged` decide), marcado com `# closery:check-names`; regravar é
-  idempotente; um `pre-commit` sem a marca é recusado (código 1) e fica para juntar à mão; `--remove` apaga só o nosso.
+- **Os hooks:** `bun run visual:hooks` instala **dois**, tudo ou nada, em `git rev-parse --git-path hooks/` (respeita o
+  `core.hooksPath`): o `pre-commit` (`--staged`) e o `commit-msg` (a mensagem). O `commit-msg` tira da mensagem os
+  comentários (`#`) e tudo depois da linha de tesoura do `commit -v` antes de conferir, num arquivo temporário. Cada hook é um script que primeiro confere se `scripts/visual/check-names.mjs` existe (sem ele: aviso no stderr, que nomeia o hook, e código 0; com ele:
+  o `pre-commit` faz `exec node scripts/visual/check-names.mjs --staged`, e o `commit-msg` roda o `check-names --file`
+  sobre a cópia limpa da mensagem e devolve o código dele), marcado com `# closery:check-names`; regravar é
+  idempotente; um hook sem a marca é recusado (código 1, e nenhum dos dois é gravado) e fica para juntar à mão; `--remove` apaga só os nossos.
   Um achado é texto a trocar, nunca hook a contornar.
 - **Branch sem `scripts/visual/`** (uma branch antiga, ou a `main` antes do merge do PR B): o hook não acha o script,
   avisa no stderr e **deixa o commit passar** (emenda da spec §7, de 2026-11-28). Não há o que tirar nem reinstalar; o portão
