@@ -2,7 +2,13 @@
 
 import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import {
   deliverHandoverAction,
@@ -101,6 +107,24 @@ export function HandoverForm({
     return () => {
       mountedRef.current = false;
       if (undoToastId.current !== null) dismissUndoToast(undoToastId.current);
+    };
+  }, []);
+
+  // Sair da tela por outro caminho (link do shell, voltar do navegador) não perde a observação aberta
+  // (PD-E6). A limpeza do layout effect roda antes da do `useEffect` do autosave, que faz o `flush`: o
+  // pendente sai junto. Sem `setState` aqui. Trocar turno ou data já confirmou antes (`beforeNavigate`),
+  // então os rascunhos fechados não estão mais no ref e nada é salvo em dobro.
+  const draftsRef = useRef(noteDrafts.drafts);
+  draftsRef.current = noteDrafts.drafts;
+  const commitRef = useRef(autosave.commit);
+  commitRef.current = autosave.commit;
+  useLayoutEffect(() => {
+    return () => {
+      for (const [itemId, text] of Object.entries(draftsRef.current)) {
+        const value = text.trim();
+        if ((valuesRef.current.notes[itemId] ?? "") === value) continue;
+        commitRef.current({ field: "note", itemId, value });
+      }
     };
   }, []);
 

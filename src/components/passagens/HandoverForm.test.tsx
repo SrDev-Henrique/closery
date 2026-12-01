@@ -104,7 +104,7 @@ function renderForm(
     canManageCatalog: false,
     requestsSection: props.requestsSection,
   };
-  render(
+  return render(
     <TooltipProvider>
       {state.mode === "draft" ? (
         <HandoverForm {...common} state={state} sectorColor="lilac" />
@@ -852,5 +852,76 @@ describe("HandoverForm — observação do item (PD-E6)", () => {
       }),
     );
     expect(unload()).toBe(false);
+  });
+
+  describe("ao sair da tela com a observação aberta", () => {
+    const noteSaves = () =>
+      mocks.save.mock.calls.filter(
+        ([change]) => (change as { field?: string }).field === "note",
+      );
+
+    it("grava o texto digitado (sem espaços nas pontas) ao desmontar", async () => {
+      const user = userEvent.setup();
+      const view = renderForm();
+
+      await user.click(addNote());
+      await user.type(noteField(), "  box 4  ");
+      expect(mocks.save).not.toHaveBeenCalled();
+      view.unmount();
+
+      await waitFor(() =>
+        expect(mocks.save).toHaveBeenCalledWith(
+          expect.objectContaining({
+            field: "note",
+            itemId: REDE_ID,
+            value: "box 4",
+          }),
+        ),
+      );
+      expect(noteSaves()).toHaveLength(1);
+    });
+
+    it("só espaços não grava nada ao desmontar", async () => {
+      const user = userEvent.setup();
+      const view = renderForm();
+
+      await user.click(addNote());
+      await user.type(noteField(), "   ");
+      view.unmount();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(noteSaves()).toHaveLength(0);
+    });
+
+    it("observação salva aberta e sem mudança não grava ao desmontar", async () => {
+      const user = userEvent.setup();
+      const view = renderForm({
+        ...STATE,
+        controls: [{ ...REDE, note: "box 4" }],
+      });
+
+      await user.click(
+        screen.getByRole("button", {
+          name: "Editar observação de Rede de proteção",
+        }),
+      );
+      view.unmount();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(noteSaves()).toHaveLength(0);
+    });
+
+    it("confirmada com Enter e depois desmontada grava uma vez só", async () => {
+      const user = userEvent.setup();
+      const view = renderForm();
+
+      await user.click(addNote());
+      await user.type(noteField(), "abc{Enter}");
+      await waitFor(() => expect(noteSaves()).toHaveLength(1));
+      view.unmount();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(noteSaves()).toHaveLength(1);
+    });
   });
 });
