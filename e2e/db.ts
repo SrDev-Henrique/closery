@@ -27,6 +27,7 @@ export { buildInviteUrl } from "@/features/invites/inviteUrl";
 export {
   insertDestination,
   insertHandover,
+  insertHandoverCorrection,
   insertHandoverItem,
   insertInvite,
   insertItem,

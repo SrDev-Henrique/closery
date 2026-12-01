@@ -80,6 +80,12 @@ async function smallTargets(page: Page): Promise<string[]> {
         rect.height <= 1
       )
         continue;
+      // Campo de data dentro de um rótulo (o cartão da folha): o toque cai no rótulo e foca o
+      // campo, então o alvo é o rótulo. Só `type=date`: qualquer outro input continua sendo medido.
+      if (el.tagName === "INPUT" && (el as HTMLInputElement).type === "date") {
+        const wrapper = el.closest("label")?.getBoundingClientRect();
+        if (wrapper && wrapper.width >= min && wrapper.height >= min) continue;
+      }
       if (
         el.closest("[aria-hidden=true],[inert],[hidden]") &&
         !el.closest("[role=dialog]")
@@ -378,4 +384,50 @@ test("admin: a folha de filtros aberta em /passagens tem alvos de toque de 44px"
   expect(ring.pillHeight).toBe(36);
   expect(ring.pillRing).toBe(true);
   expect(ring.ownRing).toBe(false);
+});
+
+test("admin: /passagens com mais de 20 linhas (paginação numerada, páginas 1 e 2) tem alvos de toque de 44px", async ({
+  page,
+}) => {
+  test.slow();
+  const world = await seedSector(db, {
+    shiftCreatedAt: ago(40 * 24 * 3_600_000),
+  });
+  await signUpAdmin(page, db, "Helena Cadastros");
+
+  await expectTouchSized(
+    page,
+    `/passagens?setor=${world.sector.id}&periodo=30`,
+  );
+  await expect(
+    page.getByRole("navigation", { name: "Paginação" }),
+  ).toBeVisible();
+  await expect(page.locator("main ul > li")).toHaveCount(20);
+  await expectTouchSized(
+    page,
+    `/passagens?setor=${world.sector.id}&periodo=30&pagina=2`,
+  );
+});
+
+test("admin: a folha com o Intervalo aberto (os dois campos de data) tem alvos de toque de 44px", async ({
+  page,
+}) => {
+  test.slow();
+  const world = await seedSector(db);
+  await signUpAdmin(page, db, "Helena Cadastros");
+  await page.goto(`/passagens?setor=${world.sector.id}`);
+  await page.waitForLoadState("networkidle");
+
+  await page.getByRole("button", { name: /^Filtros/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Filtros do histórico" });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("radio", { name: "Intervalo", exact: true }).click();
+  await expect(page).toHaveURL(/periodo=intervalo/);
+  await expect(
+    sheet.locator('input[type="date"]:visible').first(),
+  ).toBeVisible();
+  await expect(sheet.locator('input[type="date"]:visible')).toHaveCount(2);
+  expect
+    .soft(await smallTargets(page), "folha com o Intervalo em /passagens")
+    .toEqual([]);
 });
