@@ -1,10 +1,14 @@
 "use client";
 
 import { cn } from "cn";
-import { TriangleAlert } from "lucide-react";
+import { ArrowRight, TriangleAlert } from "lucide-react";
+import Link from "next/link";
 import { type ReactNode, useId } from "react";
 
-import { EmptyState } from "@/components/admin/EmptyState";
+import {
+  EMPTY_CARD_ACTION_CLASS,
+  EmptyCard,
+} from "@/components/app-shell/EmptyCard";
 import {
   Field,
   FieldDescription,
@@ -12,6 +16,10 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  filledCount,
+  sectionCountLabel,
+} from "@/features/handovers/handoverProgress";
 import { TEXT_MAX_LENGTH } from "@/features/handovers/limits";
 import { formatQuantity } from "@/features/handovers/quantity";
 import type {
@@ -19,6 +27,7 @@ import type {
   FieldValues,
   ItemLine,
 } from "@/features/handovers/types";
+import { avatarUrl } from "@/lib/avatarUrl";
 import { ItemLineField } from "./ItemLineField";
 import type { NoteDrafts } from "./useNoteDrafts";
 
@@ -53,15 +62,20 @@ function ItemSection({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-2.5 rounded-[32px] bg-card p-8 max-md:p-5.5"
+      className="flex flex-col gap-1 rounded-[32px] bg-card px-8 pt-7 pb-3 max-md:px-5.5 max-md:pt-5.5 max-md:pb-2"
     >
-      <h2
-        id={headingId}
-        className="font-heading text-[20px] leading-none font-bold"
-      >
-        {title}
-      </h2>
-      <p className="text-[14px] leading-[normal] text-muted-foreground">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+        <h2
+          id={headingId}
+          className="font-heading text-[20px] leading-none font-bold"
+        >
+          {title}
+        </h2>
+        <span className="font-mono text-[12px] leading-[normal] font-medium text-muted-foreground tabular-nums">
+          {sectionCountLabel(filledCount(lines, values), lines.length)}
+        </span>
+      </div>
+      <p className="mb-2 text-[14px] leading-[normal] text-muted-foreground">
         {help}
       </p>
       <ul className="flex flex-col">
@@ -115,7 +129,7 @@ function TextSection({
   return (
     <section
       className={cn(
-        "flex flex-col gap-2.5 rounded-[32px] p-8 max-md:p-5.5",
+        "flex flex-col gap-2.5 rounded-[32px] px-8 py-7 max-md:p-5.5",
         emphasized ? "bg-highlight text-on-pastel" : "bg-card",
       )}
     >
@@ -124,12 +138,12 @@ function TextSection({
           htmlFor={id}
           className={
             emphasized
-              ? "font-heading text-[26px] leading-none font-black tracking-[-0.025em] max-md:text-[22px]"
+              ? "items-center font-heading text-[26px] leading-none font-black tracking-[-0.025em] max-md:text-[22px]"
               : "font-heading text-[20px] leading-none font-bold"
           }
         >
           {emphasized && (
-            <TriangleAlert aria-hidden="true" className="size-4" />
+            <TriangleAlert aria-hidden="true" className="size-5" />
           )}
           {title}
         </FieldLabel>
@@ -143,20 +157,23 @@ function TextSection({
         </FieldDescription>
         <Textarea
           id={id}
+          variant="surface"
+          tone={emphasized ? "on-pastel" : "accent"}
           rows={4}
           maxLength={TEXT_MAX_LENGTH}
-          className={cn(
-            "text-base md:text-base",
-            emphasized &&
-              "border-0 bg-on-pastel-soft focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-on-pastel dark:bg-on-pastel-soft dark:disabled:bg-on-pastel-soft",
-          )}
+          className="min-h-30"
           value={value}
           disabled={disabled}
           onChange={(event) => onChange(event.target.value)}
           onBlur={(event) => onCommit(event.target.value)}
         />
         {value.length >= COUNTER_THRESHOLD && (
-          <p className="text-xs text-muted-foreground tabular-nums">
+          <p
+            className={cn(
+              "text-xs tabular-nums",
+              emphasized ? "text-on-highlight-muted" : "text-muted-foreground",
+            )}
+          >
             {formatQuantity(value.length)} de {formatQuantity(TEXT_MAX_LENGTH)}{" "}
             caracteres
           </p>
@@ -200,19 +217,27 @@ export function HandoverFields({
   const noItems = controls.length === 0 && stock.length === 0;
 
   return (
-    <FieldGroup className="gap-8">
+    <FieldGroup className="gap-4">
       {noItems ? (
-        <EmptyState
+        <EmptyCard
           title="Nenhum item neste setor."
           description={
             canManageCatalog
               ? "Cadastre os itens do setor para contá-los na passagem."
               : "Peça a um administrador para cadastrar os itens. Você ainda pode entregar o turno com as ocorrências."
           }
+          avatarSrc={avatarUrl("vazio-itens")}
+          avatarSize={64}
           action={
-            canManageCatalog
-              ? { label: "Ir para Itens", href: itemsHref }
-              : undefined
+            canManageCatalog ? (
+              <Link
+                href={itemsHref}
+                className={cn(EMPTY_CARD_ACTION_CLASS, "gap-2.5 px-[22px]")}
+              >
+                Ir para Itens
+                <ArrowRight aria-hidden className="size-[18px]" />
+              </Link>
+            ) : undefined
           }
         />
       ) : (
