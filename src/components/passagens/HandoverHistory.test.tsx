@@ -143,6 +143,11 @@ describe("HandoverHistory — composição do visual", () => {
     expect(screen.getByText(/Período:/)).toHaveTextContent(
       "Período: 15/11/2026 a 21/11/2026",
     );
+    expect(screen.getByText(/Período:/)).toHaveClass(
+      "font-mono",
+      "font-medium",
+      "leading-[normal]",
+    );
     expect(screen.getByText(/^\d+ passagens?$/)).toBeInTheDocument();
     const rows = screen
       .getAllByRole("listitem")
