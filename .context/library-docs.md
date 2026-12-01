@@ -865,6 +865,42 @@ valores: `ui-tokens.md §8` (a fonte é `src/lib/motion.ts`).
   - Switch e Segmented control: o knob e a pílula numa mola rápida; reduzido, na hora. Gatilho de popup não encolhe ao
     apertar (responde com a cor).
 
+## 24. Sonner (`sonner` 2.0.8) · toast da Passagem de turno (D)
+
+Decisão: `architecture.md` (PD-E4 e PD-E5, 2026-12-01) e a spec de 2026-12-01 §4.3. Um `<Toaster />` só, no `RootLayout`
+(`src/components/ui/sonner.tsx`). Quem dispara usa `toast.success(...)` ou `toast.error(...)` de `sonner`, ou
+`showUndoToast` (`src/components/ui/toast-undo.tsx`) quando há "Desfazer". A verdade da API é o
+`node_modules/sonner/dist/index.d.ts` e o `index.mjs` instalados (a doc do site pode estar à frente).
+
+- **Estilo.** A pílula é do projeto (48px, `--primary`, `--shadow-toast`); a entrada, a saída, o arrasto e o empilhamento
+  continuam os do sonner (o CSS dele, `styles.css`, já desliga transição e animação com `prefers-reduced-motion`). O
+  CSS do sonner tem especificidade maior que a de uma classe (`[data-sonner-toast][data-styled=true]`): as
+  `classNames` do `toastOptions` levam `!` nas propriedades que ele também declara (`h-auto!`, `rounded-[24px]!`,
+  `py-2!`, `shadow-toast!`, `text-[15px]!`). As cores vão pelas variáveis `--normal-bg`, `--normal-text`,
+  `--normal-border` e `--border-radius` no `style` do `Toaster`: o `style` inline vence as regras por tema do sonner.
+  O erro troca para `bg-danger! text-danger-foreground!` pela `classNames.error`.
+- **Deslocamento por variável.** `offset` e `mobileOffset` aceitam string por lado: `{ bottom: "var(--toast-offset, 24px)" }`
+  (o sonner a copia para `--offset-bottom` e `--mobile-offset-bottom`; lado omitido cai em 24, ou 16 no celular). A
+  barra fixa da Passagem de turno grava `--toast-offset: 96px` no `<html>` depois da hidratação e o apaga ao sumir
+  (`ToastOffsetMarker`, `ui-registry.md`): o `Toaster` é global e fica fora do `@container/main`, então a variável é o
+  único elo. O sonner corta para o layout de celular em 600px; entre 601 e 859 o deslocamento é o do desktop, o
+  mesmo.
+- **Ação.** `action` aceita um `ReactNode` (`isValidElement(toast.action)`): o "Desfazer" é um botão nosso, e o sonner
+  não fecha o toast no clique de um nó (o `undo` chama `toast.dismiss(id)`). O objeto `{ label, onClick }` do sonner
+  fecha sozinho, mas não aceita as nossas classes de foco e de alvo de toque (44px no celular).
+- **Duração e pausa.** `duration` do toast vence a do `Toaster` (2600ms; com ação, 7000). `Infinity` desliga o relógio.
+  O sonner pausa o relógio com o ponteiro sobre o toast e com a aba escondida; o foco não pausa: por isso o
+  `showUndoToast` reemite o toast com o mesmo `id` e `duration: Infinity` no foco do botão e com 7000 no blur
+  (WCAG 2.2.1). Reemitir com o `id` de um toast ativo o atualiza; depois de `toast.dismiss(id)` um novo `toast(...)` com
+  o mesmo `id` cria outro: confira `toast.getToasts()` (só os ativos) antes de reemitir de um evento tardio.
+- **Texto.** `containerAriaLabel="Notificações"` (o padrão é inglês); nenhum botão de fechar. O ícone de sucesso é o
+  círculo de 24 com o check de 13; o de erro é o `CircleAlert`.
+- **Testes.** O `<ol data-sonner-toaster>` só existe com toast na tela. O sonner entrega o toast ao `Toaster` num
+  `setTimeout(0)` (com `vi.useFakeTimers()`, ande 1ms) e a saída tem duas etapas (um quadro de `requestAnimationFrame`,
+  o efeito do React e 200ms): dois `advance`, cada um dentro de `act`. Teste de tela que dispara toast mocka
+  `sonner` (`vi.mock("sonner", ...)`) ou, se usa `showUndoToast`, `@/components/ui/toast-undo`. Fundo, cor, sombra, altura
+  de 48 e o 24 ou 96 de distância da borda se provam por estilo calculado no E2E.
+
 ## Como adicionar uma biblioteca nova
 
 1. Justifique (o que resolve que o stack atual não resolve?) — YAGNI.

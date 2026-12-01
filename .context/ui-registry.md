@@ -163,8 +163,16 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Propósito:** toasts de confirmação ("Passkey criada.").
 - **Como funciona:** um `<Toaster />` no layout raiz; dispare com `toast.success(...)` de
   `sonner`. Lê o tema via `useTheme` (`src/lib/useTheme.ts`).
-- **Usa:** tokens `popover`, `border`.
-- **Histórico:** 2026-11-20 — `shadcn add` (traz `sonner` e `next-themes`). 2026-11-27 — visual novo (Tarefa 3): agora existe `ThemeProvider` no layout raiz e o toast segue o tema do app (escuro padrão), não mais "system". 2026-11-27 — fix(tema): o tema vem do `useTheme` próprio (sem `next-themes`).
+- **Usa:** tokens `primary`, `primary-foreground`, `danger`, `danger-foreground`, `shadow-toast` (a pílula; ver o Histórico de 2026-12-01); `useTheme`.
+- **Histórico:** 2026-11-20 — `shadcn add` (traz `sonner` e `next-themes`). 2026-11-27 — visual novo (Tarefa 3): agora existe `ThemeProvider` no layout raiz e o toast segue o tema do app (escuro padrão), não mais "system". 2026-11-27 — fix(tema): o tema vem do `useTheme` próprio (sem `next-themes`). 2026-12-01 — Passagem de turno refeita (Task 7, PD-E5): toast em pílula para o app inteiro: 48px de altura mínima, `--primary`/`--primary-foreground`, padding `0 20px 0 14px`, gap 10, Satoshi 700 15, `--shadow-toast`, centrado na janela embaixo (`position="bottom-center"`), a `var(--toast-offset, 24px)` da borda (a barra fixa grava 96px, `ToastOffsetMarker`), 2600ms sem ação; sucesso com o círculo de 24 e o check de 13; erro em `--danger`/`--danger-foreground` com `CircleAlert`; região `aria-label` "Notificações". Entrada, saída e arrasto continuam os do sonner (`prefers-reduced-motion` já desliga as transições no CSS dele). As telas do admin e das solicitações passam a ver o toast novo: a legibilidade mede as duas, e os pares de Passagens e do Início rodam de novo no passe de pixel. Desvio declarado: pelo CSS do sonner, não por Motion.
+
+### showUndoToast
+- **Status:** ✅ pronto (2026-12-01)
+- **Local:** `src/components/ui/toast-undo.tsx` (`"use client"`)
+- **Propósito:** o toast com "Desfazer" (hoje, "Observação excluída." da Passagem de turno; a F e a G reusam).
+- **Como funciona:** `showUndoToast({ message, onUndo, undoLabel? = "Desfazer" })` devolve o id do toast. Mostra um `toast.success` de 7000ms (`UNDO_TOAST_DURATION`) com um botão nosso no `action` (underline, Satoshi 14/700, 36px e 44px abaixo de 860, foco por contorno interno). Clicar chama `onUndo` uma vez e fecha o toast. O sonner pausa o relógio no hover; no foco do botão o toast é reemitido com o mesmo `id` e `duration: Infinity` (nunca expira com o foco nele, WCAG 2.2.1) e no blur volta aos 7000. Um blur tardio (depois do clique, de `toast.dismiss` por fora ou do fim do tempo) não recria o toast (`settled` e `toast.getToasts()`).
+- **Usa:** `toast` do `sonner`, `Toaster` (`ui/sonner.tsx`), tokens `primary-foreground`, `primary`.
+- **Histórico:** 2026-12-01 — criado na Passagem de turno refeita (Task 7, T13/PD-E5).
 
 ### Avatar
 - **Status:** ✅ pronto (2026-11-20)

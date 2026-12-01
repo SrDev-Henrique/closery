@@ -874,6 +874,31 @@ for (const [theme, selector] of THEMES) {
   });
 }
 
+// ---------------------------------------------------------------- contraste: Desfazer do toast
+/**
+ * O botão "Desfazer" do toast (`showUndoToast`) é `primary-foreground` sobre a pílula `primary`; no hover
+ * leva `hover:bg-primary-foreground/10` composto sobre o `primary`. Mede o repouso e o hover nos dois temas.
+ */
+for (const [theme, selector] of THEMES) {
+  describe(`Desfazer do toast — tema ${theme}`, () => {
+    const token = (name: string) => solid(readToken(css, selector, name), name);
+
+    it("primary-foreground sobre primary (repouso; ≥4,5:1)", () => {
+      const ratio = contrast(token("primary-foreground"), token("primary"));
+      expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(TEXT_MIN);
+    });
+
+    it("primary-foreground sobre o hover (10% sobre primary; ≥4,5:1)", () => {
+      const hover = over(
+        { rgb: token("primary-foreground"), alpha: 0.1 },
+        token("primary"),
+      );
+      const ratio = contrast(token("primary-foreground"), hover);
+      expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(TEXT_MIN);
+    });
+  });
+}
+
 // ---------------------------------------------------------------- contraste: amostra da cor marcada
 /**
  * `SectorColorChoice`: a opção marcada é uma pílula `bg-primary`; a amostra da cor (16px) leva
