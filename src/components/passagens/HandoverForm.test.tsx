@@ -196,14 +196,14 @@ describe("HandoverForm", () => {
   describe("requestsSection", () => {
     const SECTION = <section aria-label="Seção de teste">Abertas aqui</section>;
 
-    it("repassa a seção para depois dos itens e antes das ocorrências", () => {
+    it("repassa a seção para depois do cartão do setor e antes dos itens", () => {
       renderForm(STATE, { requestsSection: SECTION });
 
       const section = screen.getByText("Abertas aqui");
-      const stock = screen.getByRole("heading", { name: "Estoque" });
+      const controls = screen.getByRole("heading", { name: "Controles" });
       const occurrences = screen.getByLabelText("Ocorrências do turno");
       expect(
-        stock.compareDocumentPosition(section) &
+        section.compareDocumentPosition(controls) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
       expect(

@@ -603,7 +603,7 @@ describe("HandoverFields", () => {
     });
   });
 
-  describe("afterItems (slot da seção de solicitações)", () => {
+  describe("beforeItems (slot da seção de solicitações)", () => {
     const SLOT = (
       <section aria-label="Slot de teste">Solicitações aqui</section>
     );
@@ -615,12 +615,15 @@ describe("HandoverFields", () => {
       );
     }
 
-    it("aparece depois do Estoque e antes de 'Ocorrências do turno'", () => {
-      setup({ afterItems: SLOT });
+    it("aparece antes de Controles e Estoque (README §1.3)", () => {
+      setup({ beforeItems: SLOT });
 
       const slot = screen.getByText("Solicitações aqui");
       expect(
-        isBefore(screen.getByRole("heading", { name: "Estoque" }), slot),
+        isBefore(slot, screen.getByRole("heading", { name: "Controles" })),
+      ).toBe(true);
+      expect(
+        isBefore(slot, screen.getByRole("heading", { name: "Estoque" })),
       ).toBe(true);
       expect(
         isBefore(slot, screen.getByLabelText("Ocorrências do turno")),
@@ -630,11 +633,11 @@ describe("HandoverFields", () => {
       ).toBe(true);
     });
 
-    it("aparece também quando o setor não tem itens (depois do estado vazio)", () => {
-      setup({ controls: [], stock: [], afterItems: SLOT });
+    it("aparece também quando o setor não tem itens (antes do estado vazio)", () => {
+      setup({ controls: [], stock: [], beforeItems: SLOT });
 
       const slot = screen.getByText("Solicitações aqui");
-      expect(isBefore(screen.getByText("Nenhum item neste setor."), slot)).toBe(
+      expect(isBefore(slot, screen.getByText("Nenhum item neste setor."))).toBe(
         true,
       );
       expect(
@@ -654,7 +657,7 @@ describe("HandoverFields", () => {
     });
 
     it("o slot não é afetado por `disabled` e não mexe nos campos", () => {
-      setup({ afterItems: SLOT, disabled: true });
+      setup({ beforeItems: SLOT, disabled: true });
 
       expect(screen.getByText("Solicitações aqui")).toBeInTheDocument();
       expect(screen.getByLabelText("Ocorrências do turno")).toBeDisabled();

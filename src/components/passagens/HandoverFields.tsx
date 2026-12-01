@@ -204,7 +204,7 @@ export function HandoverFields({
   disabled = false,
   canManageCatalog,
   itemsHref,
-  afterItems,
+  beforeItems,
 }: {
   controls: readonly ItemLine[];
   stock: readonly ItemLine[];
@@ -220,13 +220,14 @@ export function HandoverFields({
   disabled?: boolean;
   canManageCatalog: boolean;
   itemsHref: string;
-  // Seção extra entre os itens e as ocorrências (solicitações abertas, F4-13).
-  afterItems?: ReactNode;
+  // Seção extra antes dos itens, logo depois do cartão do setor (solicitações abertas, F4-13; README §1.3).
+  beforeItems?: ReactNode;
 }) {
   const noItems = controls.length === 0 && stock.length === 0;
 
   return (
     <FieldGroup className="gap-4">
+      {beforeItems}
       {noItems ? (
         <EmptyCard
           title="Nenhum item neste setor."
@@ -279,7 +280,6 @@ export function HandoverFields({
           />
         </>
       )}
-      {afterItems}
       <TextSection
         title="Ocorrências do turno"
         description="Opcional. Conte o que saiu do normal."

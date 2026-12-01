@@ -325,7 +325,7 @@ export function HandoverForm({
         disabled={switching}
         canManageCatalog={canManageCatalog}
         itemsHref={`/admin/itens?setor=${state.ref.sectorId}`}
-        afterItems={requestsSection}
+        beforeItems={requestsSection}
       />
     </RailLayout>
   );

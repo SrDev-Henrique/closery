@@ -139,7 +139,7 @@ describe("NewHandover: seção Solicitações abertas", () => {
     vi.useRealTimers();
   });
 
-  it("fica entre Estoque e Ocorrências do turno, com título, ajuda e atalhos", async () => {
+  it("fica depois do cartão do setor e antes de Controles, com título, ajuda e atalhos", async () => {
     const { uld, ana } = await setup();
     asOperator(ana.id, uld.id);
 
@@ -154,13 +154,9 @@ describe("NewHandover: seção Solicitações abertas", () => {
         "Do setor, agora. As paradas há mais tempo aparecem primeiro.",
       ),
     ).toBeInTheDocument();
-    const stock = screen.getByRole("heading", { name: "Estoque" });
-    const occurrences = screen.getByLabelText("Ocorrências do turno");
+    const controls = screen.getByRole("heading", { name: "Controles" });
     expect(
-      stock.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-    expect(
-      heading.compareDocumentPosition(occurrences) &
+      heading.compareDocumentPosition(controls) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(screen.getByText("Nenhuma solicitação aberta.")).toBeInTheDocument();
