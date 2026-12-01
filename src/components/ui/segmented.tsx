@@ -15,7 +15,7 @@ import {
 
 import type { SectorColor } from "@/features/sectors/colors";
 import { SECTOR_COLOR_BG } from "@/features/sectors/colors";
-import { MOTION_SPRING } from "@/lib/motion";
+import { MOTION_DURATION, MOTION_SPRING } from "@/lib/motion";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 
 export type SegmentedOption = {
@@ -27,10 +27,46 @@ export type SegmentedOption = {
   color?: SectorColor | null;
 };
 
+/** A caixa do segmento marcado, em px, contra o trilho (o filho que rola do `radiogroup`). */
+type FitBox = { left: number; width: number };
+
+/**
+ * A troca de cor do rótulo acompanha o thumb pelo token de duração (nenhum `duration-[…]` em classe: o
+ * guarda `motionUsage.test.ts` recusa duração literal em arquivo do Motion).
+ */
+const LABEL_COLOR_STYLE: CSSProperties = {
+  transitionDuration: `${MOTION_DURATION.base}s`,
+};
+
+/**
+ * Mede o segmento marcado contra o trilho: `left = caixa.left − trilho.left`, `width = caixa.width`. O
+ * trilho (e não o `radiogroup`) é a referência porque é ele quem rola e o thumb mora dentro dele. Sem
+ * marcado ou sem largura (trilho escondido) devolve `null`: o thumb fica escondido até uma medida válida.
+ */
+function readFitBox(track: HTMLElement | null): FitBox | null {
+  const checked = track?.querySelector<HTMLElement>(
+    '[role="radio"][aria-checked="true"]',
+  );
+  if (!track || !checked) return null;
+  const box = checked.getBoundingClientRect();
+  if (box.width <= 0) return null;
+  return {
+    left: box.left - track.getBoundingClientRect().left,
+    width: box.width,
+  };
+}
+
+function sameBox(a: FitBox | null, b: FitBox | null): boolean {
+  if (a === null || b === null) return a === b;
+  return a.left === b.left && a.width === b.width;
+}
+
 /**
  * Controle segmentado compartilhado. Extraído do `SectorPicker` sem mudar comportamento: o layout
- * `equal` (padrão) é o do Início, com os segmentos dividindo o trilho. `fit` será usado na tela de
- * Passagens (Task 8), com os segmentos medidos por `offsetLeft`/`offsetWidth`.
+ * `equal` (padrão) é o do Início, com os segmentos dividindo o trilho. O `fit` é o de Passagens: o thumb
+ * mede o segmento marcado (`getBoundingClientRect` contra o trilho, num `useLayoutEffect`, antes da
+ * pintura) e a troca anima por FLIP, com `x` e `scaleX` em mola (`MOTION_SPRING.thumb`); a primeira medida,
+ * o `document.fonts.ready`, o resize e o movimento reduzido pulam sem animar.
  */
 export function Segmented({
   options,
@@ -58,35 +94,17 @@ export function Segmented({
   const lastThumbIndex = useRef(thumbIndex);
   const thumbX = useSpring(0, MOTION_SPRING.thumb);
   const trackRef = useRef<HTMLDivElement>(null);
-  // No layout `fit` o thumb não é uma fração do trilho: ele mede o botão ativo.
-  const [measured, setMeasured] = useState<{
-    left: number;
-    width: number;
-  } | null>(null);
+  // `fit`: o thumb não é uma fração do trilho, ele mede o segmento marcado. `boxRef` é a última caixa
+  // aplicada (o que o thumb mostra); `fitBox` é o mesmo valor em estado, para o React desenhar `left`/`width`.
+  const [fitBox, setFitBox] = useState<FitBox | null>(null);
+  const boxRef = useRef<FitBox | null>(null);
+  const lastValue = useRef(value);
+  const fitX = useSpring(0, MOTION_SPRING.thumb);
+  const fitScale = useSpring(1, MOTION_SPRING.thumb);
 
-  useEffect(() => {
-    if (layout !== "fit") return;
-    let alive = true;
-    const measure = () => {
-      const checked = trackRef.current?.querySelector<HTMLElement>(
-        '[role="radio"][aria-checked="true"]',
-      );
-      if (!checked) return;
-      const left = checked.offsetLeft;
-      const width = checked.offsetWidth;
-      if (alive) setMeasured({ left, width });
-    };
-    measure();
-    const fonts = document.fonts?.ready;
-    if (fonts) void fonts.then(measure).catch(() => {});
-    window.addEventListener("resize", measure);
-    return () => {
-      alive = false;
-      window.removeEventListener("resize", measure);
-    };
-  }, [layout, value, options]);
-
+  // `equal`: a troca vem do CSS (`--i`); o thumb volta ao índice de antes e a mola o leva a 0.
   useLayoutEffect(() => {
+    if (layout !== "equal") return;
     const from = lastThumbIndex.current;
     lastThumbIndex.current = thumbIndex;
     if (from === thumbIndex) return;
@@ -97,7 +115,53 @@ export function Segmented({
     }
     thumbX.jump(thumbX.get() + (from - thumbIndex) * width);
     thumbX.set(0);
-  }, [thumbIndex, reduceMotion, thumbX]);
+  }, [layout, thumbIndex, reduceMotion, thumbX]);
+
+  // `fit`: mede antes da pintura. Só a troca de valor anima (FLIP); a primeira medida e o resto pulam.
+  useLayoutEffect(() => {
+    if (layout !== "fit") return;
+    const changed = lastValue.current !== value;
+    lastValue.current = value;
+    const next = readFitBox(trackRef.current);
+    const prev = boxRef.current;
+    if (sameBox(prev, next)) return;
+    boxRef.current = next;
+    if (prev && next && changed && !reduceMotion) {
+      // O visual de agora (no meio de um voo também): a caixa de antes mais o que a mola já andou.
+      const visualLeft = prev.left + fitX.get();
+      const visualWidth = prev.width * fitScale.get();
+      fitX.jump(visualLeft - next.left);
+      fitScale.jump(visualWidth / next.width);
+      fitX.set(0);
+      fitScale.set(1);
+    } else {
+      fitX.jump(0);
+      fitScale.jump(1);
+    }
+    setFitBox(next);
+  }, [layout, value, options, reduceMotion, fitX, fitScale]);
+
+  // `fit`: a fonte que chega e o resize mudam as larguras; remede e pula (nunca anima).
+  useEffect(() => {
+    if (layout !== "fit") return;
+    let alive = true;
+    const remeasure = () => {
+      if (!alive) return;
+      const next = readFitBox(trackRef.current);
+      if (sameBox(boxRef.current, next)) return;
+      boxRef.current = next;
+      fitX.jump(0);
+      fitScale.jump(1);
+      setFitBox(next);
+    };
+    const fonts = document.fonts?.ready;
+    if (fonts) void fonts.then(remeasure).catch(() => {});
+    window.addEventListener("resize", remeasure);
+    return () => {
+      alive = false;
+      window.removeEventListener("resize", remeasure);
+    };
+  }, [layout, fitX, fitScale]);
 
   useEffect(() => {
     if (!scrolls || index < 0) return;
@@ -122,6 +186,14 @@ export function Segmented({
     });
   }, [index, scrolls]);
 
+  // O thumb só aparece com um marcado e, no `fit`, depois de medido. Enquanto não aparece, o rótulo
+  // marcado fica na tinta do trilho (foreground sobre seg): a do thumb some no escuro (PA-08).
+  const thumbVisible = index >= 0 && (layout !== "fit" || fitBox !== null);
+  const checkedInk =
+    layout === "fit" && !thumbVisible
+      ? "aria-checked:text-foreground"
+      : "aria-checked:text-thumb-foreground";
+
   return (
     <RadioGroup
       aria-label={label}
@@ -140,6 +212,7 @@ export function Segmented({
     >
       <div
         ref={trackRef}
+        data-slot="segmented-track"
         className={cn(
           "relative flex",
           layout === "fit"
@@ -156,20 +229,21 @@ export function Segmented({
           data-slot="sector-picker-thumb"
           style={
             layout === "fit"
-              ? {
-                  left: measured?.left ?? 0,
-                  width: measured?.width ?? 0,
-                }
+              ? ({
+                  left: fitBox?.left ?? 0,
+                  width: fitBox?.width ?? 0,
+                  x: fitX,
+                  scaleX: fitScale,
+                  originX: 0,
+                } as MotionStyle)
               : ({ "--i": thumbIndex, x: thumbX } as MotionStyle)
           }
           className={cn(
             "pointer-events-none absolute inset-y-0 rounded-full bg-thumb shadow-thumb",
             layout === "fit"
-              ? "transition-[left,width] duration-[400ms] ease-[cubic-bezier(.3,1.25,.4,1)] motion-reduce:transition-none"
+              ? ""
               : "left-[calc(var(--i)*100%/var(--n))] w-[calc(100%/var(--n))]",
-            index < 0 || (layout === "fit" && measured === null)
-              ? "opacity-0"
-              : "",
+            thumbVisible ? "" : "opacity-0",
           )}
         />
         {options.map((option) => (
@@ -177,8 +251,10 @@ export function Segmented({
             key={option.id}
             value={option.id}
             aria-label={option.name}
+            style={LABEL_COLOR_STYLE}
             className={cn(
-              "relative z-10 flex flex-1 cursor-pointer items-center justify-center gap-[7px] rounded-full px-1.5 font-heading text-[15px] leading-[normal] font-medium text-foreground outline-none transition-colors duration-[250ms] focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-checked:font-bold aria-checked:text-thumb-foreground aria-disabled:cursor-default motion-reduce:transition-none max-md:-my-0.5 max-md:h-11",
+              "relative z-10 flex flex-1 cursor-pointer items-center justify-center gap-[7px] rounded-full px-1.5 font-heading text-[15px] leading-[normal] font-medium text-foreground outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-checked:font-bold aria-disabled:cursor-default motion-reduce:transition-none max-md:-my-0.5 max-md:h-11",
+              checkedInk,
               layout === "fit"
                 ? "flex-none px-5 max-md:px-4 max-md:text-[14px]"
                 : cn("flex-1 px-1.5", scrolls ? "min-w-[6.5rem]" : "min-w-0"),

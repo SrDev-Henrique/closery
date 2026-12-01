@@ -746,6 +746,9 @@ const SURFACE_PAIRS: [string, string][] = [
   // ghost, linha selecionada, BarList, StatLink, cartão da Administração; P83).
   ["foreground", "accent"],
   ["muted-foreground", "seg"],
+  // O rótulo do setor marcado do `Segmented layout="fit"` antes de o thumb ser medido (PA-08): o
+  // `segmented.tsx` usa `aria-checked:text-foreground` sobre o trilho `seg` até haver medida; depois da
+  // medida, `thumb-foreground` sobre `thumb` (o par de baixo).
   ["foreground", "seg"],
   ["primary-foreground", "primary"],
   ["sidebar-primary-foreground", "sidebar-primary"],

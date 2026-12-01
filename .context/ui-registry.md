@@ -221,14 +221,14 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Propósito:** controle segmentado compartilhado, extraído do `SectorPicker` sem mudar comportamento.
 - **Como funciona:** `RadioGroup`/`Radio` da Base UI com `aria-label`, trilho rolável com scrollbar
   escondida, thumb do Motion (`MOTION_SPRING.thumb`) e centralização da opção marcada por `scrollTo`.
-  `layout="equal"` (padrão) divide o trilho em `100%/N`, como no Início; `layout="fit"` (Task 8) mede
-  `offsetLeft`/`offsetWidth`, remedido no mount, em `document.fonts.ready`, no resize e na troca de valor; `data-layout` expõe o modo. `onValueChange` recebe só o id (a Base UI passa detalhes de evento que
+  `layout="equal"` (padrão) divide o trilho em `100%/N`, como no Início; `layout="fit"` (Task 8; refeito em 2026-12-01) mede
+  o segmento marcado com `getBoundingClientRect` contra o trilho (`data-slot="segmented-track"`) num `useLayoutEffect`, antes da pintura; a troca de valor anima por FLIP (`x` e `scaleX`, mola `thumb`, `originX: 0`, partindo do visual atual mesmo no meio do voo) e a primeira medida, o `document.fonts.ready`, o resize e o movimento reduzido pulam sem animar; antes da medida o thumb fica `opacity-0` e o rótulo marcado usa `foreground` (a tinta do thumb some no escuro); `data-layout` expõe o modo. `onValueChange` recebe só o id (a Base UI passa detalhes de evento que
   a wrapper descarta). `data-slot="sector-picker-thumb"` mantém os testes e o pixel do Início.
 - **Usa:** tokens `seg`, `thumb`, `shadow-thumb`, `ring`, `foreground`, `thumb-foreground` e `sector-*`.
 - **Histórico:** 2026-11-28 - Visual de Passagens (Task 6): extração do `SectorPicker`, que passa a só
   determinar opções, valor otimista e Server Action. 2026-11-28 - Task 8: `layout="fit"` com thumb
   medido por `offsetLeft`/`offsetWidth`, remedido em `document.fonts.ready`, resize e troca; o Início
-  continua `equal`.
+  continua `equal`. 2026-12-01 - Fechamento de Passagens (Task 8): o `fit` mede antes da pintura contra o trilho e anima por `transform` (PF-E1; PA-07, PA-08), sem `transition-[left,width]` nem `duration-[400ms]`/`cubic-bezier` em classe; a troca de cor do rótulo usa `MOTION_DURATION.base` (0,2 s) por `style` no lugar de `duration-[250ms]`, também no `equal`; o trilho ganha `data-slot="segmented-track"`. Guarda novo em `motionUsage.test.ts`.
 
 ### Toggle / ToggleGroup
 - **Status:** ✅ pronto (2026-11-21)

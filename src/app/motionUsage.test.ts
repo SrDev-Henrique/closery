@@ -1,9 +1,13 @@
 /**
- * Guarda do Motion (emenda de 2026-11-27; ui-rules §9, library-docs §23). Varre os `.ts` e `.tsx` de
- * `src/` (fora os testes) e recusa: (1) o `motion` pronto, o `framer-motion` e o `motion/react-client`
- * (só o `m`, dentro do LazyMotion); (2) nos arquivos que importam o Motion, número de duração ou de
- * mola e curva escrita no lugar dos nomes de `src/lib/motion.ts` (o único arquivo com os números).
- * E confere que o RootLayout põe o MotionProvider no <body> e continua com um script só (o do tema).
+ * Guarda do Motion (emenda de 2026-11-27, ampliada em 2026-12-01; ui-rules §9, library-docs §23). Varre os
+ * `.ts` e `.tsx` de `src/` (fora os testes) e recusa: (1) o `motion` pronto, o `framer-motion` e o
+ * `motion/react-client` (só o `m`, dentro do LazyMotion); (2) nos arquivos que importam o Motion, número de
+ * duração ou de mola e curva escrita no lugar dos nomes de `src/lib/motion.ts` (o único arquivo com os
+ * números), e `duration-[…]`, `ease-[…]` ou `cubic-bezier` literais em classes; (3) em todo o `src`, transição
+ * de CSS de uma propriedade de layout (`left`, `width`, `top`, `height`…) em classe: ela reflui a página a
+ * cada quadro, e o que se move anima por `transform` (os arquivos de `LAYOUT_TRANSITION_EXEMPT` são código de
+ * fora desta emenda). E confere que o RootLayout põe o MotionProvider no <body> e continua com um script só
+ * (o do tema).
  *
  * Rodar: `bunx vitest run src/app/motionUsage.test.ts`
  */
@@ -15,6 +19,32 @@ const SRC = join(import.meta.dirname, "..");
 
 /** Os arquivos com os números (chave relativa a `src/`, com `/`). */
 const TOKEN_FILES: ReadonlySet<string> = new Set(["lib/motion.ts"]);
+
+/**
+ * Arquivos que ainda animam propriedade de layout por CSS e ficam fora desta emenda: o `sidebar` do shadcn
+ * e o `metric-card` do kokonutui. O teste "a lista de exceção só tem arquivos que ainda violam" tira da
+ * lista quem for corrigido.
+ */
+const LAYOUT_TRANSITION_EXEMPT: ReadonlySet<string> = new Set([
+  "components/ui/sidebar.tsx",
+  "components/kokonutui/metric-card.tsx",
+]);
+
+/** As propriedades que mexem no layout (animar uma delas por transição de CSS reflui a página). */
+const LAYOUT_TRANSITION_PROPS: ReadonlySet<string> = new Set([
+  "left",
+  "right",
+  "top",
+  "bottom",
+  "inset",
+  "width",
+  "height",
+  "margin",
+  "padding",
+  "gap",
+  "flex-grow",
+  "flex-basis",
+]);
 
 const MOTION_IMPORT = /from\s+["']motion\/react(?:-m)?["']/;
 
@@ -33,12 +63,34 @@ const IN_MOTION_FILES: readonly (readonly [string, RegExp])[] = [
     /\b(?:duration|visualDuration|stiffness|damping|mass|bounce|delay|repeatDelay)\s*:\s*-?\.?\d/,
   ],
   ["curva fora de src/lib/motion.ts", /\bease\s*:\s*[["'`]/],
+  [
+    "duração ou curva literal em classe (use o token de src/lib/motion.ts)",
+    /\bduration-\[|\bease-\[|cubic-bezier/,
+  ],
 ];
+
+const LAYOUT_TRANSITION_RULE =
+  "transição de CSS de left/width/top/height em classe (anime por transform)";
 
 function stripComments(source: string): string {
   return source
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/(^|[^:"'`])\/\/[^\n]*/g, "$1");
+}
+
+/** As propriedades de layout que o código lista em `transition-[…]` ou em `[transition-property:…]`. */
+function layoutTransitions(source: string): string[] {
+  const code = stripComments(source);
+  const lists = [
+    ...code.matchAll(/\btransition-\[([^\]]+)\]/g),
+    ...code.matchAll(/\[transition-property:([^\]]+)\]/g),
+  ].map((match) => match[1] ?? "");
+  return lists.flatMap((list) =>
+    list
+      .split(",")
+      .map((property) => property.trim())
+      .filter((property) => LAYOUT_TRANSITION_PROPS.has(property)),
+  );
 }
 
 /** Os nomes das regras que o código reprova (vazio = limpo). */
@@ -51,6 +103,12 @@ function motionViolations(source: string, key = ""): string[] {
     for (const [name, rule] of IN_MOTION_FILES) {
       if (rule.test(code)) found.push(name);
     }
+  }
+  if (
+    !LAYOUT_TRANSITION_EXEMPT.has(key) &&
+    layoutTransitions(source).length > 0
+  ) {
+    found.push(LAYOUT_TRANSITION_RULE);
   }
   return found;
 }
@@ -111,6 +169,56 @@ describe("motionUsage", () => {
     ).toEqual(["curva fora de src/lib/motion.ts"]);
   });
 
+  it("as regras: classe de transição de layout, em qualquer arquivo", () => {
+    expect(
+      motionViolations(
+        '<span className="transition-[left,width] ease-linear" />',
+      ),
+    ).toEqual([LAYOUT_TRANSITION_RULE]);
+    expect(
+      motionViolations('<span className="transition-[top,opacity]" />'),
+    ).toEqual([LAYOUT_TRANSITION_RULE]);
+    expect(
+      motionViolations('<span className="transition-[height]" />'),
+    ).toEqual([LAYOUT_TRANSITION_RULE]);
+    expect(
+      motionViolations(
+        '<span className="[transition-property:width,opacity]" />',
+      ),
+    ).toEqual([LAYOUT_TRANSITION_RULE]);
+    // Uma classe com várias propriedades é um achado só, mesmo com duas de layout.
+    expect(
+      motionViolations('<span className="transition-[left,right,width]" />'),
+    ).toEqual([LAYOUT_TRANSITION_RULE]);
+  });
+
+  it("as regras: duração e curva literais em classe, só em arquivo do Motion", () => {
+    const literal =
+      "duração ou curva literal em classe (use o token de src/lib/motion.ts)";
+    expect(
+      motionViolations(
+        `${M}<span className="transition-colors duration-[250ms]" />`,
+      ),
+    ).toEqual([literal]);
+    expect(
+      motionViolations(
+        `${M}<span className="ease-[cubic-bezier(.3,1.25,.4,1)]" />`,
+      ),
+    ).toEqual([literal]);
+    // Os dois defeitos do `segmented.tsx` de antes: dois achados, um de cada regra.
+    expect(
+      motionViolations(
+        `${M}<span className="transition-[left,width] duration-[400ms] ease-[cubic-bezier(.3,1.25,.4,1)]" />`,
+      ),
+    ).toEqual([literal, LAYOUT_TRANSITION_RULE]);
+    // Sem importar o Motion, a classe é de CSS puro (o `metric-card`, o `spending-ring`).
+    expect(
+      motionViolations(
+        '<span className="transition-colors duration-[250ms] ease-[cubic-bezier(.23,1,.32,1)]" />',
+      ),
+    ).toEqual([]);
+  });
+
   it("as regras: o que poupam", () => {
     expect(
       motionViolations(
@@ -136,6 +244,32 @@ describe("motionUsage", () => {
         "lib/motion.ts",
       ),
     ).toEqual([]);
+    // Transição de propriedade que não é de layout, e `stroke-width` não é `width`.
+    for (const klass of [
+      "transition-colors",
+      "transition-transform",
+      "transition-[opacity]",
+      "transition-[filter]",
+      "transition-[stroke-width,opacity]",
+      "transition-[opacity,translate]",
+      "transition-[color,background-color,border-color,outline-color,box-shadow,opacity,translate,scale]",
+      "[transition-property:background-color,color,scale]",
+    ]) {
+      expect(motionViolations(`<span className="${klass}" />`), klass).toEqual(
+        [],
+      );
+    }
+    // Comentário não conta.
+    expect(
+      motionViolations("// antes: transition-[left,width]\nconst a = 1;"),
+    ).toEqual([]);
+    // Os arquivos da lista de exceção passam.
+    expect(
+      motionViolations(
+        '<span className="transition-[width]" />',
+        "components/ui/sidebar.tsx",
+      ),
+    ).toEqual([]);
   });
 
   it("nenhum arquivo de src/ viola", () => {
@@ -143,6 +277,17 @@ describe("motionUsage", () => {
       motionViolations(source, key).map((name) => `${key}: ${name}`),
     );
     expect(violations).toEqual([]);
+  });
+
+  it("a lista de exceção só tem arquivos que ainda violam", () => {
+    for (const key of LAYOUT_TRANSITION_EXEMPT) {
+      const file = files.find((entry) => entry.key === key);
+      expect(file, `${key} não existe mais: tire da lista`).toBeDefined();
+      expect(
+        layoutTransitions(file?.source ?? ""),
+        `${key} já não anima layout por CSS: tire da lista`,
+      ).not.toHaveLength(0);
+    }
   });
 
   it("os componentes que se mexem usam o Motion (M1 e M2)", () => {
