@@ -64,6 +64,7 @@ passagem padrão, que não pode subir (PT-D15).
 | PD-E16 | O contador mantém a pílula de 48 e os botões de 40 **em todas as larguras**; abaixo de 860 só a área de toque cresce a 44 (pseudo-elemento), sem mudar o desenho. Sai o `max-md:size-11` de hoje (pílula de 52 no celular) | T7 e PT-D11: o desenho é o do protótipo (48 a 390); a área de 44 de cada botão cabe na pílula sem cobrir o valor |
 | PD-E17 | O "Registrar correção" fica sempre habilitado (exceto no envio). Ordem dos erros: motivo vazio primeiro (cliente, foco no motivo); depois o `NO_CHANGES` do servidor como erro do formulário | é o comportamento de hoje; o rail já mostra "Nenhuma alteração ainda" antes do clique |
 | PD-E18 | Os rótulos da observação: "Adicionar observação **em** {item}" (o do protótipo e o do código de hoje; o E2E usa) e "… **de** {item}" nos outros cinco (README) | o protótipo manda; mudar quebraria o E2E sem ganho |
+| PD-E19 (execução, 2026-12-01) | Os selos das duas seções de solicitações da passagem (a do formulário e a do resumo) saem sem ícone; o texto do status continua | decisão do controlador no passe de pixel: o protótipo e o README §1.3 ("linhas iguais às do card de Solicitações do Início") não mostram ícone. Amplia a exceção D-V5, que era só do cartão do Início (`architecture.md`); vai ao dono como ciência |
 
 ### 2.3 Já decididas (não reabrir)
 
@@ -97,6 +98,7 @@ passagem padrão, que não pode subir (PT-D15).
 | "Não confirmada" (o README não desenha) | Resumo | PD-E9 |
 | O menu do turno abre com a opção marcada destacada (foco do teclado do Base UI) | Preenchendo | P127 item 11, resíduo aceito em Passagens |
 | Padding inferior `pb-12` (48) do layout, não os 32 do README | todas | PT-D14: muda só se o par mostrar diferença na barra |
+| Rolar ao topo instantâneo (`router.push`), sem a rolagem suave (execução, 2026-12-01) | todas | decisão da montagem do plano; registrado no `pixel.md` |
 
 ## 3. Escopo
 
@@ -244,7 +246,7 @@ Testes de servidor (PGlite): os campos novos; outro setor continua 404; correç�
 - **Hero** pelo `PageHero`: voltar em pílula de 36 ("Passagens" no resumo, "Resumo" nas correções), `h1` 72/60/44, o
   subtítulo em 17px e, nas correções, a linha de contexto mono 13 "{Setor} · {Turno} · {dd/mm/aaaa}".
 - Rolar ao topo ao trocar de estado (entregar, ver resumo, corrigir): rola a **janela**, suave salvo com movimento
-  reduzido (roteiro §3.2).
+  reduzido (roteiro §3.2). (execução, 2026-12-01) Ficou instantâneo: o `router.push` já leva ao topo, sem a rolagem suave (§2.4).
 
 ### 6.2 Preenchendo
 
@@ -345,7 +347,9 @@ tempo e o toast "Correção registrada.".
 ### 6.6 Esqueletos
 
 `nova/page.tsx` e `[id]/page.tsx` desenham a mesma grade do `RailLayout` (hero, cartão do setor, dois cartões e o rail),
-sem o seletor de setor (PF-E6), para a página não pular ao carregar.
+sem o seletor de setor (PF-E6), para a página não pular ao carregar. (execução, 2026-12-01) O esqueleto do resumo
+(`HandoverDetailSkeleton`) tem o cartão do setor e quatro cartões na coluna, um por seção, mais o rail (o plano, Task 15,
+mandou quatro e o controlador manteve).
 
 ## 7. Interação e acessibilidade
 
@@ -435,7 +439,7 @@ dois lados, salvo onde diz `equivalence`):
 | `menu-turno` | clicar o gatilho "Turno" |
 | `preenchendo-erro` | app: `failRequests` nas ações e um clique em "Aumentar Rede de proteção" seguido de "Diminuir" (`equivalence`: a cópia `preenchendo-erro` usa `salvamento: "Erro"`) |
 | `motivo-alterado` | em `corrigir-motivo`: clicar "Aumentar Rede de proteção" |
-| `motivo-erro` | em `corrigir-motivo`: clicar "Registrar correção" sem motivo |
+| `motivo-erro` | em `corrigir-motivo`: clicar "Registrar correção" sem motivo (execução, 2026-12-01: o passo clica "Registrar", o nome que casa o botão do rail e o da barra, um por largura) |
 | `demais-itens` | no resumo: abrir "Demais itens" |
 
 O toast (2,6s) e a troca de estado depois de entregar ficam fora do pixel: provados no E2E por estilo computado.
