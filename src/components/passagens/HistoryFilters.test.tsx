@@ -27,6 +27,7 @@ vi.mock("next/navigation", () => ({
 const SHIFT_A = "11111111-1111-4111-8111-111111111111";
 const SHIFT_B = "22222222-2222-4222-8222-222222222222";
 const ITEM_A = "44444444-4444-4444-8444-444444444444";
+const ITEM_B = "55555555-5555-4555-8555-555555555555";
 const SECTOR = "33333333-3333-4333-8333-333333333333";
 const SHIFTS = [
   { id: SHIFT_A, name: "Turno Manhã", startsAt: "06:00", endsAt: "14:00" },
@@ -343,5 +344,248 @@ describe("HistoryFilters — aplica na hora", () => {
       render(<HistoryFilters shifts={SHIFTS} items={ITEMS} today={TODAY} />),
     ).toThrow(/HistoryScope/);
     spy.mockRestore();
+  });
+});
+
+// ---------------------------------------------------------------- Turno, Item e Situação (PA-16)
+const MIXED_ITEMS = [
+  { id: ITEM_A, name: "Cinta azul", unit: "unidade", active: true },
+  { id: ITEM_B, name: "Cinta antiga", unit: "peça", active: false },
+];
+// Turnos como a lista de hoje os entrega: sem a propriedade `active`.
+const PLAIN_SHIFTS = [
+  { id: SHIFT_A, name: "Turno Manhã", startsAt: "06:00", endsAt: "14:00" },
+  { id: SHIFT_B, name: "Turno Noite", startsAt: "22:00", endsAt: "06:00" },
+];
+
+type BarProps = {
+  sectorParam?: string | null;
+  shifts?: typeof SHIFTS | typeof PLAIN_SHIFTS;
+  items?: typeof MIXED_ITEMS;
+};
+
+// A barra dentro do escopo otimista, como a tela a monta. `showUrl` devolve a URL como o servidor a
+// devolveria depois de um `replace`: o teste troca os filtros e renderiza de novo, em vez de depender
+// do valor otimista (que o jsdom desfaz quando a transição acaba sem resposta).
+function renderBar(filters: Filters = DEFAULTS, props: BarProps = {}) {
+  const sectorParam = props.sectorParam ?? null;
+  const bar = (current: Filters) => (
+    <ScopeFor filters={current} sectorParam={sectorParam}>
+      <HistoryFilters
+        shifts={props.shifts ?? SHIFTS}
+        items={props.items ?? MIXED_ITEMS}
+        today={TODAY}
+      />
+    </ScopeFor>
+  );
+  const result = render(bar(filters));
+  return {
+    ...result,
+    showUrl: (next: Filters) => result.rerender(bar(next)),
+  };
+}
+
+const pillOf = (name: string) => screen.getByRole("combobox", { name });
+const optionNames = () =>
+  screen.getAllByRole("option").map((option) => option.textContent);
+
+describe("HistoryFilters — Turno, Item e Situação (PA-16)", () => {
+  beforeEach(() => mocks.replace.mockReset());
+
+  it("Item vem logo depois de Turno e antes de Situação, em 'Todos os itens' por padrão", () => {
+    renderBar();
+    const turno = pillOf("Turno");
+    const item = pillOf("Item");
+    const situacao = pillOf("Situação");
+    expect(item).toHaveTextContent("Todos os itens");
+    expect(
+      turno.compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      item.compareDocumentPosition(situacao) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("opções do Item: 'Todos os itens' e '{nome} ({unidade})', com '(inativo)' no desativado", async () => {
+    const user = userEvent.setup();
+    renderBar();
+    await user.click(pillOf("Item"));
+    await screen.findAllByRole("option");
+    expect(optionNames()).toEqual([
+      "Todos os itens",
+      "Cinta azul (unidade)",
+      "Cinta antiga (peça) (inativo)",
+    ]);
+  });
+
+  it("opções da Situação: Entregues logo depois de Todas e Esperadas logo depois de Entregues", async () => {
+    const user = userEvent.setup();
+    renderBar();
+    await user.click(pillOf("Situação"));
+    await screen.findAllByRole("option");
+    expect(optionNames()).toEqual([
+      "Todas",
+      "Entregues",
+      "Esperadas",
+      "Aguardando",
+      "Confirmada",
+      "Não confirmada",
+      "Sem passagem",
+      "Corrigida",
+    ]);
+  });
+
+  it("Entregues e Esperadas vão para a URL e voltam do parse", async () => {
+    const user = userEvent.setup();
+    renderBar();
+
+    await user.click(pillOf("Situação"));
+    await user.click(await screen.findByRole("option", { name: "Entregues" }));
+    expect(mocks.replace).toHaveBeenLastCalledWith(
+      "/passagens?situacao=entregues",
+    );
+    await user.click(pillOf("Situação"));
+    await user.click(await screen.findByRole("option", { name: "Esperadas" }));
+    expect(mocks.replace).toHaveBeenLastCalledWith(
+      "/passagens?situacao=esperadas",
+    );
+  });
+
+  it("começa com a situação da URL: entregues e esperadas", () => {
+    const { unmount } = renderBar(
+      parseHistoryFilters({ situacao: "entregues" }, TODAY),
+    );
+    expect(pillOf("Situação")).toHaveTextContent("Entregues");
+    unmount();
+
+    renderBar(parseHistoryFilters({ situacao: "esperadas" }, TODAY));
+    expect(pillOf("Situação")).toHaveTextContent("Esperadas");
+  });
+
+  it("item inativo escolhido pela URL aparece selecionado, nunca 'Todos os itens' (C-4)", async () => {
+    const user = userEvent.setup();
+    renderBar(parseHistoryFilters({ item: ITEM_B }, TODAY));
+
+    expect(pillOf("Item")).toHaveTextContent("Cinta antiga (peça) (inativo)");
+    await user.click(pillOf("Item"));
+    expect(
+      await screen.findByRole("option", {
+        name: "Cinta antiga (peça) (inativo)",
+        selected: true,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("turno inativo escolhido pela URL aparece selecionado como '{nome} (inativo)' (C-4)", async () => {
+    const user = userEvent.setup();
+    renderBar(parseHistoryFilters({ turno: SHIFT_B }, TODAY));
+
+    expect(pillOf("Turno")).toHaveTextContent("Turno Noite (inativo)");
+    await user.click(pillOf("Turno"));
+    expect(
+      await screen.findByRole("option", {
+        name: "Turno Noite (inativo)",
+        selected: true,
+      }),
+    ).toBeInTheDocument();
+    expect(optionNames()).toEqual([
+      "Todos os turnos",
+      "Turno Manhã",
+      "Turno Noite (inativo)",
+    ]);
+  });
+
+  it("turnos sem a propriedade active continuam sem '(inativo)'", async () => {
+    const user = userEvent.setup();
+    renderBar(DEFAULTS, { shifts: PLAIN_SHIFTS });
+
+    await user.click(pillOf("Turno"));
+    await screen.findAllByRole("option");
+    expect(optionNames()).toEqual([
+      "Todos os turnos",
+      "Turno Manhã",
+      "Turno Noite",
+    ]);
+  });
+
+  it("setor sem itens não tem a pílula Item; 'Todos os setores' não tem Turno nem Item", () => {
+    const { unmount } = renderBar(DEFAULTS, { items: [] });
+    expect(
+      screen.queryByRole("combobox", { name: "Item" }),
+    ).not.toBeInTheDocument();
+    expect(pillOf("Turno")).toBeInTheDocument();
+    unmount();
+
+    render(
+      <ScopeFor filters={DEFAULTS}>
+        <HistoryFilters shifts={[]} items={[]} today={TODAY} />
+      </ScopeFor>,
+    );
+    expect(
+      screen.queryByRole("combobox", { name: "Turno" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("combobox", { name: "Item" }),
+    ).not.toBeInTheDocument();
+    expect(pillOf("Situação")).toBeInTheDocument();
+  });
+
+  it("item e turno escolhidos em seguida vão juntos na URL, com o setor, e voltam à página 1", async () => {
+    const user = userEvent.setup();
+    const bar = renderBar(DEFAULTS, { sectorParam: SECTOR });
+
+    await user.click(pillOf("Turno"));
+    await user.click(
+      await screen.findByRole("option", { name: "Turno Manhã" }),
+    );
+    expect(mocks.replace).toHaveBeenLastCalledWith(
+      `/passagens?turno=${SHIFT_A}&setor=${SECTOR}`,
+    );
+
+    // O servidor devolveu a URL com o turno: a escolha seguinte soma o item.
+    bar.showUrl(parseHistoryFilters({ turno: SHIFT_A }, TODAY));
+    await user.click(pillOf("Item"));
+    await user.click(
+      await screen.findByRole("option", { name: "Cinta azul (unidade)" }),
+    );
+    expect(mocks.replace).toHaveBeenLastCalledWith(
+      `/passagens?turno=${SHIFT_A}&item=${ITEM_A}&setor=${SECTOR}`,
+    );
+    expect(String(mocks.replace.mock.calls.at(-1)?.[0])).not.toContain(
+      "pagina=",
+    );
+  });
+
+  it("voltar o Item para 'Todos os itens' tira o item da URL", async () => {
+    const user = userEvent.setup();
+    renderBar(parseHistoryFilters({ item: ITEM_A }, TODAY));
+
+    await user.click(pillOf("Item"));
+    await user.click(
+      await screen.findByRole("option", { name: "Todos os itens" }),
+    );
+
+    expect(mocks.replace).toHaveBeenCalledExactlyOnceWith("/passagens");
+  });
+
+  it("'Limpar filtros' é um botão com replace: preserva só o setor, e sem filtro ativo ele não existe", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderBar(
+      { ...DEFAULTS, situation: "missing" },
+      { sectorParam: SECTOR },
+    );
+    expect(
+      screen.queryByRole("link", { name: /Limpar filtros/ }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Limpar filtros/ }));
+    expect(mocks.replace).toHaveBeenCalledExactlyOnceWith(
+      `/passagens?setor=${SECTOR}`,
+    );
+    unmount();
+
+    renderBar(DEFAULTS);
+    expect(
+      screen.queryByRole("button", { name: /Limpar filtros/ }),
+    ).not.toBeInTheDocument();
   });
 });

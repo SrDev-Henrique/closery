@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -301,5 +302,175 @@ describe("HistoryFiltersSheet", () => {
     );
     await userEvent.click(screen.getByRole("button", { name: "Limpar" }));
     expect(mocks.replace).toHaveBeenCalledWith(`/passagens?setor=${SECTOR}`);
+  });
+});
+
+// ---------------------------------------------------------------- Turno, Situação e Item na folha (PA-16)
+const ITEM_OLD = "55555555-5555-4555-8555-555555555555";
+const SHIFT_OLD = "44444444-4444-4444-8444-444444444444";
+const TODAY = "2026-11-21";
+const SHEET_SHIFTS = [
+  { id: SHIFT, name: "Turno Manhã", startsAt: "06:00", endsAt: "14:00" },
+  {
+    id: SHIFT_OLD,
+    name: "Turno Antigo",
+    startsAt: "10:00",
+    endsAt: "12:00",
+    active: false,
+  },
+];
+const SHEET_ITEMS = [
+  { id: ITEM, name: "Cinta azul", unit: "unidade", active: true },
+  { id: ITEM_OLD, name: "Cinta antiga", unit: "peça", active: false },
+];
+
+function renderScoped(
+  filters = FILTERS,
+  props: {
+    shifts?: typeof SHEET_SHIFTS;
+    items?: typeof SHEET_ITEMS;
+    sectorParam?: string | null;
+  } = {},
+) {
+  const view = (current: typeof FILTERS) =>
+    sheet(current, {
+      shifts: props.shifts ?? SHEET_SHIFTS,
+      items: props.items ?? SHEET_ITEMS,
+      sectorParam: props.sectorParam ?? null,
+    });
+  const result = render(view(filters));
+  return {
+    ...result,
+    showUrl: (next: typeof FILTERS) => result.rerender(view(next)),
+  };
+}
+
+const radiosOf = (group: string) =>
+  within(screen.getByRole("radiogroup", { name: group })).getAllByRole("radio");
+
+describe("HistoryFiltersSheet — Turno, Situação e Item (PA-16)", () => {
+  beforeEach(() => mocks.replace.mockReset());
+
+  it("Situação: Entregues logo depois de Todas e Esperadas logo depois de Entregues", () => {
+    renderScoped();
+    expect(radiosOf("Situação").map((radio) => radio.textContent)).toEqual([
+      "Todas",
+      "Entregues",
+      "Esperadas",
+      "Aguardando",
+      "Confirmada",
+      "Não confirmada",
+      "Sem passagem",
+      "Corrigida",
+    ]);
+  });
+
+  it("Entregues e Esperadas vão para a URL e a situação inicial vem dela", async () => {
+    const user = userEvent.setup();
+    const view = renderScoped();
+    await user.click(screen.getByRole("radio", { name: "Entregues" }));
+    expect(mocks.replace).toHaveBeenLastCalledWith(
+      "/passagens?situacao=entregues",
+    );
+    await user.click(screen.getByRole("radio", { name: "Esperadas" }));
+    expect(mocks.replace).toHaveBeenLastCalledWith(
+      "/passagens?situacao=esperadas",
+    );
+
+    view.showUrl(parseHistoryFilters({ situacao: "esperadas" }, TODAY));
+    expect(screen.getByRole("radio", { name: "Esperadas" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(screen.getByRole("radio", { name: "Todas" })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+  });
+
+  it("turno e item inativos escolhidos pela URL aparecem marcados com '(inativo)'", () => {
+    renderScoped(
+      parseHistoryFilters({ turno: SHIFT_OLD, item: ITEM_OLD }, TODAY),
+    );
+    expect(
+      screen.getByRole("radio", { name: "Turno Antigo (inativo)" }),
+    ).toHaveAttribute("aria-checked", "true");
+    expect(
+      screen.getByRole("radio", { name: "Cinta antiga (peça) (inativo)" }),
+    ).toHaveAttribute("aria-checked", "true");
+    expect(
+      screen.getByRole("radio", { name: "Todos os turnos" }),
+    ).toHaveAttribute("aria-checked", "false");
+    expect(
+      screen.getByRole("radio", { name: "Todos os itens" }),
+    ).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("Item: 'Todos os itens' primeiro e '{nome} ({unidade})' nas demais", () => {
+    renderScoped();
+    expect(radiosOf("Item").map((radio) => radio.textContent)).toEqual([
+      "Todos os itens",
+      "Cinta azul (unidade)",
+      "Cinta antiga (peça) (inativo)",
+    ]);
+  });
+
+  it("item e turno escolhidos em seguida vão juntos na URL, com o setor", async () => {
+    const user = userEvent.setup();
+    const view = renderScoped(FILTERS, { sectorParam: "setor-1" });
+
+    await user.click(screen.getByRole("radio", { name: "Turno Manhã" }));
+    expect(mocks.replace).toHaveBeenLastCalledWith(
+      `/passagens?turno=${SHIFT}&setor=setor-1`,
+    );
+    view.showUrl(parseHistoryFilters({ turno: SHIFT }, TODAY));
+    await user.click(
+      screen.getByRole("radio", { name: "Cinta azul (unidade)" }),
+    );
+    expect(mocks.replace).toHaveBeenLastCalledWith(
+      `/passagens?turno=${SHIFT}&item=${ITEM}&setor=setor-1`,
+    );
+  });
+
+  it("voltar o Item para 'Todos os itens' tira o item da URL", async () => {
+    const user = userEvent.setup();
+    renderScoped(parseHistoryFilters({ item: ITEM }, TODAY));
+    await user.click(screen.getByRole("radio", { name: "Todos os itens" }));
+    expect(mocks.replace).toHaveBeenCalledExactlyOnceWith("/passagens");
+  });
+
+  it("sem itens a seção Item não existe; com turnos a seção Turno continua", () => {
+    renderScoped(FILTERS, { items: [], shifts: SHEET_SHIFTS });
+    expect(
+      screen.queryByRole("radiogroup", { name: "Item" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("radiogroup", { name: "Turno" }),
+    ).toBeInTheDocument();
+  });
+
+  it("'Todos os setores': a folha não tem Turno nem Item", () => {
+    renderScoped(FILTERS, { shifts: [], items: [], sectorParam: "todos" });
+    expect(
+      screen.queryByRole("radiogroup", { name: "Turno" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("radiogroup", { name: "Item" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("radiogroup", { name: "Situação" }),
+    ).toBeInTheDocument();
+  });
+
+  it("'Limpar' com filtro ativo usa replace e preserva só o setor", async () => {
+    const user = userEvent.setup();
+    renderScoped(
+      { ...FILTERS, situation: "missing" },
+      { sectorParam: "setor-1" },
+    );
+    await user.click(screen.getByRole("button", { name: "Limpar" }));
+    expect(mocks.replace).toHaveBeenCalledExactlyOnceWith(
+      "/passagens?setor=setor-1",
+    );
   });
 });
