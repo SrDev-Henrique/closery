@@ -586,9 +586,9 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Status:** ✅ pronto (2026-11-21)
 - **Local:** `src/components/admin/EmptyState.tsx` (server-safe)
 - **Propósito:** lista vazia que explica o que é e oferece o próximo passo (ui-rules §3).
-- **Como funciona:** caixa tracejada com `<h2>`, descrição e, opcional, `action` como `<Link className={buttonVariants({ variant: "outline" })}>` (role link). `visual="card"` troca por cartão `--card` de raio 32, avatar genérico de 84px inclinado −5°, título Satoshi 28 e botão primário de 48px (vazio de `/passagens`).
-- **Usa:** `buttonVariants`, `next/link`, `UserAvatar`, `avatarDataUri`.
-- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-11-28 — Visual de Passagens (Task 12): `visual="card"`.
+- **Como funciona:** caixa tracejada com `<h2>`, descrição e, opcional, `action` como `<Link className={buttonVariants({ variant: "outline" })}>` (role link).
+- **Usa:** `buttonVariants`, `next/link`.
+- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-11-28 — Visual de Passagens (Task 12): `visual="card"`. 2026-12-01 — Fechamento do visual de Passagens (Task 4): a variante `card` e o `avatarSrc` saem; o cartão grande de Passagens é o `EmptyCard` (`app-shell/`). A caixa tracejada voltou à forma de antes, sem mudar o que desenha.
 
 ### InactiveBadge
 - **Status:** ✅ pronto (2026-11-21)
@@ -1107,8 +1107,8 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Local:** `src/components/passagens/HistoryRowItem.tsx` (server-safe)
 - **Propósito:** uma linha do histórico: o dia, o turno, quem entregou e a situação.
 - **Como funciona:** reaproveita `AdminListRow`. Título `dd/mm/aaaa · {turno}` (data com `tabular-nums`); subtítulo com o setor (só quando `showSector`) e "Entregue por {nome} às {HH:mm}" (ausente em "sem passagem"); `HandoverStatusBadge` com o selo "Corrigida" quando há correção. Link da linha: "Abrir" (`aria-label` "Abrir passagem de {turno} em {data}") para a passagem; em "sem passagem" o link é "Entregar turno" ou, se há rascunho, "Continuar passagem", para o turno e o dia daquela linha (o setor da linha vai em `?setor=` só para o admin). Com `minDate` (hoje − 31 dias) a linha "sem passagem" mais antiga que isso não mostra ação, porque o link cairia no turno sugerido de hoje.
-- **Usa:** `UserAvatar`, `avatarDataUri`, `avatarTilt`, `SectorChip`, `HandoverStatusBadge`, `handoverHref`, `newHandoverHref`.
-- **Histórico:** 2026-11-21 - criado na Fase 3 (Tarefa 10); 2026-11-21 - prop `minDate` (revisão final). 2026-11-28 - Visual de Passagens (Task 7): sai de `AdminListRow` para `<li>` próprio, com avatar 44px (tile tracejado sem pessoa), turno + horário, chip de setor em "Todos", detalhe de entrega/rascunho, selos de 26px e ação "Abrir"/"Entregar turno"/"Continuar passagem" com 44px no celular; `aria-label`s e `minDate` inalterados.
+- **Usa:** `UserAvatar`, `DashedTile`, `avatarDataUri`, `avatarTilt`, `SectorChip`, `HandoverStatusBadge`, `handoverHref`, `newHandoverHref`.
+- **Histórico:** 2026-11-21 - criado na Fase 3 (Tarefa 10); 2026-11-21 - prop `minDate` (revisão final). 2026-11-28 - Visual de Passagens (Task 7): sai de `AdminListRow` para `<li>` próprio, com avatar 44px (tile tracejado sem pessoa), turno + horário, chip de setor em "Todos", detalhe de entrega/rascunho, selos de 26px e ação "Abrir"/"Entregar turno"/"Continuar passagem" com 44px no celular; `aria-label`s e `minDate` inalterados. 2026-12-01 - Fechamento do visual de Passagens (Task 4): o quadro tracejado sem pessoa passou a ser o DashedTile de app-shell e o SectorChip tambem vem de la; o desenho nao mudou.
 
 ### HistoryFiltersMobile
 
@@ -1128,14 +1128,32 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Usa:** `HistoryRowItem`, tipo `HistoryDayGroup` de `historyPresentation.ts`, tokens `card` e `border`.
 - **Histórico:** 2026-11-28 - Visual de Passagens (Task 7): componente novo.
 
+### EmptyCard
+
+- **Status:** ✅ pronto (2026-12-01)
+- **Local:** `src/components/app-shell/EmptyCard.tsx` (server-safe, sem `"use client"`)
+- **Propósito:** vazio em cartão grande com avatar genérico, o das telas de Passagens (`HandoverHistory`: nenhum setor ativo, setor inativo, sem passagens no período). O vazio das listas de cadastro continua sendo o `EmptyState`.
+- **Como funciona:** props `{ title, description?, avatarSrc, avatarSize? (padrão 84), action? }`. Cartão `bg-card` de raio 32, padding 32 (22 no celular), `gap-4`; `UserAvatar` inclinado −5°; `<h2>` Satoshi 900 28px/1,1 com `tracking-[-0.02em]`; descrição 15px `muted-foreground` com `leading-[normal]`. `action` é um nó: quem chama passa o `<Link>` com `EMPTY_CARD_ACTION_CLASS` (botão primário de 48px, raio cheio, Satoshi 16/700, foco por contorno sólido mais anel). `avatarSrc` é gerado por quem chama (servidor).
+- **Usa:** `UserAvatar`, tokens `card`, `primary`, `primary-foreground`, `muted-foreground`, `ring`.
+- **Histórico:** 2026-12-01 - Fechamento do visual de Passagens (Task 4): extraído do `EmptyState visual="card"`, sem mudar nenhum valor.
+
+### DashedTile
+
+- **Status:** ✅ pronto (2026-12-01)
+- **Local:** `src/components/app-shell/DashedTile.tsx` (server-safe)
+- **Propósito:** o quadro tracejado no lugar do avatar quando não há pessoa (turno que ninguém entregou).
+- **Como funciona:** props `{ size, tilt?, className?, children? }`. `<span aria-hidden="true">` com `rounded-[15px]`, `border-2 border-dashed border-muted-foreground/60`, `flex-none`; largura e altura por `size` e giro por `tilt` (graus) no `style`, porque são geometria, não token. `tilt` 0 ou ausente não escreve `transform`.
+- **Usa:** token `muted-foreground`, `cn`.
+- **Histórico:** 2026-12-01 - Fechamento do visual de Passagens (Task 4): extraído do `HistoryRowItem` (44px, sem inclinação; a Task 18 passa o `tilt`).
+
 ### SectorChip
 
 - **Status:** ✅ pronto (2026-11-28)
-- **Local:** `src/components/passagens/SectorChip.tsx` (server-safe)
+- **Local:** `src/components/app-shell/SectorChip.tsx` (server-safe)
 - **Propósito:** identificador curto do setor na linha do histórico, só na visão "Todos os setores".
 - **Como funciona:** pílula de 22px em `--accent` com bolinha de 7px na cor fixa do setor (`SECTOR_COLOR_BG`) e nome em Geist Mono 11.
 - **Usa:** `SECTOR_COLOR_BG`, token `accent`.
-- **Histórico:** 2026-11-28 - Visual de Passagens (Task 7): componente novo.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 7): componente novo. 2026-12-01 - Fechamento do visual de Passagens (Task 4): movido de `passagens/` para `app-shell/` (peça compartilhada), sem mudar nada do que desenha.
 
 ### HistoryFiltersSheet
 

@@ -302,6 +302,13 @@ describe("HandoverHistory — composição do visual", () => {
     expect(
       screen.getByRole("heading", { name: "Nenhuma passagem neste período." }),
     ).toBeInTheDocument();
+    const card = screen
+      .getByRole("heading", { name: "Nenhuma passagem neste período." })
+      .closest(".bg-card");
+    if (!(card instanceof HTMLElement)) throw new Error("cartão do vazio");
+    const clear = within(card).getByRole("link", { name: "Limpar filtros" });
+    expect(clear.getAttribute("href")).toMatch(/^\/passagens/);
+    expect(clear).toHaveClass("h-12", "bg-primary", "rounded-full");
     expect(
       screen.queryByRole("navigation", { name: "Paginação" }),
     ).not.toBeInTheDocument();

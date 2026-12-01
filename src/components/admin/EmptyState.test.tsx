@@ -37,4 +37,17 @@ describe("EmptyState", () => {
       screen.getByRole("link", { name: "Ir para Setores" }),
     ).toHaveAttribute("href", "/admin/setores");
   });
+
+  it("é a caixa tracejada simples, sem avatar nem cartão grande", () => {
+    const { container } = render(<EmptyState title="Nenhum setor ainda." />);
+
+    expect(container.firstElementChild).toHaveClass(
+      "rounded-lg",
+      "border",
+      "border-dashed",
+      "p-6",
+    );
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector('[data-slot="user-avatar"]')).toBeNull();
+  });
 });

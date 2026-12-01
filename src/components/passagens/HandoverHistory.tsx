@@ -1,5 +1,10 @@
-import { EmptyState } from "@/components/admin/EmptyState";
+import Link from "next/link";
+
 import { Pagination } from "@/components/admin/Pagination";
+import {
+  EMPTY_CARD_ACTION_CLASS,
+  EmptyCard,
+} from "@/components/app-shell/EmptyCard";
 import { HistoryDayGroup } from "@/components/passagens/HistoryDayGroup";
 import { HistoryFilters } from "@/components/passagens/HistoryFilters";
 import { HistoryFiltersMobile } from "@/components/passagens/HistoryFiltersMobile";
@@ -78,12 +83,15 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
     return (
       <div className="flex flex-col gap-6">
         <Header />
-        <EmptyState
-          visual="card"
+        <EmptyCard
           avatarSrc={avatarDataUri("vazio-lilac")}
           title="Nenhum setor ativo."
           description="Cadastre ou reative um setor para usar a passagem de turno."
-          action={{ label: "Ir para Setores", href: "/admin/setores" }}
+          action={
+            <Link href="/admin/setores" className={EMPTY_CARD_ACTION_CLASS}>
+              Ir para Setores
+            </Link>
+          }
         />
       </div>
     );
@@ -92,8 +100,7 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
     return (
       <div className="flex flex-col gap-6">
         <Header />
-        <EmptyState
-          visual="card"
+        <EmptyCard
           avatarSrc={avatarDataUri("vazio-lilac")}
           title="Seu setor está inativo."
           description="Peça a um administrador para reativá-lo."
@@ -192,15 +199,18 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
           </span>
         </div>
         {groups.length === 0 ? (
-          <EmptyState
-            visual="card"
+          <EmptyCard
             avatarSrc={avatarDataUri("vazio-lilac")}
             title="Nenhuma passagem neste período."
             description="Mude o período ou os filtros para ver mais."
-            action={{
-              label: "Limpar filtros",
-              href: buildHistoryHref(clearFilters, extras),
-            }}
+            action={
+              <Link
+                href={buildHistoryHref(clearFilters, extras)}
+                className={EMPTY_CARD_ACTION_CLASS}
+              >
+                Limpar filtros
+              </Link>
+            }
           />
         ) : (
           <div className="flex flex-col gap-7">

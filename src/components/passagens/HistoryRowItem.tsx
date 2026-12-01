@@ -2,9 +2,10 @@ import { cn } from "cn";
 import { ArrowRight, ChevronRight } from "lucide-react";
 import Link from "next/link";
 
+import { DashedTile } from "@/components/app-shell/DashedTile";
+import { SectorChip } from "@/components/app-shell/SectorChip";
 import { UserAvatar } from "@/components/app-shell/UserAvatar";
 import { HandoverStatusBadge } from "@/components/passagens/HandoverStatusBadge";
-import { SectorChip } from "@/components/passagens/SectorChip";
 import type { HistoryRow } from "@/features/handovers/history";
 import { avatarTilt } from "@/features/handovers/historyPresentation";
 import { formatDateBR, formatTimeBR } from "@/features/handovers/saoPaulo";
@@ -68,10 +69,7 @@ export function HistoryRowItem({
     <li className="mx-3.5 flex flex-wrap items-center gap-x-3.5 gap-y-2.5 border-t border-border py-3.5 first:border-t-0">
       <div className="flex min-w-0 flex-1 basis-[260px] items-center gap-3.5">
         {seed === null ? (
-          <span
-            aria-hidden="true"
-            className="size-11 flex-none rounded-[15px] border-2 border-dashed border-muted-foreground/60"
-          />
+          <DashedTile size={44} />
         ) : (
           <UserAvatar src={avatarDataUri(seed)} size={44} tilt={tilt} />
         )}
