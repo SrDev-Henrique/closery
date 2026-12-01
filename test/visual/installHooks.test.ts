@@ -1,16 +1,17 @@
-import { existsSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
   CHECK_NAMES_SCRIPT,
+  commitMsgHookScript,
   HOOK_MARKER,
   hookScript,
   isOurHook,
   MISSING_SCRIPT_WARNING,
 } from "../../scripts/visual/install-hooks.mjs";
-import { createTempRepo, type TempRepo } from "./tempRepo";
+import { createTempRepo, SCRIPTS_DIR, type TempRepo } from "./tempRepo";
 
 // O pre-commit do check-names (spec §7): o script, a marca e o CLI que instala,
 // regrava e remove só o nosso, num repositório git temporário.
@@ -53,6 +54,25 @@ describe("hookScript", () => {
     expect(MISSING_SCRIPT_WARNING).toContain("aviso");
     expect(MISSING_SCRIPT_WARNING).toContain(CHECK_NAMES_SCRIPT);
     expect(MISSING_SCRIPT_WARNING).not.toMatch(/["$`\\\n]/);
+  });
+});
+
+describe("commitMsgHookScript", () => {
+  it("tem a mesma marca e o mesmo desvio do pre-commit e roda o check-names na mensagem ($1)", () => {
+    expect(commitMsgHookScript()).toBe(
+      [
+        "#!/bin/sh",
+        "# closery:check-names (instalado por scripts/visual/install-hooks.mjs)",
+        "if [ ! -f scripts/visual/check-names.mjs ]; then",
+        `  echo "${MISSING_SCRIPT_WARNING}" >&2`,
+        "  exit 0",
+        "fi",
+        'exec node scripts/visual/check-names.mjs --file="$1"',
+        "",
+      ].join("\n"),
+    );
+    expect(commitMsgHookScript()).not.toContain("\r");
+    expect(isOurHook(commitMsgHookScript())).toBe(true);
   });
 });
 
@@ -156,6 +176,101 @@ describe("install-hooks.mjs (CLI)", () => {
     expect(passed.stderr).toContain("falso:--staged");
     expect(passed.stderr).not.toContain(MISSING_SCRIPT_WARNING);
     expect(repo.git("log", "--format=%s").trim()).toBe("aceito");
+  });
+
+  const commitMsgHook = () => join(repo.dir, ".git", "hooks", "commit-msg");
+
+  it("instala também o commit-msg, uma vez só, e reinstalar não duplica", () => {
+    expect(repo.run("install-hooks.mjs").status).toBe(0);
+    expect(readFileSync(commitMsgHook(), "utf8")).toBe(commitMsgHookScript());
+    const again = repo.run("install-hooks.mjs");
+    expect(again.status).toBe(0);
+    expect(again.stdout).toContain("hook regravado");
+    expect(readFileSync(commitMsgHook(), "utf8")).toBe(commitMsgHookScript());
+    expect(readFileSync(defaultHook(), "utf8")).toBe(hookScript());
+  });
+
+  it("respeita o core.hooksPath também no commit-msg", () => {
+    repo.git("config", "core.hooksPath", ".githooks");
+    expect(repo.run("install-hooks.mjs").status).toBe(0);
+    expect(
+      readFileSync(join(repo.dir, ".githooks", "commit-msg"), "utf8"),
+    ).toBe(commitMsgHookScript());
+    expect(existsSync(commitMsgHook())).toBe(false);
+  });
+
+  it("recusa um commit-msg alheio com código 1, não o toca e não grava o pre-commit", () => {
+    repo.write(join(".git", "hooks", "commit-msg"), FOREIGN_HOOK);
+    const result = repo.run("install-hooks.mjs");
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("não é deste projeto");
+    expect(result.stderr).toContain("commit-msg");
+    expect(readFileSync(commitMsgHook(), "utf8")).toBe(FOREIGN_HOOK);
+    expect(existsSync(defaultHook())).toBe(false);
+  });
+
+  it("--remove apaga os dois nossos", () => {
+    repo.run("install-hooks.mjs");
+    const removed = repo.run("install-hooks.mjs", ["--remove"]);
+    expect(removed.status).toBe(0);
+    expect(existsSync(defaultHook())).toBe(false);
+    expect(existsSync(commitMsgHook())).toBe(false);
+  });
+
+  it("--remove com um commit-msg alheio tira o pre-commit nosso, deixa o alheio e sai com 1", () => {
+    repo.run("install-hooks.mjs");
+    repo.write(join(".git", "hooks", "commit-msg"), FOREIGN_HOOK);
+    const removed = repo.run("install-hooks.mjs", ["--remove"]);
+    expect(removed.status).toBe(1);
+    expect(removed.stderr).toContain("commit-msg");
+    expect(existsSync(defaultHook())).toBe(false);
+    expect(readFileSync(commitMsgHook(), "utf8")).toBe(FOREIGN_HOOK);
+  });
+
+  it("o commit-msg instalado deixa a mensagem passar com o aviso numa branch sem o check-names", () => {
+    expect(repo.run("install-hooks.mjs").status).toBe(0);
+    repo.write("leia.txt", "texto\n");
+    repo.git("add", "leia.txt");
+    const commit = repo.gitResult("commit", "-q", "-m", "primeiro");
+    expect(commit.status).toBe(0);
+    expect(commit.stderr).toContain(MISSING_SCRIPT_WARNING);
+  });
+
+  it("com o check-names na branch, o commit-msg recusa o termo da lista na mensagem e aceita a limpa", () => {
+    expect(repo.run("install-hooks.mjs").status).toBe(0);
+    mkdirSync(join(repo.dir, "scripts", "visual"), { recursive: true });
+    for (const file of [
+      "check-names.mjs",
+      "config.mjs",
+      "names.mjs",
+      "paths.mjs",
+    ]) {
+      copyFileSync(
+        join(SCRIPTS_DIR, file),
+        join(repo.dir, "scripts", "visual", file),
+      );
+    }
+    repo.write(
+      join(".git", "sdd", "nomes-proibidos.txt"),
+      "Zorvalda Quimbaia\n",
+    );
+    repo.write("leia.txt", "texto limpo\n");
+    repo.git("add", "leia.txt");
+    // O pre-commit também roda: o arquivo é limpo, então só a mensagem decide.
+    const refused = repo.gitResult(
+      "commit",
+      "-q",
+      "-m",
+      "assunto\n\ncorpo com Zorvalda Quimbaia",
+    );
+    const output = `${refused.stdout}${refused.stderr}`;
+    expect(refused.status).not.toBe(0);
+    expect(output).toContain("termo nº 1");
+    expect(output).not.toContain("Zorvalda");
+    expect(repo.gitResult("rev-parse", "--verify", "HEAD").status).not.toBe(0);
+    const passed = repo.gitResult("commit", "-q", "-m", "mensagem limpa");
+    expect(passed.status).toBe(0);
+    expect(repo.git("log", "--format=%s").trim()).toBe("mensagem limpa");
   });
 
   it.each([

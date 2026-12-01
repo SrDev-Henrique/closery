@@ -1,9 +1,12 @@
-// Instala o pre-commit que roda o check-names (spec §7):
-//   node scripts/visual/install-hooks.mjs           instala ou regrava o nosso
-//   node scripts/visual/install-hooks.mjs --remove  apaga só o nosso
-// Grava só o arquivo de `git rev-parse --git-path hooks/pre-commit` (respeita o
+// Instala os dois hooks que rodam o check-names (spec §7):
+//   pre-commit  confere o que entra no commit (--staged)
+//   commit-msg  confere a mensagem do commit (--file="$1")
+//   node scripts/visual/install-hooks.mjs           instala ou regrava os nossos
+//   node scripts/visual/install-hooks.mjs --remove  apaga só os nossos
+// Grava só os arquivos de `git rev-parse --git-path hooks/<nome>` (respeita o
 // core.hooksPath; fora da árvore de trabalho): é a exceção declarada à regra do
-// .git/sdd. Um pre-commit que não é deste projeto nunca é tocado (código 1).
+// .git/sdd. Um hook que não é deste projeto nunca é tocado (código 1): se um dos
+// dois for alheio, o outro também não é gravado.
 // Numa branch sem scripts/visual/check-names.mjs (uma branch antiga, ou a main
 // antes do merge do PR B) o hook deixa o commit passar com um aviso.
 import { execFileSync } from "node:child_process";
@@ -22,7 +25,7 @@ import { parseCliArgs } from "./config.mjs";
 
 export const HOOK_MARKER = "# closery:check-names";
 
-/** O script que o hook roda, relativo à raiz da árvore (o cwd de um hook do git). */
+/** O script que os hooks rodam, relativo à raiz da árvore (o cwd de um hook do git). */
 export const CHECK_NAMES_SCRIPT = "scripts/visual/check-names.mjs";
 
 /** O aviso do hook numa branch que não tem o {@link CHECK_NAMES_SCRIPT}. */
@@ -31,11 +34,17 @@ export const MISSING_SCRIPT_WARNING = `aviso (closery:check-names): esta branch 
 const USAGE = "Uso: node scripts/visual/install-hooks.mjs [--remove]";
 
 /**
- * O pre-commit, com LF (o sh do Git para Windows não aceita CRLF). Sem o
- * check-names na branch, avisa e sai com 0; com ele, o código é o do check-names.
+ * O que o git chama `hooks/<nome>`, com o comando que o hook roda no check-names.
+ * @typedef {{ name: string, command: string, script: () => string }} Hook
+ */
+
+/**
+ * O hook, com LF (o sh do Git para Windows não aceita CRLF). Sem o check-names na
+ * branch, avisa e sai com 0; com ele, o código é o do check-names.
+ * @param {string} args o que vem depois do script na linha do `exec`
  * @returns {string}
  */
-export function hookScript() {
+function guardedScript(args) {
   return [
     "#!/bin/sh",
     `${HOOK_MARKER} (instalado por scripts/visual/install-hooks.mjs)`,
@@ -43,10 +52,40 @@ export function hookScript() {
     `  echo "${MISSING_SCRIPT_WARNING}" >&2`,
     "  exit 0",
     "fi",
-    `exec node ${CHECK_NAMES_SCRIPT} --staged`,
+    `exec node ${CHECK_NAMES_SCRIPT} ${args}`,
     "",
   ].join("\n");
 }
+
+/**
+ * O pre-commit: confere o que está no índice.
+ * @returns {string}
+ */
+export function hookScript() {
+  return guardedScript("--staged");
+}
+
+/**
+ * O commit-msg: confere a mensagem, que o git passa como primeiro argumento.
+ * @returns {string}
+ */
+export function commitMsgHookScript() {
+  return guardedScript('--file="$1"');
+}
+
+/** @type {Hook[]} */
+const HOOKS = [
+  {
+    name: "pre-commit",
+    command: `node ${CHECK_NAMES_SCRIPT} --staged`,
+    script: hookScript,
+  },
+  {
+    name: "commit-msg",
+    command: `node ${CHECK_NAMES_SCRIPT} --file="$1"`,
+    script: commitMsgHookScript,
+  },
+];
 
 /**
  * É o nosso quando uma linha começa pela marca (seguida de espaço ou do fim).
@@ -59,11 +98,14 @@ export function isOurHook(content) {
     .some((line) => line === HOOK_MARKER || line.startsWith(`${HOOK_MARKER} `));
 }
 
-/** @returns {string} */
-function hookPath() {
+/**
+ * @param {string} name
+ * @returns {string}
+ */
+function hookPath(name) {
   return execFileSync(
     "git",
-    ["rev-parse", "--path-format=absolute", "--git-path", "hooks/pre-commit"],
+    ["rev-parse", "--path-format=absolute", "--git-path", `hooks/${name}`],
     { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
   ).trim();
 }
@@ -83,35 +125,50 @@ function main(argv) {
     console.error(USAGE);
     return 2;
   }
-  const file = hookPath();
-  const current = existsSync(file) ? readFileSync(file, "utf8") : null;
+  const slots = HOOKS.map((hook) => {
+    const file = hookPath(hook.name);
+    const current = existsSync(file) ? readFileSync(file, "utf8") : null;
+    return {
+      hook,
+      file,
+      current,
+      foreign: current !== null && !isOurHook(current),
+    };
+  });
   if (flags.remove === true) {
-    if (current === null) {
-      console.log(`nenhum pre-commit em ${file}: nada a remover.`);
-      return 0;
+    let status = /** @type {0 | 1} */ (0);
+    for (const { hook, file, current, foreign } of slots) {
+      if (current === null) {
+        console.log(`nenhum ${hook.name} em ${file}: nada a remover.`);
+      } else if (foreign) {
+        console.error(
+          `o ${hook.name} em ${file} não é deste projeto: nada foi removido.`,
+        );
+        status = 1;
+      } else {
+        rmSync(file);
+        console.log(`hook removido: ${file}`);
+      }
     }
-    if (!isOurHook(current)) {
-      console.error(
-        `o pre-commit em ${file} não é deste projeto: nada foi removido.`,
-      );
-      return 1;
-    }
-    rmSync(file);
-    console.log(`hook removido: ${file}`);
-    return 0;
+    return status;
   }
-  if (current !== null && !isOurHook(current)) {
-    console.error(
-      `já existe um pre-commit que não é deste projeto em ${file}; nada foi gravado. Junte à mão: acrescente a linha "[ ! -f ${CHECK_NAMES_SCRIPT} ] || node ${CHECK_NAMES_SCRIPT} --staged || exit 1" ao hook que existe.`,
-    );
+  const foreign = slots.filter((slot) => slot.foreign);
+  if (foreign.length > 0) {
+    for (const { hook, file } of foreign) {
+      console.error(
+        `já existe um ${hook.name} que não é deste projeto em ${file}; nada foi gravado. Junte à mão: acrescente a linha "[ ! -f ${CHECK_NAMES_SCRIPT} ] || ${hook.command} || exit 1" ao hook que existe.`,
+      );
+    }
     return 1;
   }
-  mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, hookScript());
-  chmodSync(file, 0o755);
-  console.log(
-    `${current === null ? "hook instalado" : "hook regravado"}: ${file}`,
-  );
+  for (const { hook, file, current } of slots) {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, hook.script());
+    chmodSync(file, 0o755);
+    console.log(
+      `${current === null ? "hook instalado" : "hook regravado"}: ${file}`,
+    );
+  }
   return 0;
 }
 
