@@ -2,7 +2,10 @@ import { cn } from "cn";
 
 import { SECTOR_COLOR_BG, type SectorColor } from "@/features/sectors/colors";
 
-/** Chip pequeno do setor na linha do histórico, só em "Todos os setores". */
+/**
+ * Chip do setor (22px) para linhas que misturam setores, como o histórico em "Todos os setores". Nome longo
+ * vira reticências dentro do chip; o texto inteiro fica no DOM.
+ */
 export function SectorChip({
   name,
   color,
@@ -11,7 +14,7 @@ export function SectorChip({
   color: SectorColor;
 }) {
   return (
-    <span className="inline-flex h-[22px] items-center gap-1.5 rounded-full bg-accent px-2.5 font-mono text-[11px] font-medium whitespace-nowrap">
+    <span className="inline-flex h-[22px] max-w-full min-w-0 items-center gap-1.5 rounded-full bg-accent px-[9px] font-mono text-[11px] leading-[normal] font-medium text-foreground">
       <span
         aria-hidden="true"
         className={cn(
@@ -19,7 +22,7 @@ export function SectorChip({
           SECTOR_COLOR_BG[color],
         )}
       />
-      {name}
+      <span className="min-w-0 truncate">{name}</span>
     </span>
   );
 }

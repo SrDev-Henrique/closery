@@ -19,7 +19,7 @@ export function HistoryDayGroup({
         <h2 className="font-heading text-[22px] leading-[normal] font-black tracking-[-0.02em]">
           {group.label}
         </h2>
-        <span className="font-mono text-[13px] text-muted-foreground">
+        <span className="font-mono text-[13px] font-medium text-muted-foreground">
           {group.date}
         </span>
       </div>

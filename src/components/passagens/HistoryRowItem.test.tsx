@@ -2,6 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { HistoryRow } from "@/features/handovers/history";
+import { avatarTilt } from "@/features/handovers/historyPresentation";
 import { spDate } from "../../../test/clock";
 import { HistoryRowItem } from "./HistoryRowItem";
 
@@ -311,6 +312,116 @@ describe("HistoryRowItem", () => {
     expect(
       document.querySelector('[aria-hidden="true"].border-dashed'),
     ).toBeTruthy();
+  });
+
+  describe("detalhes da linha (spec §6.5)", () => {
+    const missing = {
+      handoverId: null,
+      situation: "missing" as const,
+      deliveredByName: null,
+      deliveredAt: null,
+      deliveredById: null,
+      confirmedByName: null,
+      confirmedAt: null,
+    };
+
+    it("o tile tracejado inclina com o mesmo ângulo do avatar da linha", () => {
+      const key = row().key;
+      const angle = Number.parseFloat(avatarTilt(key));
+      expect(angle).not.toBe(0);
+
+      renderRow({ row: row(), showSector: false, sectorParam: null });
+      const frame = document.querySelector<HTMLElement>(
+        '[data-slot="user-avatar"]',
+      );
+      expect(frame?.style.transform).toBe(`rotate(${angle}deg)`);
+
+      document.body.innerHTML = "";
+      renderRow({
+        row: row({ ...missing }),
+        showSector: false,
+        sectorParam: null,
+      });
+      const tile = document.querySelector<HTMLElement>(
+        '[aria-hidden="true"].border-dashed',
+      );
+      expect(tile).toBeTruthy();
+      expect(tile?.style.transform).toBe(`rotate(${angle}deg)`);
+      expect(tile?.style.width).toBe("44px");
+      expect(tile?.style.height).toBe("44px");
+    });
+
+    it("o avatar vem da rota, não de data URI", () => {
+      renderRow({ row: row(), showSector: false, sectorParam: null });
+      expect(document.querySelector("img")?.getAttribute("src")).toBe(
+        "/api/avatar/v1/11111111-1111-4111-8111-111111111111",
+      );
+    });
+
+    it("linha 1 com gap 8, as duas linhas do bloco com 3px e horário em 500", () => {
+      renderRow({ row: row(), showSector: true, sectorParam: "todos" });
+      const name = screen.getByText("Turno Manhã");
+      const line1 = name.parentElement;
+      expect(line1).toHaveClass("gap-x-2");
+      expect(line1).not.toHaveClass("gap-x-3");
+      expect(line1?.parentElement).toHaveClass("flex", "flex-col", "gap-[3px]");
+      expect(screen.getByText("06:00–14:00")).toHaveClass("font-medium");
+    });
+
+    it("nome de turno longo quebra (min-w-0 break-words) e o texto continua inteiro", () => {
+      const long = "T".repeat(80);
+      renderRow({
+        row: row({ shiftName: long }),
+        showSector: false,
+        sectorParam: null,
+      });
+      const name = screen.getByText(long);
+      expect(name).toHaveClass("min-w-0", "break-words");
+    });
+
+    it("'Abrir': gap 6, padding 0 14 0 16, brilho 1,12 só nele, ícone de 15px", () => {
+      renderRow({ row: row(), showSector: false, sectorParam: null });
+      const link = screen.getByRole("link", { name: /Abrir/ });
+      expect(link).toHaveClass(
+        "h-10",
+        "max-md:h-11",
+        "gap-1.5",
+        "pl-4",
+        "pr-3.5",
+        "bg-accent",
+        "hover:brightness-[1.12]",
+        "transition-[filter]",
+        "motion-reduce:transition-none",
+      );
+      expect(link).not.toHaveClass("hover:brightness-110");
+      expect(link.querySelector("svg")).toHaveClass("size-[15px]");
+      expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    });
+
+    it.each([
+      ["Entregar turno", false],
+      ["Continuar passagem", true],
+    ])("'%s': gap 8, sem filtro de brilho, ícone de 15px", (label, hasDraft) => {
+      renderRow({
+        row: row({ ...missing, hasDraft }),
+        showSector: false,
+        sectorParam: null,
+      });
+      const link = screen.getByRole("link", { name: new RegExp(label) });
+      expect(link).toHaveClass("gap-2", "bg-primary", "h-10", "max-md:h-11");
+      expect(link.className).not.toMatch(/brightness/);
+      expect(link.className).not.toMatch(/transition-[filter]/);
+      expect(link.querySelector("svg")).toHaveClass("size-[15px]");
+    });
+
+    it("em 'Todos os setores' o chip do setor aparece depois do horário", () => {
+      renderRow({ row: row(), showSector: true, sectorParam: "todos" });
+      const line1 = screen.getByText("Turno Manhã").parentElement;
+      const texts = Array.from(line1?.children ?? []).map((child) =>
+        child.textContent?.trim(),
+      );
+      expect(texts).toEqual(["Turno Manhã", "06:00–14:00", "Setor Teste"]);
+    });
   });
 
   it("os selos usam 26px (size lg)", () => {
