@@ -31,6 +31,7 @@
     ir e voltar, mas não a recarregar a página.
   - Guias: `01-app/01-getting-started/08-caching.md`, `09-revalidating.md`,
     `02-guides/authentication-with-cache-components.md`.
+- **Largura e hidratação (P125).** A largura lê-se com `useSyncExternalStore(subscribe, snapshot, () => false)` (`useIsMobile`): na hidratação o React usa o snapshot de servidor em cada componente, inclusive nos que hidratam depois num `<Suspense>`. Nunca mude um valor de contexto (nem estado de um provider fora do `Suspense`) que um limite de `Suspense` ainda desidratado lê: a barra hidrata com o valor novo e o `#418` refaz a árvore. O clique lê a mídia na hora (`isMobileViewport()`), não de uma dependência.
 - `LayoutProps<"/">` / `PageProps<"/rota">` são tipos globais gerados pelo Next (typed routes).
 - **Cabeçalhos e robots (Fase 6).** `next.config.ts` envia os seis cabeçalhos de segurança em `/:path*`
   (`nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `frame-ancestors 'none'`,

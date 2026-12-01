@@ -161,7 +161,7 @@
 | P122 | Solicitações, Solicitação completa e Dashboard (E, F e G) não foram redesenhados | 🟠 | Aberto, não triado |
 | P123 | Ambiente de medição visual quebrado: relógio no código de produção, seeds trocados e configurações erradas | 🟡 | Resolvido |
 | P124 | A lista de nomes proibidos foi enfraquecida e não cobre os textos dos protótipos #4 a #6 | 🟠 | Resolvido |
-| P125 | Abaixo de 860px o shell hidrata com o erro #418 e refaz a árvore no cliente | 🟠 | Aberto, não triado |
+| P125 | Abaixo de 860px o shell hidrata com o erro #418 e refaz a árvore no cliente | 🟠 | Resolvido |
 
 ---
 
@@ -833,13 +833,6 @@
 **Registrado em:** 2026-11-30
 **Atualização (2026-12-01):** continua aberta. A Etapa 0 de cada tela refaz as configurações de cópia do protótipo e as de tela (para a E: `?setor`, `visao` e os estados além do Quadro, R-17); o `visual:proto` recusa as cópias antigas com a lista de nomes nova (P124). Na G, medir de novo o par "vazio", porque o seed do vazio mudou (P123).
 
-#### P125 — Abaixo de 860px o shell hidrata com o erro #418 e refaz a árvore no cliente 🟠
-**Estado:** Aberto, não triado
-**Arquivos:** `src/components/app-shell/` · `e2e/hydration.spec.ts` (teste (d), hoje `test.fixme`)
-**Impacto:** em qualquer página do shell com a janela abaixo de 860px (medido em `/`, `/passagens` e `/solicitacoes`, a 390px) o React reporta `Minified React error #418` (HTML diferente do servidor) e refaz a árvore no cliente, com ids `_r_` espalhados. Acima de 860px não ocorre. O teste (d) de `e2e/hydration.spec.ts` (Passagens no celular, com a folha de filtros aberta) está em `test.fixme` por causa disso, então a prova de hidratação da folha não roda. Provado anterior à branch `feat/visual-passagens-fechamento`: o mesmo caso, rodado em 390px no commit `2fef58b` (a `main` antes da branch, em worktree descartável) e no HEAD da branch, reprova igual nas duas pontas (erro #418 em `/` e em `/passagens`, no E2E de produção).
-**Correção:** — (achar o que o servidor e o cliente renderizam diferente abaixo de 860px, provavelmente a decisão por largura do shell; depois tirar o `fixme` do teste (d))
-**Registrado em:** 2026-12-01
-
 ## 2. Triado, plano pronto
 
 *(nenhuma)*
@@ -1159,3 +1152,12 @@ medido e some no tema escuro (1,19:1 sobre o card).
 **Correção:** — (passo 2: voltar a lista à regra do §22, tirando os termos genéricos e as exceções que só os anulavam, mantendo só os `!` das pessoas fictícias e tirando as cores; reconferir os cinco protótipos e acrescentar os textos de #4 a #6; trocar o texto do vocabulário; considerar um hook `commit-msg` com o mesmo verificador)
 **Registrado em:** 2026-11-30
 **Atualização (2026-12-01):** resolvida na branch `chore/ambiente-medicao`. A lista voltou à regra do `library-docs.md §22`: sem exceções `!` (nenhuma pessoa fictícia precisou), sem duplicados, sem cores e sem termos genéricos (palavra do domínio que já estava no código ou nos documentos versionados antes dos PRs #10 a #14); entraram os nomes e os textos operacionais dos seis protótipos, lidos nos `.dc.html`, nas 135 capturas e nos README. No repositório, a lista só acusa o termo já conhecido da P113. O `VISUAL_TEXTS.cancelReason` virou outra frase inventada, e o hook `commit-msg` (instalado pelo `bun run visual:hooks`, junto do `pre-commit`) confere as mensagens de commit, ignorando as linhas de comentário do git. As cópias de Passagens abrem sem erro com a lista nova; as de D a G são refeitas na Etapa 0 de cada tela, e o `visual:proto` as recusa até lá.
+
+#### P125 — Abaixo de 860px o shell hidrata com o erro #418 e refaz a árvore no cliente 🟠
+**Estado:** Resolvido
+**Arquivos:** `src/components/app-shell/` · `e2e/hydration.spec.ts` (testes (d) e (e))
+**Impacto:** em qualquer página do shell com a janela abaixo de 860px (medido em `/`, `/passagens` e `/solicitacoes`, a 390px) o React reporta `Minified React error #418` (HTML diferente do servidor) e refaz a árvore no cliente, com ids `_r_` espalhados. Acima de 860px não ocorre. O teste (d) de `e2e/hydration.spec.ts` (Passagens no celular, com a folha de filtros aberta) está em `test.fixme` por causa disso, então a prova de hidratação da folha não roda. Provado anterior à branch `feat/visual-passagens-fechamento`: o mesmo caso, rodado em 390px no commit `2fef58b` (a `main` antes da branch, em worktree descartável) e no HEAD da branch, reprova igual nas duas pontas (erro #418 em `/` e em `/passagens`, no E2E de produção).
+**Correção:** — (achar o que o servidor e o cliente renderizam diferente abaixo de 860px, provavelmente a decisão por largura do shell; depois tirar o `fixme` do teste (d))
+**Registrado em:** 2026-12-01
+**Atualização (2026-12-01):** resolvida na branch `feat/visual-passagens-fechamento`. Causa: o `useIsMobile` começava em `false` e virava `true` num efeito do `SidebarProvider` (fora do `Suspense`); a barra, num limite ainda desidratado, hidratava depois já com `isMobile = true` e renderizava o ramo do celular onde o servidor tinha o `<div>` do desktop. Correção: `useIsMobile` usa `useSyncExternalStore` com snapshot de servidor `false`, o `isMobile` saiu do valor do contexto (o `useSidebar()` o lê pelo hook) e o `toggleSidebar` lê a largura na hora do clique (`isMobileViewport()`). Os testes (d) e (e) de `e2e/hydration.spec.ts` rodam a 390px sem erro.
+
