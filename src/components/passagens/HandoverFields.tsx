@@ -138,7 +138,7 @@ function TextSection({
           className={cn(
             "text-base md:text-base",
             emphasized &&
-              "border-0 bg-on-pastel-soft focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-on-pastel",
+              "border-0 bg-on-pastel-soft focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-on-pastel dark:bg-on-pastel-soft dark:disabled:bg-on-pastel-soft",
           )}
           value={value}
           disabled={disabled}
