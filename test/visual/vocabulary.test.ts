@@ -174,4 +174,32 @@ describe("vocabulário contra a lista de nomes proibidos", () => {
       ).toEqual([]);
     },
   );
+
+  // Um texto inventado que é o começo de uma frase do protótipo é a mesma frase
+  // com um final diferente: o pixel e a lista de nomes não distinguem. O relatório
+  // leva só o número da linha da lista, nunca o termo.
+  it.skipIf(namesList === null)(
+    "nenhum texto do vocabulário é o começo de um termo da lista",
+    () => {
+      const fold = (text: string) =>
+        text
+          .normalize("NFD")
+          .replace(/\p{M}/gu, "")
+          .toLowerCase()
+          .replace(/\s+/g, " ")
+          .trim();
+      const strings = allStrings(VOCABULARY).map(fold);
+      const lines = (namesList?.terms ?? [])
+        .filter((term) =>
+          strings.some(
+            (text) =>
+              text.split(" ").length > 1 &&
+              term.value.startsWith(text) &&
+              term.value.length > text.length,
+          ),
+        )
+        .map((term) => `linha ${term.listLine} da lista`);
+      expect(lines).toEqual([]);
+    },
+  );
 });

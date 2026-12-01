@@ -139,7 +139,7 @@ export const VISUAL_TEXTS = freeze({
       status: "delivered",
     },
   ],
-  cancelReason: "Pedido duplicado",
+  cancelReason: "Aberta por engano, sem necessidade",
   // A solicitação do detalhe (estados de solicitacao-completa): descrição e comentários, em ordem.
   completeRequest: {
     description: "Reposição de lacres para o terminal B",
