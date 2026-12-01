@@ -70,4 +70,32 @@ describe("DarkField", () => {
     expect(input).toHaveAttribute("value", "2026-11-28");
     expect(input).toHaveClass("bg-transparent", "text-[20px]", "font-black");
   });
+
+  it("o campo mostra o foco no rótulo e declara o esquema escuro do calendário", () => {
+    render(
+      <DarkField
+        id="data"
+        label="Data"
+        value="2026-11-28"
+        onChange={vi.fn()}
+      />,
+    );
+    const label = screen.getByText("Data").closest("label");
+    expect(label).toHaveClass(
+      "focus-within:outline-2",
+      "focus-within:outline-solid",
+      "focus-within:outline-offset-2",
+      "focus-within:outline-on-pastel",
+      "scheme-dark",
+    );
+  });
+
+  it("o gatilho do turno tem recuo no foco", () => {
+    render(
+      <ShiftSelect value="t1" options={OPTIONS} onValueChange={vi.fn()} />,
+    );
+    expect(screen.getByRole("combobox")).toHaveClass(
+      "focus-visible:outline-offset-2",
+    );
+  });
 });

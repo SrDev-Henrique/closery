@@ -88,6 +88,30 @@ describe("HandoverFields — cards do handoff de passagem", () => {
   });
 });
 
+describe("HandoverFields — cartão amarelo", () => {
+  it("a ajuda usa a tinta do amarelo e o campo tem fundo próprio e foco visível", () => {
+    setup();
+    expect(
+      screen.getByText("Opcional. O que quem recebe precisa saber primeiro."),
+    ).toHaveClass("text-on-highlight-muted");
+    const field = screen.getAllByRole("textbox").at(-1);
+    expect(field).toHaveClass(
+      "bg-on-pastel-soft",
+      "border-0",
+      "focus-visible:outline-2",
+      "focus-visible:outline-solid",
+      "focus-visible:outline-on-pastel",
+    );
+  });
+
+  it("o campo do cartão branco continua com o fundo padrão", () => {
+    setup();
+    expect(screen.getAllByRole("textbox").at(-2)).not.toHaveClass(
+      "bg-on-pastel-soft",
+    );
+  });
+});
+
 describe("HandoverFields", () => {
   it("mostra as quatro seções, na ordem do briefing, com as ajudas", () => {
     setup();

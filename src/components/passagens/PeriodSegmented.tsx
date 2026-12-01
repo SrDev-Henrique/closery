@@ -73,7 +73,7 @@ export function PeriodSegmented({
         <div
           className={cn("grid gap-2", sheet ? "grid-cols-2" : "grid-cols-2")}
         >
-          <label className="flex flex-col gap-1 rounded-[18px] bg-accent px-3.5 py-2.5">
+          <label className="flex flex-col gap-1 rounded-[18px] bg-accent px-3.5 py-2.5 focus-within:ring-2 focus-within:ring-ring">
             <span className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
               De
             </span>
@@ -81,10 +81,10 @@ export function PeriodSegmented({
               type="date"
               value={from}
               onChange={(event) => onRange(event.target.value, to)}
-              className="min-w-0 border-0 bg-transparent font-heading text-[15px] font-bold outline-none"
+              className="min-w-0 border-0 bg-transparent font-heading text-base md:text-base font-bold outline-none"
             />
           </label>
-          <label className="flex flex-col gap-1 rounded-[18px] bg-accent px-3.5 py-2.5">
+          <label className="flex flex-col gap-1 rounded-[18px] bg-accent px-3.5 py-2.5 focus-within:ring-2 focus-within:ring-ring">
             <span className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-muted-foreground">
               Até
             </span>
@@ -92,7 +92,7 @@ export function PeriodSegmented({
               type="date"
               value={to}
               onChange={(event) => onRange(from, event.target.value)}
-              className="min-w-0 border-0 bg-transparent font-heading text-[15px] font-bold outline-none"
+              className="min-w-0 border-0 bg-transparent font-heading text-base md:text-base font-bold outline-none"
             />
           </label>
         </div>

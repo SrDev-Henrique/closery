@@ -111,6 +111,14 @@ describe("CorrectionForm — visual do handoff", () => {
   });
 });
 
+describe("CorrectionForm — campos", () => {
+  it("o motivo tem 16px em todos os breakpoints", () => {
+    setup();
+    expect(reasonField()).toHaveClass("text-base", "md:text-base");
+    expect(reasonField()).not.toHaveClass("text-[15px]");
+  });
+});
+
 describe("CorrectionForm", () => {
   beforeEach(() => {
     for (const mock of Object.values(mocks)) mock.mockReset();

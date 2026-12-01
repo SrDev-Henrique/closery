@@ -159,7 +159,7 @@ export function CorrectionForm({
             <Textarea
               id={`${uid}-reason`}
               maxLength={REASON_MAX_LENGTH}
-              className="min-h-21 rounded-[18px] bg-accent p-3.5 text-[15px] leading-[1.5] outline-none"
+              className="min-h-21 rounded-[18px] bg-accent p-3.5 text-base md:text-base leading-[1.5] outline-none"
               value={reason}
               disabled={pending}
               onChange={(event) => setReason(event.target.value)}

@@ -91,7 +91,7 @@ export function QuantityCounter({
           pattern="[0-9]*"
           maxLength={String(MAX_QUANTITY).length}
           autoComplete="off"
-          className="w-14 max-md:h-11 border-0 bg-transparent text-center font-heading text-[20px] leading-none font-black tabular-nums outline-none max-md:text-base"
+          className="w-14 max-md:h-11 border-0 bg-transparent text-center font-heading text-base md:text-[20px] leading-none font-black tabular-nums outline-none"
           aria-label={`Quantidade de ${label}`}
           value={draft ?? String(value)}
           disabled={disabled}

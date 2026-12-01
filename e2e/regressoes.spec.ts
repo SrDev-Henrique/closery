@@ -3,7 +3,7 @@ import type { Pool } from "pg";
 
 import type { Db } from "@/db/types";
 
-import { openE2eDb } from "./db";
+import { insertHandover, insertUser, openE2eDb } from "./db";
 import { seedSector, signUpOperator, test } from "./helpers";
 
 // Provas por estilo calculado (Chromium real) das regressões do hotfix das telas. Cada tarefa do plano
@@ -84,3 +84,140 @@ for (const theme of THEMES) {
     expect(optionBg).not.toBe("rgba(0, 0, 0, 0)");
   });
 }
+
+// ---------------------------------------------------------------- campos legíveis e com foco (Task 2)
+const WIDTHS = [
+  { name: "celular", width: 390, height: 844 },
+  { name: "desktop", width: 1440, height: 900 },
+] as const;
+
+for (const viewport of WIDTHS) {
+  test(`campos (${viewport.name}): digitação com 16px e contador com ${viewport.name === "celular" ? 16 : 20}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({
+      width: viewport.width,
+      height: viewport.height,
+    });
+    const data = await seedSector(db);
+    await signUpOperator(page, db, data.sector.id, "Ana Teste");
+    await page.goto(
+      `/passagens/nova?turno=${data.shift.id}&data=${data.today}`,
+    );
+    await expect(
+      page.getByRole("heading", { name: "Passagem de turno" }),
+    ).toBeVisible();
+
+    await expect(page.getByLabel("Quantidade de Rede de proteção")).toHaveCSS(
+      "font-size",
+      viewport.name === "celular" ? "16px" : "20px",
+    );
+    await page
+      .getByRole("button", { name: "Adicionar observação em Rede de proteção" })
+      .click();
+    await expect(
+      page.getByRole("textbox", {
+        name: "Observação de Rede de proteção",
+        exact: true,
+      }),
+    ).toHaveCSS("font-size", "16px");
+    await expect(page.locator("textarea").first()).toHaveCSS(
+      "font-size",
+      "16px",
+    );
+  });
+
+  test(`campos (${viewport.name}): observação do recebimento e datas do Intervalo com 16px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({
+      width: viewport.width,
+      height: viewport.height,
+    });
+    const data = await seedSector(db);
+    const ana = await insertUser(db, {
+      role: "operator",
+      sectorId: data.sector.id,
+      name: "Ana Teste",
+    });
+    const created = await insertHandover(db, {
+      sectorId: data.sector.id,
+      shiftId: data.shift.id,
+      operationalDate: data.today,
+      status: "delivered",
+      deliveredBy: ana.id,
+      shiftNameSnapshot: "Turno Dia",
+    });
+    await signUpOperator(page, db, data.sector.id, "Bia Teste");
+
+    await page.goto(`/passagens/${created.id}`);
+    await expect(
+      page.getByLabel("Observação do recebimento (opcional)"),
+    ).toHaveCSS("font-size", "16px");
+
+    await page.goto(
+      `/passagens?periodo=intervalo&de=${data.today}&ate=${data.today}`,
+    );
+    // No celular as datas ficam no sheet de filtros.
+    if (viewport.name === "celular") {
+      await page.getByRole("button", { name: /^Filtros/ }).click();
+    }
+    const dates = page.locator('input[type="date"]:visible');
+    await expect(dates.first()).toBeVisible();
+    for (const field of await dates.all()) {
+      if (await field.isVisible())
+        await expect(field).toHaveCSS("font-size", "16px");
+    }
+  });
+}
+
+test("foco por teclado: o campo de data escuro e o gatilho do turno mostram contorno de 2px", async ({
+  page,
+}) => {
+  const data = await seedSector(db);
+  await signUpOperator(page, db, data.sector.id, "Ana Teste");
+  await page.goto(`/passagens/nova?turno=${data.shift.id}&data=${data.today}`);
+  await expect(
+    page.getByRole("heading", { name: "Passagem de turno" }),
+  ).toBeVisible();
+
+  const date = page.getByLabel("Data", { exact: true });
+  const label = date.locator("xpath=..");
+  // O ícone nativo do calendário sai claro sobre o fundo escuro.
+  await expect(date).toHaveCSS("color-scheme", "dark");
+  await expect(label).toHaveCSS("color-scheme", "dark");
+
+  await page.getByRole("combobox", { name: "Turno" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(date).toBeFocused();
+  await expect(label).toHaveCSS("outline-style", "solid");
+  await expect(label).toHaveCSS("outline-width", "2px");
+  await expect(label).toHaveCSS("outline-offset", "2px");
+
+  await page.getByRole("combobox", { name: "Turno" }).focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  const trigger = page.getByRole("combobox", { name: "Turno" });
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveCSS("outline-style", "solid");
+  await expect(trigger).toHaveCSS("outline-offset", "2px");
+});
+
+test("foco por teclado: as datas do Intervalo mostram o anel no rótulo", async ({
+  page,
+}) => {
+  const data = await seedSector(db);
+  await signUpOperator(page, db, data.sector.id, "Ana Teste");
+  await page.goto(
+    `/passagens?periodo=intervalo&de=${data.today}&ate=${data.today}`,
+  );
+  const date = page.locator('input[type="date"]:visible').first();
+  await expect(date).toBeVisible();
+  await date.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(date).toBeFocused();
+  const label = date.locator("xpath=..");
+  const shadow = await label.evaluate((el) => getComputedStyle(el).boxShadow);
+  expect(shadow).not.toBe("none");
+});

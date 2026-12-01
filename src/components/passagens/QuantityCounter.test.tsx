@@ -61,7 +61,7 @@ describe("QuantityCounter — pílula do handoff de passagem", () => {
     expect(input()).toHaveClass(
       "w-14",
       "font-heading",
-      "text-[20px]",
+      "md:text-[20px]",
       "font-black",
       "tabular-nums",
     );
@@ -202,8 +202,8 @@ describe("QuantityCounter", () => {
     expect(heightUnit(input().className, "max-md:")).toBe(TOUCH_UNIT);
     expect(input()).toHaveClass(
       "font-heading",
-      "text-[20px]",
-      "max-md:text-base",
+      "text-base",
+      "md:text-[20px]",
       "tabular-nums",
       "text-center",
     );

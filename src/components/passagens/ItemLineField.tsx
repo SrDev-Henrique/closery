@@ -63,7 +63,7 @@ export function ItemLineField({
             type="text"
             autoComplete="off"
             maxLength={ITEM_NOTE_MAX_LENGTH}
-            className="h-11 rounded-[16px] bg-accent px-4 text-[15px] leading-[normal] outline-none"
+            className="h-11 rounded-[16px] bg-accent px-4 text-base md:text-base leading-[normal] outline-none"
             aria-label={`Observação de ${line.name}`}
             value={draft}
             disabled={disabled}

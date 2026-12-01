@@ -117,12 +117,13 @@ describe("ItemLineField", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("a observação aceita 200 caracteres, com fonte de 15px do protótipo", () => {
+  it("a observação aceita 200 caracteres, com fonte de 16px", () => {
     setup({ note: "x" });
 
     const field = screen.getByLabelText("Observação de Rede de proteção");
     expect(field).toHaveAttribute("maxlength", "200");
-    expect(field).toHaveClass("text-[15px]");
+    expect(field).toHaveClass("text-base", "md:text-base");
+    expect(field).not.toHaveClass("text-[15px]");
   });
 
   it("o autosave continua a cada tecla; salvar/cancelar comitam explicitamente", async () => {
