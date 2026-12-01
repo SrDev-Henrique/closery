@@ -12,9 +12,10 @@ export type ProgressRow = {
   done: boolean;
 };
 
-// Um item "tem valor" quando a quantidade não é zero ou há observação.
+// Um item "tem valor" quando a quantidade é maior que zero ou a observação tem
+// texto depois do trim (PD-E7: só espaços não conta).
 export function hasValue(quantity: number, note: string): boolean {
-  return quantity !== 0 || note !== "";
+  return quantity > 0 || note.trim() !== "";
 }
 
 export function filledCount(

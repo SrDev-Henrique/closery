@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -115,6 +121,27 @@ describe("HandoverForm — rail do handoff", () => {
     expect(screen.getByText("Próximo turno")).toBeInTheDocument();
     const rail = screen.getByRole("complementary");
     expect(rail).toHaveClass("@min-[1080px]/main:w-[340px]");
+  });
+});
+
+describe("HandoverForm — checklist (PD-E7)", () => {
+  const railRow = (label: string) =>
+    within(screen.getByRole("complementary")).getByText(label).closest("li");
+
+  it("observação só com espaços não conta como item com valor", () => {
+    renderForm({ ...STATE, controls: [{ ...REDE, note: "   " }] });
+    expect(railRow("Controles")).toHaveTextContent("0 de 1");
+  });
+
+  it("observação com texto conta", () => {
+    renderForm({ ...STATE, controls: [{ ...REDE, note: "Observação A" }] });
+    expect(railRow("Controles")).toHaveTextContent("1 de 1");
+  });
+
+  it("quantidade no máximo de 99.999 conta como um item com valor", () => {
+    renderForm({ ...STATE, controls: [{ ...REDE, quantity: 99_999 }] });
+    expect(railRow("Controles")).toHaveTextContent("1 de 1");
+    expect(railRow("Estoque")).toHaveTextContent("0 de 1");
   });
 });
 

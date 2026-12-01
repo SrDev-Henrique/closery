@@ -48,6 +48,20 @@ describe("hasValue", () => {
   it("observação com texto tem valor, mesmo com quantidade zero", () => {
     expect(hasValue(0, "Observação A")).toBe(true);
   });
+
+  it("observação só com espaços, tabs ou quebras de linha não tem valor (PD-E7)", () => {
+    expect(hasValue(0, " ")).toBe(false);
+    expect(hasValue(0, "   ")).toBe(false);
+    expect(hasValue(0, "\n\t ")).toBe(false);
+  });
+
+  it("a observação com texto cercado de espaços tem valor", () => {
+    expect(hasValue(0, "  Observação A  ")).toBe(true);
+  });
+
+  it("quantidade positiva tem valor mesmo com observação só de espaços", () => {
+    expect(hasValue(2, "   ")).toBe(true);
+  });
 });
 
 describe("filledCount", () => {
@@ -69,6 +83,15 @@ describe("filledCount", () => {
 
   it("tudo em zero e sem observação conta 0", () => {
     expect(filledCount(CONTROLS, values())).toBe(0);
+  });
+
+  it("observação só com espaços não conta", () => {
+    const current = applyChange(values(), {
+      field: "note",
+      itemId: "c1",
+      value: "   ",
+    });
+    expect(filledCount(CONTROLS, current)).toBe(0);
   });
 });
 
@@ -153,6 +176,19 @@ describe("handoverProgress", () => {
     );
     expect(rows[2]).toMatchObject({ value: "Vazio", done: false });
     expect(rows[3]).toMatchObject({ value: "Vazio", done: false });
+  });
+
+  it("observação só com espaços deixa a linha em '0 de M' e não feita", () => {
+    const current = applyChange(values(), {
+      field: "note",
+      itemId: "c1",
+      value: "  ",
+    });
+    const [controls] = handoverProgress(
+      { controls: CONTROLS, stock: STOCK },
+      current,
+    );
+    expect(controls).toMatchObject({ value: "0 de 2", done: false });
   });
 
   it("setor sem itens: '0 de 0' e linha não feita", () => {
