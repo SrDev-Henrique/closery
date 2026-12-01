@@ -30,7 +30,7 @@ export function EmptyCard({
   return (
     <div className="flex flex-col items-start gap-4 rounded-[32px] bg-card p-8 max-md:p-5.5">
       <UserAvatar src={avatarSrc} size={avatarSize} tilt={-5} />
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1.5">
         <h2 className="font-heading text-[28px] leading-[1.1] font-black tracking-[-0.02em]">
           {title}
         </h2>

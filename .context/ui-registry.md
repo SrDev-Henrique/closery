@@ -1159,7 +1159,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** vazio em cartão grande com avatar genérico, o das telas de Passagens (`HandoverHistory`: nenhum setor ativo, setor inativo, sem passagens no período). O vazio das listas de cadastro continua sendo o `EmptyState`.
 - **Como funciona:** props `{ title, description?, avatarSrc, avatarSize? (padrão 84), action? }`. Cartão `bg-card` de raio 32, padding 32 (22 no celular), `gap-4`; `UserAvatar` inclinado −5°; `<h2>` Satoshi 900 28px/1,1 com `tracking-[-0.02em]`; descrição 15px `muted-foreground` com `leading-[normal]`. `action` é um nó: quem chama passa o `<Link>` com `EMPTY_CARD_ACTION_CLASS` (botão primário de 48px, raio cheio, Satoshi 16/700, foco por contorno sólido mais anel). `avatarSrc` é gerado por quem chama (servidor).
 - **Usa:** `UserAvatar`, tokens `card`, `primary`, `primary-foreground`, `muted-foreground`, `ring`.
-- **Histórico:** 2026-12-01 - Fechamento do visual de Passagens (Task 4): extraído do `EmptyState visual="card"`, sem mudar nenhum valor.
+- **Histórico:** 2026-12-01 - Fechamento do visual de Passagens (Task 4): extraído do `EmptyState visual="card"`, sem mudar nenhum valor. 2026-12-01 — passe de pixel (rodada 2): título e descrição a 6px (`gap-1.5`; era `gap-1`, 4px).
 
 ### DashedTile
 

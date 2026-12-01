@@ -31,6 +31,13 @@ describe("EmptyCard", () => {
     expect(container.querySelector("img")).toHaveAttribute("src", SRC);
   });
 
+  it("título e descrição ficam a 6px um do outro (gap-1.5, como o protótipo)", () => {
+    render(<EmptyCard title="Vazio." description="Detalhe." avatarSrc={SRC} />);
+    const text = screen.getByRole("heading", { level: 2 }).parentElement;
+    expect(text).toHaveClass("flex", "flex-col", "gap-1.5");
+    expect(text).not.toHaveClass("gap-1");
+  });
+
   it("o cartão tem as classes do vazio de hoje (raio 32, card, padding 32 e 22 no celular)", () => {
     const { container } = render(<EmptyCard title="Vazio." avatarSrc={SRC} />);
 
