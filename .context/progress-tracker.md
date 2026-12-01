@@ -230,7 +230,7 @@ Spec `docs/superpowers/specs/2026-12-01-visual-passagem-de-turno-refeita-design.
 - ✅ Legibilidade: nenhum defeito novo (P109, link esticado, área de toque por pseudo-elemento, campos pelo contêiner)
 - ✅ Revisão final em três lentes e rodada de correções (o "Desfazer" fecha ao sair, foco por contorno no acordeão e no contador, E2E da saída pelo shell, saída com campo apagado não exclui, guardas de toque e da passagem padrão); o resto virou a P128, a P129 e a P130
 - ✅ Documentos: pendências, registro de componentes, tokens, regras (2.7), library-docs, architecture (PD-D1, PD-E1 a PD-E19) e a spec
-- ⬜ Portão (o controlador roda e anota os números no PR)
+- ✅ Portão: `check-types` e `lint` limpos; Vitest 7238 testes em 448 arquivos (em seis partes; a soma bate com o `git ls-files` dos testes); E2E 115 passed com o build de produção; `build` verde; `visual:names --range=main...HEAD` limpo; nenhum arquivo do handoff no git (2026-12-01)
 - ⬜ Merge pelo dono; depois, a E
 
 ## Hotfix das regressões das telas (2026-11-30) · ✅
