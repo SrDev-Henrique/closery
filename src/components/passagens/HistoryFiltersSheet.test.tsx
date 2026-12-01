@@ -1,9 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { parseHistoryFilters } from "@/features/handovers/historyFilters";
+import { DATE_DEBOUNCE_MS } from "@/features/handovers/limits";
 import { HistoryFiltersSheet } from "./HistoryFiltersSheet";
 
 const mocks = vi.hoisted(() => ({ replace: vi.fn() }));
@@ -38,6 +39,7 @@ function renderSheet(
         items={items}
         total={total}
         sectorParam={null}
+        today="2026-11-21"
       />
     </TooltipProvider>,
   );
@@ -152,6 +154,7 @@ describe("HistoryFiltersSheet", () => {
           items={ITEMS}
           total={19}
           sectorParam={null}
+          today="2026-11-21"
         />
       </TooltipProvider>,
     );
@@ -180,6 +183,7 @@ describe("HistoryFiltersSheet", () => {
           items={ITEMS}
           total={3}
           sectorParam={null}
+          today="2026-11-21"
         />
       </TooltipProvider>
     );
@@ -197,6 +201,39 @@ describe("HistoryFiltersSheet", () => {
     // Intervalo corrigido pelo servidor (limite de 93 dias).
     rerender(view({ ...base, from: "2026-08-20" }));
     expect(screen.getByLabelText("De")).toHaveValue("2026-08-20");
+  });
+
+  it("no Intervalo as datas são cartões de 16px logo abaixo do Período e navegam depois da pausa", () => {
+    vi.useFakeTimers();
+    try {
+      renderSheet(true, 19, vi.fn(), {
+        ...FILTERS,
+        period: "range",
+        from: "2026-11-15",
+        to: "2026-11-21",
+      });
+      const group = screen.getByRole("group", { name: "Intervalo" });
+      expect(group).toHaveClass("grid", "grid-cols-2");
+      expect(screen.getByLabelText("De")).toHaveClass("text-base");
+
+      fireEvent.change(screen.getByLabelText("De"), {
+        target: { value: "2026-11-05" },
+      });
+      expect(mocks.replace).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(DATE_DEBOUNCE_MS);
+      });
+      expect(mocks.replace).toHaveBeenCalledWith(
+        "/passagens?periodo=intervalo&de=2026-11-05&ate=2026-11-21",
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("fora do Intervalo a folha não mostra datas", () => {
+    renderSheet();
+    expect(screen.queryByLabelText("De")).not.toBeInTheDocument();
   });
 
   it("com zero passagens o rodapé diz 'Nenhuma passagem'", () => {

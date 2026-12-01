@@ -1,11 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-
 import {
   type HistoryFilters as Filters,
   parseHistoryFilters,
 } from "@/features/handovers/historyFilters";
+import { DATE_DEBOUNCE_MS } from "@/features/handovers/limits";
 import { HistoryFilters } from "./HistoryFilters";
 
 const mocks = vi.hoisted(() => ({ replace: vi.fn() }));
@@ -42,6 +42,7 @@ function renderFilters(
       shifts={SHIFTS}
       items={ITEMS}
       sectorParam={sectorParam}
+      today="2026-11-21"
     />,
   );
 }
@@ -106,6 +107,7 @@ describe("HistoryFilters — aplica na hora", () => {
         shifts={[]}
         items={[]}
         sectorParam="todos"
+        today="2026-11-21"
       />,
     );
     expect(
@@ -119,21 +121,80 @@ describe("HistoryFilters — aplica na hora", () => {
     ).toBeInTheDocument();
   });
 
-  it("intervalo mostra De/Até e navega só com as duas datas válidas", async () => {
-    const user = userEvent.setup();
-    renderFilters({
-      ...DEFAULTS,
-      period: "range",
-      from: "2026-11-15",
-      to: "2026-11-21",
-    });
-    expect(screen.getByLabelText("De")).toHaveValue("2026-11-15");
-    expect(screen.getByLabelText("Até")).toHaveValue("2026-11-21");
-    await user.clear(screen.getByLabelText("De"));
-    await user.type(screen.getByLabelText("De"), "2026-11-01");
-    expect(mocks.replace).toHaveBeenCalledWith(
-      "/passagens?periodo=intervalo&de=2026-11-01&ate=2026-11-21",
-    );
+  it("intervalo mostra De/Até numa segunda linha e navega só depois da pausa, com as duas datas completas", () => {
+    vi.useFakeTimers();
+    try {
+      renderFilters({
+        ...DEFAULTS,
+        period: "range",
+        from: "2026-11-15",
+        to: "2026-11-21",
+      });
+      expect(screen.getByLabelText("De")).toHaveValue("2026-11-15");
+      expect(screen.getByLabelText("Até")).toHaveValue("2026-11-21");
+
+      // Segunda linha: o grupo das datas não contém as pílulas de Turno, Item e Situação.
+      const dates = screen.getByRole("group", { name: "Intervalo" });
+      expect(
+        dates.contains(screen.getByRole("combobox", { name: "Turno" })),
+      ).toBe(false);
+      expect(
+        dates.contains(screen.getByRole("combobox", { name: "Situação" })),
+      ).toBe(false);
+
+      fireEvent.change(screen.getByLabelText("De"), {
+        target: { value: "0202-11-01" },
+      });
+      fireEvent.change(screen.getByLabelText("De"), {
+        target: { value: "2026-11-01" },
+      });
+      act(() => {
+        vi.advanceTimersByTime(DATE_DEBOUNCE_MS - 1);
+      });
+      expect(mocks.replace).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      expect(mocks.replace).toHaveBeenCalledTimes(1);
+      expect(mocks.replace).toHaveBeenCalledWith(
+        "/passagens?periodo=intervalo&de=2026-11-01&ate=2026-11-21",
+      );
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("fora do Intervalo não há campos de data", () => {
+    renderFilters();
+    expect(screen.queryByLabelText("De")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("group", { name: "Intervalo" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("data parcial ou De depois de Até não navega pela pausa", () => {
+    vi.useFakeTimers();
+    try {
+      renderFilters({
+        ...DEFAULTS,
+        period: "range",
+        from: "2026-11-15",
+        to: "2026-11-21",
+      });
+      fireEvent.change(screen.getByLabelText("De"), { target: { value: "" } });
+      act(() => {
+        vi.advanceTimersByTime(DATE_DEBOUNCE_MS * 2);
+      });
+      fireEvent.change(screen.getByLabelText("De"), {
+        target: { value: "2026-11-30" },
+      });
+      act(() => {
+        vi.advanceTimersByTime(DATE_DEBOUNCE_MS * 2);
+      });
+      expect(mocks.replace).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("as datas seguem a URL: 'Limpar filtros' e o intervalo corrigido pelo servidor não deixam o rascunho velho", () => {
@@ -158,6 +219,7 @@ describe("HistoryFilters — aplica na hora", () => {
         shifts={SHIFTS}
         items={ITEMS}
         sectorParam={null}
+        today="2026-11-21"
       />,
     );
     expect(screen.getByLabelText("De")).toHaveValue("2026-08-20");
@@ -170,6 +232,7 @@ describe("HistoryFilters — aplica na hora", () => {
         shifts={SHIFTS}
         items={ITEMS}
         sectorParam={null}
+        today="2026-11-21"
       />,
     );
     rerender(
@@ -183,6 +246,7 @@ describe("HistoryFilters — aplica na hora", () => {
         shifts={SHIFTS}
         items={ITEMS}
         sectorParam={null}
+        today="2026-11-21"
       />,
     );
     expect(screen.getByLabelText("De")).toHaveValue("2026-11-15");
@@ -210,6 +274,7 @@ describe("HistoryFilters — aplica na hora", () => {
         shifts={SHIFTS}
         items={ITEMS}
         sectorParam={null}
+        today="2026-11-21"
       />,
     );
     expect(screen.getByLabelText("De")).toBe(from);

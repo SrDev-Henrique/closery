@@ -155,7 +155,8 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
 
   const extras = sectorParam === null ? {} : { sector: sectorParam };
   const showSector = admin && sectorId === null;
-  const minDate = addDays(todayInSaoPaulo(now), -MAX_DAYS_BACK);
+  const today = todayInSaoPaulo(now);
+  const minDate = addDays(today, -MAX_DAYS_BACK);
   const groups = groupHistoryByDay(history.rows, now);
   const clearFilters = {
     ...applied,
@@ -176,6 +177,7 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
             items={items}
             total={history.total}
             sectorParam={sectorParam}
+            today={today}
           />
         </div>
       </div>
@@ -185,6 +187,7 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
         shifts={shifts}
         items={items}
         sectorParam={sectorParam}
+        today={today}
       />
       <div className="flex flex-col gap-5 max-md:gap-6">
         <div className="flex flex-wrap items-center justify-between gap-2">

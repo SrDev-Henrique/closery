@@ -4,9 +4,9 @@ import { X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
+import { DateRangeField } from "@/components/filters/DateRangeField";
 import { FilterPill } from "@/components/passagens/FilterPill";
 import { PeriodSegmented } from "@/components/passagens/PeriodSegmented";
-import { useRangeDraft } from "@/components/passagens/useRangeDraft";
 import {
   buildHistoryHref,
   type HistoryFilters as Filters,
@@ -20,7 +20,6 @@ import {
   shiftOptions,
 } from "@/features/handovers/historyOptions";
 import { activeFilterCount } from "@/features/handovers/historyPresentation";
-import { isIsoDate } from "@/features/handovers/saoPaulo";
 import type {
   HistoryItemChoice,
   ShiftChoice,
@@ -36,28 +35,21 @@ export function HistoryFilters({
   shifts,
   items = [],
   sectorParam,
+  today,
 }: {
   filters: Filters;
   shifts: readonly (ShiftChoice & { active?: boolean })[];
   items?: readonly HistoryItemChoice[];
   sectorParam: string | null;
+  today: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const { from, to, setFrom, setTo } = useRangeDraft(filters);
   const extras = sectorParam === null ? {} : { sector: sectorParam };
 
   function apply(patch: Partial<Filters>) {
     const href = buildHistoryHref({ ...filters, ...patch }, extras);
     startTransition(() => router.replace(href));
-  }
-
-  function setRange(nextFrom: string, nextTo: string) {
-    setFrom(nextFrom);
-    setTo(nextTo);
-    if (isIsoDate(nextFrom) && isIsoDate(nextTo) && nextFrom <= nextTo) {
-      apply({ period: "range", from: nextFrom, to: nextTo });
-    }
   }
 
   const shiftChoices = shiftOptions(shifts);
@@ -69,14 +61,11 @@ export function HistoryFilters({
   );
 
   return (
-    <div className="flex flex-col gap-4 max-md:hidden">
+    <div className="flex flex-col gap-3 max-md:hidden">
       <div className="flex flex-wrap items-center gap-2.5">
         <PeriodSegmented
           value={filters.period}
-          from={from}
-          to={to}
           onPeriod={(period: HistoryPeriod) => apply({ period })}
-          onRange={setRange}
         />
         {shifts.length > 0 && (
           <FilterPill
@@ -119,6 +108,15 @@ export function HistoryFilters({
           </Link>
         )}
       </div>
+      {filters.period === "range" && (
+        <DateRangeField
+          from={filters.from}
+          to={filters.to}
+          today={today}
+          skin="pill"
+          onRange={(from, to) => apply({ period: "range", from, to })}
+        />
+      )}
       <span className="sr-only" aria-live="polite">
         {pending ? "Atualizando histórico" : ""}
       </span>

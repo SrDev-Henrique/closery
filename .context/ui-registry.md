@@ -1077,12 +1077,20 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Histórico:** 2026-12-01 - Fechamento do visual de Passagens (Task 5): extraído do `HandoverHeader` sem mudar o comportamento; o corte do intervalo (`clampHistoryRange`) saiu do `parseRange` na mesma tarefa.
 
 ### useRangeDraft
-- **Status:** ✅ pronto (2026-11-30)
+- **Status:** 🗑 removido (2026-12-01)
 - **Local:** `src/components/passagens/useRangeDraft.ts` (hook cliente)
 - **Propósito:** guardar o rascunho das datas do Intervalo (De/Até) sem desacordo com a URL.
 - **Como funciona:** `useRangeDraft({ period, from, to })` devolve `{ from, to, setFrom, setTo }`. A URL manda: quando período, início ou fim vindos dela mudam (Limpar filtros, correção do servidor, outro setor), o rascunho acompanha. Usa o padrão do React de ajustar o estado durante o render (chave `period|from|to`), sem `useEffect` e sem remontar o campo, então quem digita não perde o foco. Uma data parcial, que não navega, fica só no rascunho.
 - **Usa:** `useState`; tipo `HistoryFilters`.
-- **Histórico:** 2026-11-30 — hotfix das regressões (PA-03): criado; antes cada componente guardava `useState(filters.from)`, que não seguia a URL.
+- **Histórico:** 2026-11-30 — hotfix das regressões (PA-03): criado; antes cada componente guardava `useState(filters.from)`, que não seguia a URL. 2026-12-01 - Fechamento (Task 12): removido; o rascunho e a leitura da URL agora são do DateRangeField.
+
+### DateRangeField
+- **Status:** ✅ pronto (2026-12-01)
+- **Local:** `src/components/filters/DateRangeField.tsx` (cliente) e `isCompleteIsoDate`
+- **Propósito:** o Intervalo de datas dos filtros: `De` e `Até`, com as regras de navegação dentro da peça.
+- **Como funciona:** `DateRangeField({ from, to, today, skin, onRange })`. `skin="pill"` (desktop): duas pílulas de 44px em `bg-card`, `px-4`, rótulo mono 11px maiúsculo `muted-foreground` ao lado do `<input type="date">` sem borda (Satoshi 700 14px, 129px), gap 10. `skin="card"` (folha): grade de 2 colunas, gap 8, cartões `accent` de raio 18, padding `10px 14px`, rótulo acima (gap 4), input de 16px (o iOS não dá zoom). Anel de foco de 2px em `ring` no rótulo (`focus-within`). `max` = `today` (vem do servidor); sem `min`. Rascunho local que volta a ler a URL quando `from`/`to` mudam (ajuste de estado no render). Data completa = `YYYY-MM-DD` válida com ano >= 1000. A pausa (`useDebouncedCommit`, `DATE_DEBOUNCE_MS`) só navega com as duas completas, em ordem e até hoje; blur e Enter ordenam, cortam o futuro em hoje e a janela de 93 dias (`clampHistoryRange`), mostram o resultado no campo e navegam (intervalo todo no futuro vira hoje a hoje). Nunca navega duas vezes o mesmo intervalo.
+- **Usa:** `useDebouncedCommit`, `DATE_DEBOUNCE_MS`, `clampHistoryRange`, `isIsoDate`; tokens `card`, `accent`, `muted-foreground`, `ring`. No escuro o ícone do calendário usa a regra `.dark input[type="date"]::-webkit-calendar-picker-indicator` do `globals.css`.
+- **Histórico:** 2026-12-01 - Fechamento do visual de Passagens (Task 12): componente novo; absorve o `useRangeDraft` (hotfix PA-03) e a grade de datas do `PeriodSegmented`. As cópias do Dashboard e de Solicitações migram na G e na E.
 
 ### HistoryFilters
 - **Status:** ✅ pronto (2026-11-21)
@@ -1090,7 +1098,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** filtros do histórico (período, turno, situação e item) que vivem na URL.
 - **Como funciona:** `"use client"`; formulário controlado que nunca começa em branco (os valores vêm da URL já interpretada: 7 dias, todos os turnos, todas as situações). `SelectField` "Período" (Últimos 7 dias, Últimos 30 dias, Intervalo), "Turno" (só quando há turnos do setor: some em "Todos os setores"), "Situação" e, no Intervalo, `De` e `Até` (`type="date"`, já preenchidos com o período atual). "Aplicar filtros" navega com `router.push(buildHistoryHref(…))` (volta à página 1 e preserva o setor do admin); "Limpar filtros" é um `<Link>` para `/passagens` (preserva só `?setor=`). Fase 5: "Situação" ganha Entregues (logo depois de Todas) e Esperadas (logo depois de Entregues); "Item" (só com itens, logo depois de "Turno"; prop opcional `items`, `Todos os itens` por padrão); o turno e o item inativos que a URL escolheu aparecem selecionados como "{nome} (inativo)" e "{nome} ({unidade}) (inativo)" (prop `shifts` com `active?`), nunca como "Todos os …".
 - **Usa:** `PeriodSegmented`, `useRangeDraft`, `FilterPill`, `activeFilterCount`, `buildHistoryHref`, `router.replace`.
-- **Histórico:** 2026-11-21 - criado na Fase 3 (Tarefa 10). 2026-11-25 - Fase 5 (Tarefa 6): situações Entregues e Esperadas, Item e o inativo escolhido (D-F5-3, C-1, C-4). 2026-11-28 - Visual de Passagens (Task 9): sai o `<form>` e o "Aplicar filtros"; cada escolha aplica na hora com `router.replace` (URL como única fonte, sem estado de valor), `useTransition` com aviso `aria-live`, pílulas com `Select`, segmented de período e "Limpar filtros" só quando há filtro. Aviso para o próximo handoff: a data parcial é estado local e só navega com as duas pontas válidas. 2026-11-30 — hotfix das regressões (PA-03): o rascunho De/Até vem do `useRangeDraft`, que acompanha a URL (Limpar filtros, correção do servidor, outro setor) sem remontar o campo.
+- **Histórico:** 2026-11-21 - criado na Fase 3 (Tarefa 10). 2026-11-25 - Fase 5 (Tarefa 6): situações Entregues e Esperadas, Item e o inativo escolhido (D-F5-3, C-1, C-4). 2026-11-28 - Visual de Passagens (Task 9): sai o `<form>` e o "Aplicar filtros"; cada escolha aplica na hora com `router.replace` (URL como única fonte, sem estado de valor), `useTransition` com aviso `aria-live`, pílulas com `Select`, segmented de período e "Limpar filtros" só quando há filtro. Aviso para o próximo handoff: a data parcial é estado local e só navega com as duas pontas válidas. 2026-11-30 — hotfix das regressões (PA-03): o rascunho De/Até vem do `useRangeDraft`, que acompanha a URL (Limpar filtros, correção do servidor, outro setor) sem remontar o campo. 2026-12-01 - Fechamento (Task 12): o Intervalo é uma segunda linha (12px abaixo) com o DateRangeField pill; Turno, Item e Situação não descem; prop today do servidor; sai o useRangeDraft.
 
 ### PeriodSegmented
 
@@ -1099,7 +1107,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** período do histórico (7 dias, 30 dias, intervalo) na barra desktop ou no sheet.
 - **Como funciona:** `RadioGroup`/`Radio` da Base UI com 3 opções e thumb calculado por `left: calc(4px + i*((100%-8px)/3))`. `variant="bar"` tem 330×44 e rótulos longos; `variant="sheet"` ocupa 100% e usa rótulos curtos. No intervalo, mostra os campos De/Até (`type="date"`) em cards de `--accent`; o chamador decide quando navegar. Hotfix: cada opção é `inline-flex items-center justify-center text-center` (texto centralizado); os campos De/Até têm 16px e anel de foco no `<label>` (`focus-within:ring-2 ring-ring`).
 - **Usa:** tokens `seg`, `thumb`, `shadow-thumb`, `accent`, `ring`.
-- **Histórico:** 2026-11-28 - Visual de Passagens (Task 9): componente novo. 2026-11-30 — hotfix das regressões (PA-01, PA-09, PT-03): opções centralizadas, anel de foco nas datas e 16px. 2026-12-01 - Histórico (ambiente de medição): no sheet cada opção tem `-my-1 h-11` de área de toque (44px) e o anel de foco vai na pílula visível (`after:inset-y-1`), não no alvo.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 9): componente novo. 2026-11-30 — hotfix das regressões (PA-01, PA-09, PT-03): opções centralizadas, anel de foco nas datas e 16px. 2026-12-01 - Histórico (ambiente de medição): no sheet cada opção tem `-my-1 h-11` de área de toque (44px) e o anel de foco vai na pílula visível (`after:inset-y-1`), não no alvo. 2026-12-01 - Fechamento (Task 12): perde from, to e onRange; as datas são do DateRangeField.
 
 ### FilterPill
 
@@ -1170,7 +1178,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** filtros do histórico no celular (abaixo de 860px), em folha presa embaixo.
 - **Como funciona:** `Sheet` do Base UI (`side="bottom"`, `motionKind="drawer"`), `max-height: 86%`, raio `32px 32px 0 0`, `--shadow-sheet`, scrim `--color-scrim`; alça, topo com "Filtros" e fechar com área de toque de 44px (`size-11`, `-my-0.5 -mr-0.5`) e círculo de 40px alinhado à borda, corpo rolável com `PeriodSegmented variant="sheet"`, chips de Turno/Situação (`RadioGroup`) e lista de Item com `Check`. Rodapé com "Limpar" (esmaecido sem filtro) e "Ver N passagens" (`pluralize`). `router.replace` a cada escolha; foco preso e Esc do Base UI.
 - **Usa:** `FilterSheet`, `ChipGroup`, `CheckList`, `PeriodSegmented`, `useRangeDraft`, `historyOptions`, `pluralize`, tokens `card`, `accent`, `primary`, `scrim`, `shadow-sheet`.
-- **Histórico:** 2026-11-28 - Visual de Passagens (Task 10): componente novo. 2026-11-30 — hotfix das regressões (PA-03): mesmo rascunho De/Até do `useRangeDraft`, que segue a URL. 2026-12-01 - Histórico (ambiente de medição): fechar com área de 44px e círculo de 40px alinhado à borda (`-mr-0.5`). 2026-12-01 - Fechamento de Passagens (Task 3): vira só a composição (casco `FilterSheet`, chips `ChipGroup`, lista `CheckList` e opções de `historyOptions`); DOM e classes iguais.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 10): componente novo. 2026-11-30 — hotfix das regressões (PA-03): mesmo rascunho De/Até do `useRangeDraft`, que segue a URL. 2026-12-01 - Histórico (ambiente de medição): fechar com área de 44px e círculo de 40px alinhado à borda (`-mr-0.5`). 2026-12-01 - Fechamento de Passagens (Task 3): vira só a composição (casco `FilterSheet`, chips `ChipGroup`, lista `CheckList` e opções de `historyOptions`); DOM e classes iguais. 2026-12-01 - Fechamento (Task 12): no Intervalo, DateRangeField skin card logo abaixo do Período; prop today.
 
 ### FiltersButton
 

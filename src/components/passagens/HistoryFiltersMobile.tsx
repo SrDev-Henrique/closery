@@ -18,12 +18,14 @@ export function HistoryFiltersMobile({
   items,
   total,
   sectorParam,
+  today,
 }: {
   filters: HistoryFilters;
   shifts: readonly (ShiftChoice & { active?: boolean })[];
   items: readonly HistoryItemChoice[];
   total: number;
   sectorParam: string | null;
+  today: string;
 }) {
   const [open, setOpen] = useState(false);
   return (
@@ -40,6 +42,7 @@ export function HistoryFiltersMobile({
         items={items}
         total={total}
         sectorParam={sectorParam}
+        today={today}
       />
     </>
   );

@@ -4,51 +4,19 @@ import { describe, expect, it, vi } from "vitest";
 import { PeriodSegmented } from "./PeriodSegmented";
 
 function setup() {
-  render(
-    <PeriodSegmented
-      value="range"
-      from="2026-11-01"
-      to="2026-11-20"
-      onPeriod={vi.fn()}
-      onRange={vi.fn()}
-    />,
-  );
+  render(<PeriodSegmented value="range" onPeriod={vi.fn()} />);
 }
 
-describe("PeriodSegmented — campos de data do Intervalo", () => {
-  it("as duas datas têm 16px em todos os breakpoints", () => {
+describe("PeriodSegmented", () => {
+  it("não desenha as datas do Intervalo (são do DateRangeField)", () => {
     setup();
-    for (const label of ["De", "Até"]) {
-      const input = screen
-        .getByText(label)
-        .closest("label")
-        ?.querySelector("input");
-      expect(input).toHaveClass("text-base", "md:text-base");
-      expect(input).not.toHaveClass("text-[15px]");
-    }
-  });
-
-  it("o rótulo de cada data mostra o foco do campo", () => {
-    setup();
-    for (const label of ["De", "Até"]) {
-      expect(screen.getByText(label).closest("label")).toHaveClass(
-        "focus-within:ring-2",
-        "focus-within:ring-ring",
-      );
-    }
+    expect(screen.queryByLabelText("De")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Até")).not.toBeInTheDocument();
+    expect(screen.getAllByRole("radio")).toHaveLength(3);
   });
 
   it("no sheet o alvo é de 44px e o anel de foco vai na pílula, não no alvo", () => {
-    render(
-      <PeriodSegmented
-        value="30"
-        from=""
-        to=""
-        onPeriod={vi.fn()}
-        onRange={vi.fn()}
-        variant="sheet"
-      />,
-    );
+    render(<PeriodSegmented value="30" onPeriod={vi.fn()} variant="sheet" />);
     for (const radio of screen.getAllByRole("radio")) {
       expect(radio).toHaveClass(
         "-my-1",

@@ -230,3 +230,8 @@
     @apply font-sans;
   }
 }
+
+/* Ícone do <input type="date"> no tema escuro (README do handoff §1): o indicador nativo é escuro. */
+.dark input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+}
