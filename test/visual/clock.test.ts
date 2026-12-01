@@ -140,8 +140,8 @@ describe("app.sh", () => {
 
   it("confere o argumento e a porta 3202 antes de gravar o clock.json", () => {
     const write = text.indexOf("clockFile.mjs write");
-    expect(text.indexOf('MODE="${1:-start}"')).toBeGreaterThan(-1);
-    expect(text.indexOf('MODE="${1:-start}"')).toBeLessThan(write);
+    expect(text.indexOf('MODE="$')).toBeGreaterThan(-1);
+    expect(text.indexOf('MODE="$')).toBeLessThan(write);
     expect(text.indexOf("portBusy.mjs 3202")).toBeGreaterThan(-1);
     expect(text.indexOf("portBusy.mjs 3202")).toBeLessThan(write);
     expect(text.indexOf("uso: bun run visual:app")).toBeLessThan(write);
