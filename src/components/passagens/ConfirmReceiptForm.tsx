@@ -54,10 +54,10 @@ export function ConfirmReceiptForm({ id }: { id: string }) {
   return (
     <form onSubmit={handleSubmit} noValidate className="border-t pt-[18px]">
       <FieldGroup className="gap-2.5">
-        <Field data-invalid={noteError ? true : undefined}>
+        <Field data-invalid={noteError ? true : undefined} className="gap-2.5">
           <FieldLabel
             htmlFor={`${uid}-note`}
-            className="text-[14px] font-semibold"
+            className="text-[14px] leading-[normal] font-semibold"
           >
             Observação do recebimento (opcional)
           </FieldLabel>
@@ -66,7 +66,7 @@ export function ConfirmReceiptForm({ id }: { id: string }) {
             variant="surface"
             rows={3}
             maxLength={CONFIRMATION_NOTE_MAX_LENGTH}
-            className="min-h-21 rounded-[18px] px-3.5 py-3 leading-[1.5]"
+            className="min-h-21 rounded-[18px] px-3.5 py-3 leading-[22.5px]"
             value={note}
             onChange={(event) => setNote(event.target.value)}
             aria-invalid={noteError ? true : undefined}

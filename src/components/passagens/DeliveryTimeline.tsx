@@ -41,7 +41,7 @@ function PersonMarker({
 
 function StepText({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-[3px] pt-0.5">
+    <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
       {children}
     </div>
   );
