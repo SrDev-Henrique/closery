@@ -3,9 +3,10 @@
 import { X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 import { FilterPill } from "@/components/passagens/FilterPill";
 import { PeriodSegmented } from "@/components/passagens/PeriodSegmented";
+import { useRangeDraft } from "@/components/passagens/useRangeDraft";
 import {
   buildHistoryHref,
   type HistoryFilters as Filters,
@@ -40,8 +41,7 @@ export function HistoryFilters({
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [from, setFrom] = useState(filters.from);
-  const [to, setTo] = useState(filters.to);
+  const { from, to, setFrom, setTo } = useRangeDraft(filters);
   const extras = sectorParam === null ? {} : { sector: sectorParam };
 
   function apply(patch: Partial<Filters>) {

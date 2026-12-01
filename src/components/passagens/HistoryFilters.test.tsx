@@ -136,6 +136,87 @@ describe("HistoryFilters — aplica na hora", () => {
     );
   });
 
+  it("as datas seguem a URL: 'Limpar filtros' e o intervalo corrigido pelo servidor não deixam o rascunho velho", () => {
+    const { rerender } = renderFilters({
+      ...DEFAULTS,
+      period: "range",
+      from: "2026-11-01",
+      to: "2026-11-10",
+    });
+    expect(screen.getByLabelText("De")).toHaveValue("2026-11-01");
+
+    // O servidor corrigiu o intervalo (limite de 93 dias): o campo mostra o corrigido.
+    const corrected: Filters = {
+      ...DEFAULTS,
+      period: "range",
+      from: "2026-08-20",
+      to: "2026-11-21",
+    };
+    rerender(
+      <HistoryFilters
+        filters={corrected}
+        shifts={SHIFTS}
+        items={ITEMS}
+        sectorParam={null}
+      />,
+    );
+    expect(screen.getByLabelText("De")).toHaveValue("2026-08-20");
+    expect(screen.getByLabelText("Até")).toHaveValue("2026-11-21");
+
+    // Voltou ao padrão (Limpar filtros): ao reabrir o Intervalo, as datas são as da URL.
+    rerender(
+      <HistoryFilters
+        filters={DEFAULTS}
+        shifts={SHIFTS}
+        items={ITEMS}
+        sectorParam={null}
+      />,
+    );
+    rerender(
+      <HistoryFilters
+        filters={{
+          ...DEFAULTS,
+          period: "range",
+          from: "2026-11-15",
+          to: "2026-11-21",
+        }}
+        shifts={SHIFTS}
+        items={ITEMS}
+        sectorParam={null}
+      />,
+    );
+    expect(screen.getByLabelText("De")).toHaveValue("2026-11-15");
+  });
+
+  it("digitar a primeira data não tira o foco do campo, nem quando a URL acompanha", async () => {
+    const user = userEvent.setup();
+    const base: Filters = {
+      ...DEFAULTS,
+      period: "range",
+      from: "2026-11-15",
+      to: "2026-11-21",
+    };
+    const { rerender } = renderFilters(base);
+    const from = screen.getByLabelText("De");
+    await user.click(from);
+    await user.clear(from);
+    await user.type(from, "2026-11-01");
+    expect(from).toHaveFocus();
+
+    // A URL volta com a data digitada: o mesmo elemento segue montado e focado.
+    rerender(
+      <HistoryFilters
+        filters={{ ...base, from: "2026-11-01" }}
+        shifts={SHIFTS}
+        items={ITEMS}
+        sectorParam={null}
+      />,
+    );
+    expect(screen.getByLabelText("De")).toBe(from);
+    expect(from).toHaveFocus();
+    expect(from).toHaveValue("2026-11-01");
+  });
+
   it("'Limpar filtros' volta ao padrão preservando o setor", () => {
     renderFilters({ ...DEFAULTS, situation: "missing" }, SECTOR);
     expect(

@@ -94,6 +94,43 @@ describe("HistoryFiltersSheet", () => {
     expect(mocks.replace).toHaveBeenCalledWith("/passagens");
   });
 
+  it("as datas do Intervalo seguem a URL sem remontar o campo", async () => {
+    const user = userEvent.setup();
+    const base = {
+      ...FILTERS,
+      period: "range" as const,
+      from: "2026-11-15",
+      to: "2026-11-21",
+    };
+    const view = (filters: typeof base) => (
+      <TooltipProvider>
+        <HistoryFiltersSheet
+          open
+          onOpenChange={vi.fn()}
+          filters={filters}
+          shifts={SHIFTS}
+          items={ITEMS}
+          total={3}
+          sectorParam={null}
+        />
+      </TooltipProvider>
+    );
+    const { rerender } = render(view(base));
+    const from = screen.getByLabelText("De");
+    await user.click(from);
+    await user.clear(from);
+    await user.type(from, "2026-11-01");
+    expect(from).toHaveFocus();
+
+    rerender(view({ ...base, from: "2026-11-01" }));
+    expect(screen.getByLabelText("De")).toBe(from);
+    expect(from).toHaveFocus();
+
+    // Intervalo corrigido pelo servidor (limite de 93 dias).
+    rerender(view({ ...base, from: "2026-08-20" }));
+    expect(screen.getByLabelText("De")).toHaveValue("2026-08-20");
+  });
+
   it("com zero passagens o rodapé diz 'Nenhuma passagem'", () => {
     renderSheet(true, 0);
     expect(
