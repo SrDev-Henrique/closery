@@ -65,6 +65,17 @@ function open30Days() {
   ];
 }
 
+// Simulação de medida (nunca correção): leva só no app os alvos de 44px do celular de volta aos 40px do
+// protótipo (ações da linha, chips da folha, setas da paginação, fechar da folha). É a simulação do desvio
+// PF-E9/T7 da spec §2.4: o app real fica com 44. Serve para separar, nos pares de 390, o deslocamento de
+// 4px por alvo do que sobra de verdade. Só vale abaixo de 768px (o `max-md` do Tailwind).
+const MOBILE_40 = String.raw`@media (max-width: 767.98px) {
+  main .max-md\:h-11 { height: 40px !important; }
+  main .max-md\:size-11 { width: 40px !important; height: 40px !important; }
+  [role="radiogroup"] button.h-11.min-w-11, [role="radiogroup"] [role="radio"].h-11.min-w-11 { height: 40px !important; min-width: 40px !important; }
+  button[aria-label^="Fechar filtros"] { width: 40px !important; height: 40px !important; }
+}`;
+
 // O shell e as artes de avatar vêm do Início/PR B e já têm pares próprios; aqui só o conteúdo
 // do handoff de Passagens entra na comparação. As máscaras usam os mesmos seletores nos dois lados.
 function masks() {
@@ -413,5 +424,13 @@ const passagens = {
     },
   },
 };
+
+// Os estados que incluem o celular (390; o padrão de `sizes` inclui) levam a simulação. Com
+// VISUAL_REAL_44=1 ela some e o par mede o app como ele é (44px). A simulação mora no `css` do estado.
+if (process.env.VISUAL_REAL_44 !== "1") {
+  for (const config of Object.values(passagens.states)) {
+    if ((config.sizes ?? [1440, 390]).includes(390)) config.css = MOBILE_40;
+  }
+}
 
 export default passagens;
