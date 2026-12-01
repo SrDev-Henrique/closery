@@ -266,6 +266,22 @@ async function seedNewerDelivery(db: SeedDb, ctx: StateContext): Promise<void> {
   });
 }
 
+/** O "Último salvamento às 17:58 por Ana Teste" que o protótipo do Corrigir mostra no rail. */
+async function withLastSave(
+  db: SeedDb,
+  ctx: StateContext,
+  handoverId: string,
+): Promise<string> {
+  await db
+    .update(handover)
+    .set({
+      updatedAt: at(ctx, 0, "17:58"),
+      updatedBy: await personId(db, "ana"),
+    })
+    .where(eq(handover.id, handoverId));
+  return handoverId;
+}
+
 export const PASSAGEM_DE_TURNO_STATES: Record<string, StateSeeder> = {
   preenchendo: (db, ctx) => seedDraft(db, ctx, { full: false }),
   "preenchendo-cheio": (db, ctx) => seedDraft(db, ctx, { full: true }),
@@ -322,12 +338,17 @@ export const PASSAGEM_DE_TURNO_STATES: Record<string, StateSeeder> = {
   },
   // A entrega aguardando (o admin corrige direto) e a confirmada (o admin corrige com motivo), abertas pela Ana.
   corrigir: async (db, ctx) => ({
-    handover: await seedDelivery(db, ctx, { by: "bruno" }),
+    handover: await withLastSave(
+      db,
+      ctx,
+      await seedDelivery(db, ctx, { by: "bruno" }),
+    ),
   }),
   "corrigir-motivo": async (db, ctx) => ({
-    handover: await seedDelivery(db, ctx, {
-      by: "bruno",
-      confirmedBy: "carla",
-    }),
+    handover: await withLastSave(
+      db,
+      ctx,
+      await seedDelivery(db, ctx, { by: "bruno", confirmedBy: "carla" }),
+    ),
   }),
 };
