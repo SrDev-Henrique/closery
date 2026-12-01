@@ -56,6 +56,7 @@ export function OpenRequestsAtDeliverySection({
               key={request.id}
               request={request}
               statusNow={request.statusNow}
+              badgeIcons={false}
             />
           ))}
         </ul>
