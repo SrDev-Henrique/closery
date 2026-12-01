@@ -31,6 +31,12 @@ export const CHECK_NAMES_SCRIPT = "scripts/visual/check-names.mjs";
 /** O aviso do hook numa branch que não tem o {@link CHECK_NAMES_SCRIPT}. */
 export const MISSING_SCRIPT_WARNING = `aviso (closery:check-names): esta branch não tem ${CHECK_NAMES_SCRIPT}; o commit segue sem a conferência da lista de nomes.`;
 
+/** O aviso do commit-msg: o mesmo, com o nome do hook (para saber qual dos dois avisou). */
+export const COMMIT_MSG_MISSING_SCRIPT_WARNING = MISSING_SCRIPT_WARNING.replace(
+  "(closery:check-names)",
+  "(closery:check-names, commit-msg)",
+);
+
 const USAGE = "Uso: node scripts/visual/install-hooks.mjs [--remove]";
 
 /**
@@ -45,14 +51,26 @@ const USAGE = "Uso: node scripts/visual/install-hooks.mjs [--remove]";
  * @returns {string}
  */
 function guardedScript(args) {
+  return guardedLines(MISSING_SCRIPT_WARNING, [
+    `exec node ${CHECK_NAMES_SCRIPT} ${args}`,
+  ]);
+}
+
+/**
+ * O esqueleto dos dois hooks: a marca, o desvio da branch sem o check-names e o corpo.
+ * @param {string} warning
+ * @param {string[]} body o que roda quando o check-names existe
+ * @returns {string}
+ */
+function guardedLines(warning, body) {
   return [
     "#!/bin/sh",
     `${HOOK_MARKER} (instalado por scripts/visual/install-hooks.mjs)`,
     `if [ ! -f ${CHECK_NAMES_SCRIPT} ]; then`,
-    `  echo "${MISSING_SCRIPT_WARNING}" >&2`,
+    `  echo "${warning}" >&2`,
     "  exit 0",
     "fi",
-    `exec node ${CHECK_NAMES_SCRIPT} ${args}`,
+    ...body,
     "",
   ].join("\n");
 }
@@ -65,12 +83,22 @@ export function hookScript() {
   return guardedScript("--staged");
 }
 
+/** A linha de tesoura que o git põe antes do diff do `commit -v`. */
+export const SCISSORS_SED = "/^# -* >8 -*$/,$d";
+
 /**
- * O commit-msg: confere a mensagem, que o git passa como primeiro argumento.
+ * O commit-msg: confere só a mensagem de verdade. O arquivo que o git passa como primeiro argumento
+ * traz comentários (`# On branch …`, a lista de arquivos) e, no `commit -v`, o diff depois da linha
+ * de tesoura; os dois saem antes de rodar o check-names, num arquivo temporário.
  * @returns {string}
  */
 export function commitMsgHookScript() {
-  return guardedScript('--file="$1"');
+  return guardedLines(COMMIT_MSG_MISSING_SCRIPT_WARNING, [
+    'MSG_FILE="$(mktemp)"',
+    "trap 'rm -f \"$MSG_FILE\"' EXIT",
+    `sed -e '${SCISSORS_SED}' -e '/^#/d' "$1" > "$MSG_FILE"`,
+    `node ${CHECK_NAMES_SCRIPT} --file="$MSG_FILE"`,
+  ]);
 }
 
 /** @type {Hook[]} */

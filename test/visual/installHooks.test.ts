@@ -1,10 +1,19 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
   CHECK_NAMES_SCRIPT,
+  COMMIT_MSG_MISSING_SCRIPT_WARNING,
   commitMsgHookScript,
   HOOK_MARKER,
   hookScript,
@@ -58,21 +67,30 @@ describe("hookScript", () => {
 });
 
 describe("commitMsgHookScript", () => {
-  it("tem a mesma marca e o mesmo desvio do pre-commit e roda o check-names na mensagem ($1)", () => {
+  it("tem a mesma marca e o mesmo desvio do pre-commit e confere a mensagem sem comentários nem tesoura", () => {
     expect(commitMsgHookScript()).toBe(
       [
         "#!/bin/sh",
         "# closery:check-names (instalado por scripts/visual/install-hooks.mjs)",
         "if [ ! -f scripts/visual/check-names.mjs ]; then",
-        `  echo "${MISSING_SCRIPT_WARNING}" >&2`,
+        `  echo "${COMMIT_MSG_MISSING_SCRIPT_WARNING}" >&2`,
         "  exit 0",
         "fi",
-        'exec node scripts/visual/check-names.mjs --file="$1"',
+        'MSG_FILE="$(mktemp)"',
+        "trap 'rm -f \"$MSG_FILE\"' EXIT",
+        `sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' "$1" > "$MSG_FILE"`,
+        'node scripts/visual/check-names.mjs --file="$MSG_FILE"',
         "",
       ].join("\n"),
     );
     expect(commitMsgHookScript()).not.toContain("\r");
     expect(isOurHook(commitMsgHookScript())).toBe(true);
+  });
+
+  it("o aviso do commit-msg nomeia o hook e difere do aviso do pre-commit", () => {
+    expect(COMMIT_MSG_MISSING_SCRIPT_WARNING).toContain("commit-msg");
+    expect(COMMIT_MSG_MISSING_SCRIPT_WARNING).not.toBe(MISSING_SCRIPT_WARNING);
+    expect(COMMIT_MSG_MISSING_SCRIPT_WARNING).not.toMatch(/["$`\\\n]/);
   });
 });
 
@@ -233,7 +251,26 @@ describe("install-hooks.mjs (CLI)", () => {
     repo.git("add", "leia.txt");
     const commit = repo.gitResult("commit", "-q", "-m", "primeiro");
     expect(commit.status).toBe(0);
-    expect(commit.stderr).toContain(MISSING_SCRIPT_WARNING);
+    expect(commit.stderr).toContain(COMMIT_MSG_MISSING_SCRIPT_WARNING);
+  });
+
+  it("o aviso diz qual hook avisou: só o commit-msg avisa com o nome dele, só o pre-commit com o dele", () => {
+    expect(repo.run("install-hooks.mjs").status).toBe(0);
+    repo.write("leia.txt", "texto\n");
+    repo.git("add", "leia.txt");
+    rmSync(defaultHook());
+    const onlyMsg = repo.gitResult("commit", "-q", "-m", "um");
+    expect(onlyMsg.status).toBe(0);
+    expect(onlyMsg.stderr).toContain(COMMIT_MSG_MISSING_SCRIPT_WARNING);
+    expect(onlyMsg.stderr).not.toContain(MISSING_SCRIPT_WARNING);
+    expect(repo.run("install-hooks.mjs").status).toBe(0);
+    rmSync(commitMsgHook());
+    repo.write("outro.txt", "texto\n");
+    repo.git("add", "outro.txt");
+    const onlyPre = repo.gitResult("commit", "-q", "-m", "dois");
+    expect(onlyPre.status).toBe(0);
+    expect(onlyPre.stderr).toContain(MISSING_SCRIPT_WARNING);
+    expect(onlyPre.stderr).not.toContain(COMMIT_MSG_MISSING_SCRIPT_WARNING);
   });
 
   it("com o check-names na branch, o commit-msg recusa o termo da lista na mensagem e aceita a limpa", () => {
@@ -271,6 +308,58 @@ describe("install-hooks.mjs (CLI)", () => {
     const passed = repo.gitResult("commit", "-q", "-m", "mensagem limpa");
     expect(passed.status).toBe(0);
     expect(repo.git("log", "--format=%s").trim()).toBe("mensagem limpa");
+  });
+
+  describe("o commit-msg só confere a mensagem de verdade", () => {
+    const TERM = "Zorvalda Quimbaia";
+    const SCISSORS = "# ------------------------ >8 ------------------------";
+    // O commit-msg roda direto, com o arquivo que o git monta (comentários e tesoura inclusos).
+    const check = (message: string) => {
+      expect(repo.run("install-hooks.mjs").status).toBe(0);
+      mkdirSync(join(repo.dir, "scripts", "visual"), { recursive: true });
+      for (const file of [
+        "check-names.mjs",
+        "config.mjs",
+        "names.mjs",
+        "paths.mjs",
+      ]) {
+        copyFileSync(
+          join(SCRIPTS_DIR, file),
+          join(repo.dir, "scripts", "visual", file),
+        );
+      }
+      repo.write(join(".git", "sdd", "nomes-proibidos.txt"), `${TERM}\n`);
+      const file = join(repo.dir, ".git", "MSG_TESTE");
+      writeFileSync(file, message);
+      return spawnSync("sh", [commitMsgHook(), file], {
+        cwd: repo.dir,
+        encoding: "utf8",
+      });
+    };
+
+    it("recusa o termo na mensagem e não o imprime", () => {
+      const result = check(`assunto\n\ncorpo com ${TERM}\n`);
+      expect(result.status).not.toBe(0);
+      expect(`${result.stdout}${result.stderr}`).toContain("termo nº 1");
+      expect(`${result.stdout}${result.stderr}`).not.toContain("Zorvalda");
+    });
+
+    it("linhas de comentário com o termo (# On branch ...) passam", () => {
+      const result = check(
+        `assunto\n\n# On branch ${TERM}\n# Changes to be committed:\n#\tnew file: ${TERM}.txt\n`,
+      );
+      expect(result.status).toBe(0);
+    });
+
+    it("a tesoura e o diff depois dela, com o termo, passam", () => {
+      const diff = `${SCISSORS}\n# Do not modify or remove the line above.\ndiff --git a/x b/x\n+${TERM}\n`;
+      expect(check(`assunto limpo\n\n${diff}`).status).toBe(0);
+    });
+
+    it("a tesoura não protege o termo que vem antes dela", () => {
+      const result = check(`assunto ${TERM}\n\n${SCISSORS}\n+x\n`);
+      expect(result.status).not.toBe(0);
+    });
   });
 
   it.each([
