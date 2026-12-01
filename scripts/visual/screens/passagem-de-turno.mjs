@@ -171,7 +171,7 @@ states["sidebar-recolhida-escuro"] = {
   },
 };
 
-// Máscaras (nos dois lados, a união): a sidebar, as imagens e o cabeçalho do shell (76px), como em Passagens, e o
+// Máscaras (nos dois lados, a união): a sidebar do shell, as imagens e o cabeçalho do shell (76px), e o
 // "Salvo às…" que o protótipo deixa na barra do Corrigir com motivo (o app não tem autosave ali, PD-E14).
 function masks() {
   const out = [];
@@ -180,7 +180,12 @@ function masks() {
     if (r && r.width > 0 && r.height > 0)
       out.push([r.x, r.y, r.width, r.height].map(Math.round));
   };
-  document.querySelectorAll('aside, [data-slot="sidebar"], img').forEach(add);
+  // Só a sidebar do shell (no app, `[data-slot="sidebar"]`; no protótipo, o `aside` encostado na borda esquerda):
+  // o rail da tela também é um `aside` e entra na comparação.
+  document.querySelectorAll('[data-slot="sidebar"], img').forEach(add);
+  document.querySelectorAll("aside").forEach((el) => {
+    if (el.getBoundingClientRect().x < 8) add(el);
+  });
   out.push([0, 0, document.documentElement.clientWidth, 76]);
   document.querySelectorAll("output").forEach((status) => {
     const registers = [
