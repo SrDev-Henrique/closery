@@ -38,7 +38,7 @@ export function showUndoToast({
       action: (
         <button
           type="button"
-          className="-mr-2 h-9 rounded-full px-3 font-heading text-[14px] font-bold underline underline-offset-4 outline-none hover:bg-primary-foreground/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-foreground focus-visible:outline-solid max-md:h-11"
+          className="-my-2 -mr-2 h-9 rounded-full px-3 font-heading text-[14px] font-bold underline underline-offset-4 outline-none hover:bg-primary-foreground/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-foreground focus-visible:outline-solid max-md:h-11"
           onClick={undo}
           onFocus={() => hold(true)}
           onBlur={() => hold(false)}
