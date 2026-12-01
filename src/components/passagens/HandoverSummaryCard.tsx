@@ -33,6 +33,7 @@ export function HandoverSummaryCard({ summary }: { summary: HandoverSummary }) {
     <HandoverSectorCard
       color={summary.sectorColor}
       sectorName={summary.sectorName}
+      className="md:py-7"
       badges={
         summary.corrected ? (
           <Badge variant="on-pastel" size="xl">
