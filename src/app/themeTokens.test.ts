@@ -3,7 +3,7 @@
  *
  * (a) Todo utilitário de cor (`bg-`, `text-`, `border-`, `ring-`, `outline-`, `fill-`, `stroke-`, `divide-`,
  *     `placeholder-`, `caret-`, `accent-`, `decoration-`, `shadow-`, com qualquer variante antes) usado nos `.tsx` de
- *     `src/components` e `src/app` (fora `*.test.tsx`) tem de gerar CSS. Quem decide é o compilador do próprio Tailwind
+ *     `src/components`, `src/app`, `src/features` e `src/lib` (`.ts` e `.tsx`, fora testes e `.d.ts`) tem de gerar CSS. Quem decide é o compilador do próprio Tailwind
  *     (`compile` de `@tailwindcss/node`, sobre o `globals.css` real): um candidato que não acrescenta nenhuma regra à
  *     folha (`bg-surface2`, que é nome do protótipo e não existe no app) é recusado. Nenhuma lista de valores que "não
  *     são cor": `text-base`, `border-0`, `shadow-menu` geram CSS e passam sozinhos.
@@ -39,7 +39,7 @@ const COLOR_PREFIXES = [
 ];
 
 /** Variáveis que o `globals.css` usa e não define nele: cada uma com a origem. */
-export const EXTERNAL_VARS: readonly { pattern: RegExp; reason: string }[] = [
+const EXTERNAL_VARS: readonly { pattern: RegExp; reason: string }[] = [
   { pattern: /^--tw-/, reason: "variáveis internas do Tailwind" },
   { pattern: /^--spacing$/, reason: "escala de espaçamento do Tailwind" },
   { pattern: /^--default-/, reason: "padrões do tema do Tailwind" },
@@ -63,7 +63,7 @@ function utilityOf(token: string): string {
 }
 
 /** Classes candidatas a utilitário de cor, no texto (comentários fora). */
-export function colorCandidates(source: string): string[] {
+function colorCandidates(source: string): string[] {
   const found = new Set<string>();
   for (const token of stripComments(source).split(/[\s"'`{}]+/)) {
     if (!token || /[(),;=<>]/.test(token.replace(/\[[^\]]*\]/g, ""))) continue;
@@ -78,7 +78,7 @@ export function colorCandidates(source: string): string[] {
 type Builder = (candidate: string) => boolean;
 
 /** Cria o verificador: `true` quando o candidato acrescenta alguma regra à folha do Tailwind. */
-export async function createGeneratesCss(css: string): Promise<Builder> {
+async function createGeneratesCss(css: string): Promise<Builder> {
   const compiler = await compile(css, {
     base: join(import.meta.dirname),
     onDependency: () => {},
@@ -98,15 +98,12 @@ export async function createGeneratesCss(css: string): Promise<Builder> {
 }
 
 /** As classes de cor do código que não geram CSS. */
-export function deadColorClasses(
-  source: string,
-  generatesCss: Builder,
-): string[] {
+function deadColorClasses(source: string, generatesCss: Builder): string[] {
   return colorCandidates(source).filter((c) => !generatesCss(c));
 }
 
 /** Os `var(--x)` do CSS que não têm definição nele nem estão na lista de externas. */
-export function undefinedVars(css: string): string[] {
+function undefinedVars(css: string): string[] {
   const clean = css.replace(/\/\*[\s\S]*?\*\//g, "");
   const defined = new Set(
     [...clean.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]),
@@ -125,15 +122,23 @@ export function undefinedVars(css: string): string[] {
   ];
 }
 
-function tsxFiles(dir: string): string[] {
+/** `.ts` e `.tsx` de produção: fora os testes e os `.d.ts`. */
+function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = join(dir, entry.name);
-    if (entry.isDirectory()) return tsxFiles(full);
-    return entry.name.endsWith(".tsx") && !entry.name.endsWith(".test.tsx")
+    if (entry.isDirectory()) return sourceFiles(full);
+    return /\.tsx?$/.test(entry.name) &&
+      !/\.(test|spec)\.tsx?$/.test(entry.name) &&
+      !entry.name.endsWith(".d.ts")
       ? [full]
       : [];
   });
 }
+
+/** As pastas varridas pela regra (a). */
+const SCANNED_DIRS = ["components", "app", "features", "lib"] as const;
+const scannedFiles = () =>
+  SCANNED_DIRS.flatMap((dir) => sourceFiles(join(SRC, dir)));
 
 const globalsCss = readFileSync(GLOBALS, "utf8");
 
@@ -174,10 +179,8 @@ describe("regra (a): utilitário de cor que gera CSS", () => {
   });
 
   it("anti-vacuidade: acha os arquivos e as classes que deve varrer", () => {
-    const files = [
-      ...tsxFiles(join(SRC, "components")),
-      ...tsxFiles(join(SRC, "app")),
-    ];
+    const files = scannedFiles();
+    expect(files.some((file) => file.endsWith("statusStyle.ts"))).toBe(true);
     expect(files.length).toBeGreaterThanOrEqual(100);
     const all = files.flatMap((file) =>
       colorCandidates(readFileSync(file, "utf8")),
@@ -186,11 +189,8 @@ describe("regra (a): utilitário de cor que gera CSS", () => {
     expect(all).toContain("bg-card");
   });
 
-  it("nenhum .tsx de components e app usa classe de cor que não gera CSS", () => {
-    const offenders = [
-      ...tsxFiles(join(SRC, "components")),
-      ...tsxFiles(join(SRC, "app")),
-    ].flatMap((file) =>
+  it("nenhum .ts/.tsx de components, app, features e lib usa classe de cor que não gera CSS", () => {
+    const offenders = scannedFiles().flatMap((file) =>
       deadColorClasses(readFileSync(file, "utf8"), generatesCss).map(
         (token) => `${relative(SRC, file).replaceAll("\\", "/")}: ${token}`,
       ),
