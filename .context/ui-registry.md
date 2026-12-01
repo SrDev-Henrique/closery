@@ -1081,7 +1081,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** a página `/passagens/nova`.
 - **Como funciona:** Server Component assíncrono, dentro de `<Suspense>`. `requireUser()`; operador usa o próprio setor, admin escolhe (`resolveScreenSector` + `SectorPicker`). Turno e data vêm de `resolveHandoverTarget` (URL válida ou sugestão pelo horário). **GET nunca escreve**: o rascunho nasce no primeiro salvamento. Combinação já entregue ou confirmada redireciona para o resumo. Estados vazios: sem setor ativo, setor inativo, sem turnos (admin: link "Ir para Turnos"). No rascunho (`mode: "draft"`) lê as abertas de agora (`listOpenRequests`) e as escolhas do formulário (`getRequestFormChoices`) e passa ao `HandoverForm` a seção `OpenRequestsNowSection` com o `NewRequestDialog` (`originRef` = a tripla setor + turno + dia da tela, `sectors={null}`, `triggerVariant="outline"`); o rascunho só nasce se a pessoa criar a solicitação (escrita iniciada por ela, nunca pelo GET).
 - **Usa:** `getHandoverFormState`, `listActiveShifts`, `resolveHandoverTarget`, `resolveScreenSector`, `HandoverForm`, `SectorPicker`, `EmptyState`. Também: `listOpenRequests`, `getRequestFormChoices`, `OpenRequestsNowSection`, `NewRequestDialog`.
-- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 8). 2026-11-24 — Fase 4 (Tarefa 13): seção "Solicitações abertas" no formulário do rascunho. 2026-11-25 — Fase 5 (Tarefa 1, P48): a resolução do setor vem de `resolveScreenSector` (sem mudar o comportamento).
+- **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 8). 2026-11-24 — Fase 4 (Tarefa 13): seção "Solicitações abertas" no formulário do rascunho. 2026-11-25 — Fase 5 (Tarefa 1, P48): a resolução do setor vem de `resolveScreenSector` (sem mudar o comportamento). 2026-12-01 — Passagem de turno refeita (Task 14): `SectorPicker layout="fit"` (PD-E13); os vazios saem do `EmptyState` e viram `EmptyCard`: sem turnos em `tone="sector"` na cor do setor com a arte `vazio-turnos` (84px, "Ir para Turnos" só para o admin, botão `on-pastel`), setor inativo e nenhum setor ativo em `tone="card"` com a arte `vazio-lilac`; o gatilho da solicitação é o `ghost` com `triggerClassName` (pílula de 44 em `bg-accent`). Só chega rascunho ao formulário (`state.mode !== "draft"` é 404), que casa com o tipo de `HandoverForm`.
 
 ### SummaryItemList
 - **Status:** ✅ pronto (2026-11-21)
@@ -1354,9 +1354,9 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Status:** ✅ pronto (2026-11-24)
 - **Local:** `src/components/solicitacoes/NewRequestDialog.tsx`
 - **Propósito:** gatilho "Nova solicitação" + diálogo com o `RequestForm`.
-- **Como funciona:** `"use client"`. Gatilho `Button` (`Plus` + "Nova solicitação"; `triggerVariant` `default` ou `outline`, o da passagem). O conteúdo desmonta ao fechar, então cada abertura começa com o estado novo. `DialogContent showCloseButton={false}` (o X só com ícone do primitivo não tem tooltip; "Voltar" fecha), `max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg`. Sucesso fecha (o toast vem do formulário); erro mantém o diálogo aberto.
+- **Como funciona:** `"use client"`. Gatilho `Button` (`Plus` + "Nova solicitação"; `triggerVariant` `default`, `outline` ou `ghost` (a passagem usa `ghost` com `triggerClassName`)). O conteúdo desmonta ao fechar, então cada abertura começa com o estado novo. `DialogContent showCloseButton={false}` (o X só com ícone do primitivo não tem tooltip; "Voltar" fecha), `max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg`. Sucesso fecha (o toast vem do formulário); erro mantém o diálogo aberto.
 - **Usa:** `Dialog`, `Button`, `RequestForm`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 10).
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 10). 2026-12-01 — Passagem de turno refeita (Task 14): `triggerVariant` aceita `ghost` e a prop `triggerClassName` entra no gatilho (twMerge: vence o tamanho padrão). A passagem desenha a pílula de 44px em `bg-accent` por aí, sem variante nova no `Button`.
 
 ### RequestsScreen
 - **Status:** ✅ pronto (2026-11-24)
@@ -1538,7 +1538,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** seção "Solicitações abertas" do formulário do rascunho: as abertas de agora do setor.
 - **Como funciona:** `<section>` com `<h2>` "Solicitações abertas" e a ajuda "Do setor, agora. As paradas há mais tempo aparecem primeiro."; lista de `OpenRequestItem` (até 20, a mais antiga no status primeiro) ou "Nenhuma solicitação aberta."; com mais do que o listado, "Mostrando {n} de {total}."; no pé o nó `newRequest` (o `NewRequestDialog` do rascunho, que leva a tripla da passagem como `originRef`; `null` não mostra botão) e o link "Ver todas as solicitações" (`allHref`).
 - **Usa:** `OpenRequestItem`, `buttonVariants`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 13).
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 13). 2026-12-01 — Passagem de turno refeita (Task 14): a seção vira o cartão da spec §6.2 (raio 32, `bg-card`, padding `28 32` e 22 no celular, gap 14); título Satoshi 700 20 e descrição de 14px em `muted-foreground`; o pé com o `newRequest` e o link "Ver todas as solicitações" de 44px em `muted-foreground` (sem fundo, a tinta no hover). As linhas (`OpenRequestItem`), o vazio e o "Mostrando N de M." não mudam.
 
 ### OpenRequestsAtDeliverySection
 - **Status:** ✅ pronto (2026-11-24)

@@ -29,7 +29,10 @@ vi.mock("sonner", () => ({
   toast: { success: mocks.toastSuccess, error: mocks.toastError },
 }));
 
-function setup(triggerVariant?: "default" | "outline") {
+function setup(
+  triggerVariant?: "default" | "outline" | "ghost",
+  triggerClassName?: string,
+) {
   render(
     <TooltipProvider>
       <NewRequestDialog
@@ -38,6 +41,7 @@ function setup(triggerVariant?: "default" | "outline") {
         choices={CHOICES}
         originRef={null}
         triggerVariant={triggerVariant}
+        triggerClassName={triggerClassName}
       />
     </TooltipProvider>,
   );
@@ -142,5 +146,34 @@ describe("NewRequestDialog", () => {
     // passe de legibilidade, para aparecer no tema claro).
     expect(trigger().className).toContain("border-input");
     expect(trigger().className).toContain("bg-background");
+  });
+
+  it("triggerClassName entra no gatilho e vence as classes do tamanho (a pílula de 44 sobre o cartão)", () => {
+    setup("ghost", "h-11 border-0 bg-accent font-heading font-bold");
+
+    expect(trigger()).toHaveClass(
+      "h-11",
+      "border-0",
+      "bg-accent",
+      "font-heading",
+      "font-bold",
+    );
+    // O twMerge tirou o que o tamanho padrão tinha para as mesmas propriedades.
+    expect(trigger()).not.toHaveClass("h-9", "font-medium");
+  });
+
+  it("sem triggerClassName o gatilho não ganha fundo nem altura próprios", () => {
+    setup("ghost");
+
+    expect(trigger()).not.toHaveClass("bg-accent");
+    expect(trigger()).toHaveClass("h-9");
+  });
+
+  it("o gatilho com triggerClassName continua abrindo o diálogo", async () => {
+    setup("ghost", "h-11 bg-accent");
+
+    await userEvent.click(trigger());
+
+    expect(dialog()).toBeInTheDocument();
   });
 });

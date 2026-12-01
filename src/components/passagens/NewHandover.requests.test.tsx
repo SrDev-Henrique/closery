@@ -285,7 +285,8 @@ describe("NewHandover: seção Solicitações abertas", () => {
     expect(lastDialogProps()).toMatchObject({
       sectors: null,
       initialSectorId: uld.id,
-      triggerVariant: "outline",
+      triggerVariant: "ghost",
+      triggerClassName: expect.stringContaining("bg-accent"),
       originRef: {
         sectorId: uld.id,
         shiftId: manha.id,

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { db } from "@/db";
 import { handover } from "@/db/schema/handovers";
+import { SECTOR_COLOR_BG } from "@/features/sectors/colors";
 import { authzOf } from "../../../test/authz";
 import { spDate } from "../../../test/clock";
 import { resetDb } from "../../../test/db";
@@ -424,5 +425,113 @@ describe("NewHandover", () => {
     expect(
       screen.getByRole("link", { name: "Ir para Setores" }),
     ).toHaveAttribute("href", "/admin/setores");
+  });
+
+  it("admin: o seletor de setor é o `fit` de Passagens, sem a opção 'Todos'", async () => {
+    const { uld } = await setup();
+    mocks.requireUser.mockResolvedValue(authzOf({ role: "admin" }));
+
+    await renderPage({ setor: uld.id });
+
+    expect(screen.getByRole("radiogroup", { name: "Setor" })).toHaveAttribute(
+      "data-layout",
+      "fit",
+    );
+    expect(
+      screen.queryByRole("radio", { name: "Todos os setores" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("sem turnos (admin): cartão na cor do setor com a arte dos turnos, o texto do papel e o link; o hero e o seletor ficam, o formulário não", async () => {
+    const vazio = await insertSector(db, "Vazio", { color: "peach" });
+    mocks.requireUser.mockResolvedValue(authzOf({ role: "admin" }));
+
+    await renderPage({ setor: vazio.id });
+
+    const art = document.querySelector(
+      'img[src="/api/avatar/v1/vazio-turnos"]',
+    );
+    expect(art).not.toBeNull();
+    expect(art?.closest(`.${SECTOR_COLOR_BG.peach}`)).not.toBeNull();
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Nenhum turno neste setor.",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Cadastre os turnos do setor para começar a passagem."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Ir para Turnos" }),
+    ).toHaveAttribute("href", `/admin/turnos?setor=${vazio.id}`);
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Passagem de turno" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("radiogroup", { name: "Setor" }),
+    ).toBeInTheDocument();
+    expect(document.querySelector('[data-slot="rail"]')).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Entregar turno" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("sem turnos (operador): o mesmo cartão, sem o link (só o admin cadastra turnos)", async () => {
+    const uld = await insertSector(db, "ULD");
+    const ana = await insertUser(db, { role: "operator", sectorId: uld.id });
+    asOperator(ana.id, uld.id);
+
+    await renderPage();
+
+    expect(
+      document.querySelector('img[src="/api/avatar/v1/vazio-turnos"]'),
+    ).not.toBeNull();
+    expect(
+      screen.queryByRole("link", { name: "Ir para Turnos" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("radiogroup", { name: "Setor" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("setor inativo: cartão comum com a arte do vazio, sem seletor, sem link e sem formulário", async () => {
+    const parado = await insertSector(db, "Parado", { active: false });
+    const ana = await insertUser(db, { role: "operator", sectorId: parado.id });
+    asOperator(ana.id, parado.id);
+
+    await renderPage();
+
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Seu setor está inativo.",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      document.querySelector('img[src="/api/avatar/v1/vazio-lilac"]'),
+    ).not.toBeNull();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(document.querySelector('[data-slot="rail"]')).toBeNull();
+  });
+
+  it("nenhum setor ativo (admin): cartão comum com a arte do vazio e o link para Setores", async () => {
+    await insertSector(db, "Parado", { active: false });
+    mocks.requireUser.mockResolvedValue(authzOf({ role: "admin" }));
+
+    await renderPage();
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Nenhum setor ativo." }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Cadastre ou reative um setor para usar a passagem de turno.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      document.querySelector('img[src="/api/avatar/v1/vazio-lilac"]'),
+    ).not.toBeNull();
+    expect(document.querySelector(".border-dashed")).toBeNull();
   });
 });
