@@ -15,6 +15,7 @@ function correction(
     oldValue: "3",
     newValue: "5",
     reason: "Contagem errada",
+    correctedById: "u-ana",
     correctedByName: "Ana Teste",
     correctedAt: spDate("2026-11-21", "09:30"),
     ...overrides,

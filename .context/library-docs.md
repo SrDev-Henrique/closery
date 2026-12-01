@@ -611,7 +611,7 @@
   redireciona. Semente fora de `[A-Za-z0-9_-]{1,64}` é 400; semente que não é id de usuário existente nem uma de
   `AVATAR_ART_SEEDS` é 404 (o cache de SVGs do processo não cresce com semente arbitrária). 200 com
   `image/svg+xml; charset=utf-8` e `Cache-Control: private, max-age=31536000, immutable` (o `v1` do caminho muda se o estilo mudar).
-  `avatarUrl(seed)` (`src/lib/avatarUrl.ts`, sem `server-only`) monta o caminho; a lista de Passagens e os vazios dela usam a URL,
+  `avatarUrl(seed)` (`src/lib/avatarUrl.ts`, sem `server-only`) monta o caminho; as sementes de arte são `vazio-lilac` (as listas de Passagens), `vazio-itens` e `vazio-turnos` (os vazios da passagem de turno, 2026-12-01); a lista de Passagens e os vazios dela usam a URL,
   o resto do app segue com `avatarDataUri`. O guarda `routeHandlersAuth.test.ts` aceita `getAuthz()` + `return … 401` como
   primeira instrução.
 - **Cores:** os 4 fundos (`AVATAR_BACKGROUNDS`) são dados da arte, a única exceção de cor crua do projeto (`ui-tokens.md`);

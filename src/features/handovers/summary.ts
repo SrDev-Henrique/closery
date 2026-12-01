@@ -14,7 +14,9 @@ import {
 import { sector } from "@/db/schema/sectors";
 import type { Db } from "@/db/types";
 import { type AdminResult, fail, ok } from "@/features/admin/result";
+import { fromDbTime } from "@/features/admin/timeOfDay";
 import type { Authz } from "@/features/authz/authz";
+import type { SectorColor } from "@/features/sectors/colors";
 import type { ItemKind } from "@/lib/itemKinds";
 
 import { type HandoverCapabilities, handoverCapabilities } from "./access";
@@ -37,6 +39,8 @@ export type SummaryCorrection = {
   oldValue: string;
   newValue: string;
   reason: string;
+  /** Semente do avatar da correção (`avatarUrl(correctedById)`); o autor desativado continua existindo. */
+  correctedById: string;
   correctedByName: string;
   correctedAt: Date;
 };
@@ -47,15 +51,23 @@ export type HandoverSummary = {
   situation: "awaiting" | "confirmed" | "unconfirmed" | null;
   corrected: boolean;
   sectorName: string;
+  /** A cor do setor: pinta o cartão do resumo (nunca ciclada). */
+  sectorColor: SectorColor;
   /** Setor inativo é só leitura (P26/P37): a tela esconde as ações de escrita. */
   sectorActive: boolean;
   shiftName: string;
+  /** "HH:mm" do turno ATUAL: não há snapshot de horário (P34, T17). */
+  shiftStartsAt: string;
+  shiftEndsAt: string;
   nextShiftText: string;
   occurrencesText: string;
   highlighted: { controls: SummaryItem[]; stock: SummaryItem[] };
   zeroed: { count: number; items: { itemId: string; name: string }[] };
+  /** Ids para o avatar: nulos antes da entrega/confirmação (nunca vire semente vazia). */
+  deliveredById: string | null;
   deliveredByName: string | null;
   deliveredAt: Date | null;
+  confirmedById: string | null;
   confirmedByName: string | null;
   confirmedAt: Date | null;
   confirmationNote: string | null;
@@ -127,6 +139,7 @@ async function loadCorrections(
       oldValue: handoverCorrection.oldValue,
       newValue: handoverCorrection.newValue,
       reason: handoverCorrection.reason,
+      correctedById: handoverCorrection.correctedBy,
       correctedByName: user.name,
       correctedAt: handoverCorrection.correctedAt,
     })
@@ -155,8 +168,11 @@ export async function getHandoverSummary(
   const [names] = await db
     .select({
       sectorName: sector.name,
+      sectorColor: sector.color,
       sectorActive: sector.active,
       shiftName: shift.name,
+      shiftStartsAt: shift.startsAt,
+      shiftEndsAt: shift.endsAt,
     })
     .from(sector)
     .innerJoin(shift, eq(shift.id, row.shiftId))
@@ -192,8 +208,11 @@ export async function getHandoverSummary(
       situation,
       corrected: corrections.length > 0,
       sectorName: names.sectorName,
+      sectorColor: names.sectorColor,
       sectorActive: names.sectorActive,
       shiftName: row.shiftNameSnapshot ?? names.shiftName,
+      shiftStartsAt: fromDbTime(names.shiftStartsAt),
+      shiftEndsAt: fromDbTime(names.shiftEndsAt),
       nextShiftText: row.nextShiftText,
       occurrencesText: row.occurrencesText,
       highlighted: {
@@ -204,9 +223,11 @@ export async function getHandoverSummary(
         count: zeroed.length,
         items: zeroed.map((line) => ({ itemId: line.itemId, name: line.name })),
       },
+      deliveredById: row.deliveredBy,
       deliveredByName:
         row.deliveredBy === null ? null : (people.get(row.deliveredBy) ?? null),
       deliveredAt: row.deliveredAt,
+      confirmedById: row.confirmedBy,
       confirmedByName:
         row.confirmedBy === null ? null : (people.get(row.confirmedBy) ?? null),
       confirmedAt: row.confirmedAt,
