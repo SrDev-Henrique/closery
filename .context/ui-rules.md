@@ -69,7 +69,7 @@ entregar, ver o resumo, trocar de turno ou de data, sair pelo link do shell, vol
 - **Sem autosave** (o motivo e a alteração do "Corrigir com motivo"): o descarte pede confirmação
   (o diálogo "Descartar a correção?" no "Cancelar" e no voltar "Resumo") e o `beforeunload` cobre recarregar e fechar a aba.
   A navegação pelos links do shell e o voltar do navegador ainda descartam sem confirmação: está na P128.
-  A observação do recebimento fica fora desta regra por ora: segue sem autosave, sem rascunho local e sem confirmação (PD-E14).
+  A observação do recebimento fica fora desta regra por ora: segue sem autosave, sem rascunho local e sem confirmação (PD-E14; P130).
 
 ## 3. Estados obrigatórios
 

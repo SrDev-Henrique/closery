@@ -12,8 +12,8 @@
 ## ▸ Próximo passo
 
 - **2026-12-01 — A D (Passagem de turno refeita, passo 4) está pronta para o portão e o PR**, na branch
-  `feat/visual-passagem-de-turno-refeita` (spec e plano de 2026-12-01). Fecha a P121; as pontas soltas são a P128 e a
-  P129. Falta o portão e o merge pelo dono; depois do merge, a E (Solicitações) começa da `main`, pela skill
+  `feat/visual-passagem-de-turno-refeita` (spec e plano de 2026-12-01). Fecha a P121; as pontas soltas são a P128, a
+  P129 e a P130. Falta o portão e o merge pelo dono; depois do merge, a E (Solicitações) começa da `main`, pela skill
   `/handoff-visual` (P122).
 - **2026-12-01 — Passo 3 (fechamento de Passagens, P120) mergeado no PR #17.** Depois do merge, o passo 4: refazer D, E, F e G pela skill `/handoff-visual`, **uma por vez**, cada uma a partir da `main` depois do merge da anterior (P121, P122), começando pela D (Passagem de turno), que já tem as peças prontas (`DashedTile`, `ShiftSelect`, `tone` do `EmptyCard`, a escala do `Button`). As pontas soltas do fechamento estão na P127.
 - **2026-12-01 — Passo 2 (ambiente de medição e lista de nomes, branch `chore/ambiente-medicao`) a caminho do PR; o
@@ -228,7 +228,7 @@ Spec `docs/superpowers/specs/2026-12-01-visual-passagem-de-turno-refeita-design.
 - ✅ E2E: passagem padrão (PT-D15) com 11 ações na `main` e na branch, toque, hidratação e provas de estilo
 - ✅ Pixel: o maior par em 0,727% (`motivo-erro-claro-1440`); 1440 e 1280 entre 0,000% e 0,07% fora dos estados de erro; 390 (com a simulação dos alvos de 44px) entre 0,07% e 0,41%; regressões de Passagens e Início limpas
 - ✅ Legibilidade: nenhum defeito novo (P109, link esticado, área de toque por pseudo-elemento, campos pelo contêiner)
-- ✅ Revisão final em três lentes e rodada de correções (o "Desfazer" fecha ao sair, foco por contorno no acordeão e no contador, E2E da saída pelo shell, saída com campo apagado não exclui, guardas de toque e da passagem padrão); o resto virou a P128 e a P129
+- ✅ Revisão final em três lentes e rodada de correções (o "Desfazer" fecha ao sair, foco por contorno no acordeão e no contador, E2E da saída pelo shell, saída com campo apagado não exclui, guardas de toque e da passagem padrão); o resto virou a P128, a P129 e a P130
 - ✅ Documentos: pendências, registro de componentes, tokens, regras (2.7), library-docs, architecture (PD-D1, PD-E1 a PD-E19) e a spec
 - ⬜ Portão (o controlador roda e anota os números no PR)
 - ⬜ Merge pelo dono; depois, a E
@@ -305,4 +305,4 @@ Plano em `docs/superpowers/plans/2026-12-01-ambiente-medicao.md`; os ids (PA-11,
 - **2026-12-01** — PR #15 (hotfix das regressões) mergeado. Passo 2, ambiente de medição e lista de nomes, em `chore/ambiente-medicao`: relógio visual fora do `src/`, seeds, configuração de Passagens, guarda de 44px com a folha aberta, lista de nomes de volta à regra e hook `commit-msg`; P123 e P124 resolvidas, P122 com `Atualização`. Plano em `docs/superpowers/plans/2026-12-01-ambiente-medicao.md`.
 - **2026-12-01** — Passo 3, fechamento de Passagens (branch `feat/visual-passagens-fechamento`, P120): peças compartilhadas, escopo otimista dos filtros, rota de avatar, paginação numerada, correção do #418 (P125), pixel em 0,02 a 0,05% (desktop), revisão final em três lentes e documentos. Aguarda o merge do dono; o passo 4 refaz D, E, F e G, uma por vez. Pontas soltas na P127.
 - **2026-12-01** — PRs #16 (ambiente de medição) e #17 (fechamento de Passagens) mergeados. Passo 4 aberto pela D: a Passagem de turno refeita pela skill `handoff-visual` (`feat/visual-passagem-de-turno-refeita`), com a spec de 2026-12-01 no lugar da de 2026-11-29; o dono tirou da lista de nomes o termo do selo "Era outra obs." (texto de interface do README).
-- **2026-12-01** — Passagem de turno refeita (D, passo 4, `feat/visual-passagem-de-turno-refeita`): os quatro estados pelo handoff, as peças para E, F e G, o pixel (maior par em 0,727%) e a legibilidade sem defeito novo, a revisão final com as correções e os documentos. P121 resolvida; P128 e P129 abertas. Falta o portão e o merge pelo dono; a E começa da `main` depois dele.
+- **2026-12-01** — Passagem de turno refeita (D, passo 4, `feat/visual-passagem-de-turno-refeita`): os quatro estados pelo handoff, as peças para E, F e G, o pixel (maior par em 0,727%) e a legibilidade sem defeito novo, a revisão final com as correções e os documentos. P121 resolvida; P128, P129 e P130 abertas. Falta o portão e o merge pelo dono; a E começa da `main` depois dele.

@@ -20,7 +20,7 @@
 
 **Severidade:** 🔴 Crítico · 🟠 Alto · 🟡 Médio · ⚪ Baixo (o emoji do título é só severidade).
 
-**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P130.**
+**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P131.**
 
 ```markdown
 #### P999 — Título que nomeia o defeito, não a área 🟠
@@ -166,6 +166,7 @@
 | P127 | Pontas soltas do fechamento de Passagens | 🟡 | Aberto, não triado |
 | P128 | Corrigir com motivo: a saída pelo shell e pelo voltar do navegador descarta a correção sem confirmação | 🟡 | Aberto, não triado |
 | P129 | Pontas soltas da Passagem de turno refeita | 🟡 | Aberto, não triado |
+| P130 | Observação do recebimento: sair da tela descarta o texto digitado sem confirmação | 🟡 | Aberto, não triado |
 
 ---
 
@@ -857,6 +858,13 @@
 **Arquivos:** `src/components/ui/input.tsx` · `src/components/ui/textarea.tsx` · `src/components/ui/toast-undo.tsx` · `src/components/passagens/HandoverForm.tsx` · `src/components/passagens/HandoverHeader.tsx` · `src/components/passagens/NewHandover.tsx` · `src/components/passagens/HandoverDetail.tsx` · `src/components/passagens/QuantityCounter.tsx` · `src/components/ui/select.tsx` · `src/components/passagens/CorrectionsTimeline.tsx` · `src/components/passagens/CorrectionChangesCard.tsx` · `src/components/app-shell/RailLayout.tsx` · `src/components/passagens/HandoverDetailSkeleton.tsx` · `src/app/themeContrast.test.ts`
 **Impacto:** sem defeito de dados nem de regra de negócio; o que a revisão final deixou de fora do PR. (1) O par do placeholder e do anel no tom `on-pastel` do `surface` (`Input` e `Textarea`) só foi medido sobre o amarelo; falta no `themeContrast.test.ts`. (2) O `surface` não tem estilo de `aria-invalid`: nenhum formulário da D mostra erro no campo, mas a E, a F e a G vão precisar. (3) O foco depois do "Desfazer" (`showUndoToast`, `onUndo` do `HandoverForm`): por teclado, o foco vai ao `body`, e falta o E2E que prova no navegador que o reemit do toast com o mesmo `id` mantém o foco no botão por mais de 7 s (WCAG 2.2.1). (4) A marca de módulo do foco do turno (`focusShiftOnMount` em `HandoverHeader.tsx`): se o cabeçalho desmonta enquanto salva, o foco é puxado ao turno numa passagem que não trocou. (5) Os pares de hover por filtro (`brightness`) da pílula (`NewHandover.tsx`), do link (`HandoverDetail.tsx`) e do "+" (`hover:bg-primary/80` em `QuantityCounter.tsx`) não estão no `themeContrast.test.ts`; a folga é grande, falta a medida. (6) O `SelectItem` de 42px (`min-h-[42px]` em `ui/select.tsx`) fica abaixo de 44px abaixo de 860px nos filtros de Passagens. (7) A troca antigo → novo das correções sem texto (`<del>` e `<ins>` em `CorrectionsTimeline.tsx`) não tem texto para o leitor de tela (a troca fica só nas marcas visuais); falta o texto só-leitor ("de" e "para"). (8) O rail (`RailLayout.tsx`) e o `CorrectionChangesCard.tsx` não têm Motion: a lista de alterações cresce e encolhe sem transição (decisão do dono). (9) O esqueleto do resumo (`HandoverDetailSkeleton.tsx`, usado em `[id]/page.tsx`) também cobre `?editar=1`, onde a tela é outra. (10) O campo numérico do contador (`QuantityCounter.tsx`) usa o anel do `Input` base (`ring-ring/50`), sem o contorno de 2px do restante da peça.
 **Correção:** — (triar item a item; (1), (5) e (6) cabem num commit de testes e de ajuste de classe, (3) pede um E2E, (8) pede a decisão do dono)
+**Registrado em:** 2026-12-01
+
+#### P130 — Observação do recebimento: sair da tela descarta o texto digitado sem confirmação 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/passagens/ConfirmReceiptForm.tsx`
+**Impacto:** a observação do recebimento (opcional, até 500 caracteres) é texto livre de uma tela nova, sem autosave nem rascunho local (PD-E14). Quem digita e sai da tela sem confirmar o recebimento (link do shell, voltar, recarregar ou fechar a aba) perde o texto sem aviso. É a outra exceção à regra "texto digitado nunca se perde" do `ui-rules.md` §2.7, além da P128.
+**Correção:** — (opções: `beforeunload` com texto digitado e confirmação na saída, como no "Corrigir com motivo"; ou um rascunho local)
 **Registrado em:** 2026-12-01
 
 ## 2. Triado, plano pronto
