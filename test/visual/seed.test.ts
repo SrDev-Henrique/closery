@@ -573,3 +573,29 @@ describe("dashboard:vazio — não depende da ordem dos estados", () => {
     expect((await snapshot()).shifts).toEqual(before.shifts);
   });
 });
+
+describe("passagem-de-turno:preenchendo — faz o que o comentário promete", () => {
+  it("o rascunho tem a ocorrência salva e a observação de um item", async () => {
+    await seedState(db, "passagem-de-turno:preenchendo", { now: NOW });
+    const drafts = await db
+      .select({ id: handover.id, occurrences: handover.occurrencesText })
+      .from(handover)
+      .where(eq(handover.status, "draft"))
+      .orderBy(handover.id);
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0]?.occurrences).toBe(VISUAL_TEXTS.history.occurrences);
+    const lines = await db
+      .select({ note: handoverItem.note })
+      .from(handoverItem)
+      .where(eq(handoverItem.handoverId, drafts[0]?.id ?? ""))
+      .orderBy(handoverItem.itemId);
+    expect(lines.map((l) => l.note)).toContain(VISUAL_TEXTS.history.note);
+  });
+
+  it("o estado seguinte herda todos os turnos ativos", async () => {
+    await seedState(db, "passagem-de-turno:preenchendo", { now: NOW });
+    await seedState(db, "inicio:admin", { now: NOW });
+    expect(await db.$count(shift, eq(shift.active, false))).toBe(0);
+    expect(await db.$count(handoverItem)).toBe(0);
+  });
+});
