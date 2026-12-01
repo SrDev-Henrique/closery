@@ -17,6 +17,7 @@
  * @property {{ occurrences: string, nextShift: string, note: string, correctionOld: string, correctionReason: string }} history
  * @property {readonly VisualHistoryRequest[]} historyRequests
  * @property {string} cancelReason
+ * @property {{ description: string, comments: readonly string[] }} completeRequest
  */
 
 /**
@@ -139,4 +140,12 @@ export const VISUAL_TEXTS = freeze({
     },
   ],
   cancelReason: "Pedido duplicado",
+  // A solicitação do detalhe (estados de solicitacao-completa): descrição e comentários, em ordem.
+  completeRequest: {
+    description: "Reposição de lacres para o terminal B",
+    comments: [
+      "Separando agora, sai em 20 minutos.",
+      "Combinado com a doca, pode seguir.",
+    ],
+  },
 });

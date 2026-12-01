@@ -4,11 +4,16 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { user } from "@/db/schema/auth";
 import { destination, item, shift } from "@/db/schema/catalog";
-import { handover, handoverCorrection } from "@/db/schema/handovers";
+import {
+  handover,
+  handoverCorrection,
+  handoverItem,
+} from "@/db/schema/handovers";
 import { invite } from "@/db/schema/invites";
-import { request } from "@/db/schema/requests";
+import { request, requestComment, requestItem } from "@/db/schema/requests";
 import { sector } from "@/db/schema/sectors";
 import { STALE_AFTER_MS } from "@/features/requests/limits";
+import { isStale } from "@/features/requests/stale";
 import { STATES, seedState } from "../../scripts/visual/seed/states/index";
 import {
   type PersonKey,
@@ -448,3 +453,84 @@ function saoPauloAtTime(value: Date | null): string {
   const minute = parts.find((part) => part.type === "minute")?.value ?? "00";
   return `${hour === "24" ? "00" : hour}:${minute}`;
 }
+
+describe("solicitacao-completa — cada estado é o que o nome diz", () => {
+  async function onlyRequest() {
+    const rows = await db
+      .select()
+      .from(request)
+      .orderBy(request.createdAt, request.id);
+    expect(rows).toHaveLength(1);
+    const [row] = rows;
+    if (!row) throw new Error("teste: a solicitação não foi semeada");
+    return row;
+  }
+
+  it("separacao: em separação (in_transit), recente, não parada", async () => {
+    await seedState(db, "solicitacao-completa:separacao", { now: NOW });
+    const row = await onlyRequest();
+    expect(row.status).toBe("in_transit");
+    expect(isStale(row.status, row.statusChangedAt, NOW)).toBe(false);
+  });
+
+  it("parada: aberta há mais de 72 h no mesmo status, parada de verdade", async () => {
+    await seedState(db, "solicitacao-completa:parada", { now: NOW });
+    const row = await onlyRequest();
+    expect(["requested", "in_transit"]).toContain(row.status);
+    expect(NOW.getTime() - row.statusChangedAt.getTime()).toBeGreaterThan(
+      STALE_AFTER_MS,
+    );
+    expect(isStale(row.status, row.statusChangedAt, NOW)).toBe(true);
+  });
+
+  it("entregue e cancelada gravam o status do nome (e o motivo, na cancelada)", async () => {
+    await seedState(db, "solicitacao-completa:entregue", { now: NOW });
+    expect((await onlyRequest()).status).toBe("delivered");
+    await seedState(db, "solicitacao-completa:cancelada", { now: NOW });
+    expect((await onlyRequest()).status).toBe("cancelled");
+    const comments = await db
+      .select({ body: requestComment.body })
+      .from(requestComment)
+      .orderBy(requestComment.createdAt, requestComment.id);
+    expect(comments.map((c) => c.body)).toContain(VISUAL_TEXTS.cancelReason);
+  });
+
+  it.each([
+    "separacao",
+    "parada",
+    "entregue",
+    "cancelada",
+  ])("%s: texto e destino do vocabulário, itens e comentários, e o campo request aponta para ela", async (name) => {
+    const file = await seedState(db, `solicitacao-completa:${name}`, {
+      now: NOW,
+    });
+    const row = await onlyRequest();
+    expect(file.request).toBe(row.id);
+    expect(row.description).toBe(VISUAL_TEXTS.completeRequest.description);
+    for (const raw of ["requested", "in_transit", "delivered", "cancelled"]) {
+      expect(row.description).not.toContain(raw);
+    }
+    expect(row.destinationOther).toBeNull();
+    const [dest] = await db
+      .select({ name: destination.name })
+      .from(destination)
+      .where(eq(destination.id, row.destinationId ?? ""));
+    expect(dest?.name).toBe(VISUAL_TEXTS.recentRequests.destination);
+    expect(await db.$count(requestItem)).toBeGreaterThanOrEqual(2);
+    const comments = await db
+      .select({ body: requestComment.body })
+      .from(requestComment)
+      .orderBy(requestComment.createdAt, requestComment.id);
+    expect(comments.map((c) => c.body)).toEqual(
+      expect.arrayContaining([...VISUAL_TEXTS.completeRequest.comments]),
+    );
+  });
+
+  it("fora de ordem: o estado anterior não deixa itens nem comentários", async () => {
+    await seedState(db, "solicitacao-completa:separacao", { now: NOW });
+    await seedState(db, "inicio:primeiro", { now: NOW });
+    expect(await db.$count(request)).toBe(0);
+    expect(await db.$count(requestItem)).toBe(0);
+    expect(await db.$count(requestComment)).toBe(0);
+  });
+});
