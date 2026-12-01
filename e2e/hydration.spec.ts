@@ -226,7 +226,8 @@ test("(c) operador: Início e Passagens", async ({ page }) => {
 
 // test.fixme: em qualquer página do shell abaixo de 860px (testado em /, /passagens e /solicitacoes)
 // o React reporta o erro #418 (hidratação) e refaz a árvore no cliente; acima de 860 não. É anterior
-// a esta branch e não é de Passagens. Tirar o fixme quando o shell do celular hidratar limpo.
+// a esta branch (provado em 2fef58b e no HEAD: P125) e não é de Passagens. Tirar o fixme quando o shell
+// do celular hidratar limpo.
 test.fixme("(d) celular: Passagens com a folha de filtros aberta não deixa id do cliente na página nem erro de hidratação", async ({
   page,
 }) => {
