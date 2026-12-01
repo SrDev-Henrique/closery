@@ -14,7 +14,7 @@
  * @property {string} pendingNextShift
  * @property {readonly VisualRequestText[]} staleRequests
  * @property {{ destination: string, descriptionPrefix: string }} recentRequests
- * @property {{ occurrences: string, nextShift: string, note: string, correctionOld: string, correctionReason: string }} history
+ * @property {{ occurrences: string, nextShift: string, note: string, correctionOld: string, correctionReason: string, receiptNote: string, countReason: string }} history
  * @property {readonly VisualHistoryRequest[]} historyRequests
  * @property {string} cancelReason
  * @property {{ description: string, comments: readonly string[] }} completeRequest
@@ -111,6 +111,8 @@ export const VISUAL_TEXTS = freeze({
     note: "Uma com defeito",
     correctionOld: "Rampa parada.",
     correctionReason: "Faltou o tempo de parada",
+    receiptNote: "Conferido com a doca norte.",
+    countReason: "Contagem refeita com a doca",
   },
   historyRequests: [
     {

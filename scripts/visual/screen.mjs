@@ -62,7 +62,7 @@ import { VISUAL_PEOPLE } from "./vocabulary.mjs";
  * @property {string} [masks]
  * @property {AuditScreen[]} [audit]
  */
-/** @typedef {{ state: string, sector: string, sectorId: string, sectors: Record<string, string>, users: Record<PersonKey, string>, at: string }} StateFile */
+/** @typedef {{ state: string, sector: string, sectorId: string, sectors: Record<string, string>, users: Record<PersonKey, string>, at: string, request?: string, handover?: string }} StateFile */
 
 const PEOPLE = Object.freeze(Object.keys(VISUAL_PEOPLE));
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;

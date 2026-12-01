@@ -4,9 +4,10 @@ import { pathToFileURL } from "node:url";
 import { Script } from "node:vm";
 import { describe, expect, it } from "vitest";
 
-import { validateScreen } from "../../scripts/visual/screen.mjs";
+import { resolvePath, validateScreen } from "../../scripts/visual/screen.mjs";
 import inicio from "../../scripts/visual/screens/inicio.mjs";
 import legibilidade from "../../scripts/visual/screens/legibilidade.mjs";
+import passagemDeTurno from "../../scripts/visual/screens/passagem-de-turno.mjs";
 import passagens from "../../scripts/visual/screens/passagens.mjs";
 import provas from "../../scripts/visual/screens/provas.mjs";
 import { STATES } from "../../scripts/visual/seed/states/index";
@@ -14,6 +15,7 @@ import {
   VISUAL_ITEMS,
   VISUAL_PEOPLE,
   VISUAL_SHIFTS,
+  VISUAL_TEXTS,
 } from "../../scripts/visual/vocabulary.mjs";
 
 // As configurações de tela versionadas (spec §5.5) são válidas, e cada semente existe. O primeiro
@@ -541,5 +543,273 @@ describe("screens/passagens.mjs: os estados do fechamento", () => {
     expect(parses(passagens.masks ?? "")).toBe(true);
     expect(passagens.masks).toContain("img");
     expect(passagens.masks).toContain("76");
+  });
+});
+
+describe("screens/passagem-de-turno.mjs (handoff #3, spec §10.2)", () => {
+  type Step = {
+    kind: string;
+    target?: { role?: string; name?: string; css?: string; text?: string };
+    value?: string;
+  };
+  const NOVA = "/passagens/nova?setor={setor}";
+  const RESUMO = "/passagens/{handover}";
+  const CORRIGIR = "/passagens/{handover}?editar=1";
+  const THEMES = [
+    ["escuro", "dark"],
+    ["claro", "light"],
+  ] as const;
+  // [cópia do protótipo, semente, pessoa, caminho]: o que a spec §10.1 e §10.2 pedem de cada par de base.
+  const PAIRS = [
+    ["preenchendo-admin", "preenchendo", "ana", NOVA],
+    ["preenchendo-colega", "preenchendo", "diego", NOVA],
+    ["preenchendo-erro", "preenchendo", "ana", NOVA],
+    ["preenchendo-cheio", "preenchendo-cheio", "ana", NOVA],
+    ["sem-itens-admin", "sem-itens", "ana", NOVA],
+    ["sem-itens-colega", "sem-itens", "diego", NOVA],
+    ["sem-turnos-admin", "sem-turnos", "ana", NOVA],
+    ["sem-turnos-colega", "sem-turnos", "diego", NOVA],
+    ["resumo-aguardando", "resumo-aguardando", "ana", RESUMO],
+    ["resumo-voce-entregou", "resumo-voce-entregou", "diego", RESUMO],
+    ["resumo-confirmada", "resumo-confirmada", "ana", RESUMO],
+    ["resumo-corrigida", "resumo-corrigida", "ana", RESUMO],
+    ["resumo-inativo", "resumo-inativo", "ana", RESUMO],
+    ["corrigir", "corrigir", "ana", CORRIGIR],
+    ["corrigir-motivo", "corrigir-motivo", "ana", CORRIGIR],
+  ] as const;
+  const WITH_1280 = [
+    "preenchendo-admin",
+    "preenchendo-erro",
+    "preenchendo-cheio",
+    "corrigir",
+    "corrigir-motivo",
+    "resumo-aguardando",
+    "resumo-corrigida",
+  ];
+  const stepsOf = (name: string, side: "app" | "proto") =>
+    (passagemDeTurno.states[name]?.steps?.[side] ?? []) as Step[];
+
+  it("é válida", () => {
+    expect(validateScreen(passagemDeTurno)).toEqual([]);
+  });
+
+  it("tem 43 estados: 30 pares de base, 11 de interação e o resumo-nao-confirmada nos dois temas", () => {
+    const names = Object.keys(passagemDeTurno.states);
+    expect(names).toHaveLength(43);
+    expect(new Set(names).size).toBe(43);
+    for (const [base] of PAIRS) {
+      for (const [suffix] of THEMES)
+        expect(names).toContain(`${base}-${suffix}`);
+    }
+    expect(names).toEqual(
+      expect.arrayContaining([
+        "observacao-editando-escuro",
+        "observacao-editando-claro",
+        "menu-turno-escuro",
+        "menu-turno-claro",
+        "motivo-alterado-escuro",
+        "motivo-alterado-claro",
+        "motivo-erro-escuro",
+        "motivo-erro-claro",
+        "demais-itens-escuro",
+        "demais-itens-claro",
+        "sidebar-recolhida-escuro",
+        "resumo-nao-confirmada-escuro",
+        "resumo-nao-confirmada-claro",
+      ]),
+    );
+  });
+
+  it("cada par de base usa a semente, a pessoa e o caminho da spec, no tema do nome, com a cópia de mesmo nome", () => {
+    for (const [base, seed, person, path] of PAIRS) {
+      for (const [suffix, theme] of THEMES) {
+        expect(passagemDeTurno.states[`${base}-${suffix}`], base).toMatchObject(
+          {
+            seed: `passagem-de-turno:${seed}`,
+            person,
+            theme,
+            path,
+            proto: `${base}-${suffix}`,
+          },
+        );
+      }
+    }
+  });
+
+  it("os 30 pares usam as 30 cópias do protótipo, sem repetir (os estados de interação reaproveitam cópias de propósito)", () => {
+    const pairNames = PAIRS.flatMap(([base]) =>
+      THEMES.map(([suffix]) => `${base}-${suffix}`),
+    );
+    expect(pairNames).toHaveLength(30);
+    const copies = pairNames.map((name) => passagemDeTurno.states[name]?.proto);
+    expect(copies).toEqual(pairNames);
+    expect(new Set(copies).size).toBe(30);
+  });
+
+  it("o 1280 (PD-E15) só nos sete pares da spec, com as três larguras; os outros ficam no padrão", () => {
+    for (const [base] of PAIRS) {
+      for (const [suffix] of THEMES) {
+        const sizes = passagemDeTurno.states[`${base}-${suffix}`]?.sizes;
+        if (WITH_1280.includes(base))
+          expect(sizes, base).toEqual([1440, 390, 1280]);
+        else expect(sizes, base).toBeUndefined();
+      }
+    }
+  });
+
+  it("todo caminho de resumo e de correção usa {handover}, e a semente dele devolve a passagem", () => {
+    for (const [, state] of Object.entries(passagemDeTurno.states)) {
+      if (!state.path.includes("{handover}")) continue;
+      expect(state.seed).toMatch(
+        /^passagem-de-turno:(resumo-[a-z-]+|corrigir|corrigir-motivo)$/,
+      );
+      expect(Object.keys(STATES)).toContain(state.seed);
+    }
+    expect(resolvePath(RESUMO, { sectorId: "s-1", handover: "h-1" })).toBe(
+      "/passagens/h-1",
+    );
+    expect(resolvePath(CORRIGIR, { sectorId: "s-1", handover: "h-1" })).toBe(
+      "/passagens/h-1?editar=1",
+    );
+    expect(() => resolvePath(RESUMO, { sectorId: "s-1" })).toThrow(
+      "marcador sem valor: {handover}",
+    );
+  });
+
+  it("o resumo-nao-confirmada não tem cópia do protótipo (entra na legibilidade e no E2E, não no pixel)", () => {
+    for (const name of [
+      "resumo-nao-confirmada-escuro",
+      "resumo-nao-confirmada-claro",
+    ]) {
+      expect(passagemDeTurno.states[name]).toMatchObject({
+        seed: "passagem-de-turno:resumo-nao-confirmada",
+        person: "ana",
+        path: RESUMO,
+        proto: null,
+      });
+    }
+  });
+
+  it("o preenchendo-erro: o app falha as ações e clica Aumentar e Diminuir; a cópia já abre com o erro (equivalence)", () => {
+    for (const [suffix] of THEMES) {
+      const state = passagemDeTurno.states[`preenchendo-erro-${suffix}`];
+      expect(state?.equivalence).toMatch(/salvamento/);
+      expect(stepsOf(`preenchendo-erro-${suffix}`, "proto")).toEqual([]);
+      const kinds = stepsOf(`preenchendo-erro-${suffix}`, "app").map(
+        (s) => s.kind,
+      );
+      expect(kinds).toEqual(["failRequests", "click", "click", "wait"]);
+    }
+  });
+
+  it("os estados de interação (spec §10.2): os dois lados interagem, no mesmo estado de seed", () => {
+    const cases = [
+      [
+        "observacao-editando",
+        "passagem-de-turno:preenchendo-cheio",
+        "preenchendo-cheio",
+        2,
+      ],
+      ["menu-turno", "passagem-de-turno:preenchendo", "preenchendo-admin", 1],
+      [
+        "motivo-alterado",
+        "passagem-de-turno:corrigir-motivo",
+        "corrigir-motivo",
+        1,
+      ],
+      [
+        "motivo-erro",
+        "passagem-de-turno:corrigir-motivo",
+        "corrigir-motivo",
+        1,
+      ],
+      [
+        "demais-itens",
+        "passagem-de-turno:resumo-aguardando",
+        "resumo-aguardando",
+        1,
+      ],
+    ] as const;
+    for (const [name, seed, copy, interactions] of cases) {
+      for (const [suffix, theme] of THEMES) {
+        const state = passagemDeTurno.states[`${name}-${suffix}`];
+        expect(state, name).toMatchObject({
+          seed,
+          theme,
+          proto: `${copy}-${suffix}`,
+        });
+        for (const side of ["app", "proto"] as const) {
+          const real = stepsOf(`${name}-${suffix}`, side).filter((s) =>
+            ["click", "fill"].includes(s.kind),
+          );
+          expect(real, `${name} ${side}`).toHaveLength(interactions);
+        }
+        expect(state?.equivalence, name).toBeUndefined();
+      }
+    }
+  });
+
+  it("observacao-editando clica 'Adicionar observação em Cinta azul' e digita o texto do vocabulário", () => {
+    const [click, fill] = stepsOf("observacao-editando-escuro", "app");
+    expect(click?.target).toEqual({
+      role: "button",
+      name: "Adicionar observação em Cinta azul",
+    });
+    expect(fill?.target).toEqual({
+      role: "textbox",
+      name: "Observação de Cinta azul",
+      exact: true,
+    });
+    expect(fill?.value).toBe(VISUAL_TEXTS.history.note);
+    expect(stepsOf("observacao-editando-escuro", "proto")).toEqual(
+      stepsOf("observacao-editando-escuro", "app"),
+    );
+  });
+
+  it("o menu do turno abre pelo combobox 'Turno' no app e pelo botão do listbox no protótipo; a sidebar recolhida usa o nome de cada lado", () => {
+    expect(stepsOf("menu-turno-escuro", "app")[0]?.target).toEqual({
+      role: "combobox",
+      name: "Turno",
+    });
+    expect(stepsOf("menu-turno-escuro", "proto")[0]?.target).toEqual({
+      css: 'button[aria-haspopup="listbox"]',
+    });
+    const sidebar = passagemDeTurno.states["sidebar-recolhida-escuro"];
+    expect(sidebar).toMatchObject({
+      seed: "passagem-de-turno:preenchendo-cheio",
+      sizes: [1440],
+      proto: "preenchendo-cheio-escuro",
+    });
+    expect(stepsOf("sidebar-recolhida-escuro", "app")[0]?.target?.name).toBe(
+      "Alternar menu",
+    );
+    expect(stepsOf("sidebar-recolhida-escuro", "proto")[0]?.target?.name).toBe(
+      "Alternar barra lateral",
+    );
+  });
+
+  it("nenhum passo nomeia pessoa; o único texto digitado é o do vocabulário", () => {
+    const text = JSON.stringify(passagemDeTurno);
+    for (const person of Object.values(VISUAL_PEOPLE)) {
+      expect(text).not.toContain(person.name);
+      expect(text).not.toContain(person.email);
+    }
+    expect(text).not.toContain("Teste");
+    const typed = Object.keys(passagemDeTurno.states).flatMap((name) =>
+      (["app", "proto"] as const).flatMap((side) =>
+        stepsOf(name, side)
+          .filter((step) => step.kind === "fill")
+          .map((step) => step.value),
+      ),
+    );
+    expect(typed.length).toBeGreaterThan(0);
+    for (const value of typed) expect(value).toBe(VISUAL_TEXTS.history.note);
+  });
+
+  it("as máscaras são JavaScript que o navegador lê e cobrem o shell, as imagens e o 'Salvo às…' da barra da correção", () => {
+    expect(parses(passagemDeTurno.masks ?? "")).toBe(true);
+    expect(passagemDeTurno.masks).toContain("img");
+    expect(passagemDeTurno.masks).toContain("76");
+    expect(passagemDeTurno.masks).toContain("Registrar");
   });
 });
