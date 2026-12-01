@@ -1185,6 +1185,33 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Usa:** token `muted-foreground`, `cn`.
 - **Histórico:** 2026-12-01 - Fechamento do visual de Passagens (Task 4): extraído do `HistoryRowItem` (44px, sem inclinação; a Task 18 passa o `tilt`). 2026-12-01 — Passagem de turno refeita (Task 6): prop `radius` (número vai no `style`, full vira `rounded-full`; negativo, NaN ou infinito caem no 15 de hoje). O tile de 40 da linha do tempo usa 14 e o indicador de 22px do checklist usa full, com `border-muted-foreground` no `className` quando a borda precisa de cheio.
 
+### RailLayout
+
+- **Status:** ✅ pronto (2026-12-01)
+- **Local:** `src/components/app-shell/RailLayout.tsx` (server-safe, sem `"use client"`; importa o `ToastOffsetMarker`)
+- **Propósito:** a grade coluna principal + rail das telas de Passagem de turno (Preenchendo, Resumo, Corrigir e Corrigir com motivo); a E, a F e a G reusam.
+- **Como funciona:** props `{ children, rail?, bar?, railBelow? = "hide" | "stack", className? }`. Tudo por container query do `@container/main` (a área útil, que inclui o padding de 40), nada de largura em JS (hidratação, PD-E3): a partir de 1080 a grade é `minmax(0,1fr) 340px` com gap 20 e o rail fica `sticky top-5 self-start`; abaixo, uma coluna: o rail some (`hide`, `@max-[1079px]/main:hidden`) ou desce para o fim (`stack`) e a barra aparece. Regiões `data-slot="main"` (coluna, `gap-4`), `"rail"` (`<aside>`, `gap-4`) e `"bar"`. A barra é filha em fluxo, depois da grade, `sticky` (`bottom-3`, `md:bottom-5`), `mt-5`, `z-20`, escondida a partir de 1080, e leva o `ToastOffsetMarker` sozinha. Rail e barra existem no DOM nas duas larguras (o `display: none` tira o escondido da árvore de acessibilidade): no jsdom os dois aparecem e os testes escopam por `within(data-slot)`. `rail` e `bar` falsos não criam região. `position: sticky` exige que nenhum ancestral tenha `overflow` diferente de `visible`: `stickyAncestors.test.ts` guarda o layout do app.
+- **Usa:** `ToastOffsetMarker`, `cn`.
+- **Histórico:** 2026-12-01 - criado na Passagem de turno refeita (Task 8, PD-E3).
+
+### ToastOffsetMarker
+
+- **Status:** ✅ pronto (2026-12-01)
+- **Local:** `src/components/app-shell/ToastOffsetMarker.tsx` (`"use client"`)
+- **Propósito:** ligar a barra fixa ao toast global: com a barra visível, o toast sobe de 24px para 96px (PD-E4).
+- **Como funciona:** renderiza `<span hidden data-slot="toast-offset-marker">`, igual no servidor e no primeiro render do cliente. Depois da hidratação (`useEffect`), um `ResizeObserver` observa o pai (a região `bar`) e grava `--toast-offset: 96px` (`TOAST_OFFSET_WITH_BAR`) no `<html>` enquanto a caixa tem largura e altura; com `display: none` a caixa é 0×0 e a variável é apagada. Ao desmontar (a troca de rota que entrega o turno) apaga também. Sem `ResizeObserver` (jsdom) não faz nada. Só lê a própria caixa, nunca decide layout. O `Toaster` lê `var(--toast-offset, 24px)`.
+- **Usa:** nada além do DOM; `TOAST_OFFSET_VAR`, `TOAST_OFFSET_WITH_BAR`.
+- **Histórico:** 2026-12-01 - criado na Passagem de turno refeita (Task 8, PD-E4).
+
+### TimelineStep
+
+- **Status:** ✅ pronto (2026-12-01)
+- **Local:** `src/components/app-shell/TimelineStep.tsx` (server-safe)
+- **Propósito:** um passo de linha do tempo: o rail "Entrega" do resumo e as correções (a F reusa no `RequestTimeline`).
+- **Como funciona:** props `{ marker, children, last?, className? }`; é um `<li>` (quem usa envolve em `<ol>`). Coluna do marcador (`flex-none`, avatar ou `DashedTile`) com a linha vertical de 2px em `bg-border` (`mt-1 -mb-1 flex-1`, `aria-hidden`, `data-slot="timeline-line"`): começa 4px abaixo do marcador e termina 4px abaixo do conteúdo; o último passo (`last`) não tem linha nem `pb-4`. Conteúdo `min-w-0 flex-1 pt-0.5`. Padrão `gap-3.5` (14, correções) e `pb-4` (16); a entrega passa `className="gap-3 pb-[18px]"` (o `cn` troca, não soma).
+- **Usa:** `cn`, token `border`.
+- **Histórico:** 2026-12-01 - criado na Passagem de turno refeita (Task 8).
+
 ### SectorChip
 
 - **Status:** ✅ pronto (2026-11-28)
