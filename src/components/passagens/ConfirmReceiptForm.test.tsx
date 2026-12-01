@@ -37,7 +37,7 @@ describe("ConfirmReceiptForm — visual do handoff", () => {
       screen.getByRole("textbox", {
         name: "Observação do recebimento (opcional)",
       }),
-    ).toHaveClass("min-h-21", "rounded-[18px]", "bg-surface2", "text-[15px]");
+    ).toHaveClass("min-h-21", "rounded-[18px]", "bg-accent", "text-[15px]");
   });
 });
 

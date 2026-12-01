@@ -106,7 +106,7 @@ describe("CorrectionForm — visual do handoff", () => {
     expect(screen.getByRole("link", { name: "Cancelar" })).toHaveClass(
       "h-12",
       "rounded-full",
-      "bg-surface2",
+      "bg-accent",
     );
   });
 });

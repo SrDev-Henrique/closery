@@ -76,7 +76,7 @@ export function ShiftSelect({
                   value={option.value}
                   className={cn(
                     "flex min-h-[46px] cursor-default items-center gap-2.5 rounded-[14px] px-3.5 outline-none select-none",
-                    "data-highlighted:bg-surface2",
+                    "data-highlighted:bg-accent",
                   )}
                 >
                   <BaseSelect.ItemIndicator className="flex-none">

@@ -66,7 +66,7 @@ export function QuantityCounter({
   return (
     <fieldset className="flex min-w-0 items-center gap-2.5">
       <legend className="sr-only">{label}</legend>
-      <div className="flex h-12 items-center gap-1 rounded-full bg-surface2 p-1 max-md:h-[52px]">
+      <div className="flex h-12 items-center gap-1 rounded-full bg-accent p-1 max-md:h-[52px]">
         <Tooltip>
           <TooltipTrigger
             render={

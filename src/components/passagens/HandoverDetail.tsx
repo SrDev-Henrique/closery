@@ -232,7 +232,7 @@ export async function HandoverDetail({
             <li className="flex gap-3 pb-4.5">
               <div className="relative flex w-10 flex-none justify-center">
                 <span className="absolute top-11 bottom-0.5 w-0.5 rounded-sm bg-border" />
-                <span className="size-10 rounded-[14px] border-2 border-dashed border-muted/50" />
+                <span className="size-10 rounded-[14px] border-2 border-dashed border-muted-foreground/60" />
               </div>
               <div className="flex flex-col gap-0.75 pt-0.5">
                 <span className="font-mono text-[11px] leading-none font-medium tracking-[0.06em] uppercase text-muted-foreground">
@@ -257,7 +257,7 @@ export async function HandoverDetail({
                   {`Recebido por ${summary.confirmedByName ?? "—"} em ${formatDateAtTimeBR(summary.confirmedAt)}.`}
                 </span>
                 {summary.confirmationNote && (
-                  <span className="mt-1.5 rounded-[16px] bg-surface2 p-3.5 text-[14px] leading-[1.45] whitespace-pre-wrap">
+                  <span className="mt-1.5 rounded-[16px] bg-accent p-3.5 text-[14px] leading-[1.45] whitespace-pre-wrap">
                     {`Observação do recebimento: ${summary.confirmationNote}`}
                   </span>
                 )}

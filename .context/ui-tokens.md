@@ -27,7 +27,7 @@ Restrições que valem sempre:
 
 ## 2. Cores do tema (mudam entre claro e escuro)
 
-`:root` é o claro; `.dark` é o escuro. A coluna "Protótipo" é o nome do handoff.
+`:root` é o claro; `.dark` é o escuro. A coluna "Protótipo" é o nome do handoff; no código só existem os tokens da segunda coluna (`surface2` é `accent`, `line` é `border`): classe com o nome do protótipo não gera CSS e o guarda `themeTokens.test.ts` a recusa.
 
 | Protótipo | Tokens que recebem o valor | Claro | Escuro |
 |---|---|---|---|
@@ -82,7 +82,7 @@ Só em `:root` (o `.dark` herda e o guarda confere que não as redefine). Utilit
 **Sombras e véu** (tokens do `@theme`; valores literais só no `globals.css`): `shadow-thumb`
 (`0 2px 8px rgba(0,0,0,.18), 0 0 0 .5px rgba(0,0,0,.06)`, só o thumb do seletor), `shadow-drawer`
 (`20px 0 60px rgba(0,0,0,.35)`, só o drawer do celular), `shadow-menu`
-(`0 20px 50px rgba(0,0,0,.35), 0 0 0 1px var(--line)`, o popover dos filtros de Passagens),
+(`0 20px 50px rgba(0,0,0,.35), 0 0 0 1px var(--border)`, o popover dos filtros de Passagens; o `--line` do protótipo é o `--border` do app),
 `shadow-sheet` (`0 -20px 60px rgba(0,0,0,.35)`, a folha de filtros) e `bg-scrim`
 (`rgba(0,0,0,.45)`, o véu do drawer e da folha). Fora isso nada usa sombra: os cards se separam pela cor.
 

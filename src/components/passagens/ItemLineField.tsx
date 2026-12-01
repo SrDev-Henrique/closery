@@ -63,7 +63,7 @@ export function ItemLineField({
             type="text"
             autoComplete="off"
             maxLength={ITEM_NOTE_MAX_LENGTH}
-            className="h-11 rounded-[16px] bg-surface2 px-4 text-[15px] leading-[normal] outline-none"
+            className="h-11 rounded-[16px] bg-accent px-4 text-[15px] leading-[normal] outline-none"
             aria-label={`Observação de ${line.name}`}
             value={draft}
             disabled={disabled}
@@ -84,7 +84,7 @@ export function ItemLineField({
             type="button"
             variant="surface"
             size="icon-pill"
-            className="size-11 rounded-full bg-surface2"
+            className="size-11 rounded-full bg-accent"
             aria-label={`Cancelar observação de ${line.name}`}
             disabled={disabled}
             onClick={cancel}
@@ -105,7 +105,7 @@ export function ItemLineField({
       ) : (
         <button
           type="button"
-          className="-ml-2 inline-flex h-8 items-center gap-1.5 rounded-full bg-transparent px-3 pl-2 text-[13.5px] font-medium text-muted-foreground outline-none transition-colors hover:bg-surface2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring max-md:h-11"
+          className="-ml-2 inline-flex h-8 items-center gap-1.5 rounded-full bg-transparent px-3 pl-2 text-[13.5px] font-medium text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-ring max-md:h-11"
           aria-label={`Adicionar observação em ${line.name}`}
           disabled={disabled}
           onClick={() => {

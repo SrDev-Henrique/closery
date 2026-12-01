@@ -55,7 +55,7 @@ describe("ItemLineField — estados da observação", () => {
       screen.getByRole("button", {
         name: "Cancelar observação de Rede de proteção",
       }),
-    ).toHaveClass("size-11", "rounded-full", "bg-surface2");
+    ).toHaveClass("size-11", "rounded-full", "bg-accent");
     const save = screen.getByRole("button", {
       name: "Salvar observação de Rede de proteção",
     });
@@ -63,7 +63,7 @@ describe("ItemLineField — estados da observação", () => {
     expect(save).toBeDisabled();
 
     const field = screen.getByLabelText("Observação de Rede de proteção");
-    expect(field).toHaveClass("h-11", "rounded-[16px]", "bg-surface2");
+    expect(field).toHaveClass("h-11", "rounded-[16px]", "bg-accent");
     await user.clear(field);
     await user.type(field, "nova");
     expect(save).toBeEnabled();

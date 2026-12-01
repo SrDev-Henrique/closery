@@ -159,7 +159,7 @@ export function CorrectionForm({
             <Textarea
               id={`${uid}-reason`}
               maxLength={REASON_MAX_LENGTH}
-              className="min-h-21 rounded-[18px] bg-surface2 p-3.5 text-[15px] leading-[1.5] outline-none"
+              className="min-h-21 rounded-[18px] bg-accent p-3.5 text-[15px] leading-[1.5] outline-none"
               value={reason}
               disabled={pending}
               onChange={(event) => setReason(event.target.value)}
@@ -183,7 +183,7 @@ export function CorrectionForm({
             className={buttonVariants({
               variant: "surface",
               size: "pill",
-              className: "bg-surface2",
+              className: "bg-accent",
             })}
           >
             Cancelar
