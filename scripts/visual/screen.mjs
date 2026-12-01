@@ -232,6 +232,8 @@ function validateState(name, state, errors) {
       }
       errors.push(...oneSidedStepsErrors(state, at));
     }
+  } else {
+    errors.push(...oneSidedStepsErrors(state, at));
   }
   if (state.css !== undefined && typeof state.css !== "string")
     errors.push(`${at}: css é texto`);
@@ -278,10 +280,25 @@ function validateState(name, state, errors) {
 }
 
 /**
+ * Os passos que mexem na página (mudam o estado). `wait`, `waitFor`, `sample`, `failRequests` e
+ * `restoreRequests` não contam: esperar ou medir não leva o outro lado a um estado diferente.
+ */
+const INTERACTING_STEPS = Object.freeze([
+  "click",
+  "hover",
+  "focus",
+  "tab",
+  "press",
+  "fill",
+  "drag",
+]);
+
+/**
  * Um passo que só um lado executa deixa o app e o protótipo em estados diferentes (a medição vira
- * ruído). Com cópia do protótipo, passos só no app ou só no protótipo exigem `equivalence`: o texto
- * de como o outro lado chega ao mesmo estado (por exemplo, a URL do app já traz o filtro). Injetar
- * falha de rede (`failRequests`) é só do app por natureza e não conta.
+ * ruído). Com cópia do protótipo, passos que interagem só no app ou só no protótipo exigem
+ * `equivalence`: o texto de como o outro lado chega ao mesmo estado (por exemplo, a URL do app já
+ * traz o filtro). Só conta passo que interage (INTERACTING_STEPS): `wait`, `failRequests` etc. não;
+ * e `equivalence` com passos nos dois lados (ou em nenhum) é recusada, porque não há o que declarar.
  * @param {Record<string, any>} state
  * @param {string} at
  * @returns {string[]}
@@ -291,17 +308,28 @@ function oneSidedStepsErrors(state, at) {
   /** @param {unknown} list */
   const real = (list) =>
     Array.isArray(list) &&
-    list.some((step) => isPlainObject(step) && step.kind !== "failRequests");
-  const hasApp = real(state.steps.app);
-  const hasProto = real(state.steps.proto);
-  if (hasApp === hasProto) return [];
-  if (state.equivalence !== undefined) {
-    return isText(state.equivalence)
+    list.some(
+      (step) =>
+        isPlainObject(step) &&
+        typeof step.kind === "string" &&
+        INTERACTING_STEPS.includes(step.kind),
+    );
+  const steps = isPlainObject(state.steps) ? state.steps : {};
+  const hasApp = real(steps.app);
+  const hasProto = real(steps.proto);
+  if (state.equivalence !== undefined && !isText(state.equivalence)) {
+    return [
+      `${at}: equivalence é o texto de como o outro lado chega ao mesmo estado`,
+    ];
+  }
+  if (hasApp === hasProto) {
+    return state.equivalence === undefined
       ? []
       : [
-          `${at}: equivalence é o texto de como o outro lado chega ao mesmo estado`,
+          `${at}: equivalence só vale quando um lado só tem passos que interagem (os dois lados fazem passos, ou nenhum faz)`,
         ];
   }
+  if (state.equivalence !== undefined) return [];
   const only = hasApp ? "app" : "proto";
   return [
     `${at}: passos só em steps.${only}: o outro lado precisa dos seus (ou de equivalence, que diz como chega ao mesmo estado)`,
