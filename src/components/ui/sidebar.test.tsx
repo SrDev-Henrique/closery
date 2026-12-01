@@ -1,5 +1,4 @@
 import { act, render, screen } from "@testing-library/react";
-import * as React from "react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
@@ -132,36 +131,33 @@ describe("SidebarProvider — largura lida na hora (P125)", () => {
     expect(button).toHaveTextContent("open=false openMobile=true");
   });
 
-  it("a troca de largura não muda o valor do contexto (consumidor memoizado não re-renderiza)", () => {
+  it("a troca de largura não troca nenhuma referência vinda do contexto", () => {
     stubViewport(false);
-    let renders = 0;
-    const Cached = React.memo(function Cached() {
-      renders += 1;
-      return <output>{String(React.useContext(ProbeContext))}</output>;
-    });
-    const ProbeContext = React.createContext<unknown>(null);
-    function Inner() {
-      const { toggleSidebar, setOpen, setOpenMobile } = useSidebar();
-      return (
-        <ProbeContext.Provider value={null}>
-          <Cached />
-          <i
-            hidden
-            data-n={String(!!toggleSidebar && !!setOpen && !!setOpenMobile)}
-          />
-        </ProbeContext.Provider>
-      );
+    const seen: Array<ReturnType<typeof useSidebar>> = [];
+    function Probe() {
+      seen.push(useSidebar());
+      return null;
     }
     render(
       <SidebarProvider>
-        <Inner />
+        <Probe />
       </SidebarProvider>,
     );
-    const before = renders;
+    const before = seen[seen.length - 1];
+    expect(before.isMobile).toBe(false);
     act(() => {
       mobile = true;
       for (const listener of listeners) listener();
     });
-    expect(renders).toBe(before);
+    const after = seen[seen.length - 1];
+    // o isMobile mudou (o consumidor re-renderizou) ...
+    expect(after.isMobile).toBe(true);
+    // ... mas tudo que vem do valor memoizado do contexto é a mesma referência
+    expect(after.toggleSidebar).toBe(before.toggleSidebar);
+    expect(after.setOpen).toBe(before.setOpen);
+    expect(after.setOpenMobile).toBe(before.setOpenMobile);
+    expect(after.state).toBe(before.state);
+    expect(after.open).toBe(before.open);
+    expect(after.openMobile).toBe(before.openMobile);
   });
 });
