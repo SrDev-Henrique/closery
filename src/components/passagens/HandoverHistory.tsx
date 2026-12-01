@@ -8,6 +8,11 @@ import {
 import { HistoryDayGroup } from "@/components/passagens/HistoryDayGroup";
 import { HistoryFilters } from "@/components/passagens/HistoryFilters";
 import { HistoryFiltersMobile } from "@/components/passagens/HistoryFiltersMobile";
+import {
+  ClearFiltersButton,
+  HistoryPendingArea,
+  HistoryScope,
+} from "@/components/passagens/HistoryScope";
 import { SectorPicker } from "@/components/passagens/SectorPicker";
 import { db } from "@/db";
 import { OPERATION_PAGE_SIZE, parsePage } from "@/features/admin/pagination";
@@ -158,86 +163,70 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
   const today = todayInSaoPaulo(now);
   const minDate = addDays(today, -MAX_DAYS_BACK);
   const groups = groupHistoryByDay(history.rows, now);
-  const clearFilters = {
-    ...applied,
-    period: "7" as const,
-    shiftId: null,
-    itemId: null,
-    situation: "all" as const,
-  };
 
   return (
-    <div className="flex flex-col gap-7 pt-7 max-md:gap-6 max-md:pt-3">
-      <div className="flex items-start justify-between gap-3">
-        <Header />
-        <div className="md:hidden">
-          <HistoryFiltersMobile
-            filters={applied}
-            shifts={shifts}
-            items={items}
-            total={history.total}
-            sectorParam={sectorParam}
-            today={today}
-          />
-        </div>
-      </div>
-      {picker}
-      <HistoryFilters
-        filters={applied}
-        shifts={shifts}
-        items={items}
-        sectorParam={sectorParam}
-        today={today}
-      />
-      <div className="flex flex-col gap-5 max-md:gap-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-mono text-[13px] text-muted-foreground">
-            Período:{" "}
-            <span className="tabular-nums">
-              {formatDateBR(filters.from)} a {formatDateBR(filters.to)}
-            </span>
-          </p>
-          <span className="font-heading text-[15px] leading-[normal] font-bold">
-            {pluralize(history.total, "passagem", "passagens")}
-          </span>
-        </div>
-        {groups.length === 0 ? (
-          <EmptyCard
-            avatarSrc={avatarUrl("vazio-lilac")}
-            title="Nenhuma passagem neste período."
-            description="Mude o período ou os filtros para ver mais."
-            action={
-              <Link
-                href={buildHistoryHref(clearFilters, extras)}
-                className={EMPTY_CARD_ACTION_CLASS}
-              >
-                Limpar filtros
-              </Link>
-            }
-          />
-        ) : (
-          <div className="flex flex-col gap-7">
-            {groups.map((group) => (
-              <HistoryDayGroup
-                key={group.key}
-                group={group}
-                showSector={showSector}
-                sectorParam={sectorParam}
-                minDate={minDate}
-              />
-            ))}
+    <HistoryScope filters={applied} extras={extras}>
+      <div className="flex flex-col gap-7 pt-7 max-md:gap-6 max-md:pt-3">
+        <div className="flex items-start justify-between gap-3">
+          <Header />
+          <div className="md:hidden">
+            <HistoryFiltersMobile
+              shifts={shifts}
+              items={items}
+              total={history.total}
+              today={today}
+            />
           </div>
-        )}
-        <Pagination
-          page={history.page}
-          pageCount={history.pageCount}
-          pathname="/passagens"
-          params={paginationParams(buildHistoryHref(applied, extras))}
-          variant="numbered"
-          total={history.total}
-          pageSize={OPERATION_PAGE_SIZE}
-        />
+        </div>
+        {picker}
+        <HistoryFilters shifts={shifts} items={items} today={today} />
+        <div className="flex flex-col gap-5 max-md:gap-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-mono text-[13px] text-muted-foreground">
+              Período:{" "}
+              <span className="tabular-nums">
+                {formatDateBR(filters.from)} a {formatDateBR(filters.to)}
+              </span>
+            </p>
+            <span className="font-heading text-[15px] leading-[normal] font-bold">
+              {pluralize(history.total, "passagem", "passagens")}
+            </span>
+          </div>
+          <HistoryPendingArea>
+            <div className="flex flex-col gap-5 max-md:gap-6">
+              {groups.length === 0 ? (
+                <EmptyCard
+                  avatarSrc={avatarUrl("vazio-lilac")}
+                  title="Nenhuma passagem neste período."
+                  description="Mude o período ou os filtros para ver mais."
+                  action={<ClearFiltersButton variant="pill" />}
+                />
+              ) : (
+                <div className="flex flex-col gap-7">
+                  {groups.map((group) => (
+                    <HistoryDayGroup
+                      key={group.key}
+                      group={group}
+                      showSector={showSector}
+                      sectorParam={sectorParam}
+                      minDate={minDate}
+                    />
+                  ))}
+                </div>
+              )}
+              <Pagination
+                page={history.page}
+                pageCount={history.pageCount}
+                pathname="/passagens"
+                params={paginationParams(buildHistoryHref(applied, extras))}
+                variant="numbered"
+                total={history.total}
+                pageSize={OPERATION_PAGE_SIZE}
+              />
+            </div>
+          </HistoryPendingArea>
+        </div>
       </div>
-    </div>
+    </HistoryScope>
   );
 }

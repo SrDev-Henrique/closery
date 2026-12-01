@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -6,6 +12,11 @@ import {
   parseHistoryFilters,
 } from "@/features/handovers/historyFilters";
 import { DATE_DEBOUNCE_MS } from "@/features/handovers/limits";
+import {
+  createNavigationHold,
+  NavigationHolder,
+  ScopeFor,
+} from "../../../test/historyScope";
 import { HistoryFilters } from "./HistoryFilters";
 
 const mocks = vi.hoisted(() => ({ replace: vi.fn() }));
@@ -32,19 +43,27 @@ const ITEMS = [
 ];
 const DEFAULTS: Filters = parseHistoryFilters({}, "2026-11-21");
 
+const TODAY = "2026-11-21";
+
+// A barra sempre dentro do escopo, como na tela.
+function view(
+  filters: Filters = DEFAULTS,
+  sectorParam: string | null = null,
+  shifts: typeof SHIFTS = SHIFTS,
+  items: typeof ITEMS = ITEMS,
+) {
+  return (
+    <ScopeFor filters={filters} sectorParam={sectorParam}>
+      <HistoryFilters shifts={shifts} items={items} today={TODAY} />
+    </ScopeFor>
+  );
+}
+
 function renderFilters(
   filters: Filters = DEFAULTS,
   sectorParam: string | null = null,
 ) {
-  return render(
-    <HistoryFilters
-      filters={filters}
-      shifts={SHIFTS}
-      items={ITEMS}
-      sectorParam={sectorParam}
-      today="2026-11-21"
-    />,
-  );
+  return render(view(filters, sectorParam));
 }
 
 describe("HistoryFilters — aplica na hora", () => {
@@ -101,15 +120,7 @@ describe("HistoryFilters — aplica na hora", () => {
   });
 
   it("sem setor escolhido, Turno e Item não aparecem", () => {
-    render(
-      <HistoryFilters
-        filters={DEFAULTS}
-        shifts={[]}
-        items={[]}
-        sectorParam="todos"
-        today="2026-11-21"
-      />,
-    );
+    render(view(DEFAULTS, "todos", [], []));
     expect(
       screen.queryByRole("combobox", { name: "Turno" }),
     ).not.toBeInTheDocument();
@@ -213,41 +224,19 @@ describe("HistoryFilters — aplica na hora", () => {
       from: "2026-08-20",
       to: "2026-11-21",
     };
-    rerender(
-      <HistoryFilters
-        filters={corrected}
-        shifts={SHIFTS}
-        items={ITEMS}
-        sectorParam={null}
-        today="2026-11-21"
-      />,
-    );
+    rerender(view(corrected));
     expect(screen.getByLabelText("De")).toHaveValue("2026-08-20");
     expect(screen.getByLabelText("Até")).toHaveValue("2026-11-21");
 
     // Voltou ao padrão (Limpar filtros): ao reabrir o Intervalo, as datas são as da URL.
+    rerender(view(DEFAULTS));
     rerender(
-      <HistoryFilters
-        filters={DEFAULTS}
-        shifts={SHIFTS}
-        items={ITEMS}
-        sectorParam={null}
-        today="2026-11-21"
-      />,
-    );
-    rerender(
-      <HistoryFilters
-        filters={{
-          ...DEFAULTS,
-          period: "range",
-          from: "2026-11-15",
-          to: "2026-11-21",
-        }}
-        shifts={SHIFTS}
-        items={ITEMS}
-        sectorParam={null}
-        today="2026-11-21"
-      />,
+      view({
+        ...DEFAULTS,
+        period: "range",
+        from: "2026-11-15",
+        to: "2026-11-21",
+      }),
     );
     expect(screen.getByLabelText("De")).toHaveValue("2026-11-15");
   });
@@ -268,24 +257,91 @@ describe("HistoryFilters — aplica na hora", () => {
     expect(from).toHaveFocus();
 
     // A URL volta com a data digitada: o mesmo elemento segue montado e focado.
-    rerender(
-      <HistoryFilters
-        filters={{ ...base, from: "2026-11-01" }}
-        shifts={SHIFTS}
-        items={ITEMS}
-        sectorParam={null}
-        today="2026-11-21"
-      />,
-    );
+    rerender(view({ ...base, from: "2026-11-01" }));
     expect(screen.getByLabelText("De")).toBe(from);
     expect(from).toHaveFocus();
     expect(from).toHaveValue("2026-11-01");
   });
 
-  it("'Limpar filtros' volta ao padrão preservando o setor", () => {
+  it("'Limpar filtros' é um botão que volta ao padrão com replace, preservando o setor", async () => {
+    const user = userEvent.setup();
     renderFilters({ ...DEFAULTS, situation: "missing" }, SECTOR);
     expect(
-      screen.getByRole("link", { name: /Limpar filtros/ }),
-    ).toHaveAttribute("href", `/passagens?setor=${SECTOR}`);
+      screen.queryByRole("link", { name: /Limpar filtros/ }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
+    expect(mocks.replace).toHaveBeenCalledTimes(1);
+    expect(mocks.replace).toHaveBeenCalledWith(`/passagens?setor=${SECTOR}`);
+  });
+
+  it("a pílula e o 'Limpar filtros' mostram a escolha antes da resposta do servidor, e a URL vence depois", async () => {
+    const user = userEvent.setup();
+    const hold = createNavigationHold();
+    mocks.replace.mockImplementation(() => hold.arm());
+    render(
+      <>
+        <NavigationHolder hold={hold} />
+        {view()}
+      </>,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Limpar filtros" }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("combobox", { name: "Situação" }));
+    await user.click(
+      await screen.findByRole("option", { name: "Sem passagem" }),
+    );
+
+    expect(
+      screen.getByRole("combobox", { name: "Situação" }),
+    ).toHaveTextContent("Sem passagem");
+    expect(
+      screen.getByRole("button", { name: "Limpar filtros" }),
+    ).toBeInTheDocument();
+
+    await act(async () => hold.release());
+    await waitFor(() =>
+      expect(
+        screen.getByRole("combobox", { name: "Situação" }),
+      ).toHaveTextContent("Todas"),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Limpar filtros" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("dois filtros seguidos antes da resposta somam os dois na URL", async () => {
+    const user = userEvent.setup();
+    const hold = createNavigationHold();
+    mocks.replace.mockImplementation(() => hold.arm());
+    render(
+      <>
+        <NavigationHolder hold={hold} />
+        {view()}
+      </>,
+    );
+
+    await user.click(screen.getByRole("combobox", { name: "Situação" }));
+    await user.click(
+      await screen.findByRole("option", { name: "Sem passagem" }),
+    );
+    await user.click(screen.getByRole("combobox", { name: "Turno" }));
+    await user.click(
+      await screen.findByRole("option", { name: "Turno Manhã" }),
+    );
+
+    expect(mocks.replace).toHaveBeenLastCalledWith(
+      `/passagens?turno=${SHIFT_A}&situacao=sem-passagem`,
+    );
+    await act(async () => hold.release());
+  });
+
+  it("fora de um HistoryScope a barra não monta (o escopo é obrigatório)", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(() =>
+      render(<HistoryFilters shifts={SHIFTS} items={ITEMS} today={TODAY} />),
+    ).toThrow(/HistoryScope/);
+    spy.mockRestore();
   });
 });

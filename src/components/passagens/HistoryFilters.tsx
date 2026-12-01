@@ -1,17 +1,15 @@
 "use client";
 
-import { X } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useTransition } from "react";
 import { DateRangeField } from "@/components/filters/DateRangeField";
 import { FilterPill } from "@/components/passagens/FilterPill";
-import { PeriodSegmented } from "@/components/passagens/PeriodSegmented";
 import {
-  buildHistoryHref,
-  type HistoryFilters as Filters,
-  type HistoryPeriod,
-  type HistorySituationFilter,
+  ClearFiltersButton,
+  useHistoryScope,
+} from "@/components/passagens/HistoryScope";
+import { PeriodSegmented } from "@/components/passagens/PeriodSegmented";
+import type {
+  HistoryPeriod,
+  HistorySituationFilter,
 } from "@/features/handovers/historyFilters";
 import {
   ALL_VALUE,
@@ -26,39 +24,23 @@ import type {
 } from "@/features/handovers/types";
 
 /**
- * Filtros do histórico no desktop. A URL é a única fonte de verdade: cada escolha chama
- * `router.replace` com o href canônico e volta à página 1. Estado local só para as datas que a
- * pessoa está digitando (uma data parcial não navega).
+ * Filtros do histórico no desktop. A URL é a única fonte de verdade; o valor que a pessoa acabou de
+ * escolher aparece na hora (o escopo otimista, `HistoryScope`) e cada escolha chama `router.replace` com
+ * o href canônico, de volta à página 1. O rascunho das datas é do `DateRangeField`.
  */
 export function HistoryFilters({
-  filters,
   shifts,
   items = [],
-  sectorParam,
   today,
 }: {
-  filters: Filters;
   shifts: readonly (ShiftChoice & { active?: boolean })[];
   items?: readonly HistoryItemChoice[];
-  sectorParam: string | null;
   today: string;
 }) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const extras = sectorParam === null ? {} : { sector: sectorParam };
-
-  function apply(patch: Partial<Filters>) {
-    const href = buildHistoryHref({ ...filters, ...patch }, extras);
-    startTransition(() => router.replace(href));
-  }
+  const { filters, apply } = useHistoryScope();
 
   const shiftChoices = shiftOptions(shifts);
   const itemChoices = itemOptions(items);
-
-  const clearHref = buildHistoryHref(
-    { ...filters, period: "7", shiftId: null, itemId: null, situation: "all" },
-    extras,
-  );
 
   return (
     <div className="flex flex-col gap-3 max-md:hidden">
@@ -99,13 +81,7 @@ export function HistoryFilters({
           popupMinWidth={220}
         />
         {activeFilterCount(filters) > 0 && (
-          <Link
-            href={clearHref}
-            className="inline-flex h-11 items-center gap-1.5 rounded-full px-3 font-heading text-sm leading-[normal] font-bold text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:outline-solid focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <X aria-hidden="true" className="size-3.5" />
-            Limpar filtros
-          </Link>
+          <ClearFiltersButton variant="text" />
         )}
       </div>
       {filters.period === "range" && (
@@ -117,9 +93,6 @@ export function HistoryFilters({
           onRange={(from, to) => apply({ period: "range", from, to })}
         />
       )}
-      <span className="sr-only" aria-live="polite">
-        {pending ? "Atualizando histórico" : ""}
-      </span>
     </div>
   );
 }

@@ -97,18 +97,4 @@ describe("FilterSheet", () => {
       screen.getByRole("button", { name: "Nenhuma passagem" }),
     ).toBeInTheDocument();
   });
-
-  it("liveRegion fica numa região polite, depois do rodapé", () => {
-    renderSheet({ liveRegion: "Atualizando histórico" });
-    const live = screen.getByText("Atualizando histórico");
-    expect(live).toHaveAttribute("aria-live", "polite");
-    expect(live).toHaveClass("sr-only");
-  });
-
-  it("sem liveRegion, a região existe e fica vazia", () => {
-    renderSheet();
-    const live = document.querySelector('[aria-live="polite"]');
-    expect(live).toBeInTheDocument();
-    expect(live).toHaveTextContent("");
-  });
 });

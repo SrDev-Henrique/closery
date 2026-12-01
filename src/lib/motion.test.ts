@@ -11,8 +11,10 @@ import {
   MOTION_MAX_SECONDS,
   MOTION_SPRING,
   overlayMotion,
+  PENDING_OPACITY,
   PRESS_SCALE,
   PRESS_SCALE_ICON,
+  pendingTransition,
   popupMotion,
   sheetMotion,
   tooltipMotion,
@@ -248,5 +250,20 @@ describe("tooltipMotion", () => {
       initial: { opacity: 0 },
       animate: { opacity: 1, transition: REDUCED_FADE },
     });
+  });
+});
+
+describe("a área pendente (lista e paginação esperando o servidor)", () => {
+  it("escurece até .6 com um tween curto, dentro do teto", () => {
+    expect(PENDING_OPACITY).toBe(0.6);
+    expect(pendingTransition(false)).toEqual({
+      duration: MOTION_DURATION.fast,
+      ease: MOTION_EASE.out,
+    });
+    expect(MOTION_DURATION.fast).toBeLessThanOrEqual(MOTION_MAX_SECONDS);
+  });
+
+  it("com movimento reduzido a opacidade troca na hora, sem tween", () => {
+    expect(pendingTransition(true)).toEqual({ duration: 0 });
   });
 });

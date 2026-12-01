@@ -1,18 +1,16 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { type ReactNode, useTransition } from "react";
+import type { ReactNode } from "react";
 
 import { CheckList } from "@/components/filters/CheckList";
 import { ChipGroup } from "@/components/filters/ChipGroup";
 import { DateRangeField } from "@/components/filters/DateRangeField";
 import { FilterSheet } from "@/components/filters/FilterSheet";
+import { useHistoryScope } from "@/components/passagens/HistoryScope";
 import { PeriodSegmented } from "@/components/passagens/PeriodSegmented";
-import {
-  buildHistoryHref,
-  type HistoryFilters as Filters,
-  type HistoryPeriod,
-  type HistorySituationFilter,
+import type {
+  HistoryPeriod,
+  HistorySituationFilter,
 } from "@/features/handovers/historyFilters";
 import {
   ALL_VALUE,
@@ -44,36 +42,27 @@ function SheetSection({
   );
 }
 
-/** Filtros do histórico no celular. Aplica na hora: cada chip é uma ida ao servidor. */
+/**
+ * Filtros do histórico no celular. Aplica na hora: cada chip mostra a escolha antes da resposta (o escopo
+ * otimista) e é uma ida ao servidor. "Ver N" é sempre o total que o servidor mandou.
+ */
 export function HistoryFiltersSheet({
   open,
   onOpenChange,
-  filters,
   shifts,
   items,
   total,
-  sectorParam,
   today,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  filters: Filters;
   shifts: readonly (ShiftChoice & { active?: boolean })[];
   items: readonly HistoryItemChoice[];
   total: number;
-  sectorParam: string | null;
   today: string;
 }) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const extras = sectorParam === null ? {} : { sector: sectorParam };
+  const { filters, apply, clear } = useHistoryScope();
   const count = activeFilterCount(filters);
-
-  function apply(patch: Partial<Filters>) {
-    startTransition(() =>
-      router.replace(buildHistoryHref({ ...filters, ...patch }, extras)),
-    );
-  }
 
   const seeText =
     total === 0
@@ -88,11 +77,8 @@ export function HistoryFiltersSheet({
       ariaLabel="Filtros do histórico"
       clearLabel="Limpar"
       clearDisabled={count === 0}
-      onClear={() =>
-        apply({ period: "7", shiftId: null, itemId: null, situation: "all" })
-      }
+      onClear={clear}
       confirmLabel={seeText}
-      liveRegion={pending ? "Atualizando histórico" : ""}
     >
       <SheetSection title="Período">
         <div className="flex flex-col gap-2">

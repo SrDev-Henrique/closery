@@ -20,7 +20,6 @@ export function FilterSheet({
   clearDisabled,
   onClear,
   confirmLabel,
-  liveRegion,
   children,
 }: {
   open: boolean;
@@ -31,7 +30,6 @@ export function FilterSheet({
   clearDisabled: boolean;
   onClear: () => void;
   confirmLabel: string;
-  liveRegion?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -88,9 +86,6 @@ export function FilterSheet({
             {confirmLabel}
           </PressButton>
         </div>
-        <span className="sr-only" aria-live="polite">
-          {liveRegion}
-        </span>
       </SheetContent>
     </Sheet>
   );

@@ -1,10 +1,21 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { parseHistoryFilters } from "@/features/handovers/historyFilters";
 import { DATE_DEBOUNCE_MS } from "@/features/handovers/limits";
+import {
+  createNavigationHold,
+  NavigationHolder,
+  ScopeFor,
+} from "../../../test/historyScope";
 import { HistoryFiltersSheet } from "./HistoryFiltersSheet";
 
 const mocks = vi.hoisted(() => ({ replace: vi.fn() }));
@@ -21,28 +32,51 @@ const SHIFTS = [
 const ITEMS = [{ id: ITEM, name: "Cinta azul", unit: "unidade", active: true }];
 const FILTERS = parseHistoryFilters({}, "2026-11-21");
 
+type SheetProps = React.ComponentProps<typeof HistoryFiltersSheet>;
+
+function sheet(
+  filters = FILTERS,
+  {
+    open = true,
+    total = 19,
+    onOpenChange = vi.fn(),
+    sectorParam = null,
+    shifts = SHIFTS,
+    items = ITEMS,
+  }: {
+    open?: boolean;
+    total?: number;
+    onOpenChange?: () => void;
+    sectorParam?: string | null;
+    shifts?: SheetProps["shifts"];
+    items?: SheetProps["items"];
+  } = {},
+) {
+  return (
+    <TooltipProvider>
+      <ScopeFor filters={filters} sectorParam={sectorParam}>
+        <HistoryFiltersSheet
+          open={open}
+          onOpenChange={onOpenChange}
+          shifts={shifts}
+          items={items}
+          total={total}
+          today="2026-11-21"
+        />
+      </ScopeFor>
+    </TooltipProvider>
+  );
+}
+
 function renderSheet(
   open = true,
   total = 19,
   onOpenChange = vi.fn(),
   filters = FILTERS,
-  shifts: React.ComponentProps<typeof HistoryFiltersSheet>["shifts"] = SHIFTS,
-  items: React.ComponentProps<typeof HistoryFiltersSheet>["items"] = ITEMS,
+  shifts: SheetProps["shifts"] = SHIFTS,
+  items: SheetProps["items"] = ITEMS,
 ) {
-  return render(
-    <TooltipProvider>
-      <HistoryFiltersSheet
-        open={open}
-        onOpenChange={onOpenChange}
-        filters={filters}
-        shifts={shifts}
-        items={items}
-        total={total}
-        sectorParam={null}
-        today="2026-11-21"
-      />
-    </TooltipProvider>,
-  );
+  return render(sheet(filters, { open, total, onOpenChange, shifts, items }));
 }
 
 describe("HistoryFiltersSheet", () => {
@@ -144,20 +178,7 @@ describe("HistoryFiltersSheet", () => {
     expect(screen.getByRole("button", { name: "Limpar" })).toHaveClass(
       "opacity-45",
     );
-    rerender(
-      <TooltipProvider>
-        <HistoryFiltersSheet
-          open
-          onOpenChange={vi.fn()}
-          filters={{ ...FILTERS, situation: "missing" }}
-          shifts={SHIFTS}
-          items={ITEMS}
-          total={19}
-          sectorParam={null}
-          today="2026-11-21"
-        />
-      </TooltipProvider>,
-    );
+    rerender(sheet({ ...FILTERS, situation: "missing" }));
     expect(screen.getByRole("button", { name: "Limpar" })).not.toHaveClass(
       "opacity-45",
     );
@@ -173,20 +194,7 @@ describe("HistoryFiltersSheet", () => {
       from: "2026-11-15",
       to: "2026-11-21",
     };
-    const view = (filters: typeof base) => (
-      <TooltipProvider>
-        <HistoryFiltersSheet
-          open
-          onOpenChange={vi.fn()}
-          filters={filters}
-          shifts={SHIFTS}
-          items={ITEMS}
-          total={3}
-          sectorParam={null}
-          today="2026-11-21"
-        />
-      </TooltipProvider>
-    );
+    const view = (filters: typeof base) => sheet(filters, { total: 3 });
     const { rerender } = render(view(base));
     const from = screen.getByLabelText("De");
     await user.click(from);
@@ -248,5 +256,47 @@ describe("HistoryFiltersSheet", () => {
     expect(
       screen.getByRole("button", { name: "Ver 1 passagem" }),
     ).toBeInTheDocument();
+  });
+
+  it("o chip marcado muda na hora e o 'Ver N' continua sendo o total do servidor", async () => {
+    const user = userEvent.setup();
+    const hold = createNavigationHold();
+    mocks.replace.mockImplementation(() => hold.arm());
+    render(
+      <>
+        <NavigationHolder hold={hold} />
+        {sheet()}
+      </>,
+    );
+
+    await user.click(screen.getByRole("radio", { name: "Sem passagem" }));
+
+    expect(screen.getByRole("radio", { name: "Sem passagem" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(
+      screen.getByRole("button", { name: "Ver 19 passagens" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Limpar" })).not.toHaveClass(
+      "opacity-45",
+    );
+
+    await act(async () => hold.release());
+    await waitFor(() =>
+      expect(screen.getByRole("radio", { name: "Todas" })).toHaveAttribute(
+        "aria-checked",
+        "true",
+      ),
+    );
+  });
+
+  it("'Limpar' com filtro volta ao padrão por replace e preserva o setor", async () => {
+    const SECTOR = "33333333-3333-4333-8333-333333333333";
+    render(
+      sheet({ ...FILTERS, situation: "missing" }, { sectorParam: SECTOR }),
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Limpar" }));
+    expect(mocks.replace).toHaveBeenCalledWith(`/passagens?setor=${SECTOR}`);
   });
 });

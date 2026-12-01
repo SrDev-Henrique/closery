@@ -76,6 +76,19 @@ export const COLOR_FADE = {
   ease: MOTION_EASE.inOut,
 } satisfies Transition;
 
+/** A opacidade da lista e da paginação enquanto esperam a resposta do servidor (filtro, setor, página). */
+export const PENDING_OPACITY = 0.6;
+
+/**
+ * A troca da opacidade da área pendente: um tween curto (entra e sai com o mesmo). Com movimento
+ * reduzido a opacidade troca na hora, sem fade.
+ */
+export function pendingTransition(reduce: boolean): Transition {
+  return reduce
+    ? { duration: 0 }
+    : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.out };
+}
+
 /** Os valores que um `m.*` recebe em `initial` e nos alvos (só transformação e opacidade). */
 export type MotionValues = {
   x?: string | number;

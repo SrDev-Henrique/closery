@@ -1,10 +1,14 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { redirect } from "next/navigation";
 import { Component, type ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import {
+  TransitionScope,
+  useScopedTransition,
+} from "@/components/app-shell/TransitionScope";
 import { ALL_SECTORS } from "@/features/handovers/limits";
 import { SECTOR_COLOR_BG } from "@/features/sectors/colors";
 
@@ -257,6 +261,82 @@ describe("SectorPicker", () => {
         screen.getByRole("radiogroup", { name: "Setor" }),
       ).not.toHaveAttribute("aria-disabled"),
     );
+  });
+
+  it("dentro de um TransitionScope, a troca de setor deixa o escopo pendente para o resto da tela", async () => {
+    let finish: (value: { ok: true }) => void = () => {};
+    mocks.chooseSectorAction.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    function Watcher() {
+      const [pending] = useScopedTransition();
+      return <span data-testid="escopo">{String(pending)}</span>;
+    }
+    render(
+      <TransitionScope>
+        <SectorPicker sectors={[ULD, CARGA]} selectedId={ULD.id} path="/" />
+        <Watcher />
+      </TransitionScope>,
+    );
+    expect(screen.getByTestId("escopo")).toHaveTextContent("false");
+
+    await userEvent.click(radio("Carga"));
+    await waitFor(() =>
+      expect(screen.getByTestId("escopo")).toHaveTextContent("true"),
+    );
+
+    finish({ ok: true });
+    await waitFor(() =>
+      expect(screen.getByTestId("escopo")).toHaveTextContent("false"),
+    );
+  });
+
+  it("uma transição de outro controle do escopo (um filtro) não desativa nem esmaece o seletor", async () => {
+    let release: () => void = () => {};
+    const other = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    function Filter() {
+      const [pending, startTransition] = useScopedTransition();
+      return (
+        <>
+          <span data-testid="escopo">{String(pending)}</span>
+          <button
+            type="button"
+            onClick={() =>
+              startTransition(async () => {
+                await other;
+              })
+            }
+          >
+            filtrar
+          </button>
+        </>
+      );
+    }
+    render(
+      <TransitionScope>
+        <SectorPicker sectors={[ULD, CARGA]} selectedId={ULD.id} path="/" />
+        <Filter />
+      </TransitionScope>,
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "filtrar" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("escopo")).toHaveTextContent("true"),
+    );
+
+    expect(
+      screen.getByRole("radiogroup", { name: "Setor" }),
+    ).not.toHaveAttribute("aria-disabled");
+    expect(radio("ULD")).not.toHaveClass("opacity-60");
+    expect(radio("Carga")).not.toHaveClass("opacity-60");
+    expect(mocks.chooseSectorAction).not.toHaveBeenCalled();
+
+    await act(async () => release());
   });
 
   it("falha da action vira toast com a mensagem e o thumb volta ao setor de antes", async () => {

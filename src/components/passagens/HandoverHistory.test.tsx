@@ -21,6 +21,7 @@ import { HandoverHistory } from "./HandoverHistory";
 const mocks = vi.hoisted(() => ({
   requireUser: vi.fn(),
   readRememberedSector: vi.fn(),
+  replace: vi.fn(),
   client: undefined as PGlite | undefined,
 }));
 
@@ -36,7 +37,7 @@ vi.mock("@/db", async () => {
 });
 vi.mock("@/app/(app)/actions", () => ({ chooseSectorAction: vi.fn() }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useRouter: () => ({ replace: mocks.replace, push: vi.fn() }),
 }));
 
 const NOW = spDate("2026-11-21", "14:30");
@@ -83,6 +84,7 @@ describe("HandoverHistory — composição do visual", () => {
     if (mocks.client) await resetDb(mocks.client);
     mocks.requireUser.mockReset();
     mocks.readRememberedSector.mockReset();
+    mocks.replace.mockReset();
     mocks.readRememberedSector.mockResolvedValue(undefined);
   });
 
@@ -306,12 +308,45 @@ describe("HandoverHistory — composição do visual", () => {
       .getByRole("heading", { name: "Nenhuma passagem neste período." })
       .closest(".bg-card");
     if (!(card instanceof HTMLElement)) throw new Error("cartão do vazio");
-    const clear = within(card).getByRole("link", { name: "Limpar filtros" });
-    expect(clear.getAttribute("href")).toMatch(/^\/passagens/);
+    const clear = within(card).getByRole("button", { name: "Limpar filtros" });
+    expect(clear).toHaveAttribute("type", "button");
     expect(clear).toHaveClass("h-12", "bg-primary", "rounded-full");
     expect(
       screen.queryByRole("navigation", { name: "Paginação" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("a lista e a paginação ficam dentro da área que escurece enquanto o servidor responde", async () => {
+    const { sector, ana } = await seed();
+    mocks.requireUser.mockResolvedValue(
+      authzOf({ role: "operator", sectorId: sector.id, userId: ana.id }),
+    );
+    await renderHistory({ periodo: "30" });
+    const area = document.querySelector('[data-slot="history-pending-area"]');
+    expect(area).not.toBeNull();
+    expect(area).not.toHaveAttribute("data-pending");
+    expect(
+      within(area as HTMLElement).getAllByRole("listitem").length,
+    ).toBeGreaterThan(0);
+    // O resumo e a contagem ficam fora: não escurecem.
+    expect(area).not.toContainElement(screen.getByText(/^\d+ passagens?$/));
+    expect(area).not.toContainElement(screen.getByText(/Período:/));
+  });
+
+  it("sem passagens com filtro ativo: o 'Limpar filtros' do vazio é botão, usa replace e preserva o setor", async () => {
+    const { sector } = await seed();
+    await db.update(shiftTable).set({ active: false });
+    mocks.requireUser.mockResolvedValue(authzOf({ role: "admin" }));
+    await renderHistory({ setor: sector.id, periodo: "30" });
+
+    const buttons = screen.getAllByRole("button", { name: "Limpar filtros" });
+    expect(buttons).toHaveLength(2); // a da barra e a do vazio
+    expect(
+      screen.queryByRole("link", { name: "Limpar filtros" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(buttons[1] as HTMLElement);
+    expect(mocks.replace).toHaveBeenCalledTimes(1);
+    expect(mocks.replace).toHaveBeenCalledWith(`/passagens?setor=${sector.id}`);
   });
 
   it("o vazio e as linhas usam a rota de avatar, nunca data URI", async () => {
