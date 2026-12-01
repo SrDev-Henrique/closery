@@ -172,7 +172,12 @@ async function main() {
 
   const state = readState();
   console.log(`estado do banco: ${state.state} (setor ${state.sector})`);
-  const values = { sectorId: state.sectorId, ...(await resolveIds(entries)) };
+  // Os campos do state.json (o `handover` e o `request` que o estado do seed grava) também valem como marcador.
+  const values = {
+    ...state,
+    sectorId: state.sectorId,
+    ...(await resolveIds(entries)),
+  };
 
   const auditFile = join(dir, "audit.json");
   /** @type {Record<string, unknown>} */
