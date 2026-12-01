@@ -49,6 +49,7 @@ export function ShiftSelect({
         className={cn(
           FIELD,
           "flex w-full items-center gap-3 text-left outline-none select-none",
+          "data-disabled:cursor-not-allowed data-disabled:opacity-60",
           "focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-on-pastel",
         )}
       >
@@ -130,6 +131,7 @@ export function DarkField({
       className={cn(
         FIELD,
         "flex min-w-45 scheme-dark flex-col justify-center gap-1",
+        "has-disabled:cursor-not-allowed has-disabled:opacity-60",
         "focus-within:outline-2 focus-within:outline-solid focus-within:outline-offset-2 focus-within:outline-on-pastel",
       )}
     >

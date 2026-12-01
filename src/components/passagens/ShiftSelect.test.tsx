@@ -54,6 +54,43 @@ describe("ShiftSelect — campo escuro do handoff de passagem", () => {
   });
 });
 
+describe("estado desabilitado", () => {
+  it("o gatilho do turno desabilitado fica esmaecido e sem cursor de clique", () => {
+    render(
+      <ShiftSelect
+        value="t1"
+        options={OPTIONS}
+        onValueChange={vi.fn()}
+        disabled
+      />,
+    );
+    const trigger = screen.getByRole("combobox");
+    expect(trigger).toHaveAttribute("data-disabled");
+    expect(trigger).toHaveClass(
+      "data-disabled:opacity-60",
+      "data-disabled:cursor-not-allowed",
+    );
+  });
+
+  it("o campo de data desabilitado esmaece o rótulo inteiro", () => {
+    render(
+      <DarkField
+        id="data"
+        label="Data"
+        value="2026-11-28"
+        onChange={vi.fn()}
+        disabled
+      />,
+    );
+    const label = screen.getByText("Data").closest("label");
+    expect(screen.getByLabelText("Data")).toBeDisabled();
+    expect(label).toHaveClass(
+      "has-disabled:opacity-60",
+      "has-disabled:cursor-not-allowed",
+    );
+  });
+});
+
 describe("DarkField", () => {
   it("rótulo mono e input de data no mesmo campo escuro", () => {
     render(
