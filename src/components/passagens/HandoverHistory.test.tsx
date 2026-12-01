@@ -414,3 +414,147 @@ describe("HandoverHistory — composição do visual", () => {
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
   });
 });
+
+describe("HandoverHistory — o hero, as distâncias e o invólucro (spec §6.1)", () => {
+  beforeEach(async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    if (mocks.client) await resetDb(mocks.client);
+    mocks.requireUser.mockReset();
+    mocks.readRememberedSector.mockReset();
+    mocks.readRememberedSector.mockResolvedValue(undefined);
+    mocks.replace.mockReset();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
+
+  const slot = (name: string) =>
+    document.querySelector<HTMLElement>(`[data-slot="${name}"]`);
+
+  it("o hero é o PageHero: um só h1 com as três classes, pt-7 e o botão de filtros dentro dele (só no celular)", async () => {
+    const { sector, ana } = await seed();
+    mocks.requireUser.mockResolvedValue(
+      authzOf({ role: "operator", sectorId: sector.id, userId: ana.id }),
+    );
+    await renderHistory();
+
+    const h1 = screen.getByRole("heading", { level: 1, name: "Passagens" });
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(h1).toHaveClass(
+      "text-[72px]",
+      "max-md:text-[44px]",
+      "md:@max-[899px]/main:text-[60px]",
+      "break-words",
+    );
+    const hero = h1.closest("section");
+    expect(hero).toHaveClass("pt-7", "max-md:pt-3");
+    expect(
+      screen.getByText(
+        "Histórico de passagens de turno, do dia mais recente ao mais antigo.",
+      ),
+    ).toBeInTheDocument();
+    const filters = screen.getByRole("button", { name: "Filtros" });
+    expect(hero).toContainElement(filters);
+    expect(filters.closest(".md\\:hidden")).not.toBeNull();
+  });
+
+  it("admin: o seletor está a 28 (20 no celular) da descrição, a barra a 32, o resumo a 24 e a lista a 16", async () => {
+    const { sector } = await seed();
+    mocks.requireUser.mockResolvedValue(authzOf({ role: "admin" }));
+    await renderHistory({ setor: sector.id });
+
+    expect(slot("history-picker")).toHaveClass("mt-7", "max-md:mt-5");
+    expect(
+      within(slot("history-picker") as HTMLElement).getByRole("radiogroup", {
+        name: "Setor",
+      }),
+    ).toBeInTheDocument();
+    expect(slot("history-filters-bar")).toHaveClass("mt-8", "max-md:hidden");
+    expect(slot("history-summary")).toHaveClass("mt-6", "items-baseline");
+    expect(slot("history-list")).toHaveClass("pt-4");
+    // Sem gap no contêiner da tela: a distância é de cada bloco.
+    const shell = slot("history-summary")?.parentElement;
+    expect(shell?.className).not.toMatch(/\bgap-/);
+  });
+
+  it("operador: sem o seletor; a barra continua a 32 da descrição e o resumo a 24", async () => {
+    const { sector, ana } = await seed();
+    mocks.requireUser.mockResolvedValue(
+      authzOf({ role: "operator", sectorId: sector.id, userId: ana.id }),
+    );
+    await renderHistory();
+
+    expect(slot("history-picker")).toBeNull();
+    expect(slot("history-filters-bar")).toHaveClass("mt-8", "max-md:hidden");
+    expect(slot("history-summary")).toHaveClass("mt-6");
+  });
+
+  it("lista → paginação: o mt-8 da paginação soma com nada (a área da lista não tem gap) e os grupos ficam a 28", async () => {
+    const { sector, ana } = await seed();
+    mocks.requireUser.mockResolvedValue(
+      authzOf({ role: "operator", sectorId: sector.id, userId: ana.id }),
+    );
+    // 30 dias com um turno encerrado: 30 linhas "sem passagem", 2 páginas.
+    await renderHistory({ periodo: "30" });
+
+    const nav = screen.getByRole("navigation", { name: "Paginação" });
+    expect(nav).toHaveClass("mt-8");
+    const list = slot("history-list") as HTMLElement;
+    expect(list).toContainElement(nav);
+    expect(list.className).not.toMatch(/\bgap-/);
+    const groups = nav.previousElementSibling;
+    expect(groups).toHaveClass("flex", "flex-col", "gap-7");
+  });
+
+  it("os três vazios usam o mesmo invólucro do hero (nada pula ao trocar de estado)", async () => {
+    const { sector, other } = await seed();
+    mocks.requireUser.mockResolvedValue(
+      authzOf({ role: "operator", sectorId: sector.id, userId: "u" }),
+    );
+    await deactivateSector(db, sector.id);
+    await deactivateSector(db, other.id);
+    await renderHistory();
+    expect(
+      screen.getByRole("heading", { level: 1 }).closest("section"),
+    ).toHaveClass("pt-7", "max-md:pt-3");
+    expect(slot("history-empty")).toHaveClass("mt-7", "max-md:mt-5");
+    expect(
+      screen.getByRole("heading", { name: "Seu setor está inativo." }),
+    ).toBeInTheDocument();
+    cleanup();
+
+    // Admin sem nenhum setor ativo.
+    mocks.requireUser.mockResolvedValue(authzOf({ role: "admin" }));
+    await renderHistory();
+    expect(
+      screen
+        .getByRole("heading", { level: 1, name: "Passagens" })
+        .closest("section"),
+    ).toHaveClass("pt-7", "max-md:pt-3");
+    expect(slot("history-empty")).toHaveClass("mt-7", "max-md:mt-5");
+    expect(
+      screen.getByRole("heading", { name: "Nenhum setor ativo." }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Ir para Setores" }),
+    ).toHaveAttribute("href", "/admin/setores");
+  });
+
+  it("os setores aparecem na ordem de listActiveSectors (alfabética), não na da paleta", async () => {
+    // Na paleta a ordem seria Zeta (lilás), Alfa (rosa); alfabética: Alfa, Zeta.
+    await insertSector(db, "Zeta", { color: "lilac" });
+    const alfa = await insertSector(db, "Alfa", { color: "pink" });
+    mocks.requireUser.mockResolvedValue(authzOf({ role: "admin" }));
+    await renderHistory({ setor: alfa.id });
+
+    const picker = screen.getByRole("radiogroup", { name: "Setor" });
+    expect(
+      within(picker)
+        .getAllByRole("radio")
+        .map((radio) => radio.getAttribute("aria-label")),
+    ).toEqual(["Alfa", "Zeta", "Todos os setores"]);
+  });
+});

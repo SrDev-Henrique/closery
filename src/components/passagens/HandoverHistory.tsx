@@ -1,10 +1,12 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { Pagination } from "@/components/admin/Pagination";
 import {
   EMPTY_CARD_ACTION_CLASS,
   EmptyCard,
 } from "@/components/app-shell/EmptyCard";
+import { PageHero } from "@/components/app-shell/PageHero";
 import { HistoryDayGroup } from "@/components/passagens/HistoryDayGroup";
 import { HistoryFilters } from "@/components/passagens/HistoryFilters";
 import { HistoryFiltersMobile } from "@/components/passagens/HistoryFiltersMobile";
@@ -56,18 +58,32 @@ const TITLE = "Passagens";
 const DESCRIPTION =
   "Histórico de passagens de turno, do dia mais recente ao mais antigo.";
 
-function Header() {
+// Distâncias do protótipo (medidas.md e medidas-fechamento.md §9; spec §6.1). A tela é uma coluna sem
+// `gap`: cada bloco leva a sua margem de topo, e um bloco ausente (operador sem seletor) ou escondido
+// (a barra, no celular) não deixa gap fantasma. O topo (28 / 12 no celular) é o `pt-7` do hero.
+const AFTER_HERO = "mt-7 max-md:mt-5"; // descrição → seletor (28; 20 no celular)
+
+/**
+ * O invólucro de todos os estados da tela (com lista, sem setor, setor inativo, nenhum setor): o mesmo
+ * hero com o mesmo padding, para a tela não pular ao trocar de estado.
+ */
+function Shell({
+  action,
+  children,
+}: {
+  action?: ReactNode;
+  children: ReactNode;
+}) {
   return (
-    <header className="flex items-start justify-between gap-3 pb-1">
-      <div className="flex flex-col gap-2">
-        <h1 className="font-heading text-[44px] leading-[0.95] font-black tracking-[-0.04em] @min-[900px]/main:text-[60px] @min-[1040px]/main:text-[72px]">
-          {TITLE}
-        </h1>
-        <p className="text-[17px] leading-[1.5] text-muted-foreground">
-          {DESCRIPTION}
-        </p>
-      </div>
-    </header>
+    <div className="flex flex-col">
+      <PageHero
+        title={TITLE}
+        subtitle={DESCRIPTION}
+        action={action}
+        className="pt-7"
+      />
+      {children}
+    </div>
   );
 }
 
@@ -75,7 +91,8 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
   const actor = await requireUser();
   const params = await searchParams;
   const now = new Date();
-  const filters = parseHistoryFilters(params, todayInSaoPaulo(now));
+  const today = todayInSaoPaulo(now);
+  const filters = parseHistoryFilters(params, today);
   const admin = isAdmin(actor);
 
   // Admin escolhe o setor (ou "Todos os setores", sem cookie); operador usa o
@@ -86,47 +103,43 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
   });
   if (screen.kind === "none") {
     return (
-      <div className="flex flex-col gap-6">
-        <Header />
-        <EmptyCard
-          avatarSrc={avatarUrl("vazio-lilac")}
-          title="Nenhum setor ativo."
-          description="Cadastre ou reative um setor para usar a passagem de turno."
-          action={
-            <Link href="/admin/setores" className={EMPTY_CARD_ACTION_CLASS}>
-              Ir para Setores
-            </Link>
-          }
-        />
-      </div>
+      <Shell>
+        <div data-slot="history-empty" className={AFTER_HERO}>
+          <EmptyCard
+            title="Nenhum setor ativo."
+            description="Cadastre ou reative um setor para usar a passagem de turno."
+            avatarSrc={avatarUrl("vazio-lilac")}
+            action={
+              <Link href="/admin/setores" className={EMPTY_CARD_ACTION_CLASS}>
+                Ir para Setores
+              </Link>
+            }
+          />
+        </div>
+      </Shell>
     );
   }
   if (screen.kind === "missing" || screen.kind === "inactive") {
     return (
-      <div className="flex flex-col gap-6">
-        <Header />
-        <EmptyCard
-          avatarSrc={avatarUrl("vazio-lilac")}
-          title="Seu setor está inativo."
-          description="Peça a um administrador para reativá-lo."
-        />
-      </div>
+      <Shell>
+        <div data-slot="history-empty" className={AFTER_HERO}>
+          <EmptyCard
+            title="Seu setor está inativo."
+            description="Peça a um administrador para reativá-lo."
+            avatarSrc={avatarUrl("vazio-lilac")}
+          />
+        </div>
+      </Shell>
     );
   }
 
   const { sectorId, sectorParam } = screen;
-  // O protótipo mostra os setores na ordem da paleta (criação), não alfabética.
-  // A cor é a chave estável que reproduce essa ordem sem depender do nome.
-  const COLOR_ORDER = ["lilac", "peach", "sky", "green", "pink"] as const;
-  const orderedSectors = [...screen.sectors].sort(
-    (a, b) =>
-      COLOR_ORDER.indexOf(a.color as (typeof COLOR_ORDER)[number]) -
-      COLOR_ORDER.indexOf(b.color as (typeof COLOR_ORDER)[number]),
-  );
+  // Os setores vêm na ordem de `listActiveSectors` (nome, sem diferença de caixa), a mesma do Início
+  // e das outras telas (PF-D1). Nenhum sort por cor aqui.
   const picker =
     sectorParam === null ? null : (
       <SectorPicker
-        sectors={orderedSectors}
+        sectors={screen.sectors}
         selectedId={sectorParam}
         path="/passagens"
         allowAll
@@ -160,15 +173,13 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
 
   const extras = sectorParam === null ? {} : { sector: sectorParam };
   const showSector = admin && sectorId === null;
-  const today = todayInSaoPaulo(now);
   const minDate = addDays(today, -MAX_DAYS_BACK);
   const groups = groupHistoryByDay(history.rows, now);
 
   return (
     <HistoryScope filters={applied} extras={extras}>
-      <div className="flex flex-col gap-7 pt-7 max-md:gap-6 max-md:pt-3">
-        <div className="flex items-start justify-between gap-3">
-          <Header />
+      <Shell
+        action={
           <div className="md:hidden">
             <HistoryFiltersMobile
               shifts={shifts}
@@ -177,56 +188,68 @@ export async function HandoverHistory({ searchParams }: HandoverHistoryProps) {
               today={today}
             />
           </div>
-        </div>
-        {picker}
-        <HistoryFilters shifts={shifts} items={items} today={today} />
-        <div className="flex flex-col gap-5 max-md:gap-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-mono text-[13px] text-muted-foreground">
-              Período:{" "}
-              <span className="tabular-nums">
-                {formatDateBR(filters.from)} a {formatDateBR(filters.to)}
-              </span>
-            </p>
-            <span className="font-heading text-[15px] leading-[normal] font-bold">
-              {pluralize(history.total, "passagem", "passagens")}
-            </span>
+        }
+      >
+        {picker && (
+          <div data-slot="history-picker" className={AFTER_HERO}>
+            {picker}
           </div>
-          <HistoryPendingArea>
-            <div className="flex flex-col gap-5 max-md:gap-6">
-              {groups.length === 0 ? (
-                <EmptyCard
-                  avatarSrc={avatarUrl("vazio-lilac")}
-                  title="Nenhuma passagem neste período."
-                  description="Mude o período ou os filtros para ver mais."
-                  action={<ClearFiltersButton variant="pill" />}
-                />
-              ) : (
-                <div className="flex flex-col gap-7">
-                  {groups.map((group) => (
-                    <HistoryDayGroup
-                      key={group.key}
-                      group={group}
-                      showSector={showSector}
-                      sectorParam={sectorParam}
-                      minDate={minDate}
-                    />
-                  ))}
-                </div>
-              )}
-              <Pagination
-                page={history.page}
-                pageCount={history.pageCount}
-                pathname="/passagens"
-                params={paginationParams(buildHistoryHref(applied, extras))}
-                variant="numbered"
-                total={history.total}
-                pageSize={OPERATION_PAGE_SIZE}
-              />
-            </div>
-          </HistoryPendingArea>
+        )}
+        <div
+          data-slot="history-filters-bar"
+          className="mt-8 max-md:hidden" // seletor (ou descrição) → barra: 32
+        >
+          <HistoryFilters shifts={shifts} items={items} today={today} />
         </div>
-      </div>
+        <div
+          data-slot="history-summary"
+          // barra (desktop) ou seletor/descrição (celular) → resumo: 24; pela linha de base
+          className="mt-6 flex flex-wrap items-baseline justify-between gap-2"
+        >
+          <p className="font-mono text-[13px] text-muted-foreground">
+            Período:{" "}
+            <span className="tabular-nums">
+              {formatDateBR(filters.from)} a {formatDateBR(filters.to)}
+            </span>
+          </p>
+          <span className="font-heading text-[15px] leading-[normal] font-bold">
+            {pluralize(history.total, "passagem", "passagens")}
+          </span>
+        </div>
+        <HistoryPendingArea>
+          <div data-slot="history-list" className="pt-4">
+            {groups.length === 0 ? (
+              <EmptyCard
+                title="Nenhuma passagem neste período."
+                description="Mude o período ou os filtros para ver mais."
+                avatarSrc={avatarUrl("vazio-lilac")}
+                action={<ClearFiltersButton variant="pill" />}
+              />
+            ) : (
+              <div className="flex flex-col gap-7">
+                {groups.map((group) => (
+                  <HistoryDayGroup
+                    key={group.key}
+                    group={group}
+                    showSector={showSector}
+                    sectorParam={sectorParam}
+                    minDate={minDate}
+                  />
+                ))}
+              </div>
+            )}
+            <Pagination
+              page={history.page}
+              pageCount={history.pageCount}
+              pathname="/passagens"
+              params={paginationParams(buildHistoryHref(applied, extras))}
+              variant="numbered"
+              total={history.total}
+              pageSize={OPERATION_PAGE_SIZE}
+            />
+          </div>
+        </HistoryPendingArea>
+      </Shell>
     </HistoryScope>
   );
 }
