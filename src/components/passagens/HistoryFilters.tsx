@@ -13,15 +13,18 @@ import {
   type HistoryPeriod,
   type HistorySituationFilter,
 } from "@/features/handovers/historyFilters";
+import {
+  ALL_VALUE,
+  itemOptions,
+  SITUATION_OPTIONS,
+  shiftOptions,
+} from "@/features/handovers/historyOptions";
 import { activeFilterCount } from "@/features/handovers/historyPresentation";
 import { isIsoDate } from "@/features/handovers/saoPaulo";
 import type {
   HistoryItemChoice,
   ShiftChoice,
 } from "@/features/handovers/types";
-
-const ALL_SHIFTS = "all";
-const ALL_ITEMS = "all";
 
 /**
  * Filtros do histórico no desktop. A URL é a única fonte de verdade: cada escolha chama
@@ -57,32 +60,8 @@ export function HistoryFilters({
     }
   }
 
-  const shiftOptions = [
-    { value: ALL_SHIFTS, label: "Todos os turnos" },
-    ...shifts.map((shift) => ({
-      value: shift.id,
-      label: shift.active === false ? `${shift.name} (inativo)` : shift.name,
-    })),
-  ];
-  const itemOptions = [
-    { value: ALL_ITEMS, label: "Todos os itens" },
-    ...items.map((entry) => ({
-      value: entry.id,
-      label: entry.active
-        ? `${entry.name} (${entry.unit})`
-        : `${entry.name} (${entry.unit}) (inativo)`,
-    })),
-  ];
-  const situationOptions: readonly { value: string; label: string }[] = [
-    { value: "all", label: "Todas" },
-    { value: "delivered", label: "Entregues" },
-    { value: "expected", label: "Esperadas" },
-    { value: "awaiting", label: "Aguardando" },
-    { value: "confirmed", label: "Confirmada" },
-    { value: "unconfirmed", label: "Não confirmada" },
-    { value: "missing", label: "Sem passagem" },
-    { value: "corrected", label: "Corrigida" },
-  ];
+  const shiftChoices = shiftOptions(shifts);
+  const itemChoices = itemOptions(items);
 
   const clearHref = buildHistoryHref(
     { ...filters, period: "7", shiftId: null, itemId: null, situation: "all" },
@@ -102,10 +81,10 @@ export function HistoryFilters({
         {shifts.length > 0 && (
           <FilterPill
             label="Turno"
-            value={filters.shiftId ?? ALL_SHIFTS}
-            options={shiftOptions}
+            value={filters.shiftId ?? ALL_VALUE}
+            options={shiftChoices}
             onSelect={(value) =>
-              apply({ shiftId: value === ALL_SHIFTS ? null : value })
+              apply({ shiftId: value === ALL_VALUE ? null : value })
             }
             minWidth={199}
           />
@@ -113,10 +92,10 @@ export function HistoryFilters({
         {items.length > 0 && (
           <FilterPill
             label="Item"
-            value={filters.itemId ?? ALL_ITEMS}
-            options={itemOptions}
+            value={filters.itemId ?? ALL_VALUE}
+            options={itemChoices}
             onSelect={(value) =>
-              apply({ itemId: value === ALL_ITEMS ? null : value })
+              apply({ itemId: value === ALL_VALUE ? null : value })
             }
             minWidth={181}
           />
@@ -124,7 +103,7 @@ export function HistoryFilters({
         <FilterPill
           label="Situação"
           value={filters.situation}
-          options={situationOptions}
+          options={SITUATION_OPTIONS}
           onSelect={(value) =>
             apply({ situation: value as HistorySituationFilter })
           }

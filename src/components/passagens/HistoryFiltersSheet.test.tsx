@@ -12,6 +12,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 const SHIFT = "11111111-1111-4111-8111-111111111111";
+const SHIFT_OFF = "33333333-3333-4333-8333-333333333333";
 const ITEM = "22222222-2222-4222-8222-222222222222";
 const SHIFTS = [
   { id: SHIFT, name: "Turno Manhã", startsAt: "06:00", endsAt: "14:00" },
@@ -24,6 +25,8 @@ function renderSheet(
   total = 19,
   onOpenChange = vi.fn(),
   filters = FILTERS,
+  shifts: React.ComponentProps<typeof HistoryFiltersSheet>["shifts"] = SHIFTS,
+  items: React.ComponentProps<typeof HistoryFiltersSheet>["items"] = ITEMS,
 ) {
   return render(
     <TooltipProvider>
@@ -31,8 +34,8 @@ function renderSheet(
         open={open}
         onOpenChange={onOpenChange}
         filters={filters}
-        shifts={SHIFTS}
-        items={ITEMS}
+        shifts={shifts}
+        items={items}
         total={total}
         sectorParam={null}
       />
@@ -43,31 +46,31 @@ function renderSheet(
 describe("HistoryFiltersSheet", () => {
   beforeEach(() => mocks.replace.mockReset());
 
-  it("abre com título, seções e o total de passagens", () => {
+  it("abre com o título, as quatro seções e o total de passagens", () => {
     renderSheet();
     expect(screen.getByText("Filtros")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Fechar filtros" }),
+      screen.getByRole("dialog", { name: "Filtros do histórico" }),
+    ).toBeInTheDocument();
+    for (const heading of ["Período", "Turno", "Situação", "Item"]) {
+      expect(screen.getAllByText(heading).length).toBeGreaterThan(0);
+    }
+    expect(
+      screen.getByRole("radiogroup", { name: "Situação" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("radiogroup", { name: "Item" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Ver 19 passagens" }),
     ).toBeInTheDocument();
-    expect(screen.getAllByRole("radio").length).toBeGreaterThan(0);
   });
 
-  it("o fechar tem área de toque de 44px e o círculo de 40px alinhado à borda do desenho", () => {
-    renderSheet();
-    const close = screen.getByRole("button", { name: "Fechar filtros" });
-    expect(close).toHaveClass("size-11", "-my-0.5", "-mr-0.5");
-    const circle = close.querySelector("span");
-    expect(circle).toHaveClass("size-10", "rounded-full", "bg-accent");
-  });
-
-  it("fecha pelo botão", async () => {
+  it("'Ver N passagens' fecha a folha", async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
     renderSheet(true, 19, onOpenChange);
-    await user.click(screen.getByRole("button", { name: "Fechar filtros" }));
+    await user.click(screen.getByRole("button", { name: "Ver 19 passagens" }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
@@ -78,6 +81,60 @@ describe("HistoryFiltersSheet", () => {
     expect(mocks.replace).toHaveBeenCalledWith(
       "/passagens?situacao=sem-passagem",
     );
+  });
+
+  it("turno e item aplicam a escolha; voltar a 'Todos' remove o filtro", async () => {
+    const user = userEvent.setup();
+    renderSheet();
+    await user.click(screen.getByRole("radio", { name: "Turno Manhã" }));
+    expect(mocks.replace).toHaveBeenLastCalledWith(`/passagens?turno=${SHIFT}`);
+    await user.click(
+      screen.getByRole("radio", { name: "Cinta azul (unidade)" }),
+    );
+    expect(mocks.replace).toHaveBeenLastCalledWith(`/passagens?item=${ITEM}`);
+  });
+
+  it("turno e item inativos aparecem com '(inativo)'", () => {
+    renderSheet(
+      true,
+      3,
+      vi.fn(),
+      FILTERS,
+      [
+        ...SHIFTS,
+        {
+          id: SHIFT_OFF,
+          name: "Turno Noite",
+          startsAt: "22:00",
+          endsAt: "06:00",
+          active: false,
+        },
+      ],
+      [
+        ...ITEMS,
+        {
+          id: "44444444-4444-4444-8444-444444444444",
+          name: "Lona",
+          unit: "rolo",
+          active: false,
+        },
+      ],
+    );
+    expect(
+      screen.getByRole("radio", { name: "Turno Noite (inativo)" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("radio", { name: "Lona (rolo) (inativo)" }),
+    ).toBeInTheDocument();
+  });
+
+  it("sem turnos e sem itens, as seções Turno e Item não aparecem", () => {
+    renderSheet(true, 3, vi.fn(), FILTERS, [], []);
+    expect(screen.queryByRole("radiogroup", { name: "Turno" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Item" })).toBeNull();
+    expect(
+      screen.getByRole("radiogroup", { name: "Situação" }),
+    ).toBeInTheDocument();
   });
 
   it("sem filtro ativo, 'Limpar' fica esmaecido; com filtro, volta ao padrão", async () => {
@@ -97,6 +154,9 @@ describe("HistoryFiltersSheet", () => {
           sectorParam={null}
         />
       </TooltipProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Limpar" })).not.toHaveClass(
+      "opacity-45",
     );
     await userEvent.click(screen.getByRole("button", { name: "Limpar" }));
     expect(mocks.replace).toHaveBeenCalledWith("/passagens");
@@ -143,6 +203,13 @@ describe("HistoryFiltersSheet", () => {
     renderSheet(true, 0);
     expect(
       screen.getByRole("button", { name: "Nenhuma passagem" }),
+    ).toBeInTheDocument();
+  });
+
+  it("com 1 passagem o rodapé diz 'Ver 1 passagem' (singular)", () => {
+    renderSheet(true, 1);
+    expect(
+      screen.getByRole("button", { name: "Ver 1 passagem" }),
     ).toBeInTheDocument();
   });
 });

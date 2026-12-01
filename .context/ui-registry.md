@@ -1143,17 +1143,44 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Local:** `src/components/passagens/HistoryFiltersSheet.tsx`
 - **Propósito:** filtros do histórico no celular (abaixo de 860px), em folha presa embaixo.
 - **Como funciona:** `Sheet` do Base UI (`side="bottom"`, `motionKind="drawer"`), `max-height: 86%`, raio `32px 32px 0 0`, `--shadow-sheet`, scrim `--color-scrim`; alça, topo com "Filtros" e fechar com área de toque de 44px (`size-11`, `-my-0.5 -mr-0.5`) e círculo de 40px alinhado à borda, corpo rolável com `PeriodSegmented variant="sheet"`, chips de Turno/Situação (`RadioGroup`) e lista de Item com `Check`. Rodapé com "Limpar" (esmaecido sem filtro) e "Ver N passagens" (`pluralize`). `router.replace` a cada escolha; foco preso e Esc do Base UI.
-- **Usa:** `Sheet`, `PeriodSegmented`, `useRangeDraft`, `RadioGroup`, `pluralize`, tokens `card`, `accent`, `primary`, `scrim`, `shadow-sheet`.
-- **Histórico:** 2026-11-28 - Visual de Passagens (Task 10): componente novo. 2026-11-30 — hotfix das regressões (PA-03): mesmo rascunho De/Até do `useRangeDraft`, que segue a URL. 2026-12-01 - Histórico (ambiente de medição): fechar com área de 44px e círculo de 40px alinhado à borda (`-mr-0.5`).
+- **Usa:** `FilterSheet`, `ChipGroup`, `CheckList`, `PeriodSegmented`, `useRangeDraft`, `historyOptions`, `pluralize`, tokens `card`, `accent`, `primary`, `scrim`, `shadow-sheet`.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 10): componente novo. 2026-11-30 — hotfix das regressões (PA-03): mesmo rascunho De/Até do `useRangeDraft`, que segue a URL. 2026-12-01 - Histórico (ambiente de medição): fechar com área de 44px e círculo de 40px alinhado à borda (`-mr-0.5`). 2026-12-01 - Fechamento de Passagens (Task 3): vira só a composição (casco `FilterSheet`, chips `ChipGroup`, lista `CheckList` e opções de `historyOptions`); DOM e classes iguais.
 
 ### FiltersButton
 
 - **Status:** ✅ pronto (2026-11-28)
-- **Local:** `src/components/passagens/FiltersButton.tsx`
+- **Local:** `src/components/filters/FiltersButton.tsx`
 - **Propósito:** abrir a folha de filtros no celular, com contagem de filtros ativos.
 - **Como funciona:** círculo de 48px em `--card`, `SlidersHorizontal` 20px, active `scale(.94)`; badge de 20px no canto com anel de 3px na cor do fundo e `aria-label` "Filtros"/"Filtros (N ativos)"; tooltip no ícone.
 - **Usa:** `Tooltip`, tokens `card`, `primary`, `background`.
-- **Histórico:** 2026-11-28 - Visual de Passagens (Task 10): componente novo.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 10): componente novo. 2026-12-01 - Fechamento de Passagens (Task 3): movido para `src/components/filters/`; mesma API e mesmo visual.
+
+### FilterSheet
+
+- **Status:** ✅ pronto (2026-12-01)
+- **Local:** `src/components/filters/FilterSheet.tsx`
+- **Propósito:** o casco da folha de filtros do celular, para qualquer tela com filtros (hoje, Passagens).
+- **Como funciona:** `"use client"`; `Sheet` do Base UI preso embaixo (`motionKind="drawer"`, `max-height: 86%`, raio `32px 32px 0 0`, `--shadow-sheet`, scrim `--color-scrim`), alça, título (`title`), fechar com área de 44px (`size-11`) e círculo de 40px (`aria-label` "Fechar {título em minúsculas}"), corpo que rola (`children`: as seções) e rodapé fixo com `clearLabel` (esmaecido com `clearDisabled`) e `confirmLabel` (só fecha; os filtros se aplicam a cada escolha). `liveRegion` vai numa região `sr-only` `aria-live="polite"` depois do rodapé. Não sabe de histórico nem de URL.
+- **Usa:** `Sheet`, `SheetContent`, tokens `card`, `accent`, `primary`, `scrim`, `shadow-sheet`.
+- **Histórico:** 2026-12-01 - Fechamento de Passagens (Task 3): extraído do casco de `HistoryFiltersSheet`, sem mudar um valor visual.
+
+### ChipGroup
+
+- **Status:** ✅ pronto (2026-12-01)
+- **Local:** `src/components/filters/ChipGroup.tsx`
+- **Propósito:** escolha única em chips (Turno, Situação) dentro da folha de filtros.
+- **Como funciona:** `"use client"`; `RadioGroup` do Base UI com `aria-label={label}`; cada opção é um `Radio.Root` pílula de 44px (`h-11 min-w-11`, `px-4`, Satoshi 14/700), `bg-primary text-primary-foreground` no marcado e `bg-accent text-foreground` nos outros; foco por contorno com anel `ring`.
+- **Usa:** `Radio`, `RadioGroup`, `FilterOption`, tokens `primary`, `accent`.
+- **Histórico:** 2026-12-01 - Fechamento de Passagens (Task 3): extraído de `HistoryFiltersSheet`.
+
+### CheckList
+
+- **Status:** ✅ pronto (2026-12-01)
+- **Local:** `src/components/filters/CheckList.tsx`
+- **Propósito:** escolha única em lista com visto (Item) dentro da folha de filtros; o `ItemList` de antes.
+- **Como funciona:** `"use client"`; `RadioGroup` com `aria-label={label}` num bloco `bg-accent` de raio 22 e padding 4; cada linha é um `Radio.Root` de no mínimo 46px, raio 18, com `Check` de 16px (`opacity-100` na marcada e `opacity-0` nas outras, para o texto não pular) e a marcada em semibold.
+- **Usa:** `Radio`, `RadioGroup`, `Check`, `FilterOption`, token `accent`.
+- **Histórico:** 2026-12-01 - Fechamento de Passagens (Task 3): extraído de `HistoryFiltersSheet` (o `ItemList`), ganhando a prop `label`.
 
 ### CorrectionForm
 - **Status:** ✅ pronto (2026-11-21)

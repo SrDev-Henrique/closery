@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { FiltersButton } from "@/components/passagens/FiltersButton";
+import { FiltersButton } from "@/components/filters/FiltersButton";
 import { HistoryFiltersSheet } from "@/components/passagens/HistoryFiltersSheet";
 import type { HistoryFilters } from "@/features/handovers/historyFilters";
 import { activeFilterCount } from "@/features/handovers/historyPresentation";
