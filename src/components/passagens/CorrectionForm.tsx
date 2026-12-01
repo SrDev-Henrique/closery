@@ -239,7 +239,11 @@ export function CorrectionForm({
   const reasonError = fieldErrors.reason;
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-8">
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="flex flex-col gap-8 max-md:gap-6"
+    >
       <PageHero
         title="Corrigir passagem"
         subtitle={hero.subtitle}
@@ -272,7 +276,7 @@ export function CorrectionForm({
                 {...exitLink}
                 className={cn(
                   buttonVariants({ variant: "surface", size: "pill" }),
-                  "w-full bg-accent",
+                  "w-full bg-accent text-[15px]",
                   EXIT_LINK_DISABLED,
                 )}
               >
@@ -287,7 +291,7 @@ export function CorrectionForm({
               {...exitLink}
               className={cn(
                 buttonVariants({ variant: "surface", size: "pill" }),
-                "bg-accent px-4",
+                "bg-accent px-4 text-[15px]",
                 EXIT_LINK_DISABLED,
               )}
             >
@@ -296,7 +300,7 @@ export function CorrectionForm({
             <Button
               type="submit"
               size="pill"
-              className="px-[18px]"
+              className="px-[18px] text-[15px]"
               aria-label={pending ? undefined : "Registrar correção"}
               disabled={pending}
             >
@@ -325,16 +329,16 @@ export function CorrectionForm({
 
           <section
             data-invalid={reasonError ? "true" : undefined}
-            className="flex flex-col gap-2 rounded-[32px] bg-card p-8 max-md:p-5.5 data-invalid:inset-ring-2 data-invalid:inset-ring-destructive"
+            className="flex flex-col gap-2 rounded-[32px] bg-card px-8 py-7 max-md:p-5.5 data-invalid:inset-ring-2 data-invalid:inset-ring-destructive"
           >
             <Field data-invalid={reasonError ? true : undefined}>
               <FieldLabel
                 htmlFor={`${uid}-reason`}
-                className="font-heading text-[20px] leading-[normal] font-bold"
+                className="font-heading text-[20px] leading-[normal] font-bold group-data-[invalid=true]/field:text-foreground"
               >
                 Motivo da correção
               </FieldLabel>
-              <FieldDescription className="text-[14px]">
+              <FieldDescription className="mb-1.5 text-[14px] leading-[normal] nth-last-2:mt-0">
                 Obrigatório. Aparece na lista de correções.
               </FieldDescription>
               <Textarea
@@ -364,7 +368,7 @@ export function CorrectionForm({
               {reasonError && (
                 <FieldError
                   id={`${uid}-reason-error`}
-                  className="flex items-center gap-1.5 text-[14px] font-semibold"
+                  className="flex items-center gap-1.5 text-[14px] leading-[normal] font-semibold"
                 >
                   <CircleAlert aria-hidden className="size-3.5 flex-none" />
                   {reasonError}

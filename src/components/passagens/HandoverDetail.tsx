@@ -55,7 +55,7 @@ function EditShell({
   children: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8 max-md:gap-6">
       <PageHero
         title="Corrigir passagem"
         subtitle={description}
