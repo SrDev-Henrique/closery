@@ -109,6 +109,22 @@ describe("FilterSheet: rodapé e fechar", () => {
     );
   });
 
+  it("o véu é o bg-scrim e desliga o desfoque do Sheet (a variante supports-, que vence o blur-xs)", () => {
+    render(view());
+    const scrim = document.body.querySelector('[data-slot="sheet-overlay"]');
+    const classes = (scrim?.className ?? "").split(" ");
+    expect(classes).toContain("bg-scrim");
+    expect(classes).not.toContain("bg-black/10");
+    expect(classes).toContain("supports-backdrop-filter:backdrop-blur-none");
+    expect(classes).not.toContain("supports-backdrop-filter:backdrop-blur-xs");
+  });
+
+  it("o painel não tem a borda de cima do Sheet (a variante data-[side=bottom]:border-t vence o border-0)", () => {
+    render(view());
+    const panel = screen.getByRole("dialog", { name: "Filtros do histórico" });
+    expect(panel).toHaveClass("data-[side=bottom]:border-t-0", "border-0");
+  });
+
   it("o fechar fecha pelo clique", async () => {
     const user = userEvent.setup();
     const handlers = { onOpenChange: vi.fn(), onClear: vi.fn() };

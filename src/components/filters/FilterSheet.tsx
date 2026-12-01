@@ -44,9 +44,9 @@ export function FilterSheet({
         side="bottom"
         motionKind="drawer"
         showCloseButton={false}
-        overlayClassName="bg-scrim backdrop-blur-none"
+        overlayClassName="bg-scrim supports-backdrop-filter:backdrop-blur-none"
         aria-label={ariaLabel}
-        className="max-h-[86%] gap-0 rounded-t-[32px] border-0 bg-card p-0 shadow-sheet"
+        className="max-h-[86%] gap-0 rounded-t-[32px] border-0 bg-card p-0 shadow-sheet data-[side=bottom]:border-t-0"
       >
         <div className="flex justify-center pt-2.5 pb-0.5">
           <span
