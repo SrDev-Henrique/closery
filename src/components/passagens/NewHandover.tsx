@@ -36,12 +36,21 @@ type NewHandoverProps = {
 const NEW_REQUEST_TRIGGER_CLASS =
   "h-11 gap-2 border-0 bg-accent pr-[18px] pl-3.5 font-heading text-[15px] leading-[normal] font-bold text-foreground hover:bg-accent hover:brightness-95 dark:hover:bg-accent dark:hover:brightness-110";
 
-function PageTitle() {
+function PageTitle({
+  children,
+  className,
+}: {
+  children?: React.ReactNode;
+  className?: string;
+}) {
   return (
     <PageHero
       title="Passagem de turno"
       subtitle="Registre o que aconteceu no turno. Tudo é salvo sozinho."
-    />
+      className={className}
+    >
+      {children}
+    </PageHero>
   );
 }
 
@@ -186,10 +195,12 @@ export async function NewHandover({ searchParams }: NewHandoverProps) {
   }
 
   const today = todayInSaoPaulo(now);
+  // O seletor mora dentro do hero (protótipo: 28 do subtítulo e 32 até o cartão do setor).
   return (
-    <div className="flex flex-col gap-6">
-      <PageTitle />
-      {picker}
+    <div className="flex flex-col">
+      <PageTitle className="gap-7 pb-8 max-md:gap-5 max-md:pb-6">
+        {picker}
+      </PageTitle>
       <HandoverForm
         // Remonta ao trocar turno ou data: cada combinação tem o seu rascunho.
         key={`${ref.shiftId}:${ref.operationalDate}`}

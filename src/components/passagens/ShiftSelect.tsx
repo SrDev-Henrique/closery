@@ -73,10 +73,15 @@ export function ShiftSelect({
         <span className="flex min-w-0 flex-1 flex-col gap-1">
           <span className={EYEBROW}>{label}</span>
           <span className="flex flex-wrap items-baseline gap-2.5">
-            <span className="font-heading text-[20px] leading-none font-black">
+            <span className="font-heading text-[20px] leading-[normal] font-black">
               {current?.name ?? ""}
             </span>
-            <span className={cn(EYEBROW, "text-[14px] normal-case opacity-75")}>
+            <span
+              className={cn(
+                EYEBROW,
+                "text-[14px] leading-[normal] normal-case opacity-75",
+              )}
+            >
               {current?.hours ?? ""}
             </span>
           </span>

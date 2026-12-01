@@ -48,7 +48,11 @@ export function OpenRequestsNowSection({
       ) : (
         <ul className="flex flex-col">
           {data.rows.map((request) => (
-            <OpenRequestItem key={request.id} request={request} />
+            <OpenRequestItem
+              key={request.id}
+              request={request}
+              badgeIcons={false}
+            />
           ))}
         </ul>
       )}

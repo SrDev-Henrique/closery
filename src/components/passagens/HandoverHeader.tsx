@@ -140,7 +140,11 @@ export function HandoverHeader({
   }
 
   return (
-    <HandoverSectorCard color={sectorColor} sectorName={sectorName}>
+    <HandoverSectorCard
+      color={sectorColor}
+      sectorName={sectorName}
+      className="md:py-7"
+    >
       <div className="flex flex-wrap gap-2.5">
         <div ref={shiftField} className="min-w-0 flex-[1_1_240px]">
           <ShiftSelect
