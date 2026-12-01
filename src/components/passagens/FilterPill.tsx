@@ -8,13 +8,14 @@ export function FilterPill({
   value,
   options,
   onSelect,
-  minWidth,
+  popupMinWidth,
 }: {
   label: string;
   value: string;
   options: readonly SelectOption[];
   onSelect: (value: string) => void;
-  minWidth?: number;
+  // Largura mínima do conteúdo do popup (220; 320 no Item). O gatilho tem a largura do valor.
+  popupMinWidth?: number;
 }) {
   return (
     <Select
@@ -23,7 +24,7 @@ export function FilterPill({
       value={value}
       options={options}
       onValueChange={onSelect}
-      minWidth={minWidth}
+      popupMinWidth={popupMinWidth}
       className={
         value === options[0]?.value
           ? undefined

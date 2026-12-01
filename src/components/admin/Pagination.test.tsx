@@ -1,7 +1,11 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { Pagination } from "./Pagination";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn() }),
+}));
 
 describe("Pagination", () => {
   it("não renderiza nada com uma página só (ou zero)", () => {
@@ -240,9 +244,11 @@ describe("Pagination variante numerada (opt-in)", () => {
     );
   });
 
-  it("na primeira página mostra 1 2 3 4 5 … 20 e desabilita Anterior", () => {
+  it("na primeira página mostra 1 2 3 4 5 … 20 e desabilita Anterior (aria-disabled, focável)", () => {
     render(<Pagination {...numbered} page={1} pageCount={20} />);
-    expect(screen.getByRole("button", { name: "Anterior" })).toBeDisabled();
+    const previous = screen.getByRole("button", { name: "Anterior" });
+    expect(previous).toHaveAttribute("aria-disabled", "true");
+    expect(previous).not.toBeDisabled();
     expect(screen.getByText("1 de 20")).toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Página 6" }),
@@ -266,5 +272,114 @@ describe("Pagination variante numerada (opt-in)", () => {
       "href",
       "/passagens?setor=abc-123&pagina=2",
     );
+  });
+
+  it("'Mostrando a–b de N' aparece em toda largura (sem max-md:hidden), em Geist Mono 13/500", () => {
+    render(<Pagination {...numbered} page={3} pageCount={10} />);
+    const showing = screen.getByText("Mostrando 41–60 de 200");
+    expect(showing).toHaveClass(
+      "font-mono",
+      "text-[13px]",
+      "font-medium",
+      "text-muted-foreground",
+    );
+    expect(showing.className).not.toMatch(/max-md:hidden/);
+    expect(screen.getByRole("navigation", { name: "Paginação" })).toHaveClass(
+      "flex-wrap",
+      "justify-between",
+    );
+  });
+
+  it("a pílula tem padding 5 e gap 6; o bloco dos números tem 2px entre eles e some no celular", () => {
+    render(<Pagination {...numbered} page={3} pageCount={10} />);
+    const pill = screen.getByRole("link", { name: "Página 3" }).parentElement
+      ?.parentElement;
+    expect(pill).toHaveClass("rounded-full", "bg-card", "p-[5px]", "gap-1.5");
+    const block = screen.getByRole("link", { name: "Página 3" }).parentElement;
+    expect(block).toHaveClass("gap-0.5", "max-md:hidden");
+  });
+
+  it("o 'p de n' do celular é Geist Mono 13 em foreground e só aparece abaixo de 860", () => {
+    render(<Pagination {...numbered} page={3} pageCount={10} />);
+    const compact = screen.getByText("3 de 10");
+    expect(compact).toHaveClass(
+      "font-mono",
+      "text-[13px]",
+      "text-foreground",
+      "md:hidden",
+    );
+    expect(compact).not.toHaveClass("text-muted-foreground");
+  });
+
+  it("os números usam Satoshi 700 14px tabular-nums, 40×40 mínimo", () => {
+    render(<Pagination {...numbered} page={3} pageCount={10} />);
+    for (const label of ["Página 1", "Página 3", "Página 4"]) {
+      expect(screen.getByRole("link", { name: label })).toHaveClass(
+        "h-10",
+        "min-w-10",
+        "font-heading",
+        "text-sm",
+        "font-bold",
+        "tabular-nums",
+      );
+    }
+  });
+
+  it("até 7 páginas aparecem todas, sem reticências; com 20 as reticências têm 28px e peso 700", () => {
+    const { container, rerender } = render(
+      <Pagination {...numbered} total={100} page={3} pageCount={5} />,
+    );
+    expect(container.querySelectorAll('span[aria-hidden="true"]')).toHaveLength(
+      0,
+    );
+    for (const n of [1, 2, 3, 4, 5]) {
+      expect(
+        screen.getByRole("link", { name: `Página ${n}` }),
+      ).toBeInTheDocument();
+    }
+
+    rerender(<Pagination {...numbered} page={10} pageCount={20} />);
+    const gaps = container.querySelectorAll('span[aria-hidden="true"]');
+    expect(gaps).toHaveLength(2);
+    for (const gap of gaps) {
+      expect(gap).toHaveClass("min-w-7", "font-bold", "text-muted-foreground");
+    }
+  });
+
+  it("na última página Próxima é aria-disabled e Anterior aponta para a anterior", () => {
+    render(<Pagination {...numbered} total={400} page={20} pageCount={20} />);
+    expect(screen.getByRole("button", { name: "Próxima" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    expect(screen.getByRole("link", { name: "Anterior" })).toHaveAttribute(
+      "href",
+      "/passagens?pagina=19",
+    );
+    expect(screen.getByText("Mostrando 381–400 de 400")).toBeInTheDocument();
+  });
+
+  it("uma página só (ou zero) não renderiza nada também na numerada", () => {
+    const { container, rerender } = render(
+      <Pagination {...numbered} page={1} pageCount={1} />,
+    );
+    expect(container).toBeEmptyDOMElement();
+    rerender(<Pagination {...numbered} page={1} pageCount={0} />);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("a compacta continua com Button disabled (nada de aria-disabled) e 'Página 1 de 3'", () => {
+    render(
+      <Pagination
+        page={1}
+        pageCount={3}
+        pathname="/admin/setores"
+        params={{}}
+      />,
+    );
+    const previous = screen.getByRole("button", { name: "Anterior" });
+    expect(previous).toBeDisabled();
+    expect(previous).not.toHaveAttribute("aria-disabled");
+    expect(screen.getByText("Página 1 de 3")).toBeInTheDocument();
   });
 });

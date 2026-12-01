@@ -3,10 +3,12 @@ import { useRender } from "@base-ui/react/use-render";
 import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
-// Altura, padding horizontal e peso ficam em cada `size` (não na base), para o
-// `md` não somar duas alturas quando `badgeVariants` é usado sem twMerge.
+// Altura, padding horizontal, peso, corpo, gap e tamanho do ícone ficam em cada `size` (não na base),
+// para nenhum tamanho depender da ordem do `cn` nem somar duas alturas quando `badgeVariants` é usado
+// sem twMerge. `text-xs`, `gap-1` e `[&>svg]:size-3!` eram da base: foram para `default` e `md` (o que
+// eles desenham não muda), e o `lg` (26px do protótipo, PA-D13) tem os próprios.
 const badgeVariants = cva(
-  "group/badge inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border border-transparent py-0.5 text-xs whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
+  "group/badge inline-flex w-fit shrink-0 items-center justify-center overflow-hidden rounded-full border border-transparent py-0.5 whitespace-nowrap transition-all focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none",
   {
     variants: {
       variant: {
@@ -26,15 +28,17 @@ const badgeVariants = cva(
         neutral: "bg-accent text-foreground",
       },
       size: {
-        default: "h-5 px-2 font-medium",
+        default: "h-5 gap-1 px-2 text-xs font-medium [&>svg]:size-3!",
         // Sem a borda transparente de 1px da base: o fundo pinta por baixo
         // dela e o selo ficava 2px mais largo que o do protótipo. A altura da
         // linha é a `normal` da fonte, como no protótipo (com a do `text-xs`,
         // o texto subia até 0,8px dentro da pílula). Quem passa outro
         // `text-*` no className repete o `leading-[normal]` depois dele.
-        md: "h-6 border-0 px-2.5 leading-[normal] font-semibold",
-        // Selos da linha do histórico: 26px no protótipo (PA-D13); `md` fica em 24px.
-        lg: "h-7 border-0 px-2.5 leading-[normal] font-semibold",
+        md: "h-6 gap-1 border-0 px-2.5 text-xs leading-[normal] font-semibold [&>svg]:size-3!",
+        // Selos da linha do histórico (PA-D13): 26px, padding 0 11px, Geist 600 12,5px, gap 6 e
+        // ícone de 13px (o `!` vence o tamanho que o lucide põe no svg). O `leading-[normal]` vem
+        // depois do `text-[12.5px]` (o twMerge descarta o `leading` que vem antes de um `text-*`).
+        lg: "h-[26px] gap-1.5 border-0 px-[11px] text-[12.5px] leading-[normal] font-semibold [&>svg]:size-[13px]!",
       },
     },
     defaultVariants: {

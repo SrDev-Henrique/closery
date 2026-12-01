@@ -20,7 +20,7 @@
 
 **Severidade:** 🔴 Crítico · 🟠 Alto · 🟡 Médio · ⚪ Baixo (o emoji do título é só severidade).
 
-**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P125.**
+**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P128.**
 
 ```markdown
 #### P999 — Título que nomeia o defeito, não a área 🟠
@@ -156,11 +156,14 @@
 | P117 | Testes e sondas do PR B que provam menos do que dizem | ⚪ | Aberto, não triado |
 | P118 | A skill handoff-visual, os modelos e o library-docs §23 divergem das regras em pontos de texto | ⚪ | Resolvido |
 | P119 | O guarda de hidratação reprova o /dashboard às vezes, com um id do gráfico de estoque gerado no cliente | 🟡 | Resolvido |
-| P120 | Passagens (C) mergeada sem fechar: divergências do handoff e testes perdidos | 🟠 | Aberto, não triado |
+| P120 | Passagens (C) mergeada sem fechar: divergências do handoff e testes perdidos | 🟠 | Resolvido |
 | P121 | Passagem de turno (D) pela metade: Resumo, Corrigir e Corrigir com motivo do handoff não foram feitos | 🟠 | Aberto, não triado |
 | P122 | Solicitações, Solicitação completa e Dashboard (E, F e G) não foram redesenhados | 🟠 | Aberto, não triado |
 | P123 | Ambiente de medição visual quebrado: relógio no código de produção, seeds trocados e configurações erradas | 🟡 | Resolvido |
 | P124 | A lista de nomes proibidos foi enfraquecida e não cobre os textos dos protótipos #4 a #6 | 🟠 | Resolvido |
+| P125 | Abaixo de 860px o shell hidrata com o erro #418 e refaz a árvore no cliente | 🟠 | Resolvido |
+| P126 | O avatar de quem está logado vai embutido em toda página do shell | 🟡 | Aberto, não triado |
+| P127 | Pontas soltas do fechamento de Passagens | 🟡 | Aberto, não triado |
 
 ---
 
@@ -420,6 +423,7 @@
 **Registrado em:** 2026-11-25
 **Atualização (2026-11-28):** item 3 — o `?turno=` de outro setor continua filtrando o histórico: a nova barra de filtros mostra o turno escolhido e a consulta aplica `shiftScopeSql` sem validar o setor. Pendência mantida; o item 3 só ficou **visível**, não foi corrigido.
 **Atualização (2026-11-30):** item 3 corrigido no hotfix das regressões (`fix/regressoes-telas`): o `HandoverHistory` ignora um `?turno=` que não está entre os turnos do setor, na pílula, no contador de filtros e na consulta, como já fazia com o item. Os itens 1, 2, 4, 5 e 6 continuam abertos.
+**Atualização (2026-12-01):** o item 3 está saneado e testado: o hotfix (`?turno=` de outro setor ignorado na pílula, no contador e na consulta) e a Task 20 do fechamento de Passagens cobrem o caso nas duas pontas. Os itens 1, 2, 4, 5 e 6 seguem abertos.
 
 #### P62 — A `main` não tem proteção: push direto vira deploy sem CI 🟠
 **Estado:** Aberto, não triado
@@ -810,19 +814,13 @@
 **Registrado em:** 2026-11-28
 **Atualização (2026-11-28):** continua aberta. A revisão adversarial do fechamento do PR B (`064908c..57c2f0a`) achou mais seis casos da mesma família, todos sem defeito novo no app. (1) O `fillIn` do `src/app/themeContrast.test.ts` modela errado a cascata do escuro: supõe que uma classe de estado sem `dark:` vence o fundo de repouso, mas o `.dark\:bg-input\/30:is(.dark *)` tem a mesma especificidade (0,2,0) que o `.aria-expanded\:bg-accent[aria-expanded=true]` e vem depois no CSS. No `outline` aberto no escuro, o repouso vence: o botão aberto pinta exatamente o fundo de repouso, 1,00:1 no Chromium, e não o 1,03:1 que o guarda calcula (o `ui-tokens.md` e a Atualização da P109 passaram a dizer 1,00). O teste "o estado muda a cor de repouso" passa nesse caso, e a tela não muda. O risco: um conserto só no `aria-expanded:bg-*`, sem o `dark:aria-expanded:`, passaria no guarda e tiraria o caso do `belowFloor` sem mudar nada no escuro. Correção: no escuro e sem `dark:<estado>`, o `dark:` de repouso vence o estado do claro. (2) O passo 3 do caso (b) do `e2e/prefetch.spec.ts` ("link novo depois da carga") não detecta nada sozinho. No controle com o catch-all, os 937 e 987 pedidos atribuídos ao link novo eram da URL atual (o laço da troca de setor, que continuava), e a URL nova teve 0; na rodada vermelha, os 343 e 334 também eram da URL atual. O `library-docs.md §10` ("nos três usos que entravam no laço") e o comentário do spec ("um link novo depois da carga (cerca de 950)") dizem mais do que o passo prova. Correção: reescrever os dois textos, ou rodar o passo numa carga nova, antes da troca, medindo também o controle. (3) O `expectNoLoop` do `trackPrefetches` confere só os pedidos de segmento, não o mapa `trees`: um laço de pedidos `/_tree` passaria. Todos os laços medidos eram de segmento ou `pf=3`, então o resultado não muda. (4) O `fillWith` ignora sem avisar o modificador de importância (`hover:bg-accent!`) e a ordem invertida de variantes (`hover:dark:bg-…`). Nenhum dos dois existe hoje; com um deles, o guarda deixaria o fundo passar sem medir. Correção: lançar nos dois, como já lança no fundo arbitrário. (5) A linha e o trilho do `BarList` usam `transition-colors` de 150 ms e trocam de cor ao mesmo tempo. Perto de 50 ms, a razão entre o trilho e a linha cai a 1,018 no claro e 1,027 no escuro, abaixo do piso por uns dois quadros (de 33 a 65 ms), e volta a 1,234 e 1,181. Mal se vê; o guarda mede só o estado final. (6) Os textos de fixture do `src/app/themeContrast.test.ts` vazam para o CSS de produção: o Tailwind 4 varre o arquivo de teste e gera classes como `.group-hover\/x\:bg-input\/30` e `.hover\:bg-\[color-mix\(in_oklch\,red\,blue\)\]:hover`, esta com uma cor crua (`#b600bd`) no bundle. É CSS morto, mas fura a regra "só tokens" no artefato. Correção: tirar os testes da varredura com o `@source not` do Tailwind 4 no `src/app/globals.css` (por exemplo `@source not "../**/*.test.*";`, conferindo o caminho relativo ao CSS e que nenhuma classe de produção some do bundle), ou montar esses textos por concatenação no teste. Os itens (1) e (4) mudam o guarda; com o (1), ele passa a calcular o 1,00 que a tabela do `ui-tokens.md` já mostra, e a nota sob a tabela sai.
 
-#### P120 — Passagens (C) mergeada sem fechar: divergências do handoff e testes perdidos 🟠
-**Estado:** Aberto, não triado
-**Arquivos:** `src/components/passagens/HandoverHistory.tsx` · `src/components/passagens/HistoryFilters.tsx` · `src/components/passagens/HistoryFiltersSheet.tsx` · `src/components/passagens/PeriodSegmented.tsx` · `src/components/app-shell/PageHero.tsx` · `src/components/passagens/HandoverHistory.test.tsx`
-**Impacto:** o PR #10 entrou na `main` sem pixel, legibilidade, revisão final, documentos e portão. Ficaram: o `h1` do `PageHero` menor que o handoff nas larguras de notebook (o erro foi copiado para outras três telas); o selo de 26px; o thumb `fit` sem Motion; nenhum estado otimista nem a opacidade .6 ao filtrar (no celular, sem retorno visual, a pessoa toca de novo); a linha do Intervalo sem o `DateRangeField`; detalhes do menu, alvos de toque e tooltips; a medição dos avatares; 17 comportamentos sem teste (de 43 para 13 casos nos dois arquivos principais) e os E2E da spec; as peças compartilhadas (`filters/`, `EmptyCard`, `OPERATION_PAGE_SIZE`) não extraídas. As regressões (Período, datas do Intervalo, `?turno=`, foco das datas) saíram no hotfix de 2026-11-30.
-**Correção:** — (passo 3 do plano aprovado pelo dono em 2026-11-30: fechar em cima do que existe, com as extrações em commits `refactor` próprios; o detalhe está na auditoria, fora do git, em `.git/sdd/auditoria/passagens.md`)
-**Registrado em:** 2026-11-30
-
 #### P121 — Passagem de turno (D) pela metade: Resumo, Corrigir e Corrigir com motivo do handoff não foram feitos 🟠
 **Estado:** Aberto, não triado
 **Arquivos:** `src/components/passagens/HandoverForm.tsx` · `src/components/passagens/HandoverFields.tsx` · `src/components/passagens/ItemLineField.tsx` · `src/components/passagens/HandoverDetail.tsx` · `src/components/passagens/CorrectionForm.tsx` · `src/features/handovers/summary.ts`
 **Impacto:** o PR #11 fez parte do Preenchendo. Faltam: a barra fixa do celular (o checklist empurra o "Entregar turno" para fora da tela, contra a regra de ouro); a observação em três estados (a salva, com editar, e excluir com "Desfazer"); o Resumo e o item 5 do pack de correção; o Corrigir e o Corrigir com motivo; a regra "texto digitado nunca se perde" no `ui-rules.md` e o rascunho da observação no aviso de saída (PT-D1); o E2E da passagem padrão (PT-D15); devolver o foco ao gatilho do turno quando ele volta a ficar habilitado depois de salvar. As regressões (tokens, 16px, foco, trava do turno, X/Esc da observação, "Cancelar" da correção) saíram no hotfix de 2026-11-30.
 **Correção:** — (passo 4: refazer pela skill `handoff-visual` a partir da `main`, com as peças compartilhadas em `refactor` antes; o detalhe está em `.git/sdd/auditoria/passagem-de-turno.md`, fora do git)
 **Registrado em:** 2026-11-30
+**Atualização (2026-12-01):** continua aberta. O fechamento de Passagens deixou prontas, para a D: o `DashedTile` (a D troca as cópias dela por ele), o `ShiftSelect` sobre `ui/select` e o `tone` do `EmptyCard` (PF-E2); a escala do `Button` (`pill` 48, `pill-md` 52, `pill-lg` 56, `icon-pill` 44; PF-E3) e o popup de escolha do `ui/select`.
 
 #### P122 — Solicitações, Solicitação completa e Dashboard (E, F e G) não foram redesenhados 🟠
 **Estado:** Aberto, não triado
@@ -831,6 +829,22 @@
 **Correção:** — (passos 5 a 7: refazer pela skill, uma tela por vez, cada uma a partir da `main` depois do merge da anterior; o detalhe está em `.git/sdd/auditoria/restantes.md`, fora do git)
 **Registrado em:** 2026-11-30
 **Atualização (2026-12-01):** continua aberta. A Etapa 0 de cada tela refaz as configurações de cópia do protótipo e as de tela (para a E: `?setor`, `visao` e os estados além do Quadro, R-17); o `visual:proto` recusa as cópias antigas com a lista de nomes nova (P124). Na G, medir de novo o par "vazio", porque o seed do vazio mudou (P123).
+**Atualização (2026-12-01):** o fechamento de Passagens deixou prontas, para a E: `OPERATION_PAGE_SIZE` na Tabela (Solicitações segue com 50 por página até lá, PF-E7), o `SwitchRow`, o modo link do `Segmented` e `filters/`; para a E e a G: trocar as cópias do campo de data pelo `DateRangeField` (as cópias do Dashboard e de Solicitações migram nelas).
+
+#### P126 — O avatar de quem está logado vai embutido em toda página do shell 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/app-shell/AuthedSidebar.tsx`
+**Impacto:** o cartão do usuário da barra lateral (`AuthedSidebar.tsx`) põe o data URI do avatar (12 a 38 KB, conforme a semente) no HTML e no payload do RSC de toda página, de 25 a 76 KB a mais por carregamento.
+**Correção:** — (opção: usar a rota `/api/avatar/v1/<semente>` da P120 também no shell, com o cache `immutable`; decisão do dono, que em 2026-12-01 limitou a rota à lista de Passagens)
+**Registrado em:** 2026-12-01
+
+#### P127 — Pontas soltas do fechamento de Passagens 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/passagens/HandoverHistory.tsx` · `src/components/passagens/SectorPicker.tsx` · `src/components/ui/select.tsx` · `src/components/admin/PaginationControls.tsx` · `.git/sdd/visual/proto` (fora do git)
+**Impacto:** sem perda de dados nem regressão visível; o que a revisão final e a triagem de menores deixaram de fora do PR. (1) B-2: o `query` que o `SectorPicker` recebe vem dos filtros do servidor, não dos otimistas; quem toca num filtro e, antes de a transição acabar, troca de setor tem o filtro novo descartado (a action redireciona com a query antiga e disputa com o `router.replace` em voo; janela de centenas de ms, só o admin). (2) `src/app/(app)/passagens/page.test.tsx`: o caso "não desenha o seletor" procura um `data-slot="skeleton-picker"` que o código nunca usa (só o filtro por `h-12` prova algo), e o resumo do esqueleto não tem o `flex-wrap` da tela. (3) `e2e/passagens.spec.ts`: o `hasRing` só prova que há `box-shadow` ou contorno no foco, não a espessura nem o contraste do anel. (4) `e2e/passagens.spec.ts` (peso dos avatares): os data URIs são contados no HTML inteiro, sem separar o payload do RSC da marcação da lista. (5) `src/hooks/useDebouncedCommit.ts`: o `flush` só é usado pelo teste do hook (o `HandoverHeader` chama `commitDate()` direto e o `DateRangeField` usa `cancel()` e o próprio `settle`); manter ou tirar. (6) `scripts/visual/seed/states/passagens.ts`: o ramo `many` de `seedRows` ficou sem uso e o `if (confirmerIndex === delivererIndex)` de `protoRows` é redundante com o `while` seguinte. (7) `src/components/ui/select.test.tsx`: dois casos falham sob carga de uma rodada paralela grande e passam sozinhos. (8) O hover `bg-primary/90` da ação primária da linha e o estado `aria-disabled` (.35) das setas da paginação não estão no `themeContrast.test.ts`. (9) `src/components/filters/DateRangeField.tsx`: um `cn` de um argumento, as classes do rótulo repetidas nas duas peles, e o `sent` que não reenvia a mesma digitação se o servidor a recusar com a URL igual. (10) As cópias do protótipo do Início em `.git/sdd/visual/proto` (fora do git) são de outra época e dois estados não têm cópia: regenerar antes do próximo par do Início. (11) O menu do `Select` abre com a opção marcada destacada (o foco do teclado do Base UI); o protótipo não destaca: fica assim, registrado como resíduo de 0,2% no `pixel.md`.
+**Correção:** — (B-2: o `SectorPicker` dentro do escopo lê `useHistoryScope().filters` para montar o query, ou o setor fica desabilitado enquanto `isPending`; os demais, triar um a um: a maioria cabe num commit de limpeza)
+**Registrado em:** 2026-12-01
+**Atualização (2026-12-01):** o item (7) saiu no portão do fechamento: o caso do chevron em `select.test.tsx` espera a mola assentar (`waitFor`) em vez de cronometrar 700 ms; a suíte de componentes inteira passou (2010 de 2010). Os outros itens seguem abertos.
 
 ## 2. Triado, plano pronto
 
@@ -1151,3 +1165,19 @@ medido e some no tema escuro (1,19:1 sobre o card).
 **Correção:** — (passo 2: voltar a lista à regra do §22, tirando os termos genéricos e as exceções que só os anulavam, mantendo só os `!` das pessoas fictícias e tirando as cores; reconferir os cinco protótipos e acrescentar os textos de #4 a #6; trocar o texto do vocabulário; considerar um hook `commit-msg` com o mesmo verificador)
 **Registrado em:** 2026-11-30
 **Atualização (2026-12-01):** resolvida na branch `chore/ambiente-medicao`. A lista voltou à regra do `library-docs.md §22`: sem exceções `!` (nenhuma pessoa fictícia precisou), sem duplicados, sem cores e sem termos genéricos (palavra do domínio que já estava no código ou nos documentos versionados antes dos PRs #10 a #14); entraram os nomes e os textos operacionais dos seis protótipos, lidos nos `.dc.html`, nas 135 capturas e nos README. No repositório, a lista só acusa o termo já conhecido da P113. O `VISUAL_TEXTS.cancelReason` virou outra frase inventada, e o hook `commit-msg` (instalado pelo `bun run visual:hooks`, junto do `pre-commit`) confere as mensagens de commit, ignorando as linhas de comentário do git. As cópias de Passagens abrem sem erro com a lista nova; as de D a G são refeitas na Etapa 0 de cada tela, e o `visual:proto` as recusa até lá.
+
+#### P125 — Abaixo de 860px o shell hidrata com o erro #418 e refaz a árvore no cliente 🟠
+**Estado:** Resolvido
+**Arquivos:** `src/components/app-shell/` · `e2e/hydration.spec.ts` (testes (d) e (e))
+**Impacto:** em qualquer página do shell com a janela abaixo de 860px (medido em `/`, `/passagens` e `/solicitacoes`, a 390px) o React reporta `Minified React error #418` (HTML diferente do servidor) e refaz a árvore no cliente, com ids `_r_` espalhados. Acima de 860px não ocorre. O teste (d) de `e2e/hydration.spec.ts` (Passagens no celular, com a folha de filtros aberta) está em `test.fixme` por causa disso, então a prova de hidratação da folha não roda. Provado anterior à branch `feat/visual-passagens-fechamento`: o mesmo caso, rodado em 390px no commit `2fef58b` (a `main` antes da branch, em worktree descartável) e no HEAD da branch, reprova igual nas duas pontas (erro #418 em `/` e em `/passagens`, no E2E de produção).
+**Correção:** `useIsMobile` com `useSyncExternalStore` e snapshot de servidor `false`; `isMobile` fora do valor do contexto e `toggleSidebar` lendo a largura na hora do clique (ver a atualização de 2026-12-01); o `fixme` do teste (d) saiu
+**Registrado em:** 2026-12-01
+**Atualização (2026-12-01):** resolvida na branch `feat/visual-passagens-fechamento`. Causa: o `useIsMobile` começava em `false` e virava `true` num efeito do `SidebarProvider` (fora do `Suspense`); a barra, num limite ainda desidratado, hidratava depois já com `isMobile = true` e renderizava o ramo do celular onde o servidor tinha o `<div>` do desktop. Correção: `useIsMobile` usa `useSyncExternalStore` com snapshot de servidor `false`, o `isMobile` saiu do valor do contexto (o `useSidebar()` o lê pelo hook) e o `toggleSidebar` lê a largura na hora do clique (`isMobileViewport()`). Os testes (d) e (e) de `e2e/hydration.spec.ts` rodam a 390px sem erro.
+
+#### P120 — Passagens (C) mergeada sem fechar: divergências do handoff e testes perdidos 🟠
+**Estado:** Resolvido
+**Arquivos:** `src/components/passagens/HandoverHistory.tsx` · `src/components/passagens/HistoryFilters.tsx` · `src/components/passagens/HistoryFiltersSheet.tsx` · `src/components/passagens/PeriodSegmented.tsx` · `src/components/app-shell/PageHero.tsx` · `src/components/passagens/HandoverHistory.test.tsx`
+**Impacto:** o PR #10 entrou na `main` sem pixel, legibilidade, revisão final, documentos e portão. Ficaram: o `h1` do `PageHero` menor que o handoff nas larguras de notebook (o erro foi copiado para outras três telas); o selo de 26px; o thumb `fit` sem Motion; nenhum estado otimista nem a opacidade .6 ao filtrar (no celular, sem retorno visual, a pessoa toca de novo); a linha do Intervalo sem o `DateRangeField`; detalhes do menu, alvos de toque e tooltips; a medição dos avatares; 17 comportamentos sem teste (de 43 para 13 casos nos dois arquivos principais) e os E2E da spec; as peças compartilhadas (`filters/`, `EmptyCard`, `OPERATION_PAGE_SIZE`) não extraídas. As regressões (Período, datas do Intervalo, `?turno=`, foco das datas) saíram no hotfix de 2026-11-30.
+**Correção:** — (passo 3 do plano aprovado pelo dono em 2026-11-30: fechar em cima do que existe, com as extrações em commits `refactor` próprios; o detalhe está na auditoria, fora do git, em `.git/sdd/auditoria/passagens.md`)
+**Registrado em:** 2026-11-30
+**Atualização (2026-12-01):** resolvida na branch `feat/visual-passagens-fechamento` (aguarda o merge do dono). O fechamento entregou as peças compartilhadas (`filters/` com `FilterSheet`, `ChipGroup`, `CheckList`, `FiltersButton` e `DateRangeField`; `EmptyCard`; `OPERATION_PAGE_SIZE`; `SectorChip` e `DashedTile`), o escopo otimista dos filtros (`HistoryScope`, lista a .6 até a resposta), o thumb `fit` pelo Motion e a paginação numerada. Os avatares da lista saem pela rota `/api/avatar/v1/<semente>` (PF-D2) e os testes e os E2E perdidos foram restaurados. O pixel contra o protótipo ficou entre 0,02 e 0,05% no desktop e entre 0 e 0,04% no celular simulado; as pontas soltas estão na P127.

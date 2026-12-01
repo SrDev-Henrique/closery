@@ -67,6 +67,30 @@ function lastDays(today: string, days: number): { from: string; to: string } {
   return { from: addDays(today, -(days - 1)), to: today };
 }
 
+/**
+ * Ordena as pontas; `null` se o intervalo inteiro está no futuro; corta o fim
+ * em hoje e o início na janela de HISTORY_MAX_DAYS (93 dias terminando no fim
+ * já cortado). As três datas precisam ser YYYY-MM-DD reais (lança RangeError
+ * se não forem): quem chama valida antes. É o mesmo corte do parse da URL e
+ * do campo de datas da tela.
+ */
+export function clampHistoryRange(
+  from: string,
+  to: string,
+  today: string,
+): { from: string; to: string } | null {
+  // Pontas invertidas são trocadas.
+  const [low, high] = from <= to ? [from, to] : [to, from];
+  // Intervalo inteiro no futuro não diz nada: volta ao padrão.
+  if (low > today) return null;
+  const end = high > today ? today : high;
+  let start = low;
+  if (daysBetween(start, end) + 1 > HISTORY_MAX_DAYS) {
+    start = addDays(end, -(HISTORY_MAX_DAYS - 1));
+  }
+  return { from: start, to: end };
+}
+
 // null = intervalo ausente ou inválido (cai nos últimos 7 dias).
 function parseRange(
   params: SearchParams,
@@ -82,16 +106,7 @@ function parseRange(
   ) {
     return null;
   }
-  // Pontas invertidas são trocadas.
-  const [low, high] = rawFrom <= rawTo ? [rawFrom, rawTo] : [rawTo, rawFrom];
-  // Intervalo inteiro no futuro não diz nada: volta ao padrão.
-  if (low > today) return null;
-  const to = high > today ? today : high;
-  let from = low;
-  if (daysBetween(from, to) + 1 > HISTORY_MAX_DAYS) {
-    from = addDays(to, -(HISTORY_MAX_DAYS - 1));
-  }
-  return { from, to };
+  return clampHistoryRange(rawFrom, rawTo, today);
 }
 
 export type HistoryPeriodRange = Pick<HistoryFilters, "period" | "from" | "to">;

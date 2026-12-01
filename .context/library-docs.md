@@ -31,6 +31,7 @@
     ir e voltar, mas não a recarregar a página.
   - Guias: `01-app/01-getting-started/08-caching.md`, `09-revalidating.md`,
     `02-guides/authentication-with-cache-components.md`.
+- **Largura e hidratação (P125).** A largura lê-se com `useSyncExternalStore(subscribe, snapshot, () => false)` (`useIsMobile`): na hidratação o React usa o snapshot de servidor em cada componente, inclusive nos que hidratam depois num `<Suspense>`. Nunca mude um valor de contexto (nem estado de um provider fora do `Suspense`) que um limite de `Suspense` ainda desidratado lê: a barra hidrata com o valor novo e o `#418` refaz a árvore. O clique lê a mídia na hora (`isMobileViewport()`), não de uma dependência.
 - `LayoutProps<"/">` / `PageProps<"/rota">` são tipos globais gerados pelo Next (typed routes).
 - **Cabeçalhos e robots (Fase 6).** `next.config.ts` envia os seis cabeçalhos de segurança em `/:path*`
   (`nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `frame-ancestors 'none'`,
@@ -81,6 +82,10 @@
   a doc atual está em `node_modules/@base-ui/react/docs/react/components/select.md` e o wrapper
   `src/components/ui/select.tsx` é registrado no `ui-registry.md`. `radio-group` e `alert-dialog`
   seguem fora; `<select>` nativo segue nos cadastros e no primeiro acesso.
+- **`Select` (Base UI) do `ui/select`, ajustes do fechamento de Passagens.** `alignItemWithTrigger={false}` (o popup não cobre o gatilho)
+  e `sideOffset={8}` (52px abaixo do gatilho de 44); `Select.ItemIndicator` com `keepMounted`, para o check não entrar nem sair do
+  layout; o popup é um `m.div` (`popupMotion`) e a saída termina na opacidade 0, que é o que o Base UI espera antes de desmontar;
+  o chevron gira pelo `chevronMotion`. Os dois com o ramo reduzido (`ui-tokens.md §8`).
 - **`table` (Fase 4).** A Tabela de `/solicitacoes` é a primeira tabela do projeto e vem pelo CLI:
   `bunx shadcn@latest add table --yes`, depois `git status` e `git checkout -- src/components/ui/<arquivo>.tsx`
   para qualquer outro primitivo que o CLI tenha tocado, e `bun run format`. O primitivo traz o contêiner com
@@ -597,7 +602,18 @@
   de 16 KB na mediana, medido com 40 sementes em 2026-11-27) e sai no HTML e no payload RSC (P92). A semente é
   o **id do usuário** (o avatar não muda quando o nome muda); semente vazia lança erro (o DiceBear sozinho geraria um avatar).
   Os componentes recebem o data URI pronto (`UserAvatar src=...`); nenhum client importa `@/lib/avatar`.
+- **Os dois itens acima valem para o resto do app** ("Só no servidor" e o data URI pronto); **a lista de Passagens é a exceção** e usa a
+  rota `/api/avatar/v1/<semente>` descrita abaixo (PF-D2: com 20 linhas o HTML ia a 846 KB com os data URIs, 230 KB sem eles).
 - **Sem rede:** nada de `api.dicebear.com`; o SVG nasce no processo do servidor.
+- **Rota de avatar (Passagens):** `GET /api/avatar/v1/<semente>` (`src/app/api/avatar/v1/[seed]/route.ts`) devolve o SVG cru
+  (`avatarSvg`). Fica em `/api`, que o `proxy.ts` não redireciona; autentica com `getAuthz()` como primeira instrução e responde
+  **401** (`Cache-Control: private, no-store`, sem `Location`) sem sessão ou com cookie inválido; `requireUser()` não serve porque
+  redireciona. Semente fora de `[A-Za-z0-9_-]{1,64}` é 400; semente que não é id de usuário existente nem uma de
+  `AVATAR_ART_SEEDS` é 404 (o cache de SVGs do processo não cresce com semente arbitrária). 200 com
+  `image/svg+xml; charset=utf-8` e `Cache-Control: private, max-age=31536000, immutable` (o `v1` do caminho muda se o estilo mudar).
+  `avatarUrl(seed)` (`src/lib/avatarUrl.ts`, sem `server-only`) monta o caminho; a lista de Passagens e os vazios dela usam a URL,
+  o resto do app segue com `avatarDataUri`. O guarda `routeHandlersAuth.test.ts` aceita `getAuthz()` + `return … 401` como
+  primeira instrução.
 - **Cores:** os 4 fundos (`AVATAR_BACKGROUNDS`) são dados da arte, a única exceção de cor crua do projeto (`ui-tokens.md`);
   o arquivo é `.ts`, fora do guarda `rawColors`.
 - **Licença:** código MIT; a arte `notionists` é CC0 1.0 (remix de Notionists, de Zoish). Nada a atribuir na interface.

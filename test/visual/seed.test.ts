@@ -13,9 +13,18 @@ import { invite } from "@/db/schema/invites";
 import { request, requestComment, requestItem } from "@/db/schema/requests";
 import { sector } from "@/db/schema/sectors";
 import { getPassagesData } from "@/features/dashboard/passages";
+import { listHandoverHistory } from "@/features/handovers/history";
+import {
+  type HistoryFilters,
+  parseHistoryFilters,
+} from "@/features/handovers/historyFilters";
 import { STALE_AFTER_MS } from "@/features/requests/limits";
 import { isStale } from "@/features/requests/stale";
 import { STATES, seedState } from "../../scripts/visual/seed/states/index";
+import {
+  PROTO_DAYS,
+  protoRows,
+} from "../../scripts/visual/seed/states/passagens";
 import {
   type PersonKey,
   saoPauloAt,
@@ -637,4 +646,250 @@ describe("passagem-de-turno:preenchendo — faz o que o comentário promete", ()
     expect(await db.$count(shift, eq(shift.active, false))).toBe(0);
     expect(await db.$count(handoverItem)).toBe(0);
   });
+});
+
+describe("passagens:varias — os 30 dias do protótipo", () => {
+  const VISUAL_NOW = new Date("2026-11-27T21:00:00Z");
+  const today = saoPauloDate(VISUAL_NOW, 0);
+  const admin = authzOf({ role: "admin" });
+
+  function filtersOf(search: Record<string, string>): HistoryFilters {
+    return parseHistoryFilters(search, today);
+  }
+
+  async function allRows(
+    filters: HistoryFilters,
+    sectorId: string | null,
+    actor = admin,
+  ) {
+    const first = await listHandoverHistory(
+      db,
+      actor,
+      { filters, sectorId, page: 1 },
+      VISUAL_NOW,
+    );
+    const rows = [...first.rows];
+    for (let page = 2; page <= first.pageCount; page++) {
+      const next = await listHandoverHistory(
+        db,
+        actor,
+        { filters, sectorId, page },
+        VISUAL_NOW,
+      );
+      rows.push(...next.rows);
+    }
+    return { first, rows };
+  }
+
+  function countBy<T>(rows: readonly T[], key: (row: T) => string) {
+    const counts: Record<string, number> = {};
+    for (const row of rows) counts[key(row)] = (counts[key(row)] ?? 0) + 1;
+    return counts;
+  }
+
+  it("o gerador: 88 linhas por setor em 30 dias, 19 em 7, 79 no Intervalo e 352 nos quatro setores", () => {
+    expect(PROTO_DAYS).toBe(30);
+    expect(protoRows(30, [0])).toHaveLength(88);
+    expect(protoRows(7, [0])).toHaveLength(19);
+    expect(protoRows(27, [0])).toHaveLength(79);
+    expect(protoRows(30, [0, 1, 2, 3])).toHaveLength(352);
+    expect(protoRows(7, [0, 1, 2, 3])).toHaveLength(76);
+    expect(protoRows(0, [0])).toEqual([]);
+    expect(protoRows(30, [])).toEqual([]);
+    // Determinístico: a mesma chamada, a mesma lista.
+    expect(protoRows(30, [2])).toEqual(protoRows(30, [2]));
+  });
+
+  it("o gerador: nunca põe a mesma pessoa para entregar e confirmar, e hoje só tem o rascunho do turno 1", () => {
+    const rows = protoRows(30, [0, 1, 2, 3]);
+    for (const row of rows) {
+      if (row.situation === "confirmed") {
+        expect(
+          row.confirmer,
+          `dia ${row.day} turno ${row.shiftIndex}`,
+        ).not.toBe(row.deliverer);
+      }
+    }
+    const today0 = rows.filter((row) => row.day === 0);
+    expect(today0).toHaveLength(4);
+    for (const row of today0) {
+      expect(row).toMatchObject({ shiftIndex: 0, draft: true });
+    }
+    // O turno 3 de ontem é sempre o que aguarda o recebimento.
+    for (const row of rows.filter((r) => r.day === 1 && r.shiftIndex === 2)) {
+      expect(row.situation).toBe("awaiting");
+    }
+  });
+
+  it("ULD em 30 dias: 88 passagens em 5 páginas de 20, com as situações do protótipo", async () => {
+    await seedState(db, "passagens:varias-admin-escuro", { now: VISUAL_NOW });
+    const { first, rows } = await allRows(
+      filtersOf({ periodo: "30" }),
+      sectorOf("ULD"),
+    );
+    expect(first.total).toBe(88);
+    expect(first.pageCount).toBe(5);
+    expect(first.pageSize).toBe(20);
+    expect(rows).toHaveLength(88);
+    // Contagens do gerador (conferidas à parte): 1 rascunho de hoje + 5 sem passagem, 1 aguardando, 7 não
+    // confirmadas e 74 confirmadas, 10 delas corrigidas.
+    expect(countBy(rows, (row) => row.situation)).toEqual({
+      missing: 6,
+      awaiting: 1,
+      unconfirmed: 7,
+      confirmed: 74,
+    });
+    expect(rows.filter((row) => row.corrected)).toHaveLength(10);
+    expect(rows.filter((row) => row.hasDraft)).toHaveLength(1);
+  }, 60_000);
+
+  it("ULD: as quatro primeiras linhas são as do protótipo (rascunho, aguardando, confirmada corrigida e confirmada)", async () => {
+    await seedState(db, "passagens:varias-admin-escuro", { now: VISUAL_NOW });
+    const { first } = await allRows(filtersOf({}), sectorOf("ULD"));
+    const [draft, awaiting, corrected, plain] = first.rows;
+
+    expect(draft).toMatchObject({
+      shiftName: "Turno 1",
+      situation: "missing",
+      hasDraft: true,
+      draftSavedByName: VISUAL_PEOPLE.carla.name,
+    });
+    expect(draft?.draftSavedAt?.toISOString()).toBe(
+      saoPauloAt("07:58", VISUAL_NOW).toISOString(),
+    );
+    expect(awaiting).toMatchObject({
+      shiftName: "Turno 3",
+      situation: "awaiting",
+      deliveredByName: VISUAL_PEOPLE.carla.name,
+    });
+    expect(awaiting?.deliveredAt?.toISOString()).toBe(
+      saoPauloAt("05:50", VISUAL_NOW).toISOString(),
+    );
+    expect(corrected).toMatchObject({
+      shiftName: "Turno 2",
+      situation: "confirmed",
+      corrected: true,
+      deliveredByName: VISUAL_PEOPLE.bruno.name,
+      confirmedByName: VISUAL_PEOPLE.ana.name,
+    });
+    expect(plain).toMatchObject({
+      shiftName: "Turno 1",
+      situation: "confirmed",
+      corrected: false,
+      deliveredByName: VISUAL_PEOPLE.diego.name,
+      confirmedByName: VISUAL_PEOPLE.ana.name,
+    });
+    expect(plain?.deliveredAt?.toISOString()).toBe(
+      saoPauloAt(
+        "13:47",
+        new Date(VISUAL_NOW.getTime() - 24 * 3_600_000),
+      ).toISOString(),
+    );
+  }, 60_000);
+
+  it("os períodos do protótipo: 7 dias dão 19 linhas e uma página, o Intervalo de 01/11 a 27/11 dá 79 em 4 páginas", async () => {
+    await seedState(db, "passagens:varias-admin-escuro", { now: VISUAL_NOW });
+    const week = await listHandoverHistory(
+      db,
+      admin,
+      { filters: filtersOf({}), sectorId: sectorOf("ULD"), page: 1 },
+      VISUAL_NOW,
+    );
+    expect(week.total).toBe(19);
+    expect(week.pageCount).toBe(1);
+    const range = await listHandoverHistory(
+      db,
+      admin,
+      {
+        filters: filtersOf({
+          periodo: "intervalo",
+          de: "2026-11-01",
+          ate: "2026-11-27",
+        }),
+        sectorId: sectorOf("ULD"),
+        page: 1,
+      },
+      VISUAL_NOW,
+    );
+    expect(range.total).toBe(79);
+    expect(range.pageCount).toBe(4);
+  }, 60_000);
+
+  it("'Todos os setores': 76 linhas em 7 dias, a primeira página com os quatro setores e hoje em ordem alfabética", async () => {
+    await seedState(db, "passagens:varias-admin-escuro", { now: VISUAL_NOW });
+    const { first } = await allRows(filtersOf({}), null);
+    expect(first.total).toBe(76);
+    expect(first.pageCount).toBe(4);
+    expect(first.rows.slice(0, 4).map((row) => row.sectorName)).toEqual([
+      "Carga",
+      "Operações",
+      "Rampa",
+      "ULD",
+    ]);
+    for (const row of first.rows.slice(0, 4)) {
+      expect(row).toMatchObject({ shiftName: "Turno 1", hasDraft: true });
+    }
+    expect(new Set(first.rows.map((row) => row.sectorName)).size).toBe(4);
+  }, 60_000);
+
+  it("o operador só vê o setor dele (19 linhas em 7 dias), mesmo com os outros semeados", async () => {
+    await seedState(db, "passagens:varias-operador-escuro", {
+      now: VISUAL_NOW,
+    });
+    const operator = authzOf({ role: "operator", sectorId: sectorOf("ULD") });
+    const { rows } = await allRows(filtersOf({}), sectorOf("Carga"), operator);
+    expect(rows).toHaveLength(19);
+    expect(new Set(rows.map((row) => row.sectorName))).toEqual(
+      new Set(["ULD"]),
+    );
+  }, 60_000);
+
+  it("filtro de item: só as passagens com linha do primeiro item do ULD (50 de 88; o app não lista 'Sem passagem' por item)", async () => {
+    await seedState(db, "passagens:varias-admin-escuro", { now: VISUAL_NOW });
+    const [net] = await db
+      .select({ id: item.id })
+      .from(item)
+      .where(
+        and(
+          eq(item.sectorId, sectorOf("ULD")),
+          eq(item.name, "Rede de proteção"),
+        ),
+      );
+    const { first } = await allRows(
+      filtersOf({ periodo: "30", item: net?.id ?? "" }),
+      sectorOf("ULD"),
+    );
+    expect(first.total).toBe(50);
+  }, 60_000);
+
+  it("'poucas' e 'vazio' seguem como eram: 4 linhas (a de hoje e as 3 de ontem) e nenhuma", async () => {
+    await seedState(db, "passagens:poucas-admin-escuro", { now: VISUAL_NOW });
+    const few = await allRows(filtersOf({}), sectorOf("ULD"));
+    expect(few.first.total).toBe(4);
+    expect(countBy(few.rows, (row) => row.situation)).toEqual({
+      missing: 1,
+      confirmed: 2,
+      awaiting: 1,
+    });
+    expect(few.rows.filter((row) => row.corrected)).toHaveLength(1);
+
+    await seedState(db, "passagens:vazio-admin-escuro", { now: VISUAL_NOW });
+    const empty = await listHandoverHistory(
+      db,
+      admin,
+      { filters: filtersOf({}), sectorId: sectorOf("ULD"), page: 1 },
+      VISUAL_NOW,
+    );
+    expect(empty.total).toBe(0);
+  }, 60_000);
+
+  it("o estado seguinte desfaz o 30 dias (nenhuma passagem, correção ou linha de item sobra)", async () => {
+    await seedState(db, "passagens:varias-admin-escuro", { now: VISUAL_NOW });
+    expect(await db.$count(handover)).toBeGreaterThan(300);
+    expect(await db.$count(handoverCorrection)).toBeGreaterThan(0);
+    await seedState(db, "inicio:primeiro", { now: VISUAL_NOW });
+    expect(await db.$count(handover)).toBe(0);
+    expect(await db.$count(handoverCorrection)).toBe(0);
+    expect(await db.$count(handoverItem)).toBe(0);
+  }, 60_000);
 });

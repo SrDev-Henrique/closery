@@ -15,23 +15,42 @@ export const AVATAR_BACKGROUNDS = [
 
 const style = new Style(notionists);
 
-// ~26 KB por avatar: o cache evita regerar o mesmo SVG a cada render no servidor.
-const cache = new Map<string, string>();
+// ~26 KB por avatar: os caches evitam regerar o mesmo SVG (e recodificar o
+// mesmo data URI) a cada render no servidor. A rota de avatar só aceita
+// semente conhecida (usuário existente ou arte fixa), então os mapas não
+// crescem com semente arbitrária.
+const svgCache = new Map<string, string>();
+const uriCache = new Map<string, string>();
 
 /**
- * Avatar `notionists` do DiceBear como data URI (sem requisição a terceiros).
+ * Avatar `notionists` do DiceBear como SVG cru (sem requisição a terceiros).
  * A semente é o id do usuário, para o avatar não mudar quando o nome muda.
+ */
+export function avatarSvg(seed: string): string {
+  if (seed.trim() === "") {
+    throw new Error("avatarSvg: a semente não pode ser vazia");
+  }
+  const cached = svgCache.get(seed);
+  if (cached !== undefined) return cached;
+  const svg = new Avatar(style, {
+    seed,
+    backgroundColor: [...AVATAR_BACKGROUNDS],
+  }).toString();
+  svgCache.set(seed, svg);
+  return svg;
+}
+
+/**
+ * O mesmo avatar como data URI, para o que ainda vai no HTML (sidebar, Início,
+ * pilhas). A lista de Passagens usa a rota `/api/avatar/v1/<semente>`.
  */
 export function avatarDataUri(seed: string): string {
   if (seed.trim() === "") {
     throw new Error("avatarDataUri: a semente não pode ser vazia");
   }
-  const cached = cache.get(seed);
+  const cached = uriCache.get(seed);
   if (cached !== undefined) return cached;
-  const uri = new Avatar(style, {
-    seed,
-    backgroundColor: [...AVATAR_BACKGROUNDS],
-  }).toDataUri();
-  cache.set(seed, uri);
+  const uri = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(avatarSvg(seed))}`;
+  uriCache.set(seed, uri);
   return uri;
 }

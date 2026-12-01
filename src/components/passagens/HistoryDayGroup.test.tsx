@@ -55,4 +55,25 @@ describe("HistoryDayGroup", () => {
     expect(items[0]?.className).toContain("first:border-t-0");
     expect(items[1]?.className).toContain("border-t");
   });
+  it("a data do grupo usa Geist Mono 13 em peso 500", () => {
+    render(
+      <HistoryDayGroup
+        group={{
+          key: "2026-11-21",
+          label: "Hoje",
+          date: "21/11/2026",
+          rows: [row("a")],
+        }}
+        showSector={false}
+        sectorParam={null}
+        minDate="2026-10-21"
+      />,
+    );
+    expect(screen.getByText("21/11/2026")).toHaveClass(
+      "font-mono",
+      "text-[13px]",
+      "leading-[normal]",
+      "font-medium",
+    );
+  });
 });

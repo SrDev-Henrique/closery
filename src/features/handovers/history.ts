@@ -5,13 +5,16 @@ import { and, eq, inArray, type SQL, sql } from "drizzle-orm";
 import { user } from "@/db/schema/auth";
 import { handover } from "@/db/schema/handovers";
 import type { Db } from "@/db/types";
-import { PAGE_SIZE, type Page, resolvePage } from "@/features/admin/pagination";
+import {
+  OPERATION_PAGE_SIZE,
+  type Page,
+  resolvePage,
+} from "@/features/admin/pagination";
 import type { Authz } from "@/features/authz/authz";
 import { sectorScopeOf } from "@/features/authz/sectorScope";
 import type { SectorColor } from "@/features/sectors/colors";
 
 import type { HistoryFilters } from "./historyFilters";
-import { HISTORY_PAGE_SIZE } from "./limits";
 import { SAO_PAULO_TIME_ZONE } from "./saoPaulo";
 import type { HistorySituation } from "./status";
 
@@ -46,7 +49,13 @@ type HistoryQuery = {
 };
 
 function emptyPage(): Page<HistoryRow> {
-  return { rows: [], total: 0, page: 1, pageCount: 1, pageSize: PAGE_SIZE };
+  return {
+    rows: [],
+    total: 0,
+    page: 1,
+    pageCount: 1,
+    pageSize: OPERATION_PAGE_SIZE,
+  };
 }
 
 // O que a fonte precisa saber do filtro (HistoryFilters é atribuível a este tipo).
@@ -220,7 +229,7 @@ export async function listHandoverHistory(
   const { page, pageCount, offset } = resolvePage(
     total,
     input.page,
-    HISTORY_PAGE_SIZE,
+    OPERATION_PAGE_SIZE,
   );
 
   const rows = await db
@@ -256,7 +265,7 @@ export async function listHandoverHistory(
       sql`u.shift_order`,
       sql`u.shift_id`,
     )
-    .limit(HISTORY_PAGE_SIZE)
+    .limit(OPERATION_PAGE_SIZE)
     .offset(offset);
 
   // Os dados do rascunho são lidos só das triplas desta página (no máximo 20),
@@ -333,6 +342,6 @@ export async function listHandoverHistory(
     total,
     page,
     pageCount,
-    pageSize: HISTORY_PAGE_SIZE,
+    pageSize: OPERATION_PAGE_SIZE,
   };
 }

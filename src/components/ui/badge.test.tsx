@@ -37,13 +37,50 @@ describe("Badge — forma", () => {
     expect(badge("Sem borda")).toHaveClass("border-0");
   });
 
-  it("size=lg tem 26px (selos do histórico), mantém o md em 24px e não carrega o h-5", () => {
+  it("size=lg tem 26px, padding de 11px, 12,5px/600, gap de 6px e ícone de 13px (sem h-7 nem px-2.5)", () => {
     render(<Badge size="lg">Grande</Badge>);
     const el = badge("Grande");
-    expect(el).toHaveClass("h-7", "px-2.5", "border-0", "leading-[normal]");
-    expect(el).not.toHaveClass("h-5", "h-6");
+    expect(el).toHaveClass(
+      "h-[26px]",
+      "px-[11px]",
+      "gap-1.5",
+      "text-[12.5px]",
+      "font-semibold",
+      "border-0",
+      "leading-[normal]",
+      "[&>svg]:size-[13px]!",
+    );
+    expect(el).not.toHaveClass(
+      "h-5",
+      "h-6",
+      "h-7",
+      "px-2.5",
+      "text-xs",
+      "gap-1",
+    );
     expect(badgeVariants({})).toContain("h-5");
     expect(badgeVariants({ size: "md" })).toContain("h-6");
+  });
+
+  it("text-xs, gap-1 e o ícone de 12px saíram da base: moram em default e md, e o lg não depende da ordem do cn", () => {
+    const base = badgeVariants({ size: "lg" }).split(/\s+/);
+    expect(base).not.toContain("text-xs");
+    expect(base).not.toContain("gap-1");
+    expect(base).not.toContain("[&>svg]:size-3!");
+    for (const size of ["default", "md"] as const) {
+      expect(badgeVariants({ size }).split(/\s+/)).toEqual(
+        expect.arrayContaining(["text-xs", "gap-1", "[&>svg]:size-3!"]),
+      );
+    }
+  });
+
+  it("no md o leading-[normal] vem depois do text-xs; no lg, depois do text-[12.5px]", () => {
+    const order = (size: "md" | "lg", text: string) => {
+      const names = badgeVariants({ size }).split(/\s+/);
+      return names.indexOf("leading-[normal]") > names.indexOf(text);
+    };
+    expect(order("md", "text-xs")).toBe(true);
+    expect(order("lg", "text-[12.5px]")).toBe(true);
   });
 
   it("size=md usa a altura de linha normal da fonte (o texto fica centrado como no protótipo)", () => {
@@ -102,7 +139,11 @@ describe("Badge — variantes novas só com tokens", () => {
       medio.filter((name) => /^font-(?:medium|semibold)$/.test(name)),
     ).toEqual(["font-semibold"]);
     const grande = badgeVariants({ size: "lg" }).split(/\s+/);
-    expect(grande.filter((name) => /^h-\d/.test(name))).toEqual(["h-7"]);
+    // `h-[26px]` não casa com /^h-\d/: o filtro do lg aceita qualquer `h-`.
+    expect(grande.filter((name) => /^h-/.test(name))).toEqual(["h-[26px]"]);
+    expect(
+      grande.filter((name) => /^font-(?:medium|semibold)$/.test(name)),
+    ).toEqual(["font-semibold"]);
   });
 });
 

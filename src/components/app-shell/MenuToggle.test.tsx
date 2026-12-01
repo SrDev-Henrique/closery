@@ -53,18 +53,24 @@ describe("MenuToggle", () => {
   });
 
   describe("no celular (abaixo de 860px)", () => {
-    // O useIsMobile lê window.innerWidth (o matchMedia do setup só avisa a
-    // troca). 390px é o celular dos E2E.
-    const desktopWidth = window.innerWidth;
-    const setWidth = (width: number) =>
-      Object.defineProperty(window, "innerWidth", {
-        configurable: true,
-        writable: true,
-        value: width,
-      });
+    // O useIsMobile lê o matchMedia (859px). 390px é o celular dos E2E.
+    const originalMatchMedia = window.matchMedia;
+    const setWidth = (width: number) => {
+      window.matchMedia = (query: string): MediaQueryList =>
+        ({
+          matches: width < 860,
+          media: query,
+          onchange: null,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+          addListener: () => {},
+          removeListener: () => {},
+          dispatchEvent: () => false,
+        }) as MediaQueryList;
+    };
 
     afterEach(() => {
-      setWidth(desktopWidth);
+      window.matchMedia = originalMatchMedia;
     });
 
     it("aria-expanded segue a gaveta (openMobile), não a barra do desktop", async () => {

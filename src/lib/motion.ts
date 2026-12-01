@@ -58,6 +58,12 @@ export const MOTION_SPRING = {
 /** O aperto: o botão encolhe para isto. */
 export const PRESS_SCALE = 0.97;
 
+/**
+ * O aperto do botão só de ícone (o de filtros do celular, 48px; handoff README §1): mais fundo que o do
+ * botão com texto, porque o alvo é pequeno e o retorno tem que se ver.
+ */
+export const PRESS_SCALE_ICON = 0.94;
+
 /** A transição de quem não declarar nenhuma (o MotionConfig da raiz). */
 export const MOTION_DEFAULT_TRANSITION = {
   duration: MOTION_DURATION.base,
@@ -69,6 +75,19 @@ export const COLOR_FADE = {
   duration: MOTION_DURATION.fade,
   ease: MOTION_EASE.inOut,
 } satisfies Transition;
+
+/** A opacidade da lista e da paginação enquanto esperam a resposta do servidor (filtro, setor, página). */
+export const PENDING_OPACITY = 0.6;
+
+/**
+ * A troca da opacidade da área pendente: um tween curto (entra e sai com o mesmo). Com movimento
+ * reduzido a opacidade troca na hora, sem fade.
+ */
+export function pendingTransition(reduce: boolean): Transition {
+  return reduce
+    ? { duration: 0 }
+    : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.out };
+}
 
 /** Os valores que um `m.*` recebe em `initial` e nos alvos (só transformação e opacidade). */
 export type MotionValues = {
@@ -155,6 +174,40 @@ export function overlayMotion(reduce: boolean): PopupMotion {
       transition: { duration: MOTION_DURATION.base, ease: MOTION_EASE.out },
     },
     closed: { opacity: 0, transition: EXIT },
+  };
+}
+
+const POPUP_FROM_SCALE = 0.96;
+
+/**
+ * Entrada e saída do popup do `Select`: cresce de 0,96 a partir de `--transform-origin` com fade, pela
+ * mola `panel`; a saída leva a opacidade a 0 (é por ela que o Base UI espera antes de desmontar). Com
+ * movimento reduzido, só o fade curto: sem escala nem mola.
+ */
+export function popupMotion(reduce: boolean): PopupMotion {
+  if (reduce) return FADE_ONLY;
+  return {
+    initial: { opacity: 0, scale: POPUP_FROM_SCALE },
+    open: {
+      opacity: 1,
+      scale: 1,
+      transition: { default: MOTION_SPRING.panel, opacity: ENTER_FADE },
+    },
+    closed: { opacity: 0, scale: POPUP_FROM_SCALE, transition: EXIT },
+  };
+}
+
+/**
+ * O giro do chevron do `Select`: 180° com o popup aberto, pela mola `panel`. Com movimento reduzido,
+ * a troca é na hora.
+ */
+export function chevronMotion(
+  open: boolean,
+  reduce: boolean,
+): { animate: { rotate: number }; transition: Transition } {
+  return {
+    animate: { rotate: open ? 180 : 0 },
+    transition: reduce ? { duration: 0 } : MOTION_SPRING.panel,
   };
 }
 

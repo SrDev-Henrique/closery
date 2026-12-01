@@ -4,7 +4,9 @@ import {
   buildPageHref,
   CHOICE_LIST_LIMIT,
   MAX_PAGE,
+  OPERATION_PAGE_SIZE,
   PAGE_SIZE,
+  pageWindow,
   parsePage,
   resolvePage,
 } from "@/features/admin/pagination";
@@ -14,6 +16,24 @@ describe("constantes", () => {
     expect(PAGE_SIZE).toBe(50);
     expect(CHOICE_LIST_LIMIT).toBe(200);
     expect(MAX_PAGE).toBe(10_000);
+  });
+
+  it("a operação (histórico) pagina de 20 em 20 e o cadastro de 50 em 50", () => {
+    expect(OPERATION_PAGE_SIZE).toBe(20);
+    expect(OPERATION_PAGE_SIZE).toBeLessThan(PAGE_SIZE);
+  });
+
+  it("resolvePage com OPERATION_PAGE_SIZE: 61 linhas são 4 páginas e a página 2 começa em 20", () => {
+    expect(resolvePage(61, 2, OPERATION_PAGE_SIZE)).toEqual({
+      page: 2,
+      pageCount: 4,
+      offset: 20,
+    });
+    expect(resolvePage(0, 1, OPERATION_PAGE_SIZE)).toEqual({
+      page: 1,
+      pageCount: 1,
+      offset: 0,
+    });
   });
 });
 
@@ -145,5 +165,31 @@ describe("resolvePage com tamanho próprio", () => {
       offset: 80,
     });
     expect(resolvePage(120, 2)).toEqual({ page: 2, pageCount: 3, offset: 50 });
+  });
+});
+
+describe("pageWindow", () => {
+  it("até 7 páginas, todas aparecem", () => {
+    expect(pageWindow(1, 1)).toEqual([1]);
+    expect(pageWindow(1, 2)).toEqual([1, 2]);
+    expect(pageWindow(3, 7)).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it("acima de 7, vizinhança da atual com reticências", () => {
+    expect(pageWindow(1, 20)).toEqual([1, 2, 3, 4, 5, "gap", 20]);
+    expect(pageWindow(10, 20)).toEqual([1, "gap", 9, 10, 11, "gap", 20]);
+    expect(pageWindow(19, 20)).toEqual([1, "gap", 16, 17, 18, 19, 20]);
+  });
+
+  it("limites: página 0 e página além do fim não quebram", () => {
+    expect(pageWindow(0, 20)).toEqual([1, 2, 3, 4, 5, "gap", 20]);
+    expect(pageWindow(99, 20)).toEqual([1, "gap", 16, 17, 18, 19, 20]);
+  });
+
+  it("sem páginas devolve vazio e sempre 7 entradas no máximo", () => {
+    expect(pageWindow(1, 0)).toEqual([]);
+    for (let page = 1; page <= 50; page += 1) {
+      expect(pageWindow(page, 50).length).toBeLessThanOrEqual(7);
+    }
   });
 });

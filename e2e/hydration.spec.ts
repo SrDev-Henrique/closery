@@ -223,3 +223,84 @@ test("(c) operador: Início e Passagens", async ({ page }) => {
     { label: "/passagens", url: "/passagens", h1: 1 },
   ]);
 });
+
+test("(d) celular: Passagens com a folha de filtros aberta não deixa id do cliente na página nem erro de hidratação", async ({
+  page,
+}) => {
+  test.slow();
+  const world = await seedSector(db, { shiftCreatedAt: ago(10 * DAY_MS) });
+  await signUpAdmin(page, db, "Ana Teste");
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  page.on("pageerror", (error) =>
+    errors.push(`${error.name}: ${error.message}`),
+  );
+
+  await page.goto(`/passagens?setor=${world.sector.id}`);
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await page.waitForLoadState("networkidle", { timeout: NETWORK_IDLE_MS });
+  const closedSnapshot = await page.evaluate(snapshotDom);
+  expect
+    .soft(hydrationProblems(closedSnapshot, 1, errors), "folha fechada")
+    .toEqual([]);
+
+  // Aberta: a folha monta no cliente, depois da hidratação, então os ids `_r_` dela são legítimos
+  // (lista fechada pelo próprio diálogo, nunca um filtro genérico). Qualquer outro id `_r_` na
+  // página, ou uma mensagem de hidratação, reprova.
+  await page.getByRole("button", { name: /^Filtros/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Filtros do histórico" });
+  await expect(dialog).toBeVisible();
+  const serverIds = new Set(closedSnapshot.ids);
+  // Os ids dos portais do Base UI (o da folha e o do tooltip do botão): eles só existem no cliente.
+  const dialogIds = await page.evaluate(() =>
+    Array.from(
+      document.querySelectorAll(
+        "[data-base-ui-portal], [data-base-ui-portal] [id]",
+      ),
+    )
+      .map((node) => node.id)
+      .filter((id) => id !== ""),
+  );
+  const open = withoutIds(await page.evaluate(snapshotDom), dialogIds);
+  expect.soft(hydrationProblems(open, 1, errors), "folha aberta").toEqual([]);
+  expect(
+    dialogIds.filter((id) => serverIds.has(id)),
+    "nenhum id do diálogo aparece no HTML do servidor (a folha só existe no cliente)",
+  ).toEqual([]);
+});
+
+test("(e) celular: entrar com a janela larga, estreitar e recarregar não dá erro de hidratação", async ({
+  page,
+}) => {
+  test.slow();
+  const world = await seedSector(db, { shiftCreatedAt: ago(10 * DAY_MS) });
+  await signUpAdmin(page, db, "Ana Teste");
+
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  page.on("pageerror", (error) =>
+    errors.push(`${error.name}: ${error.message}`),
+  );
+
+  // O caminho da reprodução da P125: a sessão nasce larga e a janela estreita depois.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  for (const url of ["/", `/passagens?setor=${world.sector.id}`]) {
+    errors.length = 0;
+    await page.goto(url);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await page.waitForLoadState("networkidle", { timeout: NETWORK_IDLE_MS });
+    expect
+      .soft(hydrationProblems(await page.evaluate(snapshotDom), 1, errors), url)
+      .toEqual([]);
+  }
+});

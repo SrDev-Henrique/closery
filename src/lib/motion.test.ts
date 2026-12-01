@@ -4,13 +4,18 @@ import { describe, expect, it } from "vitest";
 
 import {
   COLOR_FADE,
+  chevronMotion,
   MOTION_DEFAULT_TRANSITION,
   MOTION_DURATION,
   MOTION_EASE,
   MOTION_MAX_SECONDS,
   MOTION_SPRING,
   overlayMotion,
+  PENDING_OPACITY,
   PRESS_SCALE,
+  PRESS_SCALE_ICON,
+  pendingTransition,
+  popupMotion,
   sheetMotion,
   tooltipMotion,
 } from "./motion";
@@ -69,6 +74,12 @@ describe("tokens de movimento", () => {
   it("o aperto encolhe pouco: de 0,95 a 1 (sem chegar a 1)", () => {
     expect(PRESS_SCALE).toBeGreaterThanOrEqual(0.95);
     expect(PRESS_SCALE).toBeLessThan(1);
+  });
+
+  it("o aperto do botão só de ícone é mais fundo que o do botão com texto, mas ainda curto (0,9 a 1)", () => {
+    expect(PRESS_SCALE_ICON).toBe(0.94);
+    expect(PRESS_SCALE_ICON).toBeLessThan(PRESS_SCALE);
+    expect(PRESS_SCALE_ICON).toBeGreaterThanOrEqual(0.9);
   });
 
   it("a transição padrão e a troca de cor são tweens dos tokens", () => {
@@ -159,6 +170,61 @@ describe("overlayMotion", () => {
   });
 });
 
+describe("popupMotion", () => {
+  it("o popup entra crescendo de 0,96 com fade, pela mola do painel, e sai pela opacidade", () => {
+    const preset = popupMotion(false);
+    expect(preset.initial).toEqual({ opacity: 0, scale: 0.96 });
+    expect(preset.open).toEqual({
+      opacity: 1,
+      scale: 1,
+      transition: {
+        default: MOTION_SPRING.panel,
+        opacity: { duration: MOTION_DURATION.fast, ease: MOTION_EASE.out },
+      },
+    });
+    expect(preset.closed).toEqual({
+      opacity: 0,
+      scale: 0.96,
+      transition: EXIT,
+    });
+  });
+
+  it("a saída é mais curta que a entrada (o Base UI espera a opacidade para desmontar)", () => {
+    const { open, closed } = popupMotion(false);
+    const enter = (open.transition as { opacity: { duration: number } }).opacity
+      .duration;
+    const exit = (closed.transition as { duration: number }).duration;
+    expect(exit).toBeGreaterThan(0);
+    expect(exit).toBeLessThanOrEqual(MOTION_MAX_SECONDS);
+    expect(enter).toBeLessThanOrEqual(MOTION_MAX_SECONDS);
+  });
+
+  it("com movimento reduzido, só o fade curto (sem escala nem mola)", () => {
+    expect(popupMotion(true)).toEqual(FADE_ONLY);
+  });
+});
+
+describe("chevronMotion", () => {
+  it("fechado fica em 0°; aberto gira 180° pela mola do painel", () => {
+    expect(chevronMotion(false, false)).toEqual({
+      animate: { rotate: 0 },
+      transition: MOTION_SPRING.panel,
+    });
+    expect(chevronMotion(true, false)).toEqual({
+      animate: { rotate: 180 },
+      transition: MOTION_SPRING.panel,
+    });
+  });
+
+  it("com movimento reduzido, a troca é na hora (duração zero, sem mola)", () => {
+    expect(chevronMotion(true, true)).toEqual({
+      animate: { rotate: 180 },
+      transition: { duration: 0 },
+    });
+    expect(chevronMotion(false, true).animate).toEqual({ rotate: 0 });
+  });
+});
+
 describe("tooltipMotion", () => {
   it.each([
     ["top", { y: 4 }],
@@ -184,5 +250,20 @@ describe("tooltipMotion", () => {
       initial: { opacity: 0 },
       animate: { opacity: 1, transition: REDUCED_FADE },
     });
+  });
+});
+
+describe("a área pendente (lista e paginação esperando o servidor)", () => {
+  it("escurece até .6 com um tween curto, dentro do teto", () => {
+    expect(PENDING_OPACITY).toBe(0.6);
+    expect(pendingTransition(false)).toEqual({
+      duration: MOTION_DURATION.fast,
+      ease: MOTION_EASE.out,
+    });
+    expect(MOTION_DURATION.fast).toBeLessThanOrEqual(MOTION_MAX_SECONDS);
+  });
+
+  it("com movimento reduzido a opacidade troca na hora, sem tween", () => {
+    expect(pendingTransition(true)).toEqual({ duration: 0 });
   });
 });

@@ -1,10 +1,11 @@
 "use client";
 
 import { unstable_rethrow } from "next/navigation";
-import { useOptimistic, useTransition } from "react";
+import { useOptimistic } from "react";
 import { toast } from "sonner";
 
 import { chooseSectorAction } from "@/app/(app)/actions";
+import { useScopedTransition } from "@/components/app-shell/TransitionScope";
 import { Segmented, type SegmentedOption } from "@/components/ui/segmented";
 import { INTERNAL_ERROR_MESSAGE } from "@/features/admin/result";
 import type { SectorChoice } from "@/features/admin/sectors";
@@ -33,7 +34,9 @@ export function SectorPicker({
   query?: string;
   layout?: "equal" | "fit";
 }) {
-  const [pending, startTransition] = useTransition();
+  // Dentro de um TransitionScope (Passagens) a troca de setor escurece a mesma lista que os filtros; fora
+  // dele (Início, Nova passagem...) é uma transição local, como antes.
+  const [pending, startTransition] = useScopedTransition();
   // O thumb vai ao setor novo na hora; se a action falhar, a transição acaba e
   // o valor volta sozinho ao `selectedId` que o servidor mandou.
   const [shownId, setShownId] = useOptimistic<string>(selectedId);
@@ -86,7 +89,9 @@ export function SectorPicker({
       onValueChange={choose}
       label="Setor"
       layout={layout}
-      disabled={pending}
+      // Só a troca de setor (o valor otimista difere do que o servidor mandou) desativa o grupo; um
+      // filtro pendente no mesmo escopo não pode esmaecer o seletor.
+      disabled={pending && shownId !== selectedId}
     />
   );
 }

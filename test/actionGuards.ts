@@ -5,7 +5,7 @@ import { join } from "node:path";
 // é um endpoint público: cada função exportada autoriza por conta própria, com
 // o guarda como PRIMEIRA instrução (F2-7, F3-13b).
 
-export type GuardName = "requireAdmin" | "requireUser";
+export type GuardName = "requireAdmin" | "requireUser" | "getAuthz";
 
 export function stripComments(source: string): string {
   return source

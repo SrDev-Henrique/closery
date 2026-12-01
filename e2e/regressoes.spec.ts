@@ -150,7 +150,7 @@ for (const { viewport, theme } of VIEWPORT_THEMES) {
     }
   });
 
-  test(`campos (${viewport.name}, ${theme}): observação do recebimento e datas do Intervalo com 16px`, async ({
+  test(`campos (${viewport.name}, ${theme}): observação do recebimento com 16px e datas do Intervalo com ${viewport.name === "celular" ? 16 : 14}px`, async ({
     page,
   }) => {
     await page.setViewportSize({
@@ -191,9 +191,11 @@ for (const { viewport, theme } of VIEWPORT_THEMES) {
     }
     const dates = page.locator('input[type="date"]:visible');
     await expect(dates.first()).toBeVisible();
+    // A folha (celular) usa 16px para o iOS não dar zoom; a pílula do desktop usa 14px.
+    const expected = viewport.name === "celular" ? "16px" : "14px";
     for (const field of await dates.all()) {
       if (await field.isVisible())
-        await expect(field).toHaveCSS("font-size", "16px");
+        await expect(field).toHaveCSS("font-size", expected);
     }
   });
 }

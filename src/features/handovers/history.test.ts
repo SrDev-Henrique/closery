@@ -6,9 +6,8 @@ import {
   handoverItem as handoverItemTable,
   handover as handoverTable,
 } from "@/db/schema/handovers";
-import { PAGE_SIZE } from "@/features/admin/pagination";
+import { OPERATION_PAGE_SIZE, PAGE_SIZE } from "@/features/admin/pagination";
 import type { Authz } from "@/features/authz/authz";
-import { HISTORY_PAGE_SIZE } from "@/features/handovers/limits";
 import { spDate } from "../../../test/clock";
 import { createTestDb, resetDb, type TestDb } from "../../../test/db";
 import {
@@ -636,7 +635,7 @@ describe("listHandoverHistory", () => {
       });
 
       expect(PAGE_SIZE).toBe(50);
-      expect(HISTORY_PAGE_SIZE).toBe(20);
+      expect(OPERATION_PAGE_SIZE).toBe(20);
       expect(first).toMatchObject({ total: 60, page: 1, pageCount: 3 });
       expect(first.rows).toHaveLength(20);
       expect(first.rows[0]?.operationalDate).toBe("2026-11-21");
@@ -664,7 +663,7 @@ describe("listHandoverHistory", () => {
         total: 0,
         page: 1,
         pageCount: 1,
-        pageSize: HISTORY_PAGE_SIZE,
+        pageSize: OPERATION_PAGE_SIZE,
       });
     });
   });
@@ -712,6 +711,27 @@ describe("listHandoverHistory", () => {
       });
 
       expect(page.total).toBe(0);
+    });
+
+    it("a página vazia por escopo tem o mesmo pageSize da lista (20), não o do cadastro (50)", async () => {
+      const { uld } = await seed();
+      const range = filters({ from: "2026-11-20", to: "2026-11-20" });
+
+      const empty = await history({
+        ...ADMIN,
+        role: "operator",
+        sectorId: null,
+      });
+      const normal = await history(ADMIN, { filters: range, sectorId: uld.id });
+
+      expect(empty).toEqual({
+        rows: [],
+        total: 0,
+        page: 1,
+        pageCount: 1,
+        pageSize: OPERATION_PAGE_SIZE,
+      });
+      expect(empty.pageSize).toBe(normal.pageSize);
     });
   });
 });
