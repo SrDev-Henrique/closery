@@ -1324,7 +1324,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 
 ### Solicitações — `src/components/solicitacoes/*` (Fase 4)
 
-Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitações. Status sempre com texto (a cor pertence ao status e nunca é ciclada) e com ícone em todas as telas, menos nas linhas do cartão de Solicitações do Início, onde os selos de status e de parada saem só com texto, como no protótipo (D-V5, decisão do dono de 2026-11-27; `showIcon`/`badgeIcons`). Ação que muda status usa a cor do status de destino.
+Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitações. Status sempre com texto (a cor pertence ao status e nunca é ciclada) e com ícone em todas as telas, menos nas linhas do cartão de Solicitações do Início e nas duas seções "Solicitações abertas" da passagem (a do formulário e a do resumo), onde os selos de status e de parada saem só com texto, como no protótipo (D-V5, decisão do dono de 2026-11-27, estendida às seções da passagem no passe de pixel de 2026-12-01; `showIcon`/`badgeIcons`). Ação que muda status usa a cor do status de destino.
 
 ### statusStyle
 - **Status:** ✅ pronto (2026-11-24)
@@ -1538,7 +1538,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** uma solicitação aberta nas seções da passagem e no cartão do Início.
 - **Como funciona:** `<li class="border-t">` com uma linha (`data-slot="open-request-row"`, raio 18, margem lateral −10 px, `hover:bg-accent` em 150 ms) inteira clicável: o `<Link href={requestHref(id)} scroll={false}>` com a prévia (`requestPreview`, Geist 600/15 px) é esticado por `after:inset-0` (o nome acessível continua sendo a prévia; o foco desenha o anel no `::after`). Abaixo, "Para {destino}" (13 px), `RequestStatusBadge`, `StaleBadge` e, com `statusNow` diferente, "Agora: {status}". Fecha com o `ChevronRight` de 18 px. A divisória é o `border-t` da `<li>` (as seções não usam mais `divide-y`).
 - **Usa:** `RequestStatusBadge`, `StaleBadge`, `requestPreview`, `requestHref`, `REQUEST_STATUS_LABEL`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 13). 2026-11-27 — visual novo do Início (Task 13): linha inteira clicável com chevron; vale também para as seções da passagem. 2026-11-27 — Task 16 (pixel): "Para {destino}" com `leading-[normal]` (a linha de 18,6px deixava cada linha 1,6px mais alta que a do protótipo). 2026-11-27 — Task 16 (D-V5, decisão do dono de 2026-11-27): prop `badgeIcons` (padrão `true`); `false` tira o ícone dos selos de status e de parada (o chevron fica). Só o `RequestsHomeCard` usa; as seções da passagem mantêm os ícones. Agora: com leading-[normal] (a linha do selo do resumo ficava 3px mais alta no celular).
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 13). 2026-11-27 — visual novo do Início (Task 13): linha inteira clicável com chevron; vale também para as seções da passagem. 2026-11-27 — Task 16 (pixel): "Para {destino}" com `leading-[normal]` (a linha de 18,6px deixava cada linha 1,6px mais alta que a do protótipo). 2026-11-27 — Task 16 (D-V5, decisão do dono de 2026-11-27): prop `badgeIcons` (padrão `true`); `false` tira o ícone dos selos de status e de parada (o chevron fica). Usam `false` o `RequestsHomeCard` e, desde o passe de pixel de 2026-12-01, `OpenRequestsNowSection` e `OpenRequestsAtDeliverySection` (como o protótipo); o padrão `true` segue nos demais usos. Agora: com leading-[normal] (a linha do selo do resumo ficava 3px mais alta no celular).
 
 ### OpenRequestsNowSection
 - **Status:** ✅ pronto (2026-11-24)
