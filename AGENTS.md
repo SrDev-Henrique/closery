@@ -53,7 +53,7 @@ Leia nesta ordem antes de qualquer implementação:
 | `bun run visual:pairs --screen=<tela> --out=<pasta em .git/sdd>` | pares protótipo × app (página e regiões), com a diferença e o `results.json` |
 | `bun run visual:audit --screen=legibilidade --out=<pasta em .git/sdd>` | auditoria de legibilidade: contraste, alvo de toque, rolagem horizontal, borda de campo e fundo que some |
 | `bun run visual:names --staged \| --range=main...HEAD \| --file=<caminho>` | nenhum termo de `.git/sdd/nomes-proibidos.txt` no diff, nas mensagens ou no arquivo; código 0 limpo, 1 achou, 2 lista ausente ou vazia, ou uso errado; nunca imprime o termo |
-| `bun run visual:hooks [--remove]` | instala (ou tira) o `pre-commit` que roda o `visual:names --staged` |
+| `bun run visual:hooks [--remove]` | instala (ou tira) os dois hooks: o `pre-commit` (`visual:names --staged`) e o `commit-msg` (a mensagem) |
 
 As ferramentas de `scripts/visual/` gravam só em `.git/sdd/` e nunca rodam no CI; as que abrem o navegador são `.mjs`
 e rodam com `node` (o Chromium do Playwright não abre pelo Bun no Windows): `node scripts/visual/<ferramenta>.mjs`.

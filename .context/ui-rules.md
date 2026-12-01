@@ -21,6 +21,10 @@
      conteúdo é curto (um número) e `max-md:justify-end` quando ele se alinha à direita.
    - **Isentos:** o link `inline` no meio de uma frase (dentro de `p`, `li` ou `label` com mais texto
      que ele) e o link esticado do cartão (`after:inset-0`), cuja área de toque é o cartão inteiro.
+   - **Controle só com ícone cuja área de toque é maior que o desenho:** o botão tem 44px (`size-11`) e o desenho fica
+     num filho menor (o círculo de 40px do fechar do sheet), com margem negativa (`-my-0.5 -mr-0.5`) para o desenho
+     ficar na borda do layout. O anel de foco vai no alvo ou, quando o alvo cobre mais que a forma visível
+     (`-my-1 h-11` das opções do período no sheet), na forma, por `after:` com `focus-visible:after:ring-2`.
    - **Guarda:** `e2e/touch-targets.spec.ts` mede as telas a 390x844 e reprova controle visível abaixo
      de 44px; tela nova entra na lista dele. Os testes de classe de `ui/` só cobrem primitivos.
 5. **Código limpo.** Componentes pequenos, tipados, compostos a partir dos primitivos existentes.

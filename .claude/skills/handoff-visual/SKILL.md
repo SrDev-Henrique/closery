@@ -124,7 +124,8 @@ Saída: a spec commitada e aprovada pelo dono.
    prefixo `<slug>:`) e promove o rascunho `.git/sdd/visual-<slug>/screen.mjs` da Etapa 0.6 para
    `scripts/visual/screens/<slug>.mjs`, sem nenhum nome (o que identifica pessoa fica no mapa de trocas, fora do git).
    O `test/visual/screens.test.ts` lê a pasta, valida cada arquivo e confere cada `seed` em `STATES`; dali em diante o
-   `--screen=<slug>` substitui o `--config=`.
+   `--screen=<slug>` substitui o `--config=`. Nos estados, passo que interage (clique, foco, digitação) vale dos dois
+   lados, o do app e o do protótipo; só um lado exige `equivalence`, o texto de como o outro chega ao mesmo estado.
 3. Redatores Sonnet em paralelo, 2 ou 3 tarefas cada, cada um no seu `draft-<X>.md`.
 4. Editor de consistência (Opus): cruza nomes, assinaturas, imports, arquivos, ordem, testes tocados por dois
    rascunhos e as classes que o `cn` funde; corrige no lugar e grava `consistency-report.md`.

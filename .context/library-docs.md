@@ -650,7 +650,7 @@ trocas, cópias, capturas e a lista de nomes) fica em `.git/sdd/`. O processo qu
   (vale em worktree, onde `.git` é um arquivo), pelo `scripts/visual/paths.mjs`: todo destino passa por
   `assertInsideSdd`, e um `--out` fora dele sai com código 1. Duas exceções, declaradas: `registry.mjs` grava só
   `.context/ui-registry.md`, e `install-hooks.mjs` grava só o `pre-commit` de `git rev-parse --git-path
-  hooks/pre-commit` (fora da árvore).
+  hooks/pre-commit` e `hooks/commit-msg` (fora da árvore).
 - **Node para o Chromium, Bun para o banco e o seed.** O Chromium do Playwright não abre pelo Bun no Windows: tudo o que
   abre navegador é `.mjs` rodado com `node` (os atalhos `visual:*` já chamam o certo); `db.ts` e `seed/*.ts` rodam com
   `bun`.
@@ -667,7 +667,12 @@ trocas, cópias, capturas e a lista de nomes) fica em `.git/sdd/`. O processo qu
   `audit.mjs` abrem recebem o mesmo deslocamento por `addInitScript` (`clockInitScript()`); sem o `clock.json` elas falham
   com "suba o app visual com bun run visual:app". O seed, sem `--now`, usa o instante visual deslocado (sem o arquivo,
   a hora real e um aviso). As configurações de tela não guardam data: nada de cópia de `VISUAL_NOW` em `screens/*.mjs`.
-  Limite: o dia visual muda 6 h depois da subida (21:00Z é 18:00 em São Paulo); suba o app de novo se a rodada for longa.
+  Limite: o dia visual vale por cerca de 6 h depois da subida (21:00Z é 18:00 em São Paulo). Quando o dia de São Paulo
+  deixa de ser o do instante visual, as ferramentas (`readClock`, o seed, as páginas) **recusam** com "o dia visual virou";
+  suba o app de novo. O `VISUAL_CLOCK_INSTALL=1` (só o `app.sh` o põe) é o gate do `--require`: sem ele, um `require` comum
+  do `clock.cjs` não toca no `Date`. O `app.sh` confere o argumento e a porta 3202 livre antes de gravar o relógio.
+  `bun run visual:app dev` serve para iterar e **não é de medição**. Linha gravada por passo com `defaultNow()` do banco
+  usa o relógio real do PGlite, não o visual: passo de medição não grava, ou grava com data explícita.
 - **Pessoas e textos inventados.** `scripts/visual/vocabulary.mjs` é a fonte única: Ana, Bruno, Carla e Diego Teste
   (`@example.com`, senha `senha-de-teste-123`), os setores ULD, Carga, Operações e Rampa, os turnos, itens, destinos e
   textos. O seed escreve com ele, e o mapa de trocas do protótipo troca os originais por ele: o pixel compara texto
@@ -727,6 +732,10 @@ Sem nenhum nome: o que identifica pessoa mora no mapa de trocas, fora do git. Ca
 `.git/sdd/visual-<slug>/screen.mjs` para a pasta (skill `handoff-visual`, Etapa 3). Os passos de
 interação (`steps.mjs`): `click`, `hover`, `focus`, `tab`, `press`, `fill`, `drag`, `wait`, `waitFor`, `failRequests`,
 `restoreRequests` e `sample`; a Server Action é `{ method: "POST", header: "next-action" }`.
+Com cópia do protótipo, passo que **interage** (`click`, `hover`, `focus`, `tab`, `press`, `fill`, `drag`) só de um lado exige
+`equivalence` no estado: o texto de como o outro lado chega ao mesmo estado (a URL do app já traz o filtro, por exemplo).
+`wait`, `waitFor`, `sample`, `failRequests` e `restoreRequests` não contam como passo de um lado só. `equivalence` com passos
+nos dois lados, ou em nenhum, é recusada (não há o que declarar).
 
 **`check-names` e o hook** (spec §7):
 
@@ -734,7 +743,8 @@ interação (`steps.mjs`): `click`, `hover`, `focus`, `tab`, `press`, `fill`, `d
   permitida (sai do texto antes da busca: para a pessoa fictícia que contém um nome da lista). A busca ignora caixa e
   acento; palavra e frase casam só inteiras; e-mail (tem `@`) casa como trecho. Entram os nomes e e-mails do protótipo e
   das screenshots **e os textos operacionais** (descrições, frases, observações, itens e destinos próprios); a palavra
-  genérica do domínio que já está no código (setor, ULD, pátio) fica de fora.
+  genérica fica de fora: a do domínio que já está no código **ou** nos documentos versionados antes dos PRs #10 a #14
+  (setor, ULD, pátio). O termo da P113 é a exceção conhecida.
 - **Os modos:** `--staged` (linhas acrescentadas e caminhos de `git diff --cached`: o `pre-commit`), `--range=<a>...<b>`
   (o diff da branch e as mensagens de `git log <a>..<b>`: o portão, `--range=main...HEAD`) e `--file=<caminho>` (o
   arquivo inteiro, ex.: uma cópia do protótipo).
@@ -742,10 +752,11 @@ interação (`steps.mjs`): `click`, `hover`, `focus`, `tab`, `press`, `fill`, `d
   <sha>, linha L — …`: **nunca o termo**, e o caminho que contém um termo vira o número dele. Códigos: 0 limpo, 1 achou,
   2 lista ausente ou vazia ou uso errado (a mensagem diz como criar a lista ou tirar o hook). Falso positivo vira uma
   linha `!<frase>`.
-- **O hook:** `bun run visual:hooks` grava em `git rev-parse --git-path hooks/pre-commit` (respeita o `core.hooksPath`)
-  um script que primeiro confere se `scripts/visual/check-names.mjs` existe (sem ele: aviso no stderr e código 0; com ele:
+- **Os hooks:** `bun run visual:hooks` instala **dois**, tudo ou nada, em `git rev-parse --git-path hooks/` (respeita o
+  `core.hooksPath`): o `pre-commit` (`--staged`) e o `commit-msg` (a mensagem). O `commit-msg` tira da mensagem os
+  comentários (`#`) e tudo depois da linha de tesoura do `commit -v` antes de conferir, num arquivo temporário. Cada hook é um script que primeiro confere se `scripts/visual/check-names.mjs` existe (sem ele: aviso no stderr e código 0; com ele:
   `exec node scripts/visual/check-names.mjs --staged` decide), marcado com `# closery:check-names`; regravar é
-  idempotente; um `pre-commit` sem a marca é recusado (código 1) e fica para juntar à mão; `--remove` apaga só o nosso.
+  idempotente; um hook sem a marca é recusado (código 1, e nenhum dos dois é gravado) e fica para juntar à mão; `--remove` apaga só os nossos.
   Um achado é texto a trocar, nunca hook a contornar.
 - **Branch sem `scripts/visual/`** (uma branch antiga, ou a `main` antes do merge do PR B): o hook não acha o script,
   avisa no stderr e **deixa o commit passar** (emenda da spec §7, de 2026-11-28). Não há o que tirar nem reinstalar; o portão

@@ -37,7 +37,8 @@ import { VISUAL_PEOPLE } from "./vocabulary.mjs";
  * @property {boolean} [viewportOnly] só a janela, sem igualar a altura
  * @property {string | null} proto    nome da cópia, sem .html; null = só o app
  * @property {{ app?: Step[], proto?: Step[] }} [steps]
- * @property {string} [now]            ISO do instante congelado p/ o seed e o app comparsa
+ * @property {string} [now]            ISO do instante p/ o seed (o relógio visual corre a partir dele)
+ * @property {string} [equivalence]   como o outro lado chega ao mesmo estado, quando só um lado tem passos que interagem
  * @property {string} [css]           simulação de medida, nunca correção
  * @property {Record<string, string>} [regions] expressão que devolve [x, y, w, h]
  * @property {{ failedRequests?: number }} [expect]
