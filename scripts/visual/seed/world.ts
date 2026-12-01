@@ -51,7 +51,7 @@ export type WorldFile = {
 export const DEFAULT_SECTOR = "ULD";
 
 // Turnos "antigos": o histórico só gera "sem passagem" a partir do createdAt do turno.
-const SHIFTS_CREATED_AT = new Date("2026-10-01T12:00:00Z");
+export const SHIFTS_CREATED_AT = new Date("2026-10-01T12:00:00Z");
 const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const MINUTES_PER_DAY = 1440;
 
@@ -115,7 +115,8 @@ export async function seedBase(db: SeedDb): Promise<WorldFile> {
 
 /**
  * A parte variável, zerada antes de cada estado: passagens, solicitações e o histórico delas; todos
- * os turnos ativos; todas as pessoas ativas; os itens de volta a `control` em `unidade`; os convites
+ * os turnos ativos e com o `createdAt` do mundo base (os estados o mexem para limitar os pares da
+ * fonte e o próximo não pode herdar); todas as pessoas ativas; os itens de volta a `control` em `unidade`; os convites
  * pendentes cancelados (o primeiro acesso exige zero pendentes).
  */
 export async function resetVariable(db: SeedDb): Promise<void> {
@@ -126,7 +127,7 @@ export async function resetVariable(db: SeedDb): Promise<void> {
   await db.delete(handoverCorrection);
   await db.delete(handoverItem);
   await db.delete(handover);
-  await db.update(shift).set({ active: true });
+  await db.update(shift).set({ active: true, createdAt: SHIFTS_CREATED_AT });
   await db.update(user).set({ deactivatedAt: null });
   await db.update(item).set({ kind: "control", unit: "unidade" });
   await db

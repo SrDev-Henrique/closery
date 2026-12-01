@@ -7,6 +7,7 @@ import { handover } from "@/db/schema/handovers";
 import { insertHandover, insertRequest } from "../../../../test/fixtures";
 import { VISUAL_PEOPLE, VISUAL_TEXTS } from "../../vocabulary.mjs";
 import {
+  destinationIdByName,
   type SeedDb,
   saoPauloDate,
   sectorIdByName,
@@ -14,9 +15,19 @@ import {
 } from "../world";
 import type { StateContext, StateSeeder } from "./index";
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 async function seedDashboard(db: SeedDb, ctx: StateContext, empty: boolean) {
-  if (empty) return;
   const sectorId = await sectorIdByName(db, ctx.sector);
+  if (empty) {
+    // Turnos criados amanhã: a fonte não gera par nenhum, e o valor é o mesmo sejam quais forem
+    // os estados que rodaram antes.
+    await db
+      .update(shift)
+      .set({ createdAt: new Date(ctx.now.getTime() + DAY_MS) })
+      .where(eq(shift.sectorId, sectorId));
+    return;
+  }
   // Turnos criados antes da janela: os pares de todo o período viram entregas.
   await db
     .update(shift)
@@ -26,6 +37,7 @@ async function seedDashboard(db: SeedDb, ctx: StateContext, empty: boolean) {
   const confirmer = await userIdByEmail(db, VISUAL_PEOPLE.ana.email);
   const firstShift = await db.query.shift.findFirst({
     where: (s, { eq: e }) => e(s.sectorId, sectorId),
+    orderBy: (s, { asc }) => [asc(s.sortOrder), asc(s.id)],
   });
   if (!firstShift) return;
   for (const day of [0, 1, 2]) {
@@ -49,6 +61,10 @@ async function seedDashboard(db: SeedDb, ctx: StateContext, empty: boolean) {
   await insertRequest(db, {
     sectorId,
     createdBy: by,
+    destinationId: await destinationIdByName(
+      db,
+      VISUAL_TEXTS.recentRequests.destination,
+    ),
     description: VISUAL_TEXTS.recentRequests.descriptionPrefix,
     status: "requested",
     createdAt: new Date(`${saoPauloDate(ctx.now, -1)}T12:00:00-03:00`),

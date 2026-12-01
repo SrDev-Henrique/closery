@@ -534,3 +534,42 @@ describe("solicitacao-completa — cada estado é o que o nome diz", () => {
     expect(await db.$count(requestComment)).toBe(0);
   });
 });
+
+describe("dashboard:vazio — não depende da ordem dos estados", () => {
+  async function snapshot() {
+    const shifts = await db
+      .select({ id: shift.id, createdAt: shift.createdAt })
+      .from(shift)
+      .orderBy(shift.id);
+    return {
+      shifts: shifts.map((s) => `${s.id}@${s.createdAt.toISOString()}`),
+      handovers: await db.$count(handover),
+      requests: await db.$count(request),
+    };
+  }
+
+  it("depois de dados ou de Passagens dá o mesmo que sozinho", async () => {
+    await seedState(db, "dashboard:vazio-admin-escuro", { now: NOW });
+    const alone = await snapshot();
+    expect(alone.handovers).toBe(0);
+    expect(alone.requests).toBe(0);
+
+    for (const before of [
+      "dashboard:dados-admin-escuro",
+      "passagens:varias-admin-escuro",
+      "passagens:poucas-admin-claro",
+      "passagens:vazio-admin-escuro",
+    ]) {
+      await seedState(db, before, { now: NOW });
+      await seedState(db, "dashboard:vazio-admin-escuro", { now: NOW });
+      expect(await snapshot(), `depois de ${before}`).toEqual(alone);
+    }
+  });
+
+  it("resetVariable devolve o createdAt dos turnos ao do mundo base", async () => {
+    const before = await snapshot();
+    await seedState(db, "dashboard:dados-admin-escuro", { now: NOW });
+    await seedState(db, "inicio:primeiro", { now: NOW });
+    expect((await snapshot()).shifts).toEqual(before.shifts);
+  });
+});
