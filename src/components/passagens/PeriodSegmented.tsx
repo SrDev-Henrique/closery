@@ -60,6 +60,8 @@ export function PeriodSegmented({
             value={option.value}
             className={cn(
               "relative z-10 inline-flex min-w-0 flex-1 items-center justify-center rounded-full text-center font-heading text-sm leading-[normal] whitespace-nowrap outline-none focus-visible:outline-solid focus-visible:ring-2 focus-visible:ring-ring",
+              // No celular o alvo cobre a altura toda da faixa (44px), por cima do preenchimento dela.
+              sheet && "-my-1 h-11",
               option.value === value
                 ? "font-bold text-thumb-foreground"
                 : "font-medium text-foreground",

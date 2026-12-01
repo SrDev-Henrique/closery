@@ -69,6 +69,10 @@ async function smallTargets(page: Page): Promise<string[]> {
       if (rect.width === 0 || rect.height === 0) continue;
       const style = getComputedStyle(el);
       if (style.visibility === "hidden" || style.display === "none") continue;
+      // O input de rádio escondido do Base UI (1x1, aria-hidden) não é um alvo:
+      // o alvo é o `role=radio` ao lado, que é medido.
+      if (el.tagName === "INPUT" && el.getAttribute("aria-hidden") === "true")
+        continue;
       if (
         el.closest("[aria-hidden=true],[inert],[hidden]") &&
         !el.closest("[role=dialog]")
@@ -291,5 +295,35 @@ test("admin: telas de cadastro e o diálogo do link de nova senha têm alvos de 
   ).toBeVisible();
   expect
     .soft(await smallTargets(page), "diálogo Link de nova senha")
+    .toEqual([]);
+});
+
+test("admin: /passagens tem alvos de toque de 44px", async ({ page }) => {
+  test.slow();
+  await seedSector(db);
+  await signUpAdmin(page, db, "Helena Cadastros");
+  await expectTouchSized(page, "/passagens");
+});
+
+test("admin: a folha de filtros aberta em /passagens tem alvos de toque de 44px", async ({
+  page,
+}) => {
+  test.slow();
+  await seedSector(db);
+  await signUpAdmin(page, db, "Helena Cadastros");
+  await page.goto("/passagens");
+  await page.waitForLoadState("networkidle");
+
+  // O botão de fechar, os rádios do período e os chips ficam dentro do diálogo,
+  // que o guarda mede mesmo com o resto da página inerte.
+  await page.getByRole("button", { name: /^Filtros/ }).click();
+  const sheet = page.getByRole("dialog", { name: "Filtros do histórico" });
+  await expect(sheet).toBeVisible();
+  await expect(
+    sheet.getByRole("button", { name: "Fechar filtros" }),
+  ).toBeVisible();
+  await expect(sheet.getByRole("radio").first()).toBeVisible();
+  expect
+    .soft(await smallTargets(page), "folha de filtros em /passagens")
     .toEqual([]);
 });
