@@ -49,6 +49,21 @@ describe("PeriodSegmented sobre o Segmented equal", () => {
     expect(onPeriod).toHaveBeenLastCalledWith("range");
   });
 
+  it("na barra os rótulos não têm padding lateral: 'Últimos 30 dias' cabe no terço de 107px sem reticências", () => {
+    setup();
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio).toHaveClass("px-0");
+      expect(radio).not.toHaveClass("px-1.5");
+    }
+  });
+
+  it("no sheet os rótulos curtos mantêm o padding do Segmented", () => {
+    setup({ variant: "sheet" });
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio).not.toHaveClass("px-0");
+    }
+  });
+
   it("a barra tem 330px, fundo seg e rótulos de 14px", () => {
     setup();
     const group = screen.getByRole("radiogroup", { name: "Período" });

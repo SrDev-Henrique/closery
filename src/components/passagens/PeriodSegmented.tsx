@@ -43,7 +43,7 @@ export function PeriodSegmented({
       size="sm"
       focusRing="pill"
       className={sheet ? "w-full bg-accent" : "w-[330px]"}
-      itemClassName={sheet ? "text-[13px]" : "text-sm"}
+      itemClassName={sheet ? "text-[13px]" : "px-0 text-sm"}
     />
   );
 }
