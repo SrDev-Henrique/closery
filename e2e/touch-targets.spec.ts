@@ -98,13 +98,20 @@ async function smallTargets(page: Page): Promise<string[]> {
       // PD-E16: desenho de 40, área de 44): vale a caixa dele, desde que comece no elemento ou além dele.
       const stretched = ["::before", "::after"].some((pseudo) => {
         const area = getComputedStyle(el, pseudo);
+        const width = Number.parseFloat(area.width);
+        const height = Number.parseFloat(area.height);
+        const top = Number.parseFloat(area.top);
+        const left = Number.parseFloat(area.left);
+        // Cobre o elemento inteiro: além da esquerda e do topo, também a direita e embaixo.
         return (
           area.position === "absolute" &&
           area.content !== "none" &&
-          Number.parseFloat(area.width) >= min &&
-          Number.parseFloat(area.height) >= min &&
-          Number.parseFloat(area.top) <= 0 &&
-          Number.parseFloat(area.left) <= 0
+          width >= min &&
+          height >= min &&
+          top <= 0 &&
+          left <= 0 &&
+          left + width >= rect.width &&
+          top + height >= rect.height
         );
       });
       if (stretched) continue;

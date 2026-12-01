@@ -17,7 +17,8 @@ import { seedSector, signUpOperator, test } from "./helpers";
 // Enter para confirmar a observação (na `main` o Enter salva; na branch, o Enter e o ✓ são o mesmo gesto). O número de ações da
 // branch NÃO pode ser maior que o da `main`; o tempo, nesta máquina, só informa (oscila demais para comparar duas rodadas).
 // Para rodar na `main`, veja a nota no fim da Task 20 do plano.
-const EXPECTED_ACTIONS = 11;
+// Medido na `main` (012e5e8) em 2026-12-01: 11 ações a 1440. A passagem refeita não pode passar disso (spec §13).
+const MAIN_ACTIONS = 11;
 
 let pool: Pool;
 let db: Db;
@@ -178,5 +179,5 @@ test("PT-D15: a passagem padrão (3 itens com valor, 2 observações, uma ocorr�
     contentType: "application/json",
   });
 
-  expect(run.total).toBe(EXPECTED_ACTIONS);
+  expect(run.total).toBeLessThanOrEqual(MAIN_ACTIONS);
 });
