@@ -7,8 +7,14 @@ import { describe, expect, it } from "vitest";
 import { validateScreen } from "../../scripts/visual/screen.mjs";
 import inicio from "../../scripts/visual/screens/inicio.mjs";
 import legibilidade from "../../scripts/visual/screens/legibilidade.mjs";
+import passagens from "../../scripts/visual/screens/passagens.mjs";
 import provas from "../../scripts/visual/screens/provas.mjs";
 import { STATES } from "../../scripts/visual/seed/states/index";
+import {
+  VISUAL_ITEMS,
+  VISUAL_PEOPLE,
+  VISUAL_SHIFTS,
+} from "../../scripts/visual/vocabulary.mjs";
 
 // As configurações de tela versionadas (spec §5.5) são válidas, e cada semente existe. O primeiro
 // bloco lê a pasta inteira: a configuração que uma branch de tela acrescenta (skill handoff-visual,
@@ -355,5 +361,185 @@ describe("passagens.mjs: o estado páginas chega ao mesmo estado nos dois lados"
       (state.steps?.proto?.length ?? 0) > 0 !==
       (state.steps?.app?.length ?? 0) > 0;
     if (oneSided) expect(state.equivalence).toBeTruthy();
+  });
+});
+
+describe("screens/passagens.mjs: os estados do fechamento", () => {
+  const states = Object.entries(passagens.states);
+  type Step = { kind: string; target?: { name?: string } };
+  const stepsOf = (side: "app" | "proto") =>
+    states.flatMap(([name, state]) =>
+      ((state.steps?.[side] ?? []) as Step[]).map((step) => ({ name, step })),
+    );
+
+  it("é válida e tem os 27 estados: 12 base, páginas e filtros, 10 de interação, os 2 de 820 e a sidebar recolhida", () => {
+    expect(validateScreen(passagens)).toEqual([]);
+    expect(Object.keys(passagens.states).sort()).toEqual(
+      [
+        "varias-admin-escuro",
+        "varias-admin-claro",
+        "varias-operador-escuro",
+        "varias-operador-claro",
+        "poucas-admin-escuro",
+        "poucas-admin-claro",
+        "poucas-operador-escuro",
+        "poucas-operador-claro",
+        "vazio-admin-escuro",
+        "vazio-admin-claro",
+        "vazio-operador-escuro",
+        "vazio-operador-claro",
+        "paginas-admin-escuro",
+        "filtros-admin-escuro",
+        "situacao-aberta-admin-escuro",
+        "filtros-ativos-admin-escuro",
+        "intervalo-admin-claro",
+        "pagina3-admin-escuro",
+        "paginacao-celular-admin-escuro",
+        "paginacao-celular-p3-admin-escuro",
+        "folha-ativa-admin-claro",
+        "badge-filtros-admin-claro",
+        "todos-admin-escuro",
+        "item-longo-admin-escuro",
+        "varias-admin-820-escuro",
+        "varias-admin-820-claro",
+        "sidebar-recolhida-admin-escuro",
+      ].sort(),
+    );
+  });
+
+  it("todo estado abre /passagens com o setor da semente, com a Ana (admin) ou o Bruno (operador)", () => {
+    for (const [name, state] of states) {
+      expect(state.path, name).toMatch(/^\/passagens\?setor=\{setor\}/);
+      expect(state.person, name).toBe(
+        name.includes("operador") ? "bruno" : "ana",
+      );
+      expect(Object.keys(STATES), name).toContain(state.seed);
+    }
+  });
+
+  it("as interações usam as sementes 'varias' (o banco é o mesmo; mudam os passos)", () => {
+    const interaction = states.filter(([name]) =>
+      /^(situacao|filtros-ativos|intervalo|pagina3|paginacao|folha|badge|todos|item-longo|sidebar)/.test(
+        name,
+      ),
+    );
+    expect(interaction).toHaveLength(11);
+    for (const [name, state] of interaction) {
+      expect(state.seed, name).toMatch(
+        /^passagens:varias-admin-(escuro|claro)$/,
+      );
+    }
+  });
+
+  it("os dois lados interagem em todo estado de interação; só o 'páginas' usa a equivalência da URL", () => {
+    const withEquivalence = states
+      .filter(([, state]) => state.equivalence)
+      .map(([name]) => name);
+    expect(withEquivalence).toEqual(["paginas-admin-escuro"]);
+    for (const [name, state] of states) {
+      if (name === "paginas-admin-escuro" || !state.steps) continue;
+      const kinds = (side: "app" | "proto") =>
+        ((state.steps?.[side] ?? []) as Step[]).filter(
+          (step) => step.kind === "click",
+        );
+      expect(kinds("app").length, `${name}: cliques no app`).toBeGreaterThan(0);
+      expect(
+        kinds("proto").length,
+        `${name}: cliques no protótipo`,
+      ).toBeGreaterThan(0);
+    }
+  });
+
+  it("a 820 são dois estados, um por tema, só nessa largura", () => {
+    for (const [name, theme] of [
+      ["varias-admin-820-escuro", "dark"],
+      ["varias-admin-820-claro", "light"],
+    ] as const) {
+      expect(passagens.states[name]).toMatchObject({ sizes: [820], theme });
+    }
+  });
+
+  it("a sidebar recolhida clica o botão de cada lado ('Alternar menu' no app, 'Alternar barra lateral' no protótipo), só a 1440", () => {
+    const state = passagens.states["sidebar-recolhida-admin-escuro"];
+    expect(state?.sizes).toEqual([1440]);
+    expect(state?.seed).toBe("passagens:varias-admin-escuro");
+    expect(state?.steps?.app?.[0]).toEqual({
+      kind: "click",
+      target: { role: "button", name: "Alternar menu" },
+    });
+    expect(state?.steps?.proto?.[0]).toEqual({
+      kind: "click",
+      target: { role: "button", name: "Alternar barra lateral" },
+    });
+  });
+
+  it("'Todos os setores' é o rádio 'Todos os setores' no app e 'Todos' no protótipo", () => {
+    const state = passagens.states["todos-admin-escuro"];
+    expect(state?.steps?.app?.[0]).toMatchObject({
+      target: { role: "radio", name: "Todos os setores", exact: true },
+    });
+    expect(state?.steps?.proto?.[0]).toMatchObject({
+      target: { role: "radio", name: "Todos", exact: true },
+    });
+  });
+
+  it("nenhum passo nomeia pessoa nem texto fora do vocabulário inventado", () => {
+    const allowed = new Set<string>([
+      // rótulos da interface (os mesmos nos dois lados, ou os do protótipo)
+      "Filtros",
+      "Fechar filtros",
+      "Situação",
+      "Turno",
+      "Item",
+      "Entregues",
+      "Intervalo",
+      "30 dias",
+      "Últimos 30 dias",
+      "Todos os setores",
+      "Todos",
+      "Próxima",
+      "Próxima página",
+      "Página 3",
+      "3",
+      "Alternar menu",
+      "Alternar barra lateral",
+      // o vocabulário
+      ...VISUAL_SHIFTS.map((shift) => shift.name),
+      ...(VISUAL_ITEMS.ULD ?? []).map((name) => `${name} (unidade)`),
+    ]);
+    const used = [...stepsOf("app"), ...stepsOf("proto")]
+      .map(({ step }) => step.target?.name)
+      .filter((name): name is string => typeof name === "string");
+    expect(used.length).toBeGreaterThan(20);
+    for (const name of used) expect(allowed.has(name), name).toBe(true);
+    const text = JSON.stringify(passagens);
+    for (const person of Object.values(VISUAL_PEOPLE)) {
+      expect(text).not.toContain(person.name);
+      expect(text).not.toContain(person.email);
+    }
+    expect(text).not.toContain("Teste");
+  });
+
+  it("as datas do Intervalo são as do protótipo (01/11 e 27/11) e só o app as preenche", () => {
+    for (const name of ["intervalo-admin-claro", "folha-ativa-admin-claro"]) {
+      const state = passagens.states[name];
+      const fills = (state?.steps?.app ?? []).filter(
+        (step) => step.kind === "fill",
+      );
+      expect(
+        fills.map((step) => step.value),
+        name,
+      ).toEqual(["2026-11-01", "2026-11-27"]);
+      expect(
+        (state?.steps?.proto ?? []).filter((step) => step.kind === "fill"),
+        name,
+      ).toEqual([]);
+    }
+  });
+
+  it("as máscaras são JavaScript que o navegador lê e cobrem o shell e o cabeçalho", () => {
+    expect(parses(passagens.masks ?? "")).toBe(true);
+    expect(passagens.masks).toContain("img");
+    expect(passagens.masks).toContain("76");
   });
 });
