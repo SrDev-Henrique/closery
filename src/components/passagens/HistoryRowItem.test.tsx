@@ -269,6 +269,7 @@ describe("HistoryRowItem", () => {
   it("os selos usam 26px (size lg)", () => {
     renderRow({ row: row(), showSector: false, sectorParam: null });
     const badges = screen.getByText("Confirmada por Bia Teste").closest("span");
-    expect(badges).toHaveClass("h-7");
+    expect(badges).toHaveClass("h-[26px]");
+    expect(badges).not.toHaveClass("h-7");
   });
 });
