@@ -12,6 +12,7 @@ import {
 import { invite } from "@/db/schema/invites";
 import { request, requestComment, requestItem } from "@/db/schema/requests";
 import { sector } from "@/db/schema/sectors";
+import { getPassagesData } from "@/features/dashboard/passages";
 import { STALE_AFTER_MS } from "@/features/requests/limits";
 import { isStale } from "@/features/requests/stale";
 import { STATES, seedState } from "../../scripts/visual/seed/states/index";
@@ -26,6 +27,7 @@ import {
   VISUAL_PEOPLE,
   VISUAL_TEXTS,
 } from "../../scripts/visual/vocabulary.mjs";
+import { authzOf } from "../authz";
 import { createTestDb, resetDb, type TestDb } from "../db";
 import { insertUser } from "../fixtures";
 
@@ -564,6 +566,43 @@ describe("dashboard:vazio — não depende da ordem dos estados", () => {
       await seedState(db, "dashboard:vazio-admin-escuro", { now: NOW });
       expect(await snapshot(), `depois de ${before}`).toEqual(alone);
     }
+  });
+
+  it("o vazio cria os turnos do setor depois do instante do estado e zera a fonte do Dashboard", async () => {
+    const sectorId = sectorOf("ULD");
+    const period = {
+      from: saoPauloDate(NOW, -6),
+      to: saoPauloDate(NOW, 0),
+    };
+    const query = {
+      sectorId,
+      period,
+      previous: { from: saoPauloDate(NOW, -13), to: saoPauloDate(NOW, -7) },
+    };
+    const admin = authzOf({ role: "admin" });
+    // O mundo base: os turnos são antigos, então todo par da janela é uma passagem que faltou.
+    const base = await getPassagesData(db, admin, query, NOW);
+    expect(base.missing).toBeGreaterThan(0);
+
+    await seedState(db, "dashboard:vazio-admin-escuro", { now: NOW });
+    const shifts = await db
+      .select({ createdAt: shift.createdAt, sectorId: shift.sectorId })
+      .from(shift);
+    const own = shifts.filter((s) => s.sectorId === sectorId);
+    expect(own.length).toBeGreaterThan(0);
+    for (const s of own)
+      expect(s.createdAt.getTime()).toBeGreaterThan(NOW.getTime());
+    // A contagem de "sem passagem" que o vazio promete: nenhuma (nem par esperado).
+    const empty = await getPassagesData(db, admin, query, NOW);
+    expect(empty).toEqual({
+      expected: 0,
+      delivered: 0,
+      confirmed: 0,
+      awaiting: 0,
+      unconfirmed: 0,
+      missing: 0,
+      listed: 0,
+    });
   });
 
   it("resetVariable devolve o createdAt dos turnos ao do mundo base", async () => {
