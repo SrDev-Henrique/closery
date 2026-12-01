@@ -6,11 +6,14 @@ Last updated: 2026-12-01 (UTC-3)
 
 ## Estado para a próxima sessão (2026-12-01)
 
-- **O passo 3 está pronto e no PR:** o fechamento de Passagens (P120) na branch `feat/visual-passagens-fechamento`, aguardando o
-  merge do dono. Trouxe as peças compartilhadas, o escopo otimista dos filtros, a rota de avatar (PF-D2), a correção do
-  #418 (P125) e os documentos; as pontas soltas estão na P127. **Próximo: o passo 4**, refazer D, E, F e G pela skill
-  `/handoff-visual`, uma por vez, cada uma da `main` depois do merge da anterior (P121, P122), começando pela D. O
-  ledger e os relatórios do fechamento estão em `.git/sdd/visual-passagens/` (fora do git).
+- **A D (Passagem de turno refeita, passo 4) está pronta para o portão e o PR**, na branch
+  `feat/visual-passagem-de-turno-refeita` (da `main` em `012e5e8`, depois do merge do PR #17). Fecha a P121 com os quatro
+  estados, as peças para E, F e G, o pixel (maior par em 0,727%), a legibilidade e a revisão final; os documentos estão em
+  dia. As pontas soltas são a P128 (a saída do Corrigir com motivo pelo shell) e a P129. Falta o portão (o controlador
+  roda e escreve os números no PR) e o merge pelo dono. **Próximo: a E (Solicitações) começa da `main` depois do merge**,
+  pela skill `/handoff-visual` (P122), seguida da F e da G; antes de cada uma, refazer as cópias do protótipo na Etapa 0.
+  Ledger, relatórios e o `pixel.md` estão em `.git/sdd/visual-passagem-de-turno/` (fora do git). O passo 3 (fechamento de
+  Passagens, P120) está mergeado (PR #17; pontas soltas na P127).
 
 - **Os PRs #10 a #14 (C a G do roteiro) foram feitos por outra ferramenta** durante o limite semanal do Claude e
   mergeados sem pixel, revisão final, documentos nem portão. A auditoria está fora do git, em
@@ -24,8 +27,8 @@ Last updated: 2026-12-01 (UTC-3)
      agora sobe com `bun run visual:app` (o relógio visual é uma pré-carga fora do `src/`; o dia visual vale ~6 h
      depois da subida). Os hooks `pre-commit` e `commit-msg` saem do `bun run visual:hooks`;
   3. ✅ fechar Passagens em cima do que existe (P120), no PR da `feat/visual-passagens-fechamento`;
-  4. **próximo:** refazer D, E, F e G pela skill `/handoff-visual`, uma por vez, cada uma da `main` depois do merge da
-     anterior (P121, P122).
+  4. refazer D, E, F e G pela skill `/handoff-visual`, uma por vez, cada uma da `main` depois do merge da anterior
+     (P121, P122): a D está pronta para o PR; **próximo: a E**.
 - **Os subagentes rodam em Sonnet**, inclusive as revisões (pedido do dono em 2026-11-30).
 - **O banco de dev do Neon mudou de host** (a outra ferramenta criou uma branch nova). Antes de qualquer escrita no Neon,
   confira o host com `bun run db:hosts`. As quatro contas fictícias de lá tiveram as senhas trocadas (fora do git, em
