@@ -194,6 +194,7 @@ Spec `docs/superpowers/specs/2026-12-01-visual-passagens-fechamento-design.md`, 
 - ✅ Avatares das linhas pela rota `/api/avatar/v1/<semente>` (PF-D2); ordem alfabética dos setores (PF-D1); P125 (erro #418 abaixo de 860px) corrigida com `useSyncExternalStore`
 - ✅ Pixel: desktop 0,02 a 0,05% e celular simulado 0 a 0,04%; resíduos declarados (PF-E8, PF-E9, item-longo); legibilidade sem defeito novo
 - ✅ Revisão final em três lentes: nenhum Critical nem Important sobreviveu; as correções entraram nesta rodada e as pontas soltas viraram a P127
+- ✅ Portão: `check-types` e `lint` limpos; Vitest 6569 testes em 420 arquivos (em seis partes; a soma bate com o `git ls-files` dos testes), com o caso instável do chevron do `Select` corrigido; E2E 96 passed com o build de produção; `build` verde; `visual:names --range=main...HEAD` limpo; nenhum arquivo do handoff no git (2026-12-01)
 - ⬜ Merge pelo dono; depois, o passo 4
 
 ## Visual D, E, F e G (PRs #11 a #14) · ⬜
