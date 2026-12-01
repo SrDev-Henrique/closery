@@ -320,27 +320,41 @@ describe("screens/provas.mjs", () => {
 });
 
 describe("passagens.mjs: o estado páginas chega ao mesmo estado nos dois lados", () => {
-  it("o protótipo clica em 30 dias e o app abre com periodo=30 na URL", async () => {
+  type Step = { kind: string; target?: { role?: string; name?: string } };
+  type PassagensState = {
+    path: string;
+    proto: string | null;
+    equivalence?: string;
+    steps?: { app?: Step[]; proto?: Step[] };
+  };
+
+  // O período que os passos escolhem ("30 dias"), ou o da URL (o período é um parâmetro dela).
+  const daysFromSteps = (steps: Step[] | undefined) =>
+    steps
+      ?.filter((step) => step.kind === "click")
+      .map((step) => step.target?.name?.match(/^(\d+) dias$/)?.[1])
+      .filter((days): days is string => days !== undefined)
+      .at(-1);
+  const daysFromUrl = (path: string) =>
+    new URL(path, "http://app.local").searchParams.get("periodo") ?? undefined;
+
+  it("os dois lados terminam no mesmo período, por passos ou pela URL, e a configuração é válida", async () => {
     const { default: passagens } = (await import(
       pathToFileURL(join(SCREENS_DIR, "passagens.mjs")).href
     )) as {
-      default: {
-        states: Record<
-          string,
-          {
-            path: string;
-            equivalence?: string;
-            steps?: { app?: unknown[]; proto?: unknown[] };
-          }
-        >;
-      };
+      default: { name: string; states: Record<string, PassagensState> };
     };
+    expect(validateScreen(passagens)).toEqual([]);
     const state = passagens.states["paginas-admin-escuro"];
-    expect(state.path).toContain("periodo=30");
-    expect(state.steps?.proto).toContainEqual(
-      expect.objectContaining({ target: { role: "radio", name: "30 dias" } }),
-    );
-    expect(state.steps?.app).toBeUndefined();
-    expect(state.equivalence).toBeTruthy();
+    const protoDays = daysFromSteps(state.steps?.proto) ?? daysFromUrl("/");
+    const appDays =
+      daysFromSteps(state.steps?.app) ?? daysFromUrl(state.path);
+    expect(protoDays).toBeDefined();
+    expect(appDays).toBe(protoDays);
+    // Se só um lado chega lá por passos, o motivo está declarado.
+    const oneSided =
+      (state.steps?.proto?.length ?? 0) > 0 !==
+      (state.steps?.app?.length ?? 0) > 0;
+    if (oneSided) expect(state.equivalence).toBeTruthy();
   });
 });

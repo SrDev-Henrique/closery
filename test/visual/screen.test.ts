@@ -95,7 +95,6 @@ describe("validateScreen", () => {
       screenWith({
         a: {
           ...STATE,
-          equivalence: "o outro lado já chega lá",
           steps: { app: [{ kind: "wait" }] },
         },
         b: {
@@ -148,6 +147,42 @@ describe("validateScreen", () => {
     expect(ok({ equivalence: " ", steps: { app: [click] } })).toEqual([
       "estado a: equivalence é o texto de como o outro lado chega ao mesmo estado",
     ]);
+  });
+
+  it("wait e os outros passos que só esperam ou medem não contam como passo real de um lado só", () => {
+    const click = { kind: "click", target: { text: "30 dias" } };
+    const wait = { kind: "wait", ms: 10 };
+    const waitFor = { kind: "waitFor", target: { text: "30 dias" } };
+    const ok = (state: Record<string, unknown>) =>
+      validateScreen(screenWith({ a: { ...STATE, ...state } }));
+    // Só esperar de um lado não deixa os lados diferentes: nada a declarar.
+    expect(ok({ steps: { app: [wait] } })).toEqual([]);
+    expect(ok({ steps: { proto: [waitFor, wait] } })).toEqual([]);
+    expect(ok({ steps: { app: [click], proto: [wait] } })).toEqual([
+      "estado a: passos só em steps.app: o outro lado precisa dos seus (ou de equivalence, que diz como chega ao mesmo estado)",
+    ]);
+    expect(
+      ok({ equivalence: "a URL traz o filtro", steps: { app: [click], proto: [wait] } }),
+    ).toEqual([]);
+  });
+
+  it("equivalence declarada com passos reais nos dois lados, ou em nenhum, é recusada", () => {
+    const click = { kind: "click", target: { text: "30 dias" } };
+    const wait = { kind: "wait", ms: 10 };
+    const refused =
+      "estado a: equivalence só vale quando um lado só tem passos que interagem (os dois lados fazem passos, ou nenhum faz)";
+    const ok = (state: Record<string, unknown>) =>
+      validateScreen(screenWith({ a: { ...STATE, ...state } }));
+    const equivalence = "a URL do app traz o filtro";
+    expect(
+      ok({ equivalence, steps: { app: [click], proto: [click] } }),
+    ).toEqual([refused]);
+    expect(ok({ equivalence })).toEqual([refused]);
+    // wait não é passo real: só wait nos dois lados é "nenhum".
+    expect(
+      ok({ equivalence, steps: { app: [wait], proto: [wait] } }),
+    ).toEqual([refused]);
+    expect(ok({ equivalence, steps: { app: [click] } })).toEqual([]);
   });
 
   it("expect.failedRequests exige um passo failRequests no app e um inteiro ≥ 1", () => {
