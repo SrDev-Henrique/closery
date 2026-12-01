@@ -39,6 +39,11 @@ const buttonVariants = cva(
         // (`accent/50` sobre `--popover`) passa 4,5:1.
         destructive:
           "border-transparent bg-destructive/10 text-destructive hover:bg-destructive/15 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/15 dark:hover:bg-destructive/18 dark:focus-visible:ring-destructive/40",
+        // Ação perigosa suave (handoff #3, T9): o excluir da observação e o "Tentar de novo".
+        // Fundo e tinta são tokens próprios (`--danger*`), medidos nos dois temas e no hover em
+        // `themeContrast.test.ts`; nunca `bg-destructive/10`, que fica abaixo do AA.
+        "danger-soft":
+          "border-transparent bg-danger text-danger-foreground hover:bg-danger-hover",
         link: "border-transparent text-primary underline-offset-4 hover:underline",
         // Sobre o fundo da página (ex.: "Ver o dashboard"): card, hover accent.
         surface:

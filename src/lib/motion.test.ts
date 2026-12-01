@@ -13,6 +13,7 @@ import {
   overlayMotion,
   PENDING_OPACITY,
   PRESS_SCALE,
+  PRESS_SCALE_COUNTER,
   PRESS_SCALE_ICON,
   pendingTransition,
   popupMotion,
@@ -80,6 +81,15 @@ describe("tokens de movimento", () => {
     expect(PRESS_SCALE_ICON).toBe(0.94);
     expect(PRESS_SCALE_ICON).toBeLessThan(PRESS_SCALE);
     expect(PRESS_SCALE_ICON).toBeGreaterThanOrEqual(0.9);
+  });
+
+  it("o aperto dos botões − e + do contador é o mais fundo (0,9): o alvo é só o número, e o retorno tem que se ver", () => {
+    expect(PRESS_SCALE_COUNTER).toBe(0.9);
+    expect(PRESS_SCALE_COUNTER).toBeLessThan(PRESS_SCALE_ICON);
+    expect(PRESS_SCALE_COUNTER).toBeLessThan(PRESS_SCALE);
+    // O PressButton só aceita (0, 1]: um valor fora disso cairia no PRESS_SCALE sem aviso.
+    expect(PRESS_SCALE_COUNTER).toBeGreaterThan(0);
+    expect(PRESS_SCALE_COUNTER).toBeLessThanOrEqual(1);
   });
 
   it("a transição padrão e a troca de cor são tweens dos tokens", () => {

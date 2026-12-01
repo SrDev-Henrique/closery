@@ -13,6 +13,7 @@ const VARIANTS = [
   "surface",
   "on-pastel",
   "on-pastel-secondary",
+  "danger-soft",
 ] as const;
 
 const SIZES = [
@@ -102,6 +103,40 @@ describe("buttonVariants — variantes novas só com tokens", () => {
         "text-on-pastel",
       ]),
     );
+  });
+
+  it("danger-soft usa só os tokens danger (fundo, hover e tinta), com a borda transparente das outras variantes", () => {
+    const classes = classesOf({ variant: "danger-soft" });
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "bg-danger",
+        "hover:bg-danger-hover",
+        "text-danger-foreground",
+        "border-transparent",
+      ]),
+    );
+  });
+
+  it("danger-soft nunca usa bg-destructive/N: o fundo translúcido do destructive fica abaixo do AA no hover (T9)", () => {
+    expect(
+      classesOf({ variant: "danger-soft" }).filter((name) =>
+        /(?:^|:)bg-destructive(?:[/]|$)/.test(name),
+      ),
+    ).toEqual([]);
+  });
+
+  it("danger-soft dentro do cn com o size pill: continua pílula, sem dois fundos", () => {
+    const classes = cn(
+      buttonVariants({ variant: "danger-soft", size: "pill" }),
+      "h-10",
+    ).split(/\s+/);
+    expect(classes).toContain("rounded-full");
+    expect(classes).toContain("h-10");
+    expect(classes).not.toContain("h-12");
+    expect(classes.filter((name) => /^bg-/.test(name))).toEqual([
+      "bg-clip-padding",
+      "bg-danger",
+    ]);
   });
 
   it("nenhuma variante usa hex cru nem cor crua do Tailwind", () => {

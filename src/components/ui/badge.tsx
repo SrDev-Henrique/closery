@@ -26,6 +26,10 @@ const badgeVariants = cva(
         info: "bg-info text-info-foreground",
         success: "bg-success text-success-foreground",
         neutral: "bg-accent text-foreground",
+        // Sobre o cartão na cor do setor (o selo "Corrigida"): tinta fixa e fundo translúcido,
+        // iguais nos dois temas; o par é medido em `themeContrast.test.ts` (on-pastel sobre
+        // on-pastel-secondary nos pastéis).
+        "on-pastel": "bg-on-pastel-secondary text-on-pastel",
       },
       size: {
         default: "h-5 gap-1 px-2 text-xs font-medium [&>svg]:size-3!",
@@ -39,6 +43,11 @@ const badgeVariants = cva(
         // ícone de 13px (o `!` vence o tamanho que o lucide põe no svg). O `leading-[normal]` vem
         // depois do `text-[12.5px]` (o twMerge descarta o `leading` que vem antes de um `text-*`).
         lg: "h-[26px] gap-1.5 border-0 px-[11px] text-[12.5px] leading-[normal] font-semibold [&>svg]:size-[13px]!",
+        // Selo "Era X" da correção (handoff #3, PD-E11): 22px, padding 0 9px, gap 5, Geist 11,5/600
+        // e ícone de 11px. Sem a borda da base e com o `leading-[normal]` depois do `text-*`.
+        sm: "h-[22px] gap-[5px] border-0 px-[9px] text-[11.5px] leading-[normal] font-semibold [&>svg]:size-[11px]!",
+        // Selo "Corrigida" do cartão do setor: 28px, padding 0 12px, gap 6, Geist 13/600 e ícone de 14px.
+        xl: "h-7 gap-1.5 border-0 px-3 text-[13px] leading-[normal] font-semibold [&>svg]:size-[14px]!",
       },
     },
     defaultVariants: {

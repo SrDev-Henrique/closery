@@ -64,6 +64,12 @@ export const PRESS_SCALE = 0.97;
  */
 export const PRESS_SCALE_ICON = 0.94;
 
+/**
+ * O aperto dos botões − e + do contador de quantidade (handoff #3, README "Estado"): o alvo é só o
+ * número, então o retorno tem que se ver; o mais fundo dos três. O `PressButton` aceita só (0, 1].
+ */
+export const PRESS_SCALE_COUNTER = 0.9;
+
 /** A transição de quem não declarar nenhuma (o MotionConfig da raiz). */
 export const MOTION_DEFAULT_TRANSITION = {
   duration: MOTION_DURATION.base,
