@@ -8,6 +8,15 @@ import { correctHandoverAction } from "@/app/(app)/passagens/actions";
 import { useAdminAction } from "@/components/admin/useAdminAction";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   Field,
   FieldDescription,
   FieldError,
@@ -39,6 +48,10 @@ function initialValues(state: HandoverFormState): FieldValues {
     ),
     notes: Object.fromEntries(lines.map((line) => [line.itemId, line.note])),
   };
+}
+
+function sameValues(a: FieldValues, b: FieldValues): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
 }
 
 function applyChange(values: FieldValues, change: FieldChange): FieldValues {
@@ -74,6 +87,11 @@ export function CorrectionForm({
   const [reason, setReason] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [discardOpen, setDiscardOpen] = useState(false);
+
+  // Há o que perder: algum valor mudou ou o motivo tem texto (só espaços não conta).
+  const dirty =
+    !sameValues(values, initialValues(state)) || reason.trim() !== "";
 
   const lines = [...state.controls, ...state.stock];
   const backHref = state.handoverId
@@ -180,6 +198,11 @@ export function CorrectionForm({
           </Button>
           <Link
             href={backHref}
+            onClick={(event) => {
+              if (!dirty) return;
+              event.preventDefault();
+              setDiscardOpen(true);
+            }}
             className={buttonVariants({
               variant: "surface",
               size: "pill",
@@ -190,6 +213,29 @@ export function CorrectionForm({
           </Link>
         </div>
       </FieldGroup>
+
+      <Dialog open={discardOpen} onOpenChange={setDiscardOpen}>
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>Descartar a correção?</DialogTitle>
+            <DialogDescription>
+              As alterações e o motivo digitados serão perdidos.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button type="button" variant="outline" />}>
+              Continuar corrigindo
+            </DialogClose>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => router.push(backHref)}
+            >
+              Descartar correção
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </form>
   );
 }

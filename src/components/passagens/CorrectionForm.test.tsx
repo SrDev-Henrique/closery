@@ -363,3 +363,69 @@ describe("CorrectionForm", () => {
     );
   });
 });
+
+describe("CorrectionForm — Cancelar", () => {
+  beforeEach(() => {
+    for (const mock of Object.values(mocks)) mock.mockReset();
+  });
+
+  const cancelLink = () => screen.getByRole("link", { name: "Cancelar" });
+
+  it("sem alteração e sem motivo navega direto, sem diálogo", async () => {
+    const { user } = setup();
+    await user.click(cancelLink());
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(cancelLink()).toHaveAttribute("href", `/passagens/${HANDOVER_ID}`);
+  });
+
+  it("com motivo digitado abre o diálogo e Continuar mantém o texto", async () => {
+    const { user } = setup();
+    await user.type(reasonField(), "Contagem errada");
+    await user.click(cancelLink());
+
+    expect(
+      await screen.findByRole("dialog", { name: "Descartar a correção?" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("As alterações e o motivo digitados serão perdidos."),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Continuar corrigindo" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(reasonField()).toHaveValue("Contagem errada");
+    expect(mocks.push).not.toHaveBeenCalled();
+    await waitFor(() => expect(cancelLink()).toHaveFocus());
+  });
+
+  it("Descartar correção navega para o resumo", async () => {
+    const { user } = setup();
+    await user.type(reasonField(), "Contagem errada");
+    await user.click(cancelLink());
+    await user.click(
+      await screen.findByRole("button", { name: "Descartar correção" }),
+    );
+    expect(mocks.push).toHaveBeenCalledWith(`/passagens/${HANDOVER_ID}`);
+  });
+
+  it("alteração de quantidade sem motivo também pede confirmação", async () => {
+    const { user } = setup();
+    await user.click(
+      screen.getByRole("button", { name: "Aumentar Rede de proteção" }),
+    );
+    await user.click(cancelLink());
+    expect(
+      await screen.findByRole("dialog", { name: "Descartar a correção?" }),
+    ).toBeInTheDocument();
+  });
+
+  it("motivo só com espaços não conta como texto", async () => {
+    const { user } = setup();
+    await user.type(reasonField(), "   ");
+    await user.click(cancelLink());
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+});
