@@ -347,8 +347,7 @@ describe("passagens.mjs: o estado páginas chega ao mesmo estado nos dois lados"
     expect(validateScreen(passagens)).toEqual([]);
     const state = passagens.states["paginas-admin-escuro"];
     const protoDays = daysFromSteps(state.steps?.proto) ?? daysFromUrl("/");
-    const appDays =
-      daysFromSteps(state.steps?.app) ?? daysFromUrl(state.path);
+    const appDays = daysFromSteps(state.steps?.app) ?? daysFromUrl(state.path);
     expect(protoDays).toBeDefined();
     expect(appDays).toBe(protoDays);
     // Se só um lado chega lá por passos, o motivo está declarado.

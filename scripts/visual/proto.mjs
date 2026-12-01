@@ -43,7 +43,7 @@ export function protoContextNow(realNowMs = Date.now()) {
   return visualNowDate(realNowMs);
 }
 
-const PROPS_ATTR =/data-props="([^"]*)"/g;
+const PROPS_ATTR = /data-props="([^"]*)"/g;
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const USAGE =
   "uso: node scripts/visual/proto.mjs --config=<caminho relativo a .git/sdd>";

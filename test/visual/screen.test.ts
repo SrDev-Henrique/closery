@@ -162,7 +162,10 @@ describe("validateScreen", () => {
       "estado a: passos só em steps.app: o outro lado precisa dos seus (ou de equivalence, que diz como chega ao mesmo estado)",
     ]);
     expect(
-      ok({ equivalence: "a URL traz o filtro", steps: { app: [click], proto: [wait] } }),
+      ok({
+        equivalence: "a URL traz o filtro",
+        steps: { app: [click], proto: [wait] },
+      }),
     ).toEqual([]);
   });
 
@@ -179,9 +182,9 @@ describe("validateScreen", () => {
     ).toEqual([refused]);
     expect(ok({ equivalence })).toEqual([refused]);
     // wait não é passo real: só wait nos dois lados é "nenhum".
-    expect(
-      ok({ equivalence, steps: { app: [wait], proto: [wait] } }),
-    ).toEqual([refused]);
+    expect(ok({ equivalence, steps: { app: [wait], proto: [wait] } })).toEqual([
+      refused,
+    ]);
     expect(ok({ equivalence, steps: { app: [click] } })).toEqual([]);
   });
 

@@ -127,9 +127,7 @@ describe("clockFile.mjs e clock.cjs em processo filho", () => {
     const anchor = Date.now();
     // visualNow no dia de São Paulo de agora; a âncora é de 30 h atrás: o dia visual virou.
     const visualNow = new Date(anchor).toISOString();
-    writeRaw(
-      JSON.stringify({ visualNow, anchorMs: anchor - 30 * HOUR }),
-    );
+    writeRaw(JSON.stringify({ visualNow, anchorMs: anchor - 30 * HOUR }));
     expect(out(evalClock("return c.readClock()")).error).toBe(STALE_CLOCK);
     expect(out(evalClock("return c.visualNowDate()")).error).toBe(STALE_CLOCK);
     expect(out(evalClock("return c.clockInitScript()")).error).toBe(
