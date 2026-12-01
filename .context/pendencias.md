@@ -20,7 +20,7 @@
 
 **Severidade:** 🔴 Crítico · 🟠 Alto · 🟡 Médio · ⚪ Baixo (o emoji do título é só severidade).
 
-**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P126.**
+**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P127.**
 
 ```markdown
 #### P999 — Título que nomeia o defeito, não a área 🟠
@@ -162,6 +162,7 @@
 | P123 | Ambiente de medição visual quebrado: relógio no código de produção, seeds trocados e configurações erradas | 🟡 | Resolvido |
 | P124 | A lista de nomes proibidos foi enfraquecida e não cobre os textos dos protótipos #4 a #6 | 🟠 | Resolvido |
 | P125 | Abaixo de 860px o shell hidrata com o erro #418 e refaz a árvore no cliente | 🟠 | Resolvido |
+| P126 | O avatar de quem está logado vai embutido em toda página do shell | 🟡 | Aberto, não triado |
 
 ---
 
@@ -832,6 +833,13 @@
 **Correção:** — (passos 5 a 7: refazer pela skill, uma tela por vez, cada uma a partir da `main` depois do merge da anterior; o detalhe está em `.git/sdd/auditoria/restantes.md`, fora do git)
 **Registrado em:** 2026-11-30
 **Atualização (2026-12-01):** continua aberta. A Etapa 0 de cada tela refaz as configurações de cópia do protótipo e as de tela (para a E: `?setor`, `visao` e os estados além do Quadro, R-17); o `visual:proto` recusa as cópias antigas com a lista de nomes nova (P124). Na G, medir de novo o par "vazio", porque o seed do vazio mudou (P123).
+
+#### P126 — O avatar de quem está logado vai embutido em toda página do shell 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/app-shell/AuthedSidebar.tsx`
+**Impacto:** o cartão do usuário da barra lateral (`AuthedSidebar.tsx`) põe o data URI do avatar (12 a 38 KB, conforme a semente) no HTML e no payload do RSC de toda página, de 25 a 76 KB a mais por carregamento.
+**Correção:** — (opção: usar a rota `/api/avatar/v1/<semente>` da P120 também no shell, com o cache `immutable`; decisão do dono, que em 2026-12-01 limitou a rota à lista de Passagens)
+**Registrado em:** 2026-12-01
 
 ## 2. Triado, plano pronto
 

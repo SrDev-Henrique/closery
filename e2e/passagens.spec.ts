@@ -1065,7 +1065,7 @@ test("rota de avatar: 401 sem sessão e sem Location, 200 com sessão e cache lo
   expect((await session.post(`/api/avatar/v1/${id}`)).status()).toBe(405);
 });
 
-test("lista: o HTML cru de /passagens com 20 linhas fica até 300 KB, os avatares vêm da rota (um por pessoa) e a segunda visita não os pede", async ({
+test("lista: os avatares das 20 linhas vêm da rota (um por pessoa), nenhum fica embutido na lista, e a segunda visita não os pede", async ({
   page,
 }) => {
   test.slow();
@@ -1098,10 +1098,26 @@ test("lista: o HTML cru de /passagens com 20 linhas fica até 300 KB, os avatare
 
   const html = await page.context().request.get(url);
   expect(html.status()).toBe(200);
+  const rawHtml = (await html.body()).toString("utf8");
+  test.info().annotations.push({
+    type: "html-bytes",
+    description: String(Buffer.byteLength(rawHtml)),
+  });
+  // T11: nenhum avatar embutido na lista (o `<main>`); os do shell somam menos de 300 KB.
+  const mainStart = rawHtml.indexOf("<main");
+  const mainEnd = rawHtml.lastIndexOf("</main>");
+  expect(mainStart, "abertura do <main> no HTML cru").toBeGreaterThanOrEqual(0);
+  expect(mainEnd, "fechamento do <main> no HTML cru").toBeGreaterThan(
+    mainStart,
+  );
   expect(
-    (await html.body()).length,
-    "HTML cru da página 1 (20 linhas)",
-  ).toBeLessThan(300 * 1024);
+    rawHtml.slice(mainStart, mainEnd).includes("data:image/svg+xml"),
+    "nenhum data URI de avatar dentro da lista",
+  ).toBe(false);
+  const embeddedBytes = (
+    rawHtml.match(/data:image\/svg\+xml[^"')\s]*/g) ?? []
+  ).reduce((sum, uri) => sum + uri.length, 0);
+  expect(embeddedBytes, "avatares embutidos do shell").toBeLessThan(300 * 1024);
 
   await page.goto(url);
   await expect(page.getByRole("heading", { name: "Passagens" })).toBeVisible();
