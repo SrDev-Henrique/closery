@@ -516,7 +516,8 @@ test("(e) admin escolhe o setor, corrige a confirmada com motivo e o histórico 
   await expect(text(page, "3 rolo", { exact: true })).toBeVisible();
   await expect(text(page, "Lacre do ULD 12 conferido").first()).toBeVisible();
   await expect(text(page, "Rede de proteção: quantidade")).toBeVisible();
-  await expect(text(page, "2 → 3")).toBeVisible();
+  await expect(page.locator("del", { hasText: /^2$/ })).toBeVisible();
+  await expect(page.locator("ins", { hasText: /^3$/ })).toBeVisible();
   await expect(text(page, "Motivo: Contagem errada").first()).toBeVisible();
   expect(await countCorrections(db, created.id)).toBe(2);
 
