@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { ArrowRight, CircleCheck, Clock } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -15,6 +15,7 @@ import { formatDateBR, formatTimeBR } from "@/features/handovers/saoPaulo";
 import { handoverHref, newHandoverHref } from "@/features/handovers/urls";
 import { SECTOR_COLOR_BG, type SectorColor } from "@/features/sectors/colors";
 
+import { HandoverStatusBlock } from "./HandoverStatusBlock";
 import { SectorColorFade } from "./SectorColorFade";
 import { ShiftProgressBar } from "./ShiftProgressBar";
 
@@ -25,24 +26,6 @@ const SECONDARY = cn(
   buttonVariants({ variant: "on-pastel-secondary", size: "pill" }),
   "px-5",
 );
-
-// Bloco de status de `delivered` e `confirmed` (pack de correção, spec
-// §6.4.1): largura inteira, no estilo do bloco "Fica para o próximo turno"
-// (raio 22px, padding 18px 22px), Satoshi 700/16px e ícone de 18px. O tom
-// escurece (`on-pastel/10`) ou esverdeia (`on-pastel-success-soft`) a cor do
-// setor por cima, então serve para qualquer setor. O `STATUS_TONE` é exportado
-// para o guarda de contraste (`themeContrast.test.ts`) ler o fundo dos blocos
-// daqui: o par medido é o mesmo que o cartão desenha.
-const STATUS_BLOCK =
-  "flex items-center gap-2.5 self-stretch rounded-[22px] px-[22px] py-[18px] font-heading text-base leading-[normal] font-bold";
-
-export const STATUS_TONE = {
-  pending: { className: "bg-on-pastel/10 text-on-pastel", Icon: Clock },
-  confirmed: {
-    className: "bg-on-pastel-success-soft text-on-pastel-success",
-    Icon: CircleCheck,
-  },
-} as const;
 
 // Inclinação dos avatares da linha de entrega (protótipo): +3° quem entregou,
 // −4° quem confirmou.
@@ -112,26 +95,6 @@ function Actions({ primary }: { primary: ReactNode }) {
         Ver todas as passagens
       </Link>
     </div>
-  );
-}
-
-function StatusBlock({
-  tone,
-  children,
-}: {
-  tone: keyof typeof STATUS_TONE;
-  children: ReactNode;
-}) {
-  const { className, Icon } = STATUS_TONE[tone];
-  return (
-    <p className={cn(STATUS_BLOCK, className)}>
-      <Icon
-        aria-hidden="true"
-        strokeWidth={2.2}
-        className="size-[18px] shrink-0"
-      />
-      {children}
-    </p>
   );
 }
 
@@ -257,7 +220,9 @@ export function MyShiftCard({
 
       {state.kind === "delivered" && (
         <div className="flex flex-col items-start gap-3">
-          <StatusBlock tone="pending">Aguardando recebimento</StatusBlock>
+          <HandoverStatusBlock tone="pending">
+            Aguardando recebimento
+          </HandoverStatusBlock>
           <DeliveryLine
             avatars={present([deliverer])}
             sentence={`Entregue às ${formatTimeBR(state.deliveredAt)} por ${state.deliveredByName}. Aguardando recebimento.`}
@@ -267,7 +232,7 @@ export function MyShiftCard({
 
       {state.kind === "confirmed" && (
         <div className="flex flex-col items-start gap-3">
-          <StatusBlock tone="confirmed">Confirmada</StatusBlock>
+          <HandoverStatusBlock tone="confirmed">Confirmada</HandoverStatusBlock>
           <DeliveryLine
             avatars={present([deliverer, confirmer])}
             sentence={`Entregue por ${state.deliveredByName} às ${formatTimeBR(state.deliveredAt)}. Confirmada por ${state.confirmedByName ?? "outra pessoa"}${state.confirmedAt ? ` às ${formatTimeBR(state.confirmedAt)}` : ""}.`}

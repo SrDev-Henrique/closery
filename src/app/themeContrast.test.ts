@@ -23,7 +23,7 @@ import { describe, expect, it, vi } from "vitest";
 import { PasskeyOffer } from "@/components/auth/PasskeyOffer";
 import { BarList } from "@/components/dashboard/BarList";
 import { StatLink } from "@/components/dashboard/StatLink";
-import { STATUS_TONE } from "@/components/passagens/MyShiftCard";
+import { STATUS_TONE } from "@/components/passagens/HandoverStatusBlock";
 import { badgeVariants } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardFooter } from "@/components/ui/card";
@@ -1086,7 +1086,7 @@ describe("o validador reprova o que deve reprovar", () => {
 /**
  * O bloco "Aguardando recebimento" do cartão de turno (spec §6.4.1) é `bg-on-pastel/N`: o token
  * `on-pastel` com N% de opacidade, sem token próprio. O N vem da classe do próprio componente
- * (`STATUS_TONE` do `MyShiftCard`), uma fonte só. O guarda compõe essa mistura sobre a cor de cada
+ * (`STATUS_TONE` do `HandoverStatusBlock`, o que o `MyShiftCard` desenha), uma fonte só. O guarda compõe essa mistura sobre a cor de cada
  * setor e mede a tinta `on-pastel`. O "Confirmada" está em OVERLAY_CASES, com os tokens dele; um
  * teste abaixo confere que o componente usa esses tokens.
  */
