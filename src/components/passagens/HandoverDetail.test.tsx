@@ -831,8 +831,15 @@ describe("HandoverDetail", () => {
       expect(
         screen.getByText("Rede de proteção: quantidade"),
       ).toBeInTheDocument();
-      expect(screen.getByText("1 → 2")).toBeInTheDocument();
-      expect(screen.getByText("(vazio) → Chuva")).toBeInTheDocument();
+      const corrections = within(
+        screen
+          .getByRole("heading", { name: "Correções" })
+          .closest("section") as HTMLElement,
+      );
+      expect(corrections.getByText("1").tagName).toBe("DEL");
+      expect(corrections.getByText("2").tagName).toBe("INS");
+      expect(corrections.getByText("(vazio)").tagName).toBe("DEL");
+      expect(corrections.getByText("Chuva").tagName).toBe("INS");
       expect(screen.getByText("Motivo: Contagem errada")).toBeInTheDocument();
       expect(
         screen.getAllByText("Admin Teste · 20/11/2026, 08:00"),
@@ -1267,6 +1274,170 @@ describe("HandoverDetail", () => {
       await expect(
         HandoverDetail({ id, searchParams: Promise.resolve({}) }),
       ).rejects.toBe(NOT_FOUND);
+    });
+  });
+
+  describe("rail 'Entrega' e correções (Task 16)", () => {
+    const railOf = () => {
+      const found = document.querySelector<HTMLElement>('[data-slot="rail"]');
+      if (!found) throw new Error("sem rail");
+      return found;
+    };
+    const avatarSources = (root: ParentNode) =>
+      Array.from(
+        root.querySelectorAll<HTMLImageElement>(
+          '[data-slot="user-avatar"] img',
+        ),
+      ).map((img) => img.getAttribute("src"));
+
+    it("entregue: o avatar de quem entregou vem da rota, e o recebimento espera no tile tracejado", async () => {
+      const world = await seed();
+      const id = await deliveredHandover(world);
+      mocks.requireUser.mockResolvedValue(world.asBia);
+
+      await renderDetail(id);
+
+      expect(avatarSources(railOf())).toEqual([
+        `/api/avatar/v1/${world.ana.id}`,
+      ]);
+      expect(
+        within(railOf()).getByText("Aguardando recebimento."),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/Recebido por/)).not.toBeInTheDocument();
+    });
+
+    it("confirmada: os dois avatares, quem entregou e depois quem recebeu, e a observação no bloco", async () => {
+      const world = await seed();
+      const id = await confirmedHandover(world);
+      mocks.requireUser.mockResolvedValue(world.asAdmin);
+
+      await renderDetail(id);
+
+      expect(avatarSources(railOf())).toEqual([
+        `/api/avatar/v1/${world.ana.id}`,
+        `/api/avatar/v1/${world.bia.id}`,
+      ]);
+      expect(
+        within(railOf()).getByText("Observação do recebimento: Tudo conferido"),
+      ).toHaveClass("rounded-[16px]", "bg-accent");
+    });
+
+    it("as correções vão num cartão de raio 32 e cada uma traz o avatar de quem corrigiu", async () => {
+      const world = await seed();
+      const id = await confirmedHandover(world);
+      await insertHandoverCorrection(db, {
+        handoverId: id,
+        field: "item_quantity",
+        itemId: world.nets.id,
+        oldValue: "1",
+        newValue: "2",
+        reason: "Contagem refeita com a doca",
+        correctedBy: world.admin.id,
+        correctedAt: spDate("2026-11-20", "08:00"),
+      });
+      mocks.requireUser.mockResolvedValue(world.asBia);
+
+      await renderDetail(id);
+
+      const section = screen
+        .getByRole("heading", { name: "Correções" })
+        .closest("section") as HTMLElement;
+      expect(section).toHaveClass("rounded-[32px]", "bg-card");
+      expect(avatarSources(section)).toEqual([
+        `/api/avatar/v1/${world.admin.id}`,
+      ]);
+      expect(within(section).getByText("1")).toHaveClass("line-through");
+      expect(within(section).getByText("2")).toBeInTheDocument();
+      expect(avatarSources(railOf())).not.toContain(
+        `/api/avatar/v1/${world.admin.id}`,
+      );
+    });
+
+    it("quem entregou lê o aviso em bloco info, e o rail não tem o formulário de confirmar", async () => {
+      const world = await seed();
+      const id = await deliveredHandover(world);
+      mocks.requireUser.mockResolvedValue(world.asAna);
+
+      await renderDetail(id);
+
+      expect(
+        within(railOf()).getByText(
+          "Você entregou este turno. Outra pessoa do setor confirma o recebimento.",
+        ),
+      ).toHaveClass("rounded-[16px]", "bg-info", "text-info-foreground");
+      expect(within(railOf()).queryByRole("textbox")).not.toBeInTheDocument();
+    });
+
+    it("o formulário de confirmar fica dentro do rail, depois da linha do tempo", async () => {
+      const world = await seed();
+      const id = await deliveredHandover(world);
+      mocks.requireUser.mockResolvedValue(world.asBia);
+
+      await renderDetail(id);
+
+      const field = within(railOf()).getByRole("textbox", {
+        name: "Observação do recebimento (opcional)",
+      });
+      const timeline = within(railOf()).getByRole("list");
+      expect(
+        timeline.compareDocumentPosition(field) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it("as ações são pílulas de 44 no rail e 'Ver todas as passagens' é o texto de baixo", async () => {
+      const world = await seed();
+      const id = await confirmedHandover(world);
+      mocks.requireUser.mockResolvedValue(world.asAdmin);
+
+      await renderDetail(id);
+
+      const correct = within(railOf()).getByRole("link", {
+        name: "Corrigir com motivo",
+      });
+      expect(correct).toHaveClass("h-11", "rounded-full", "bg-accent");
+      expect(correct).toHaveAttribute("href", `/passagens/${id}?editar=1`);
+      const all = within(railOf()).getByRole("link", {
+        name: "Ver todas as passagens",
+      });
+      expect(all).toHaveClass("h-11", "text-muted-foreground");
+      expect(all).not.toHaveClass("bg-accent");
+      expect(
+        correct.compareDocumentPosition(all) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it("entregue, quem entregou: 'Corrigir' é uma pílula do rail; operador de outro turno não a vê", async () => {
+      const world = await seed();
+      const id = await deliveredHandover(world);
+
+      mocks.requireUser.mockResolvedValue(world.asAna);
+      await renderDetail(id);
+      expect(
+        within(railOf()).getByRole("link", { name: "Corrigir" }),
+      ).toHaveClass("bg-accent");
+    });
+
+    it("setor inativo: o rail só tem a linha do tempo e 'Ver todas as passagens' (nada de escrita)", async () => {
+      const world = await seed();
+      const id = await deliveredHandover(world);
+      await db
+        .update(sector)
+        .set({ active: false })
+        .where(eq(sector.id, world.sector.id));
+      mocks.requireUser.mockResolvedValue(world.asAdmin);
+
+      await renderDetail(id);
+
+      const links = within(railOf())
+        .getAllByRole("link")
+        .map((link) => link.textContent);
+      expect(links).toEqual(["Ver todas as passagens"]);
+      expect(within(railOf()).queryByRole("textbox")).not.toBeInTheDocument();
+      expect(within(railOf()).queryByRole("button")).not.toBeInTheDocument();
+      expect(
+        within(railOf()).getByText("Aguardando recebimento."),
+      ).toBeInTheDocument();
     });
   });
 });

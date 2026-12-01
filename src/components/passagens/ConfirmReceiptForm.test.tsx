@@ -28,25 +28,49 @@ const submit = () =>
   });
 
 describe("ConfirmReceiptForm — visual do handoff", () => {
-  it("usa o botão de 56px e a textarea em superfície de 84px", () => {
+  it("usa o botão de 56px com o ícone de check e a textarea de 84px mínimos, raio 18, três linhas", () => {
     render(<ConfirmReceiptForm id="h1" />);
-    expect(
-      screen.getByRole("button", { name: "Confirmar recebimento" }),
-    ).toHaveClass("h-14", "rounded-full", "font-heading", "font-bold");
-    expect(
-      screen.getByRole("textbox", {
-        name: "Observação do recebimento (opcional)",
-      }),
-    ).toHaveClass("min-h-21", "rounded-[18px]", "bg-accent");
+    const button = screen.getByRole("button", {
+      name: "Confirmar recebimento",
+    });
+    expect(button).toHaveClass(
+      "h-14",
+      "rounded-full",
+      "font-heading",
+      "font-bold",
+    );
+    expect(button.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    const field = noteField();
+    expect(field).toHaveClass("min-h-21", "rounded-[18px]");
+    expect(field).toHaveAttribute("rows", "3");
+    expect(field).toHaveAttribute("maxlength", "500");
   });
 
-  it("a observação tem 16px em todos os breakpoints", () => {
+  it("a observação não herda o md:text-sm da textarea comum (16px em todas as larguras: a prova do estilo calculado é do E2E)", () => {
     render(<ConfirmReceiptForm id="h1" />);
-    const field = screen.getByRole("textbox", {
-      name: "Observação do recebimento (opcional)",
-    });
-    expect(field).toHaveClass("text-base", "md:text-base");
-    expect(field).not.toHaveClass("text-[15px]");
+
+    expect(noteField()).not.toHaveClass("md:text-sm");
+    expect(noteField()).not.toHaveClass("text-[15px]");
+  });
+
+  it("o formulário abre com a divisória de cima, separando-o da linha do tempo", () => {
+    const { container } = render(<ConfirmReceiptForm id="h1" />);
+
+    expect(container.querySelector("form")).toHaveClass(
+      "border-t",
+      "pt-[18px]",
+    );
+  });
+
+  it("enquanto confirma, o botão mantém o ícone e troca o texto", async () => {
+    mocks.confirmHandoverAction.mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup();
+    render(<ConfirmReceiptForm id={HANDOVER_ID} />);
+
+    await user.click(submit());
+
+    await waitFor(() => expect(submit()).toHaveTextContent("Confirmando…"));
+    expect(submit().querySelector("svg")).not.toBeNull();
   });
 });
 

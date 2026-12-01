@@ -290,7 +290,9 @@ test("(a) operador preenche, recarrega e vê tudo salvo, e entrega o turno", asy
   // Entrega: vai para o resumo, na ordem do briefing.
   await page.getByRole("button", { name: "Entregar turno" }).click();
   await expect(page).toHaveURL(HANDOVER_PATH);
-  await expect(text(page, "Aguardando recebimento")).toBeVisible();
+  await expect(
+    text(page, "Aguardando recebimento", { exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Fica para o próximo turno" }),
   ).toBeVisible();
@@ -331,7 +333,9 @@ test("(b) outra pessoa do setor vê a passagem no Início, lê o resumo e confir
   await expect(page).toHaveURL(`/passagens/${created.id}`);
 
   // Resumo: quem recebe pode confirmar.
-  await expect(text(page, "Aguardando recebimento")).toBeVisible();
+  await expect(
+    text(page, "Aguardando recebimento", { exact: true }),
+  ).toBeVisible();
   await expect(text(page, "Rede de proteção")).toBeVisible();
   await expect(text(page, "2 rolo", { exact: true })).toBeVisible();
   await page

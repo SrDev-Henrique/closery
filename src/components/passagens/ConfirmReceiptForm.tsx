@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 
 import { confirmHandoverAction } from "@/app/(app)/passagens/actions";
@@ -51,7 +52,7 @@ export function ConfirmReceiptForm({ id }: { id: string }) {
   const noteError = fieldErrors.note;
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
+    <form onSubmit={handleSubmit} noValidate className="border-t pt-[18px]">
       <FieldGroup className="gap-2.5">
         <Field data-invalid={noteError ? true : undefined}>
           <FieldLabel
@@ -62,8 +63,10 @@ export function ConfirmReceiptForm({ id }: { id: string }) {
           </FieldLabel>
           <Textarea
             id={`${uid}-note`}
+            variant="surface"
+            rows={3}
             maxLength={CONFIRMATION_NOTE_MAX_LENGTH}
-            className="min-h-21 rounded-[18px] bg-accent dark:bg-accent dark:disabled:bg-accent p-3.5 text-base md:text-base leading-[1.5] outline-none"
+            className="min-h-21 rounded-[18px] px-3.5 py-3 leading-[1.5]"
             value={note}
             onChange={(event) => setNote(event.target.value)}
             aria-invalid={noteError ? true : undefined}
@@ -82,6 +85,7 @@ export function ConfirmReceiptForm({ id }: { id: string }) {
           className="text-[17px]"
           disabled={pending}
         >
+          <Check aria-hidden="true" strokeWidth={2.6} />
           {pending ? "Confirmando…" : "Confirmar recebimento"}
         </Button>
       </FieldGroup>
