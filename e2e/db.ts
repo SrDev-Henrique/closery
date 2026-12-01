@@ -6,6 +6,7 @@ import {
   type HandoverStatus,
   handover,
   handoverCorrection,
+  handoverItem,
   invite,
   type RequestStatus,
   request,
@@ -171,6 +172,22 @@ export async function countCorrections(
     .from(handoverCorrection)
     .where(eq(handoverCorrection.handoverId, handoverId));
   return row?.total ?? 0;
+}
+
+// As linhas de item de uma passagem como o banco as guarda: quantidade e observação (null = sem observação).
+export async function handoverItemsOf(
+  db: Db,
+  handoverId: string,
+): Promise<{ itemId: string; quantity: number; note: string | null }[]> {
+  return db
+    .select({
+      itemId: handoverItem.itemId,
+      quantity: handoverItem.quantity,
+      note: handoverItem.note,
+    })
+    .from(handoverItem)
+    .where(eq(handoverItem.handoverId, handoverId))
+    .orderBy(asc(handoverItem.itemId));
 }
 
 // A solicitação como o banco a guarda (conferir o resultado de uma tela).

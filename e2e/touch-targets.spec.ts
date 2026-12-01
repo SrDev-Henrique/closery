@@ -8,6 +8,7 @@ import {
   buildInviteUrl,
   E2E_BASE_URL,
   insertHandover,
+  insertHandoverCorrection,
   insertHandoverItem,
   insertInvite,
   insertRequest,
@@ -92,12 +93,21 @@ async function smallTargets(page: Page): Promise<string[]> {
       )
         continue;
       if (rect.right < 0 || rect.left > window.innerWidth) continue;
-      // O contador desenha o botão com 40px e amplia a área para 44px com `after:-inset-0.5` (2px por
-      // lado, PD-E16): a caixa medida soma essa folga.
-      const grow = (el.getAttribute("class") ?? "").includes("after:-inset-0.5")
-        ? 4
-        : 0;
-      if (rect.width + grow >= min && rect.height + grow >= min) continue;
+      if (rect.width >= min && rect.height >= min) continue;
+      // O desenho pode ter menos de 44px quando um pseudo-elemento absoluto amplia só a área de toque (os botões do contador,
+      // PD-E16: desenho de 40, área de 44): vale a caixa dele, desde que comece no elemento ou além dele.
+      const stretched = ["::before", "::after"].some((pseudo) => {
+        const area = getComputedStyle(el, pseudo);
+        return (
+          area.position === "absolute" &&
+          area.content !== "none" &&
+          Number.parseFloat(area.width) >= min &&
+          Number.parseFloat(area.height) >= min &&
+          Number.parseFloat(area.top) <= 0 &&
+          Number.parseFloat(area.left) <= 0
+        );
+      });
+      if (stretched) continue;
       const block = el.closest("p, li, label");
       if (
         el.tagName === "A" &&
@@ -321,6 +331,129 @@ test("admin: /passagens tem alvos de toque de 44px", async ({ page }) => {
   await seedSector(db);
   await signUpAdmin(page, db, "Helena Cadastros");
   await expectTouchSized(page, "/passagens");
+});
+
+test("admin: Passagem de turno (turno, observação e barra), resumo e correções têm alvos de toque de 44px", async ({
+  page,
+}) => {
+  test.slow();
+  const world = await seedSector(db);
+  // Um segundo setor ativo: o seletor de setor aparece em /passagens/nova.
+  await seedSector(db);
+  const carla = await insertUser(db, {
+    role: "operator",
+    sectorId: world.sector.id,
+    name: "Carla Teste",
+  });
+  const diego = await insertUser(db, {
+    role: "operator",
+    sectorId: world.sector.id,
+    name: "Diego Teste",
+  });
+  // O item zerado cria o acordeão "Demais itens" no resumo.
+  async function withLines(handoverId: string) {
+    await insertHandoverItem(db, {
+      handoverId,
+      itemId: world.net.id,
+      quantity: 2,
+      note: "Rasgada",
+      snapshot: true,
+    });
+    await insertHandoverItem(db, {
+      handoverId,
+      itemId: world.stretch.id,
+      quantity: 0,
+      snapshot: true,
+    });
+  }
+  const confirmed = await insertHandover(db, {
+    sectorId: world.sector.id,
+    shiftId: world.shift.id,
+    operationalDate: addDays(world.today, -2),
+    status: "confirmed",
+    deliveredBy: carla.id,
+    deliveredAt: ago(2 * 24 * 3_600_000),
+    confirmedBy: diego.id,
+    shiftNameSnapshot: "Turno Dia",
+    occurrencesText: "Carga atrasada no portão 3",
+    nextShiftText: "Conferir o lacre do ULD 12",
+  });
+  await withLines(confirmed.id);
+  await insertHandoverCorrection(db, {
+    handoverId: confirmed.id,
+    field: "item_quantity",
+    itemId: world.net.id,
+    oldValue: "1",
+    newValue: "2",
+    reason: "Contagem errada",
+    correctedBy: diego.id,
+  });
+  const awaiting = await insertHandover(db, {
+    sectorId: world.sector.id,
+    shiftId: world.shift.id,
+    operationalDate: addDays(world.today, -1),
+    status: "delivered",
+    deliveredBy: carla.id,
+    deliveredAt: ago(24 * 3_600_000),
+    shiftNameSnapshot: "Turno Dia",
+    nextShiftText: "Conferir o lacre do ULD 12",
+  });
+  await withLines(awaiting.id);
+  // O rascunho de hoje, com a observação já salva (o estado "salva" e o excluir).
+  const draft = await insertHandover(db, {
+    sectorId: world.sector.id,
+    shiftId: world.shift.id,
+    operationalDate: world.today,
+    status: "draft",
+    updatedBy: carla.id,
+  });
+  await insertHandoverItem(db, {
+    handoverId: draft.id,
+    itemId: world.net.id,
+    quantity: 2,
+    note: "Rasgada",
+  });
+  await signUpAdmin(page, db, "Ana Teste");
+
+  // O formulário do admin: o cartão do setor, o turno, as solicitações, a observação salva, aberta e o menu do turno.
+  await expectTouchSized(
+    page,
+    `/passagens/nova?setor=${world.sector.id}&turno=${world.shift.id}&data=${world.today}`,
+  );
+  await page
+    .getByLabel("Editar observação de Rede de proteção", { exact: true })
+    .click();
+  expect
+    .soft(await smallTargets(page), "observação aberta (X e ✓)")
+    .toEqual([]);
+  await page.keyboard.press("Escape");
+  await page.getByRole("combobox", { name: "Turno" }).click();
+  expect.soft(await smallTargets(page), "menu do turno aberto").toEqual([]);
+  await page.keyboard.press("Escape");
+
+  // O resumo (aguardando e confirmada com correção) e as duas correções, com a barra do celular.
+  for (const path of [
+    `/passagens/${awaiting.id}`,
+    `/passagens/${confirmed.id}`,
+    `/passagens/${awaiting.id}?editar=1`,
+    `/passagens/${confirmed.id}?editar=1`,
+  ]) {
+    await expectTouchSized(page, path);
+  }
+
+  // O acordeão "Demais itens" aberto e o diálogo do "Cancelar" da correção alterada.
+  await page.goto(`/passagens/${confirmed.id}`);
+  await page.getByText("Demais itens").first().click();
+  expect.soft(await smallTargets(page), "Demais itens aberto").toEqual([]);
+  await page.goto(`/passagens/${confirmed.id}?editar=1`);
+  await page.getByRole("button", { name: "Aumentar Rede de proteção" }).click();
+  await page.getByRole("link", { name: "Cancelar", exact: true }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Descartar a correção?" }),
+  ).toBeVisible();
+  expect
+    .soft(await smallTargets(page), "diálogo Descartar a correção?")
+    .toEqual([]);
 });
 
 test("admin: a folha de filtros aberta em /passagens tem alvos de toque de 44px", async ({

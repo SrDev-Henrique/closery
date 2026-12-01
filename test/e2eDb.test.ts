@@ -6,6 +6,7 @@ import {
   countCorrections,
   countRequestEvents,
   countSessionsByEmail,
+  handoverItemsOf,
   handoverOf,
   requestByDescription,
   requestOf,
@@ -15,6 +16,8 @@ import { createTestDb, resetDb, type TestDb } from "./db";
 import {
   insertHandover,
   insertHandoverCorrection,
+  insertHandoverItem,
+  insertItem,
   insertRequest,
   insertRequestComment,
   insertSector,
@@ -167,6 +170,56 @@ describe("helpers da passagem no E2E", () => {
 
     expect(await countCorrections(db, first.id)).toBe(2);
     expect(await countCorrections(db, second.id)).toBe(0);
+  });
+
+  it("handoverItemsOf lista a quantidade e a observação de cada linha, só daquela passagem", async () => {
+    const { sector, shift } = await seed();
+    const net = await insertItem(db, {
+      sectorId: sector.id,
+      name: "Rede de proteção",
+    });
+    const tape = await insertItem(db, { sectorId: sector.id, name: "Fita" });
+    const first = await insertHandover(db, {
+      sectorId: sector.id,
+      shiftId: shift.id,
+      operationalDate: "2026-11-20",
+    });
+    const second = await insertHandover(db, {
+      sectorId: sector.id,
+      shiftId: shift.id,
+      operationalDate: "2026-11-19",
+    });
+    await insertHandoverItem(db, {
+      handoverId: first.id,
+      itemId: net.id,
+      quantity: 3,
+      note: "Rasgada",
+    });
+    await insertHandoverItem(db, {
+      handoverId: first.id,
+      itemId: tape.id,
+      quantity: 0,
+    });
+    await insertHandoverItem(db, {
+      handoverId: second.id,
+      itemId: net.id,
+      quantity: 9,
+    });
+
+    const rows = await handoverItemsOf(db, first.id);
+    expect(rows).toHaveLength(2);
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        { itemId: net.id, quantity: 3, note: "Rasgada" },
+        { itemId: tape.id, quantity: 0, note: null },
+      ]),
+    );
+    expect(await handoverItemsOf(db, second.id)).toEqual([
+      { itemId: net.id, quantity: 9, note: null },
+    ]);
+    expect(
+      await handoverItemsOf(db, "00000000-0000-4000-8000-000000000000"),
+    ).toEqual([]);
   });
 });
 
