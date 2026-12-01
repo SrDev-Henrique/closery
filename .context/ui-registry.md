@@ -1068,6 +1068,14 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Usa:** `HistoryFilters`, `HistoryRowItem`, `SectorPicker`, `EmptyState`, `Pagination`, `listHandoverHistory`, `listHistoryShifts`, `listHistoryItems`, `resolveScreenSector`, `paginationParams`.
 - **Histórico:** 2026-11-21 — criado na Fase 3 (Tarefa 10). 2026-11-25 — Fase 5 (Tarefa 1, P48): o setor vem de `resolveScreenSector` e os parâmetros da `Pagination` de `paginationParams` (`src/lib/searchParams.ts`); sem mudança de comportamento. 2026-11-25 — Fase 5 (Tarefa 3, P45): o `SectorPicker` recebe `query={hrefQuery(buildHistoryHref(filters))}`: trocar de setor mantém o período e a situação e solta o turno e a página. 2026-11-25 — Fase 5 (Tarefa 6): filtro de item e turno/item inativos no formulário. 2026-11-28 — Visual de Passagens (Task 12): hero 44/60/72px com container query, seletor `fit`, filtros desktop e folha no celular, resumo com contagem, lista em `HistoryDayGroup`, vazio em card e paginação numerada; 20 linhas por página. 2026-11-30 — hotfix das regressões (PA-23): `?turno=` de outro setor vira "todos os turnos", como o `?item=`.
 
+### useDebouncedCommit
+- **Status:** ✅ pronto (2026-12-01)
+- **Local:** `src/hooks/useDebouncedCommit.ts` (hook cliente)
+- **Propósito:** a pausa antes de uma data digitada virar navegação, tirada do `HandoverHeader` para ser a mesma no campo de datas do histórico (`DateRangeField`, Task 12).
+- **Como funciona:** `useDebouncedCommit(key, commit, delayMs, enabled = true)` agenda `commit` `delayMs` depois da última mudança de `key` (`DATE_DEBOUNCE_MS` = 700, em `features/handovers/limits.ts`) e devolve `{ flush, cancel }`. Cada `key` nova reinicia a contagem; `enabled` falso, o desmontar e o `cancel` descartam o que estava agendado; `flush` cancela e chama o `commit` agora (sair do campo, Enter). O `commit` mora numa ref atualizada a cada render: a pausa chama sempre a versão mais nova sem reiniciar. `flush` e `cancel` são estáveis entre renders.
+- **Usa:** `useEffect`, `useRef`, `useCallback`.
+- **Histórico:** 2026-12-01 - Fechamento do visual de Passagens (Task 5): extraído do `HandoverHeader` sem mudar o comportamento; o corte do intervalo (`clampHistoryRange`) saiu do `parseRange` na mesma tarefa.
+
 ### useRangeDraft
 - **Status:** ✅ pronto (2026-11-30)
 - **Local:** `src/components/passagens/useRangeDraft.ts` (hook cliente)

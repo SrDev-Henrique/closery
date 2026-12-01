@@ -1,18 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import { DATE_DEBOUNCE_MS } from "@/features/handovers/limits";
 import { SWITCH_FAILED_MESSAGE } from "@/features/handovers/messages";
 import { isIsoDate } from "@/features/handovers/saoPaulo";
 import type { ShiftChoice } from "@/features/handovers/types";
 import { newHandoverHref } from "@/features/handovers/urls";
 import type { SectorColor } from "@/features/sectors/colors";
+import { useDebouncedCommit } from "@/hooks/useDebouncedCommit";
 import { HandoverSectorCard } from "./HandoverSectorCard";
 import { DarkField, ShiftSelect } from "./ShiftSelect";
-
-const DATE_DEBOUNCE_MS = 700;
 
 // Cabeçalho do formulário: setor (texto), turno e data. Trocar turno ou data
 // abre o rascunho DAQUELE turno e dia (D-F3-2): salva o que está pendente e
@@ -77,15 +77,12 @@ export function HandoverHeader({
   }, [pending, onPendingChange]);
 
   // A pausa sempre chama a versão mais recente (sem reiniciar a cada render).
-  const commitRef = useRef(commitDate);
-  useEffect(() => {
-    commitRef.current = commitDate;
-  });
-  useEffect(() => {
-    if (draftDate === null) return;
-    const timer = setTimeout(() => commitRef.current(), DATE_DEBOUNCE_MS);
-    return () => clearTimeout(timer);
-  }, [draftDate]);
+  useDebouncedCommit(
+    draftDate,
+    commitDate,
+    DATE_DEBOUNCE_MS,
+    draftDate !== null,
+  );
 
   function commitDate() {
     const value = draftDate;

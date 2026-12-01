@@ -14,6 +14,7 @@ describe("limites da passagem", () => {
       HISTORY_MAX_DAYS: 93,
       HISTORY_DEFAULT_DAYS: 7,
       AUTOSAVE_DEBOUNCE_MS: 800,
+      DATE_DEBOUNCE_MS: 700,
       SECTOR_COOKIE: "closery_setor",
       SECTOR_COOKIE_MAX_AGE_SECONDS: 31_536_000,
       ALL_SECTORS: "todos",

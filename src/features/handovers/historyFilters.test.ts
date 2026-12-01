@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   appendPeriodParams,
   buildHistoryHref,
+  clampHistoryRange,
   type HistoryFilters,
   type HistoryPeriodRange,
   parseHistoryFilters,
@@ -417,5 +418,83 @@ describe("item", () => {
     const params = Object.fromEntries(new URL(href, "http://x").searchParams);
     expect(parseHistoryFilters(params, TODAY)).toEqual(filters);
     expect(buildHistoryHref(parseHistoryFilters(params, TODAY))).toBe(href);
+  });
+});
+
+describe("clampHistoryRange", () => {
+  // TODAY = 2026-11-21; a janela de 93 dias termina em hoje e começa em 2026-08-21.
+  it("intervalo normal passa como veio", () => {
+    expect(clampHistoryRange("2026-11-01", "2026-11-10", TODAY)).toEqual({
+      from: "2026-11-01",
+      to: "2026-11-10",
+    });
+  });
+
+  it("pontas trocadas são ordenadas", () => {
+    expect(clampHistoryRange("2026-11-10", "2026-11-01", TODAY)).toEqual({
+      from: "2026-11-01",
+      to: "2026-11-10",
+    });
+  });
+
+  it("um dia só (início = fim) é válido", () => {
+    expect(clampHistoryRange("2026-11-05", "2026-11-05", TODAY)).toEqual({
+      from: "2026-11-05",
+      to: "2026-11-05",
+    });
+  });
+
+  it("intervalo inteiro no futuro devolve null", () => {
+    expect(clampHistoryRange("2026-11-22", "2026-12-31", TODAY)).toBeNull();
+    expect(clampHistoryRange("2026-12-31", "2026-11-22", TODAY)).toBeNull();
+  });
+
+  it("começar hoje é válido (não é futuro)", () => {
+    expect(clampHistoryRange(TODAY, "2026-12-31", TODAY)).toEqual({
+      from: TODAY,
+      to: TODAY,
+    });
+  });
+
+  it("o fim no futuro é cortado em hoje", () => {
+    expect(clampHistoryRange("2026-11-15", "2026-12-31", TODAY)).toEqual({
+      from: "2026-11-15",
+      to: TODAY,
+    });
+  });
+
+  it("93 dias exatos ficam como estão", () => {
+    const result = clampHistoryRange("2026-08-21", TODAY, TODAY);
+    expect(result).toEqual({ from: "2026-08-21", to: TODAY });
+    expect(daysBetween(result?.from ?? "", result?.to ?? "") + 1).toBe(
+      HISTORY_MAX_DAYS,
+    );
+  });
+
+  it("94 dias: o início sobe para a janela de 93", () => {
+    expect(clampHistoryRange("2026-08-20", TODAY, TODAY)).toEqual({
+      from: "2026-08-21",
+      to: TODAY,
+    });
+  });
+
+  it("muito longo e com fim no futuro: corta o fim em hoje e depois a janela", () => {
+    expect(clampHistoryRange("2026-01-01", "2027-06-30", TODAY)).toEqual({
+      from: "2026-08-21",
+      to: TODAY,
+    });
+  });
+
+  it("muito longo com pontas trocadas: ordena e corta a janela", () => {
+    expect(clampHistoryRange(TODAY, "2025-01-01", TODAY)).toEqual({
+      from: "2026-08-21",
+      to: TODAY,
+    });
+  });
+
+  it("data inválida lança (quem chama valida antes)", () => {
+    expect(() => clampHistoryRange("2026-02-30", "2026-03-01", TODAY)).toThrow(
+      RangeError,
+    );
   });
 });
