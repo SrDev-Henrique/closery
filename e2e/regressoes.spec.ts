@@ -236,7 +236,8 @@ for (const theme of THEMES) {
     await expect(trigger).toHaveCSS("outline-style", "solid");
     await expect(trigger).toHaveCSS("outline-offset", "2px");
 
-    // O cartão amarelo: contorno de 2px e sem o anel de 3px do campo base somado ao contorno.
+    // O cartão amarelo (PD-E12): campo surface, foco por anel de 2px na tinta do tom
+    // (box-shadow, sem outline) e sem o anel de 3px do campo base.
     const nextShift = page.getByRole("textbox", {
       name: /^Fica para/,
     });
@@ -244,11 +245,11 @@ for (const theme of THEMES) {
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Tab");
     await expect(nextShift).toBeFocused();
-    await expect(nextShift).toHaveCSS("outline-style", "solid");
-    await expect(nextShift).toHaveCSS("outline-width", "2px");
     const ring = await nextShift.evaluate(
       (element) => getComputedStyle(element).boxShadow,
     );
+    expect(ring).toContain("0px 0px 0px 2px");
+    expect(ring).toContain("rgb(28, 27, 25)");
     expect(ring).not.toContain("3px");
   });
 
