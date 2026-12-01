@@ -11,6 +11,7 @@ import { useAdminAction } from "@/components/admin/useAdminAction";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import type { HandoverFormState } from "@/features/handovers/formState";
+import { handoverProgress } from "@/features/handovers/handoverProgress";
 import {
   applyChange,
   initialValues,
@@ -117,35 +118,10 @@ export function HandoverForm({
     }
   }
 
-  const filledCount = (lines: readonly { itemId: string }[]) =>
-    lines.filter(
-      (line) =>
-        (values.quantities[line.itemId] ?? 0) !== 0 ||
-        (values.notes[line.itemId] ?? "") !== "",
-    ).length;
-  const hasText = (text: string) => text.trim() !== "";
-  const checklist = [
-    {
-      label: "Controles",
-      value: `${filledCount(state.controls)} de ${state.controls.length}`,
-      done: filledCount(state.controls) > 0,
-    },
-    {
-      label: "Estoque",
-      value: `${filledCount(state.stock)} de ${state.stock.length}`,
-      done: filledCount(state.stock) > 0,
-    },
-    {
-      label: "Ocorrências",
-      value: hasText(values.occurrencesText) ? "Preenchido" : "Vazio",
-      done: hasText(values.occurrencesText),
-    },
-    {
-      label: "Próximo turno",
-      value: hasText(values.nextShiftText) ? "Preenchido" : "Vazio",
-      done: hasText(values.nextShiftText),
-    },
-  ];
+  const checklist = handoverProgress(
+    { controls: state.controls, stock: state.stock },
+    values,
+  );
 
   return (
     <div className="grid gap-6 @min-[1080px]/main:grid-cols-[minmax(0,1fr)_340px]">
@@ -187,7 +163,7 @@ export function HandoverForm({
           <ul className="flex flex-col">
             {checklist.map((entry) => (
               <li
-                key={entry.label}
+                key={entry.key}
                 className="flex items-center justify-between gap-3 border-t py-3.5 first:border-0 first:pt-0"
               >
                 <span className="flex items-center gap-2.5">
