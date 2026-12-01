@@ -37,7 +37,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Textarea } from "@/components/ui/textarea";
-import { showUndoToast } from "@/components/ui/toast-undo";
+import { dismissUndoToast, showUndoToast } from "@/components/ui/toast-undo";
 import {
   type FieldErrors,
   INVALID_INPUT_MESSAGE,
@@ -82,6 +82,15 @@ export function CorrectionForm({
   const { pending, run } = useAdminAction();
   const noteDrafts = useNoteDrafts();
   const reasonRef = useRef<HTMLTextAreaElement>(null);
+  // Os "Desfazer" abertos somem junto com o formulário.
+  const undoToastIds = useRef(new Set<string | number>());
+  useEffect(() => {
+    const ids = undoToastIds.current;
+    return () => {
+      for (const id of ids) dismissUndoToast(id);
+      ids.clear();
+    };
+  }, []);
   // O que a passagem tem hoje: a base do "Era X", da lista de alterações e do `dirty`.
   const [original] = useState(() => initialValues(state));
   const [values, setValues] = useState<FieldValues>(original);
@@ -143,13 +152,14 @@ export function CorrectionForm({
     setValues((current) =>
       applyChange(current, { field: "note", itemId, value: "" }),
     );
-    showUndoToast({
+    const toastId = showUndoToast({
       message: "Observação excluída.",
       onUndo: () =>
         setValues((current) =>
           applyChange(current, { field: "note", itemId, value: previous }),
         ),
     });
+    undoToastIds.current.add(toastId);
   }
 
   // O "Resumo" do hero, o "Cancelar" do rail e o da barra: o mesmo guarda de saída.

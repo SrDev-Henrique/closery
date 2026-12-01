@@ -57,8 +57,11 @@ export function showUndoToast({
   function undo() {
     if (settled) return;
     settled = true;
-    onUndo();
-    toast.dismiss(id);
+    try {
+      onUndo();
+    } finally {
+      toast.dismiss(id);
+    }
   }
 
   emit(UNDO_TOAST_DURATION);

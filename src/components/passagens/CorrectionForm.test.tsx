@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
   showUndoToast: vi.fn(),
+  dismissUndoToast: vi.fn(),
 }));
 
 vi.mock("@/app/(app)/passagens/actions", () => ({
@@ -39,6 +40,7 @@ vi.mock("sonner", () => ({
 }));
 vi.mock("@/components/ui/toast-undo", () => ({
   showUndoToast: mocks.showUndoToast,
+  dismissUndoToast: mocks.dismissUndoToast,
 }));
 
 type CorrectionState = HandoverFormState & { mode: "correction" };
@@ -971,6 +973,33 @@ describe("CorrectionForm: aviso ao fechar a aba (beforeunload, PD-E14)", () => {
       "Rasgada",
     );
     expect(closeTab()).toBe(true);
+  });
+
+  it("excluir uma observação e desmontar fecha o 'Desfazer'", async () => {
+    mocks.showUndoToast.mockReturnValueOnce("undo-c");
+    const { user, unmount } = setup();
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Excluir observação de Fita adesiva",
+      }),
+    );
+    expect(mocks.dismissUndoToast).not.toHaveBeenCalled();
+
+    unmount();
+    expect(mocks.dismissUndoToast).toHaveBeenCalledWith("undo-c");
+  });
+
+  it("Enter no contador não chama a action de correção", async () => {
+    const { user } = setup();
+
+    const field = screen.getByRole("textbox", {
+      name: "Quantidade de Rede de proteção",
+    });
+    await user.click(field);
+    await user.keyboard("{Enter}");
+
+    expect(mocks.correctHandoverAction).not.toHaveBeenCalled();
   });
 
   it("ao desmontar o aviso sai", async () => {

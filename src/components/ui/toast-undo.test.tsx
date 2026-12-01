@@ -84,6 +84,26 @@ describe("showUndoToast", () => {
     expect(screen.queryByText("Observação excluída.")).not.toBeInTheDocument();
   });
 
+  it("se onUndo lançar, o toast fecha mesmo assim", async () => {
+    const onUndo = vi.fn(() => {
+      throw new Error("falhou");
+    });
+    await show({ message: "Observação excluída.", onUndo });
+
+    // O erro do clique é do React; o que importa é o toast não ficar com um botão morto.
+    const onError = (event: ErrorEvent) => event.preventDefault();
+    window.addEventListener("error", onError);
+    try {
+      fireEvent.click(undoButton());
+    } finally {
+      window.removeEventListener("error", onError);
+    }
+    await leave();
+
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Observação excluída.")).not.toBeInTheDocument();
+  });
+
   it("um segundo clique no mesmo toast não desfaz de novo", async () => {
     const onUndo = vi.fn();
     await show({ message: "Observação excluída.", onUndo });

@@ -101,12 +101,13 @@ export function HandoverForm({
   // O "Desfazer" do toast sobrevive à navegação: depois de sair da tela ele não regrava nada, e o toast
   // some junto com o formulário (um "Desfazer" de outra tela não fica inerte na tela).
   const mountedRef = useRef(true);
-  const undoToastId = useRef<string | number | null>(null);
+  const undoToastIds = useRef(new Set<string | number>());
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
-      if (undoToastId.current !== null) dismissUndoToast(undoToastId.current);
+      for (const id of undoToastIds.current) dismissUndoToast(id);
+      undoToastIds.current.clear();
     };
   }, []);
 
@@ -122,6 +123,8 @@ export function HandoverForm({
     return () => {
       for (const [itemId, text] of Object.entries(draftsRef.current)) {
         const value = text.trim();
+        // Campo aberto e apagado não vira exclusão em silêncio: excluir é pela lixeira, com "Desfazer".
+        if (value === "") continue;
         if ((valuesRef.current.notes[itemId] ?? "") === value) continue;
         commitRef.current({ field: "note", itemId, value });
       }
@@ -166,13 +169,14 @@ export function HandoverForm({
     const previous = valuesRef.current.notes[itemId] ?? "";
     if (previous === "") return;
     handleCommit({ field: "note", itemId, value: "" });
-    undoToastId.current = showUndoToast({
+    const toastId = showUndoToast({
       message: "Observação excluída.",
       onUndo: () => {
         if (!mountedRef.current) return;
         handleCommit({ field: "note", itemId, value: previous });
       },
     });
+    undoToastIds.current.add(toastId);
   }
 
   async function flushAll(): Promise<boolean> {

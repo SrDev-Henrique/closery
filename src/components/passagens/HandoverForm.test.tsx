@@ -800,6 +800,35 @@ describe("HandoverForm — observação do item (PD-E6)", () => {
     ).toHaveTextContent("box 4");
   });
 
+  it("excluir duas observações e desmontar fecha os dois 'Desfazer'", async () => {
+    const user = userEvent.setup();
+    mocks.showUndoToast
+      .mockReturnValueOnce("undo-a")
+      .mockReturnValueOnce("undo-b");
+    const view = renderForm({
+      ...STATE,
+      controls: [{ ...REDE, note: "box 4" }],
+      stock: [{ ...STATE.stock[0], note: "pedir mais" }],
+    });
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Excluir observação de Rede de proteção",
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: "Excluir observação de Fita adesiva",
+      }),
+    );
+    expect(mocks.showUndoToast).toHaveBeenCalledTimes(2);
+    expect(mocks.dismissUndoToast).not.toHaveBeenCalled();
+
+    view.unmount();
+    expect(mocks.dismissUndoToast).toHaveBeenCalledWith("undo-a");
+    expect(mocks.dismissUndoToast).toHaveBeenCalledWith("undo-b");
+  });
+
   it("o 'Desfazer' depois que o formulário saiu da tela não grava nada, e o toast fecha com ele", async () => {
     const user = userEvent.setup();
     const view = render(
@@ -887,6 +916,25 @@ describe("HandoverForm — observação do item (PD-E6)", () => {
 
       await user.click(addNote());
       await user.type(noteField(), "   ");
+      view.unmount();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(noteSaves()).toHaveLength(0);
+    });
+
+    it("observação salva aberta e apagada não vira exclusão ao desmontar", async () => {
+      const user = userEvent.setup();
+      const view = renderForm({
+        ...STATE,
+        controls: [{ ...REDE, note: "box 4" }],
+      });
+
+      await user.click(
+        screen.getByRole("button", {
+          name: "Editar observação de Rede de proteção",
+        }),
+      );
+      await user.clear(noteField());
       view.unmount();
       await new Promise((resolve) => setTimeout(resolve, 50));
 
