@@ -178,10 +178,10 @@ Spec aprovada em `docs/superpowers/specs/2026-11-28-visual-passagens-design.md`,
 > **Estado real (auditoria de 2026-11-30):** o PR #10 foi mergeado na `main` sem a C4 (pixel), a C5 (legibilidade), a
 > revisão final, os documentos e o portão listados abaixo como pendentes. A tela ficou **perto do handoff**, com
 > divergências e a cobertura de testes reduzida (de 43 para 13 casos nos dois arquivos principais). As regressões
-> foram corrigidas no hotfix de 2026-11-30; o resto é a P120.
+> foram corrigidas no hotfix de 2026-11-30; o resto ficou na P120, resolvida no fechamento de 2026-12-01 (abaixo).
 
 - ✅ 12 tarefas de implementação commitadas: dados e paginação de 20, utilitários puros, tokens de menu e sombras, `ui/select`, `Pagination` numerada, extração do `Segmented`, linha rica e grupos por dia, seletor `fit`, filtros desktop, folha de filtros, config/seed visual e composição da página
-- ✅ P34 e P36 com `Atualização` datada (o horário exibido é o atual; o "salvo por" do rascunho ficou visível); P61 item 3 com `Atualização` (ficou visível, não foi corrigido)
+- ✅ P34 e P36 com `Atualização` datada (o horário exibido é o atual; o "salvo por" do rascunho ficou visível); P61 item 3 com `Atualização` (no PR #10 ficou visível sem correção; o hotfix de 2026-11-30 saneou o `?turno=` e o fechamento o testou)
 - ✅ E2E com build: 57 cenários verdes; `check-types` e `lint` limpos; build de produção verde depois da correção do avatar do vazio (que era importado de módulo `server-only` num componente client)
 - ✅ C4 (pixel), C5 (legibilidade), revisão final, rodada de correções, documentos e portão: feitos no fechamento (abaixo)
 
