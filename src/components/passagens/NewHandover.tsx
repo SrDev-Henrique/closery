@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import {
@@ -121,9 +122,10 @@ export async function NewHandover({ searchParams }: NewHandoverProps) {
   });
   if (!target) {
     return (
-      <div className="flex flex-col gap-6">
-        <PageTitle />
-        {picker}
+      <div className="flex flex-col">
+        <PageTitle className="gap-7 pb-8 max-md:gap-5 max-md:pb-6">
+          {picker}
+        </PageTitle>
         <EmptyCard
           tone="sector"
           color={sector.color}
@@ -142,6 +144,7 @@ export async function NewHandover({ searchParams }: NewHandoverProps) {
                 className={EMPTY_CARD_ACTION_ON_PASTEL_CLASS}
               >
                 Ir para Turnos
+                <ArrowRight aria-hidden className="size-[18px]" />
               </Link>
             ) : undefined
           }
