@@ -1,27 +1,43 @@
 import Link from "next/link";
 
 import { Pagination } from "@/components/admin/Pagination";
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import type { Page } from "@/features/admin/pagination";
+import { UserAvatar } from "@/components/app-shell/UserAvatar";
+import { OPERATION_PAGE_SIZE, type Page } from "@/features/admin/pagination";
+import { avatarTilt } from "@/features/handovers/historyPresentation";
 import { formatDateBR, saoPauloParts } from "@/features/handovers/saoPaulo";
 import { destinationLabel } from "@/features/requests/text";
 import type { RequestListItem } from "@/features/requests/types";
 import { REQUESTS_PATH, requestHref } from "@/features/requests/urls";
+import { SECTOR_COLOR_BG } from "@/features/sectors/colors";
+import { avatarUrl } from "@/lib/avatarUrl";
+import { cn } from "@/lib/utils";
 
 import { RequestStatusBadge } from "./RequestStatusBadge";
 import { StaleBadge } from "./StaleBadge";
 
-// Tabela: lista plana paginada (a Tabela é o arquivo, sem a janela de 30 dias).
-// O contêiner do primitivo rola na horizontal sozinho: a página nunca rola.
-// O link da descrição é o alvo de toque da linha (44px no celular).
+// As colunas do protótipo, escritas por extenso (o Tailwind só gera o que encontra como texto no código).
+// Com Setor: Descrição, Setor, Destino, Itens, Quem criou, Criada em, Status, Dias no status.
+const COLUMNS_WITH_SECTOR =
+  "grid-cols-[minmax(220px,2.4fr)_100px_minmax(150px,1.3fr)_48px_128px_100px_minmax(190px,1.5fr)_92px]";
+const COLUMNS_PLAIN =
+  "grid-cols-[minmax(240px,2.6fr)_minmax(160px,1.3fr)_48px_128px_100px_minmax(190px,1.5fr)_92px]";
+
+const HEAD_CLASS =
+  "font-mono text-[11px] leading-[normal] font-medium tracking-[0.06em] text-muted-foreground uppercase";
+
+function Head({ children, right }: { children: string; right?: boolean }) {
+  return (
+    <span role="columnheader" className={cn(HEAD_CLASS, right && "text-right")}>
+      {children}
+    </span>
+  );
+}
+
+// Tabela: lista plana paginada (a Tabela é o arquivo, sem a janela de 30 dias), 20 por página e numerada.
+// É uma grade de <div> com os papéis de tabela (SE-E15): `border-radius` não funciona em <tr>, e o raio 18 da
+// linha e o 28 do contêiner são do desenho. O elemento `role="table"` rola na horizontal sozinho: a página nunca rola.
+// A linha inteira abre o preview pelo link esticado da descrição (`after:absolute`, a linha é `relative`), que é
+// também o alvo de toque (44px no celular). Sem JavaScript: Server Component; só a paginação traz uma ilha.
 export function RequestTable({
   page,
   showSector,
@@ -31,63 +47,132 @@ export function RequestTable({
   showSector: boolean;
   pageParams: Record<string, string>;
 }) {
+  const columns = showSector ? COLUMNS_WITH_SECTOR : COLUMNS_PLAIN;
   return (
-    <div className="flex flex-col gap-4">
-      <Table>
-        <TableCaption className="sr-only">Solicitações</TableCaption>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Descrição</TableHead>
-            {showSector && <TableHead>Setor</TableHead>}
-            <TableHead>Destino</TableHead>
-            <TableHead className="text-right">Itens</TableHead>
-            <TableHead>Quem criou</TableHead>
-            <TableHead className="text-right">Criada em</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="text-right">Dias no status</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {page.rows.map((row) => (
-            <TableRow key={row.id}>
-              <TableCell className="max-w-xs whitespace-normal">
-                <Link
-                  href={requestHref(row.id)}
-                  scroll={false}
-                  className="inline-flex min-h-9 items-center font-medium underline-offset-4 hover:underline max-md:min-h-11"
+    <div>
+      <div className="overflow-hidden rounded-[28px] bg-card">
+        <div
+          role="table"
+          aria-label="Solicitações"
+          data-slot="request-table"
+          className="overflow-x-auto overflow-y-hidden overscroll-x-contain"
+        >
+          <div
+            className={cn(
+              "py-1.5",
+              showSector ? "min-w-[1080px]" : "min-w-[980px]",
+            )}
+          >
+            <div role="rowgroup">
+              <div
+                role="row"
+                className={cn("grid items-center gap-x-4 px-5 py-3", columns)}
+              >
+                <Head>Descrição</Head>
+                {showSector && <Head>Setor</Head>}
+                <Head>Destino</Head>
+                <Head right>Itens</Head>
+                <Head>Quem criou</Head>
+                <Head right>Criada em</Head>
+                <Head>Status</Head>
+                <Head right>Dias no status</Head>
+              </div>
+            </div>
+            <div role="rowgroup">
+              {page.rows.map((row, index) => (
+                <div
+                  key={row.id}
+                  role="row"
+                  className={cn(
+                    "relative mx-1.5 grid min-h-16 items-center gap-x-4 rounded-[18px] px-3.5 py-2.5 text-sm leading-[normal] transition-colors hover:bg-accent motion-reduce:transition-none",
+                    columns,
+                    index > 0 && "shadow-[inset_0_1px_0_var(--border)]",
+                  )}
                 >
-                  <span className="line-clamp-2">{row.description}</span>
-                </Link>
-              </TableCell>
-              {showSector && <TableCell>{row.sectorName}</TableCell>}
-              <TableCell>
-                {destinationLabel(row.destinationName, row.destinationIsOther)}
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {row.itemCount}
-              </TableCell>
-              <TableCell>{row.createdByName}</TableCell>
-              <TableCell className="text-right tabular-nums">
-                {formatDateBR(saoPauloParts(row.createdAt).date)}
-              </TableCell>
-              <TableCell>
-                <div className="flex flex-wrap items-center gap-1">
-                  <RequestStatusBadge status={row.status} />
-                  {row.stale && <StaleBadge days={row.daysInStatus} />}
+                  <div role="cell" className="min-w-0">
+                    <Link
+                      href={requestHref(row.id)}
+                      scroll={false}
+                      draggable={false}
+                      className="inline-flex min-h-9 max-w-full items-center font-heading text-[15px] leading-[1.3] font-bold outline-none after:absolute after:inset-0 after:rounded-[18px] focus-visible:after:ring-3 focus-visible:after:ring-ring/50 max-md:min-h-11"
+                    >
+                      <span className="line-clamp-2 break-words">
+                        {row.description}
+                      </span>
+                    </Link>
+                  </div>
+                  {showSector && (
+                    <div
+                      role="cell"
+                      className="flex min-w-0 items-center gap-[7px]"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={cn(
+                          "size-[7px] flex-none rounded-full",
+                          SECTOR_COLOR_BG[row.sectorColor],
+                        )}
+                      />
+                      <span className="min-w-0 truncate">{row.sectorName}</span>
+                    </div>
+                  )}
+                  <div
+                    role="cell"
+                    className="min-w-0 leading-[1.35] break-words"
+                  >
+                    {destinationLabel(
+                      row.destinationName,
+                      row.destinationIsOther,
+                    )}
+                  </div>
+                  <div
+                    role="cell"
+                    className="text-right font-semibold tabular-nums"
+                  >
+                    {row.itemCount}
+                  </div>
+                  <div role="cell" className="flex min-w-0 items-center gap-2">
+                    <UserAvatar
+                      src={avatarUrl(row.createdById)}
+                      size={26}
+                      tilt={Number.parseFloat(avatarTilt(row.id))}
+                    />
+                    <span className="min-w-0 truncate">
+                      {row.createdByName}
+                    </span>
+                  </div>
+                  <div
+                    role="cell"
+                    className="text-right font-mono text-[13px] leading-[normal] font-medium tabular-nums"
+                  >
+                    {formatDateBR(saoPauloParts(row.createdAt).date)}
+                  </div>
+                  <div role="cell" className="flex flex-wrap gap-1">
+                    <RequestStatusBadge status={row.status} size="lg" />
+                    {row.stale && (
+                      <StaleBadge days={row.daysInStatus} size="lg" />
+                    )}
+                  </div>
+                  <div
+                    role="cell"
+                    className="text-right font-mono text-[13px] leading-[normal] font-medium tabular-nums"
+                  >
+                    {row.daysInStatus}
+                  </div>
                 </div>
-              </TableCell>
-              <TableCell className="text-right tabular-nums">
-                {row.daysInStatus}
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
       <Pagination
         page={page.page}
         pageCount={page.pageCount}
         pathname={REQUESTS_PATH}
         params={pageParams}
+        variant="numbered"
+        total={page.total}
+        pageSize={OPERATION_PAGE_SIZE}
       />
     </div>
   );

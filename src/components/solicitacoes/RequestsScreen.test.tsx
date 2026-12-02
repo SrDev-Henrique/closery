@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { chooseSectorAction } from "@/app/(app)/actions";
 import { db } from "@/db";
-import { CHOICE_LIST_LIMIT } from "@/features/admin/pagination";
+import {
+  CHOICE_LIST_LIMIT,
+  OPERATION_PAGE_SIZE,
+} from "@/features/admin/pagination";
 import { authzOf } from "../../../test/authz";
 import { spDate } from "../../../test/clock";
 import { resetDb } from "../../../test/db";
@@ -684,12 +687,16 @@ describe("RequestsScreen", () => {
     const cells = within(row).getAllByRole("cell");
     expect(cells[2]).toHaveTextContent("1");
     expect(cells[3]).toHaveTextContent("Ana Teste");
+    expect(cells[3]?.querySelector("img")).toHaveAttribute(
+      "src",
+      `/api/avatar/v1/${ana.id}`,
+    );
     expect(cells[4]).toHaveTextContent("18/11/2026");
     expect(cells[6]).toHaveTextContent("5");
     expect(within(row).getByText("Parada há 5 dias")).toBeInTheDocument();
   });
 
-  it("a Tabela não aplica a janela de 30 dias e pagina de 20 em 20", async () => {
+  it("a Tabela não aplica a janela de 30 dias e pagina de 20 em 20, numerada", async () => {
     const { sector, ana } = await seed();
     for (let index = 0; index < 45; index += 1) {
       await insertRequest(db, {
@@ -706,17 +713,42 @@ describe("RequestsScreen", () => {
     await renderScreen({ visao: "tabela" });
 
     expect(screen.getByText("45 solicitações")).toBeInTheDocument();
-    expect(screen.getAllByRole("row")).toHaveLength(21);
-    expect(screen.getByText("Página 1 de 3")).toBeInTheDocument();
+    expect(screen.getAllByRole("row")).toHaveLength(OPERATION_PAGE_SIZE + 1);
+    expect(screen.getByText("Mostrando 1–20 de 45")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Próxima" })).toHaveAttribute(
       "href",
       "/solicitacoes?visao=tabela&pagina=2",
     );
-    cleanup();
+    expect(screen.getByRole("link", { name: "Página 3" })).toHaveAttribute(
+      "href",
+      "/solicitacoes?visao=tabela&pagina=3",
+    );
+  });
 
-    await renderScreen({ visao: "tabela", pagina: "3" });
+  it.each([
+    ["3", "última página"],
+    ["99", "página além do fim (cai na última)"],
+  ])("a Tabela na página %s (%s) mostra as 5 últimas, com o intervalo fechando no total", async (pagina) => {
+    const { sector, ana } = await seed();
+    for (let index = 0; index < 45; index += 1) {
+      await insertRequest(db, {
+        sectorId: sector.id,
+        createdBy: ana.id,
+        description: `Antiga ${String(index).padStart(2, "0")}`,
+        status: "delivered",
+        createdAt: new Date(NOW.getTime() - (60 + index) * DAY),
+        statusChangedAt: new Date(NOW.getTime() - (50 + index) * DAY),
+      });
+    }
+    operator(sector.id, ana.id);
+
+    await renderScreen({ visao: "tabela", pagina });
+
     expect(screen.getAllByRole("row")).toHaveLength(6);
-    expect(screen.getByText("Página 3 de 3")).toBeInTheDocument();
+    expect(screen.getByText("Mostrando 41–45 de 45")).toBeInTheDocument();
+    expect(screen.getByText("Antiga 44")).toBeInTheDocument();
+    expect(screen.queryByText("Antiga 00")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Próxima" })).toBeNull();
   });
 
   it("no Quadro Entregue só traz os últimos 30 dias, e com período a nota some", async () => {

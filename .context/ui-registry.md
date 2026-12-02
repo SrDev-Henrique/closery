@@ -1532,10 +1532,10 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 ### RequestTable
 - **Status:** ✅ pronto (2026-11-24)
 - **Local:** `src/components/solicitacoes/RequestTable.tsx`
-- **Propósito:** a Tabela: lista plana paginada (50 por página), sem a janela de 30 dias.
-- **Como funciona:** server-safe; `TableCaption` "Solicitações" só para leitor de tela; colunas Descrição (link com `scroll={false}`) · Setor (admin em Todos os setores) · Destino · Itens · Quem criou · Criada em · Status (selo, mais o de parada) · Dias no status; as numéricas à direita com `tabular-nums`; o contêiner do primitivo rola na horizontal. Paginação que preserva os filtros.
-- **Usa:** `Table`, `Pagination`, `RequestStatusBadge`, `StaleBadge`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-11-24 — revisão final: o corte de 2 linhas da descrição (`line-clamp-2`) fica num `span` dentro do Link `inline-flex`.
+- **Propósito:** a Tabela: lista plana paginada (20 por página, numerada), sem a janela de 30 dias.
+- **Como funciona:** server-safe; uma grade de `div` com os papéis de tabela (`role="table"` com o nome "Solicitações" e `data-slot="request-table"`, `rowgroup`, `row`, `columnheader`, `cell`) num contêiner `bg-card` de raio 28; o `role="table"` rola na horizontal (largura mínima 980, 1080 com Setor); cabeçalho mono 11 maiúsculo; linhas de 64 (`min-h-16`), raio 18, hover `--accent`, separador `inset 0 1px 0` na cor da borda; colunas Descrição (link esticado pela linha, `draggable={false}`, 44px no celular) · Setor (admin em Todos os setores, com a bolinha de 7 `SECTOR_COLOR_BG`) · Destino · Itens · Quem criou (`UserAvatar` 26 pela rota de avatares) · Criada em · Status (`RequestStatusBadge size="lg"` mais o de parada) · Dias no status; as numéricas à direita com `tabular-nums`. `Pagination variant="numbered"` com `total` e `OPERATION_PAGE_SIZE`, que preserva os filtros.
+- **Usa:** `Pagination`, `UserAvatar`, `RequestStatusBadge`, `StaleBadge`, `SECTOR_COLOR_BG`, `avatarUrl`, `avatarTilt`.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-11-24 — revisão final: o corte de 2 linhas da descrição (`line-clamp-2`) fica num `span` dentro do Link `inline-flex`. 2026-12-01 — Solicitações refeita (Task 17): vira grade de `div` com papéis de tabela (o `Table` do shadcn sai daqui; o primitivo segue nos cadastros do admin), 20 por página e paginação numerada, avatar 26, bolinha do setor e selos `lg`.
 
 ### RequestDetail
 - **Status:** ✅ pronto (2026-11-24)
