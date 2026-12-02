@@ -62,6 +62,18 @@ export function tableSummary(total: number): string {
   return pluralize(total, "solicitação", "solicitações");
 }
 
+/**
+ * Subtítulo da Lista quando Status = Cancelada (o Quadro vira Lista): "3 canceladas
+ * nos últimos 30 dias" (sem período escolhido) ou "3 canceladas". Mesma janela do
+ * `boardSummary`.
+ */
+export function cancelledSummary(total: number, closedWindow: boolean): string {
+  const summary = pluralize(total, "cancelada", "canceladas");
+  return closedWindow
+    ? `${summary} nos últimos ${CLOSED_WINDOW_DAYS} dias`
+    : summary;
+}
+
 /** O texto do "Outro" ganha a marca; o nome da lista fica como está. */
 export function destinationLabel(name: string, isOther: boolean): string {
   return isOther ? `${name} (outro destino)` : name;
