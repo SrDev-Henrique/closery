@@ -43,13 +43,13 @@ function pointerIsCoarse(): boolean {
   );
 }
 
-// Coluna válida = a de um status em `moveTargets` do status do cartão: as outras duas do Quadro (de Entregue
-// dá para voltar a Solicitada ou a Em separação); Cancelada não é coluna, então nunca é alvo.
 // O arrasto é o nosso quando carrega o tipo que o `dragstart` grava (arquivo e link de fora não o têm).
 function isOurDrag(event: DragEvent): boolean {
   return Array.from(event.dataTransfer.types).includes(DRAG_TYPE);
 }
 
+// Coluna válida = a de um status em `moveTargets` do status do cartão: as outras duas do Quadro (de Entregue
+// dá para voltar a Solicitada ou a Em separação); Cancelada não é coluna, então nunca é alvo.
 function accepts(from: RequestStatus, to: BoardStatus): boolean {
   return moveTargets(from).includes(to);
 }
