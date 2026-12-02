@@ -6,6 +6,7 @@ import {
 } from "@/components/admin/PaginationControls";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { buildPageHref, pageWindow } from "@/features/admin/pagination";
+import { cn } from "@/lib/utils";
 
 export function Pagination({
   page,
@@ -17,6 +18,7 @@ export function Pagination({
   variant = "compact",
   total,
   pageSize,
+  className,
 }: {
   page: number;
   pageCount: number;
@@ -31,6 +33,8 @@ export function Pagination({
   variant?: "compact" | "numbered";
   total?: number;
   pageSize?: number;
+  // Só a numerada: o espaço acima (padrão `mt-8`; a Tabela de Solicitações usa 24).
+  className?: string;
 }) {
   if (pageCount <= 1) return null;
 
@@ -49,7 +53,10 @@ export function Pagination({
     return (
       <nav
         aria-label={label}
-        className="mt-8 flex flex-wrap items-center justify-between gap-4"
+        className={cn(
+          "mt-8 flex flex-wrap items-center justify-between gap-4",
+          className,
+        )}
       >
         <span className="font-mono text-[13px] leading-[normal] font-medium text-muted-foreground">
           {`Mostrando ${from}–${to} de ${grandTotal}`}

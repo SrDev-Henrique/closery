@@ -84,7 +84,7 @@ export function RequestTable({
                   key={row.id}
                   role="row"
                   className={cn(
-                    "relative mx-1.5 grid min-h-16 items-center gap-x-4 rounded-[18px] px-3.5 py-2.5 text-sm leading-[normal] transition-colors hover:bg-accent motion-reduce:transition-none",
+                    "relative mx-1.5 grid min-h-21 items-center gap-x-4 rounded-[18px] px-3.5 py-2.5 text-sm leading-[normal] transition-colors hover:bg-accent motion-reduce:transition-none",
                     columns,
                     index > 0 && "shadow-[inset_0_1px_0_var(--border)]",
                   )}
@@ -148,9 +148,17 @@ export function RequestTable({
                     {formatDateBR(saoPauloParts(row.createdAt).date)}
                   </div>
                   <div role="cell" className="flex flex-wrap gap-1">
-                    <RequestStatusBadge status={row.status} size="lg" />
+                    <RequestStatusBadge
+                      status={row.status}
+                      size="lg"
+                      className="px-2"
+                    />
                     {row.stale && (
-                      <StaleBadge days={row.daysInStatus} size="lg" />
+                      <StaleBadge
+                        days={row.daysInStatus}
+                        size="lg"
+                        className="px-2"
+                      />
                     )}
                   </div>
                   <div
@@ -173,6 +181,7 @@ export function RequestTable({
         variant="numbered"
         total={page.total}
         pageSize={OPERATION_PAGE_SIZE}
+        className="mt-6"
       />
     </div>
   );

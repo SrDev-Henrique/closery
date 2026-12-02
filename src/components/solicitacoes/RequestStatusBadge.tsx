@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { REQUEST_STATUS_LABEL } from "@/features/requests/status";
 import type { RequestStatus } from "@/lib/requestStatuses";
+import { cn } from "@/lib/utils";
 
 import { REQUEST_STATUS_STYLE } from "./statusStyle";
 
@@ -13,14 +14,20 @@ export function RequestStatusBadge({
   status,
   showIcon = true,
   size = "md",
+  className,
 }: {
   status: RequestStatus;
   showIcon?: boolean;
   size?: "md" | "lg";
+  className?: string;
 }) {
   const { icon: Icon, badgeClass } = REQUEST_STATUS_STYLE[status];
   return (
-    <Badge variant="secondary" size={size} className={badgeClass}>
+    <Badge
+      variant="secondary"
+      size={size}
+      className={cn(badgeClass, className)}
+    >
       {showIcon && <Icon aria-hidden="true" />}
       {REQUEST_STATUS_LABEL[status]}
     </Badge>
