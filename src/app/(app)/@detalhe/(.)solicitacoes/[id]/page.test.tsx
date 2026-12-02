@@ -1,7 +1,13 @@
 import { render, screen } from "@testing-library/react";
-import { isValidElement, type ReactElement, type ReactNode } from "react";
+import {
+  Children,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { RequestDetailSkeleton } from "@/components/solicitacoes/RequestDetailSkeleton";
 import { RequestSheet } from "@/components/solicitacoes/RequestSheet";
 import InterceptedRequestPage from "./page";
 
@@ -34,5 +40,18 @@ describe("detalhe interceptado: fallback de carregamento", () => {
       screen.getByRole("dialog", { name: "Carregando solicitação" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Carregando solicitação")).toHaveClass("sr-only");
+  });
+
+  it("o esqueleto do fallback é o do preview (uma coluna, com a barra de selos), não o da página", () => {
+    const fallback = loadingFallback() as ReactElement<{
+      children: ReactNode;
+    }>;
+    const skeleton = Children.toArray(fallback.props.children).find(
+      (child): child is ReactElement<{ layout?: string }> =>
+        isValidElement(child) && child.type === RequestDetailSkeleton,
+    );
+
+    expect(skeleton).toBeDefined();
+    expect(skeleton?.props.layout).toBe("sheet");
   });
 });

@@ -1597,8 +1597,9 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Status:** ✅ pronto (2026-11-24)
 - **Local:** `src/components/solicitacoes/RequestDetailSkeleton.tsx`
 - **Propósito:** esqueleto do detalhe (`aria-busy`) enquanto a página completa ou o Sheet leem o banco.
-- **Usa:** `Skeleton`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 12).
+- **Como funciona:** server-safe, só blocos (sem texto); prop `layout` (`"page"` por padrão, ou `"sheet"`). `page`: o link de 44, o selo de 30, o `h1` em duas linhas (36, 48 e 60 como o real: `@min-[900px]/main`) e a descrição, e a grade do `RequestDetailBody` com dois cartões `panel` à esquerda (Itens e Comentários) e três à direita (Mudar status, Dados e Linha do tempo). `sheet`: uma coluna só (nunca duas), com o espaço dos selos da barra (`data-slot="request-sheet-status"`, o primeiro filho, ao lado do "Fechar" real do `RequestSheet`) e os blocos do corpo; o fallback do `@detalhe` passa `layout="sheet"`.
+- **Usa:** `Skeleton`, `RequestDetailBody`.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 12). 2026-12-02 — Solicitação completa refeita (Task 16): prop `layout` com as duas peles (SF-E23).
 
 ### RequestStatusActions
 - **Status:** ✅ pronto (2026-11-24)
