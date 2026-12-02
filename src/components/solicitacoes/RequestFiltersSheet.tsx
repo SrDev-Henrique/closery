@@ -181,6 +181,7 @@ export function RequestFiltersSheet({
 
       <SheetSection title="Destino">
         <CheckList
+          size="lg"
           label="Destino"
           value={filters.destination ?? ALL_VALUE}
           options={destinationOptions(choices.destinations)}
@@ -205,6 +206,7 @@ export function RequestFiltersSheet({
       {choices.items.length > 0 && (
         <SheetSection title="Item">
           <CheckList
+            size="lg"
             label="Item"
             value={filters.itemId ?? ALL_VALUE}
             options={itemOptions(choices.items, choices.allSectors)}

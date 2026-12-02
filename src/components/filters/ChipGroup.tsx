@@ -11,7 +11,7 @@ import { PressButton } from "@/components/motion/PressButton";
 // chips), igual aos chips do sheet de Passagens no celular. Classes inteiras e estáticas.
 const CHIP_SIZE = {
   md: "h-11 min-w-11",
-  sm: "h-10 min-w-10 max-md:h-11 max-md:min-w-11",
+  sm: "h-10 min-w-10 leading-[normal] max-md:h-11 max-md:min-w-11",
 } as const;
 
 /** Chips de escolha única (Turno, Situação, Status): um rádio por opção, pílula de 44px (`sm`: 40, com área de 44 no celular). */

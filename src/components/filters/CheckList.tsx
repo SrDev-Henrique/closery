@@ -6,21 +6,29 @@ import { Check } from "lucide-react";
 
 import type { FilterOption } from "@/components/filters/types";
 
+const ROW_WEIGHT = {
+  md: { on: "font-semibold", off: "font-normal" },
+  lg: { on: "font-bold", off: "font-medium" },
+} as const;
+
 /**
  * Lista de uma escolha só da folha de filtros (Item): linhas coladas dentro de uma superfície `accent`.
  * Medidas do protótipo: linha de 46px, raio 18, padding 8/14/8/12, gap 10, 14,5px com entrelinha 1,35;
  * o `Check` de 16px fica sempre reservado (`opacity-0` nas outras) e a marcada vai em 600.
+ * `size="lg"` é o de Solicitações (protótipo): 15px, 500 e a marcada em 700.
  */
 export function CheckList({
   label,
   value,
   options,
   onChange,
+  size = "md",
 }: {
   label: string;
   value: string;
   options: readonly FilterOption[];
   onChange: (value: string) => void;
+  size?: "md" | "lg";
 }) {
   return (
     <RadioGroup
@@ -33,9 +41,9 @@ export function CheckList({
         <Radio.Root
           key={option.value}
           value={option.value}
-          className={`flex min-h-[46px] items-center gap-2.5 rounded-[18px] py-2 pr-3.5 pl-3 text-left text-[14.5px] leading-[1.35] outline-none focus-visible:outline-solid focus-visible:ring-2 focus-visible:ring-ring ${
-            value === option.value ? "font-semibold" : "font-normal"
-          }`}
+          className={`flex min-h-[46px] items-center gap-2.5 rounded-[18px] py-2 pr-3.5 pl-3 text-left leading-[1.35] outline-none focus-visible:outline-solid focus-visible:ring-2 focus-visible:ring-ring ${
+            size === "lg" ? "text-[15px]" : "text-[14.5px]"
+          } ${ROW_WEIGHT[size][value === option.value ? "on" : "off"]}`}
         >
           <Check
             aria-hidden="true"

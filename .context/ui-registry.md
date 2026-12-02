@@ -1314,7 +1314,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** escolha única em chips (Turno, Situação) dentro da folha de filtros.
 - **Como funciona:** `"use client"`; `RadioGroup` do Base UI com `aria-label={label}`; cada opção é um `Radio.Root` pílula de 44px (`h-11 min-w-11`, `px-4`, Satoshi 14/700), `bg-primary text-primary-foreground` no marcado e `bg-accent text-foreground` nos outros; foco por contorno com anel `ring`.
 - **Usa:** `Radio`, `RadioGroup`, `FilterOption`, tokens `primary`, `accent`.
-- **Histórico:** 2026-12-01 - Fechamento de Passagens (Task 3): extraído de `HistoryFiltersSheet`. 2026-12-01 - Fechamento de Passagens (Task 9): o chip (`Radio.Root` com `nativeButton`) renderiza o `PressButton` e aperta a 0,97; altura de 44px e classes iguais. 2026-12-01 - Solicitações refeita (Task 5): prop `size` (`"md"` padrão, o de hoje: `h-11 min-w-11`; `"sm"`: `h-10 min-w-10` em md+ e 44 visuais abaixo de 860, `max-md:h-11 max-md:min-w-11`, T7) para os chips do sheet de Solicitações (40 no protótipo). Passagens não passa nada e não muda.
+- **Histórico:** 2026-12-01 - Fechamento de Passagens (Task 3): extraído de `HistoryFiltersSheet`. 2026-12-01 - Fechamento de Passagens (Task 9): o chip (`Radio.Root` com `nativeButton`) renderiza o `PressButton` e aperta a 0,97; altura de 44px e classes iguais. 2026-12-01 - Solicitações refeita (Task 5): prop `size` (`"md"` padrão, o de hoje: `h-11 min-w-11`; `"sm"`: `h-10 min-w-10` em md+ e 44 visuais abaixo de 860, `max-md:h-11 max-md:min-w-11`, T7) para os chips do sheet de Solicitações (40 no protótipo). Passagens não passa nada e não muda. ChipGroup sm: entrelinha normal no rótulo (texto no lugar do protótipo de Solicitações)
 
 ### CheckList
 
@@ -1323,7 +1323,7 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** escolha única em lista com visto (Item) dentro da folha de filtros; o `ItemList` de antes.
 - **Como funciona:** `"use client"`; `RadioGroup` com `aria-label={label}` num bloco `bg-accent` de raio 22 e padding 4; cada linha é um `Radio.Root` de no mínimo 46px, raio 18, com `Check` de 16px (`opacity-100` na marcada e `opacity-0` nas outras, para o texto não pular) e a marcada em semibold.
 - **Usa:** `Radio`, `RadioGroup`, `Check`, `FilterOption`, token `accent`.
-- **Histórico:** 2026-12-01 - Fechamento de Passagens (Task 3): extraído de `HistoryFiltersSheet` (o `ItemList`), ganhando a prop `label`. 2026-12-01 - Fechamento do visual de Passagens (Task 17): linhas coladas (sem gap), 46px, raio 18, padding 8/14/8/12, gap 10, Geist 14,5px/1,35, Check reservado, nome longo quebra.
+- **Histórico:** 2026-12-01 - Fechamento de Passagens (Task 3): extraído de `HistoryFiltersSheet` (o `ItemList`), ganhando a prop `label`. 2026-12-01 - Fechamento do visual de Passagens (Task 17): linhas coladas (sem gap), 46px, raio 18, padding 8/14/8/12, gap 10, Geist 14,5px/1,35, Check reservado, nome longo quebra. CheckList ganha size lg (15px, 500, marcada em 700) para o sheet de Solicitações; md segue 14,5 do de Passagens
 
 ### CorrectionForm
 - **Status:** ✅ pronto (2026-11-21)
