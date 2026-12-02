@@ -86,6 +86,7 @@ export async function RequestDetail({
                   status={detail.status}
                   description={detail.description}
                   canCancel={capabilities.canCancel}
+                  layout={variant}
                 />
               </PanelSection>
             ) : null
@@ -157,6 +158,7 @@ export async function RequestDetail({
             status={detail.status}
             description={detail.description}
             canCancel={capabilities.canCancel}
+            layout={variant}
           />
         </section>
       )}

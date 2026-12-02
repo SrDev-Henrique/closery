@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleX } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -23,10 +24,12 @@ export function CancelRequestDialog({
   requestId,
   from,
   disabled = false,
+  triggerClassName,
 }: {
   requestId: string;
   from: RequestStatus;
   disabled?: boolean;
+  triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -43,8 +46,16 @@ export function CancelRequestDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger
         disabled={disabled}
-        render={<Button type="button" variant="destructive" />}
+        render={
+          <Button
+            type="button"
+            variant="danger-soft"
+            size="pill-md"
+            className={triggerClassName}
+          />
+        }
       >
+        <CircleX aria-hidden="true" />
         Cancelar solicitação
       </DialogTrigger>
       <DialogContent showCloseButton={false}>
