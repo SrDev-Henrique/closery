@@ -167,16 +167,16 @@ describe(".context/pendencias.md", () => {
     ).toBe(true);
   });
 
-  it("Fase 4: P44 e P47 entraram como Aberto, não triado (a P46 fechou na Solicitações refeita)", () => {
-    for (const id of ["P44", "P47"]) {
+  it("Fase 4: P44 entrou como Aberto, não triado (a P46 e a P47 fecharam nas refeitas)", () => {
+    for (const id of ["P44"]) {
       const entry = entries.get(id);
       expect(entry?.state, id).toBe("Aberto, não triado");
       expect(entry?.section, id).toBe("1");
     }
   });
 
-  it("Fase 5: P53 a P61 entraram como Aberto, não triado (menos a P56, fechada na Solicitações refeita)", () => {
-    for (const id of ["P53", "P54", "P55", "P57", "P58", "P59", "P60", "P61"]) {
+  it("Fase 5: P53 a P61 entraram como Aberto, não triado (menos a P56 e a P54, fechadas nas refeitas)", () => {
+    for (const id of ["P53", "P55", "P57", "P58", "P59", "P60", "P61"]) {
       const entry = entries.get(id);
       expect(entry?.state, id).toBe("Aberto, não triado");
       expect(entry?.section, id).toBe("1");
@@ -307,5 +307,24 @@ describe(".context/pendencias.md", () => {
     }
     expect(entries.get("P61")?.updates).toContain("2026-12-02");
     expect(entries.get("P122")?.updates).toContain("2026-12-02");
+  });
+
+  it("Solicitação completa refeita: P47 e P54 resolvidas; P44 e P122 com Atualização; P133 a P136 entraram", () => {
+    for (const id of ["P47", "P54"]) {
+      const entry = entries.get(id);
+      expect(entry?.state, id).toBe("Resolvido");
+      expect(entry?.section, id).toBe("5");
+      expect(index.get(id), `${id}: índice`).toBe("Resolvido");
+      expect(entry?.updates, id).toContain("2026-12-02");
+    }
+    for (const id of ["P44", "P122"]) {
+      expect(entries.get(id)?.state, id).toBe("Aberto, não triado");
+      expect(entries.get(id)?.updates, id).toContain("2026-12-02");
+    }
+    for (const id of ["P133", "P134", "P135", "P136"]) {
+      const entry = entries.get(id);
+      expect(entry?.state, id).toBe("Aberto, não triado");
+      expect(entry?.section, id).toBe("1");
+    }
   });
 });
