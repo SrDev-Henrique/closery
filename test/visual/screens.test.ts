@@ -1304,9 +1304,8 @@ describe("screens/solicitacao-detalhe.mjs (handoff #5 e #4 §8, spec §10.2)", (
       for (const steps of [appSteps(error), protoSteps(error)]) {
         expect(steps[0]).toEqual(cancel);
         const confirm = steps.find((step) => step.target?.css !== undefined);
-        // O botão de dentro do diálogo, não o da página (os dois se chamam Cancelar solicitação).
-        expect(confirm?.target?.css).toContain('[role="dialog"]');
-        expect(confirm?.target?.css).toContain("Cancelar solicitação");
+        // O botão de dentro do diálogo, não o da página: o último botão do diálogo (o rodapé vem antes do X).
+        expect(confirm?.target?.css).toBe('[role="dialog"] button:last-child');
       }
       expect(config[error]?.equivalence).toBeUndefined();
     }

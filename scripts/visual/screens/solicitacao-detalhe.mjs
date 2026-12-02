@@ -41,12 +41,13 @@ const EXPANDED_EQUIVALENCE =
   "o app lista os 7 comentários (o limite é 50); o protótipo abre com 4 e o passo clica em Ver comentários anteriores para mostrar os 7";
 
 const OPEN_CANCEL = [button("Cancelar solicitação"), wait(900)];
-// O botão de dentro do diálogo: o da página se chama igual e vem antes no DOM.
+// O botão de dentro do diálogo, achado pela ordem do DOM: o rodapé vem antes do X, então o último botão é o
+// que confirma (o protótipo não tem `data-slot`, e o da página se chama igual).
 const CONFIRM_CANCEL = [
   click({ css: '[role="dialog"] button:last-child' }),
   wait(700),
 ];
-// O "Apagar" do último comentário (Ana, 26/11/2026 11:48). O rótulo muda a vírgula do app pelo "às" do protótipo.
+// O "Apagar" do último comentário (Ana, 26/11/2026 11:48). O rótulo do app e o do protótipo usam o mesmo "às".
 const DELETE_LAST = [
   click({
     css: '[aria-label^="Apagar comentário de 26/11/2026"][aria-label$="11:48"]',

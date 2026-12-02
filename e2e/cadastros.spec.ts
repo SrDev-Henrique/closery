@@ -4,6 +4,7 @@ import {
   type Browser,
   test as base,
   expect,
+  type Locator,
   type Page,
 } from "@playwright/test";
 import type { Pool } from "pg";
@@ -114,6 +115,13 @@ async function chooseSector(page: Page, sectorName: string) {
     .getByRole("link", { name: sectorName })
     .click();
   await expect(page).toHaveURL(/setor=/);
+}
+
+// Espera a animação de entrada do diálogo terminar (o estado, não um tempo fixo).
+async function expectNoAnimations(target: Locator) {
+  await expect
+    .poll(() => target.evaluate((element) => element.getAnimations().length))
+    .toBe(0);
 }
 
 test("(a) admin cria setor, turno, item e destino e os vê nas listas", async ({
@@ -416,7 +424,7 @@ test("(g) o EditDialog leva a casca nova: 480 no desktop, preso embaixo no celul
   ).toBeVisible();
 
   // Desktop: 480 centrado, raio 32.
-  await page.waitForTimeout(500);
+  await expectNoAnimations(dialog);
   const box = await dialog.boundingBox();
   if (!box) throw new Error("o diálogo não tem caixa");
   expect(Math.abs(box.width - 480)).toBeLessThanOrEqual(1);
@@ -440,7 +448,7 @@ test("(g) o EditDialog leva a casca nova: 480 no desktop, preso embaixo no celul
   await edit.click();
   const phone = page.getByRole("dialog", { name: "Editar setor" });
   await expect(phone).toBeVisible();
-  await page.waitForTimeout(500);
+  await expectNoAnimations(phone);
   const phoneBox = await phone.boundingBox();
   if (!phoneBox) throw new Error("o diálogo não tem caixa");
   expect(Math.abs(phoneBox.x - 12)).toBeLessThanOrEqual(1);
@@ -469,7 +477,7 @@ test("(h) o diálogo do link de nova senha cabe a 390 sem rolagem horizontal e o
   await expect(dialog).toBeVisible();
   const link = dialog.getByLabel("Link para copiar");
   await expect(link).toHaveValue(/\/redefinir-senha/);
-  await page.waitForTimeout(500);
+  await expectNoAnimations(dialog);
   // A URL longa vive dentro do campo: o diálogo e a página não ganham rolagem horizontal.
   const overflow = await dialog.evaluate((element) => ({
     scroll: element.scrollWidth,

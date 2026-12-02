@@ -164,7 +164,7 @@ describe("RequestSheet", () => {
     expect(close).not.toHaveClass("h-11");
   });
 
-  it("o painel tem a sombra do preview (a propriedade arbitrária vence o shadow-lg do Sheet, que o cn não descarta)", () => {
+  it("o painel tem a sombra do preview", () => {
     setup();
 
     const dialog = screen.getByRole("dialog");

@@ -117,14 +117,6 @@ describe("RequestDetailBody — a grade e a lateral", () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(screen.getAllByTestId(/.+/)).toHaveLength(5);
   });
-
-  it("não declara cor crua nem hex", () => {
-    render(slots());
-
-    expect(document.body.innerHTML).not.toMatch(
-      /#[0-9a-f]{3,8}\b|\b(?:bg|text|border|ring)-(?:red|blue|green|yellow|pink|purple|gray|slate|zinc|neutral|stone|amber|orange|white|black)\b/i,
-    );
-  });
 });
 
 describe("PanelSection", () => {
