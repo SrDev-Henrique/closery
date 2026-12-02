@@ -40,7 +40,7 @@ vale o protótipo, e a divergência entra no `pixel.md`.
 |---|---|---|
 | Lote 0 | T1 a T20 e SO-D1 a SO-D15, como recomendado | ver §2.3 |
 | SD-D1 (2026-12-01) | O cartão arrastado para uma coluna aberta e truncada aparece **no fim dela** na hora; a resposta do servidor reordena | fecha a P46 (`applyMove`) |
-| SD-D2 (execução, 2026-12-02) | A **ordem dos cartões nas colunas abertas continua a do app**: a parada há mais tempo no status primeiro, como o Início e a Passagem de turno; o protótipo ordena pela criação, a mais recente primeiro | o desvio entra no `pixel.md`; com a ordem do protótipo, o `quadro-varias-escuro` cairia de cerca de 7% para 0,63% (medido no passe do Quadro, depois revertido) |
+| SD-D2 (execução, 2026-12-02) | A **ordem dos cartões nas colunas abertas continua a do app**: a parada há mais tempo no status primeiro, como o Início e a Passagem de turno; o protótipo ordena pela criação, a mais recente primeiro | o desvio entra no `pixel.md`; com a ordem do protótipo, o `quadro-varias-escuro` cairia de cerca de 2,6% para 0,63% (medido no passe do Quadro, depois revertido) |
 
 ### 2.2 De engenharia (ciência do dono)
 
