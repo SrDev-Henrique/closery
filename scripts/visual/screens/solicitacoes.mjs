@@ -273,10 +273,12 @@ states["sidebar-recolhida-quadro-escuro"] = state(
 );
 
 // Simulação de medida (nunca correção): abaixo de 860px o app tem alvos de 44 (T7, spec §2.4) onde o protótipo tem a
-// altura do desktop. A Lista (o "Mover para…" de 42 e o ↗ de 32) e os chips do sheet de filtros (40): separa, nos pares de 390, o deslocamento dos
+// altura do desktop. A Lista (o "Mover para…" de 42 e o ↗ de 32), o cartão do Quadro (o "Mover para" de 40, que o
+// Button leva a 44 no celular) e os chips do sheet de filtros (40): separa, nos pares de 390, o deslocamento dos
 // alvos do que sobra de verdade. VISUAL_REAL_44=1 a desliga e o par mede o app como ele é.
 const MOBILE_DESKTOP_HEIGHTS = String.raw`@media (max-width: 859.98px) {
   [data-slot="request-list-row"] button.max-md\:h-11 { height: 42px !important; }
+  article.rounded-\[22px\] button.h-10 { height: 40px !important; }
   [data-slot="request-list-row"] a.max-md\:size-11 { width: 32px !important; height: 32px !important; margin-top: -5px !important; }
   [role="radiogroup"] [role="radio"].h-10.max-md\:h-11 { height: 40px !important; min-width: 40px !important; }
 }`;
