@@ -1985,6 +1985,8 @@ test("(y) estilo computado: o Quadro tem contraste sobre a coluna nos dois temas
         const parts = color.replace(/^rgba?\(|\)$/g, "").split(/[\s,/]+/);
         return parts.length > 3 ? Number(parts[3]) : 1;
       });
+      // A sombra escura é uma camada transparente (`0 0 #0000`): lista vazia seria `box-shadow: none`, que não vale.
+      expect(alphas.length, `camadas da sombra: ${shadow}`).toBeGreaterThan(0);
       expect(
         alphas.every((alpha) => alpha === 0),
         `sombra do cartão no escuro: ${shadow}`,
