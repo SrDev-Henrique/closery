@@ -4,7 +4,10 @@ import { cn } from "cn";
 import { useEffect, useRef, useState } from "react";
 
 import { clampHistoryRange } from "@/features/handovers/historyFilters";
-import { DATE_DEBOUNCE_MS } from "@/features/handovers/limits";
+import {
+  DATE_DEBOUNCE_MS,
+  HISTORY_MAX_DAYS,
+} from "@/features/handovers/limits";
 import { isIsoDate } from "@/features/handovers/saoPaulo";
 import { useDebouncedCommit } from "@/hooks/useDebouncedCommit";
 
@@ -40,13 +43,17 @@ const SKINS = {
   },
 } as const;
 
+const DEFAULT_LABELS = { from: "De", to: "Até" } as const;
+
 /**
- * Intervalo de datas do histórico: duas datas (`De` e `Até`), na pele `pill` (desktop) ou `card`
- * (folha do celular). As regras de navegação moram aqui, não no consumidor (spec §6.3):
+ * Intervalo de datas dos filtros: duas datas (`De` e `Até`, ou os `labels` do chamador), na pele
+ * `pill` (desktop) ou `card` (folha do celular). As regras de navegação moram aqui, não no
+ * consumidor (spec §6.3):
  * - o rascunho local volta a ler a URL quando `from` ou `to` mudam;
  * - a pausa de digitação só navega com as duas datas completas, em ordem e até hoje;
- * - blur e Enter ordenam as pontas, cortam o futuro e a janela de 93 dias (`clampHistoryRange`),
- *   mostram o resultado no campo e navegam.
+ * - blur e Enter ordenam as pontas, cortam o futuro e a janela de `maxDays` (`clampHistoryRange`;
+ *   padrão 93 dias, o de Passagens; `null` = sem janela, o de Solicitações), mostram o resultado
+ *   no campo e navegam.
  */
 export function DateRangeField({
   from,
@@ -54,12 +61,18 @@ export function DateRangeField({
   today,
   skin,
   onRange,
+  maxDays = HISTORY_MAX_DAYS,
+  labels = DEFAULT_LABELS,
 }: {
   from: string;
   to: string;
   today: string;
   skin: "pill" | "card";
   onRange: (from: string, to: string) => void;
+  /** Teto de dias do intervalo no blur e no Enter; `null` = sem teto. */
+  maxDays?: number | null;
+  /** Rótulos dos dois campos (o legend `Intervalo` não muda). */
+  labels?: { from: string; to: string };
 }) {
   // A URL manda: o padrão do React de ajustar o estado durante o render (sem useEffect e sem
   // remontar o campo, então quem digita não perde o foco).
@@ -106,7 +119,7 @@ export function DateRangeField({
     cancel();
     if (!isCompleteIsoDate(draftFrom) || !isCompleteIsoDate(draftTo)) return;
     // Intervalo inteiro no futuro: o campo nunca o manda (o servidor o descartaria e voltaria a 7 dias).
-    const next = clampHistoryRange(draftFrom, draftTo, today) ?? {
+    const next = clampHistoryRange(draftFrom, draftTo, today, maxDays) ?? {
       from: today,
       to: today,
     };
@@ -117,15 +130,15 @@ export function DateRangeField({
 
   const skinClasses = SKINS[skin];
   const fields = [
-    { label: "De", value: draftFrom, set: setDraftFrom },
-    { label: "Até", value: draftTo, set: setDraftTo },
+    { key: "from", label: labels.from, value: draftFrom, set: setDraftFrom },
+    { key: "to", label: labels.to, value: draftTo, set: setDraftTo },
   ] as const;
 
   return (
     <fieldset className={skinClasses.group}>
       <legend className="sr-only">Intervalo</legend>
       {fields.map((field) => (
-        <label key={field.label} className={skinClasses.field}>
+        <label key={field.key} className={skinClasses.field}>
           <span className={skinClasses.caption}>{field.label}</span>
           <input
             type="date"

@@ -69,15 +69,17 @@ function lastDays(today: string, days: number): { from: string; to: string } {
 
 /**
  * Ordena as pontas; `null` se o intervalo inteiro está no futuro; corta o fim
- * em hoje e o início na janela de HISTORY_MAX_DAYS (93 dias terminando no fim
- * já cortado). As três datas precisam ser YYYY-MM-DD reais (lança RangeError
- * se não forem): quem chama valida antes. É o mesmo corte do parse da URL e
- * do campo de datas da tela.
+ * em hoje e o início na janela de `maxDays` (padrão HISTORY_MAX_DAYS: 93 dias
+ * terminando no fim já cortado; `null` = sem janela; menos de 1 vale 1). As
+ * três datas precisam ser YYYY-MM-DD reais (lança RangeError se não forem):
+ * quem chama valida antes. É o mesmo corte do parse da URL e do campo de datas
+ * da tela.
  */
 export function clampHistoryRange(
   from: string,
   to: string,
   today: string,
+  maxDays: number | null = HISTORY_MAX_DAYS,
 ): { from: string; to: string } | null {
   // Pontas invertidas são trocadas.
   const [low, high] = from <= to ? [from, to] : [to, from];
@@ -85,8 +87,11 @@ export function clampHistoryRange(
   if (low > today) return null;
   const end = high > today ? today : high;
   let start = low;
-  if (daysBetween(start, end) + 1 > HISTORY_MAX_DAYS) {
-    start = addDays(end, -(HISTORY_MAX_DAYS - 1));
+  if (maxDays !== null) {
+    const window = Math.max(1, maxDays);
+    if (daysBetween(start, end) + 1 > window) {
+      start = addDays(end, -(window - 1));
+    }
   }
   return { from: start, to: end };
 }
