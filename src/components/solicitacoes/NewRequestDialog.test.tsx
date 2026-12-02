@@ -84,6 +84,18 @@ describe("NewRequestDialog", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("a casca é a do Dialog global: o conteúdo não leva largura nem altura próprias", async () => {
+    setup();
+    await userEvent.click(trigger());
+
+    const content = dialog();
+
+    expect(content.className).not.toContain("sm:max-w-lg");
+    expect(content.className).not.toContain("100dvh-2rem");
+    // O que prende o painel a 12px das bordas e rola por dentro vem da casca (a altura do teclado virtual).
+    expect(content).toHaveClass("max-h-[calc(100dvh-24px)]", "overflow-y-auto");
+  });
+
   it("sucesso: fecha o diálogo e mostra o toast 'Solicitação criada.'", async () => {
     mocks.createRequestAction.mockResolvedValue(ok({ id: CREATED_ID }));
     setup();

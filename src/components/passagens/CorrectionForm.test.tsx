@@ -798,6 +798,20 @@ describe("CorrectionForm: Cancelar", () => {
     await waitFor(() => expect(cancelLink()).toHaveFocus());
   });
 
+  it("o diálogo de descartar usa a pílula de 48 e mantém as variantes de hoje (outline e destrutiva)", async () => {
+    const { user } = setup();
+    await user.type(reasonField(), "Contagem errada");
+    await user.click(cancelLink());
+
+    const keep = await screen.findByRole("button", {
+      name: "Continuar corrigindo",
+    });
+    const discard = screen.getByRole("button", { name: "Descartar correção" });
+
+    expect(keep).toHaveClass("h-12", "px-5", "border", "border-input");
+    expect(discard).toHaveClass("h-12", "px-5", "bg-destructive/10");
+  });
+
   it("Descartar correção navega para o resumo", async () => {
     const { user } = setup();
     await user.type(reasonField(), "Contagem errada");

@@ -76,7 +76,7 @@ function ResetLinkBody({ url, expiresAt }: ResetLink) {
   });
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex min-w-0 flex-col gap-4">
       <Input
         readOnly
         value={url}
@@ -90,11 +90,17 @@ function ResetLinkBody({ url, expiresAt }: ResetLink) {
         valer).
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={copy}>
+        <Button type="button" size="pill-dialog" onClick={copy}>
           Copiar link
         </Button>
         {canShare && (
-          <Button type="button" variant="outline" onClick={share}>
+          <Button
+            type="button"
+            variant="outline"
+            size="pill-dialog"
+            className="border"
+            onClick={share}
+          >
             Compartilhar
           </Button>
         )}

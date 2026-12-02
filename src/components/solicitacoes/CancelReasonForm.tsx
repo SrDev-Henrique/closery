@@ -110,12 +110,19 @@ export function CancelReasonForm({
         <Button
           type="button"
           variant="outline"
+          size="pill-dialog"
+          className="border"
           disabled={pending}
           onClick={onCancel}
         >
           Voltar
         </Button>
-        <Button type="submit" variant="destructive" disabled={pending}>
+        <Button
+          type="submit"
+          variant="destructive"
+          size="pill-dialog"
+          disabled={pending}
+        >
           {pending ? "Cancelando…" : "Cancelar solicitação"}
         </Button>
       </DialogFooter>

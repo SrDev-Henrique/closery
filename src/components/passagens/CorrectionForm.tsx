@@ -400,12 +400,22 @@ export function CorrectionForm({
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button type="button" variant="outline" />}>
+            <DialogClose
+              render={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="pill-dialog"
+                  className="border"
+                />
+              }
+            >
               Continuar corrigindo
             </DialogClose>
             <Button
               type="button"
               variant="destructive"
+              size="pill-dialog"
               disabled={pending}
               onClick={() => router.push(backHref)}
             >

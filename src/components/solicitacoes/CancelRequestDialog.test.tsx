@@ -65,6 +65,18 @@ describe("CancelRequestDialog", () => {
     ).toBeEnabled();
   });
 
+  // Só o tamanho: a variante e o gatilho mudam nas Tasks 12 e 13 (accent e danger-solid; danger-soft), e este
+  // caso continua valendo nelas (os dois botões do rodapé seguem em `pill-dialog`).
+  it("os botões do rodapé usam a pílula de 48 (pill-dialog)", async () => {
+    const dialog = await openDialog();
+
+    expect(within(dialog).getByRole("button", { name: "Voltar" })).toHaveClass(
+      "h-12",
+      "px-5",
+    );
+    expect(confirm(dialog)).toHaveClass("h-12", "px-5");
+  });
+
   it("sem motivo: erro no campo e a action não é chamada", async () => {
     const dialog = await openDialog();
 
