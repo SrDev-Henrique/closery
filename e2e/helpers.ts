@@ -4,6 +4,7 @@ import { test as base, expect, type Page } from "@playwright/test";
 
 import type { Db } from "@/db/types";
 import { todayInSaoPaulo } from "@/features/handovers/saoPaulo";
+import type { RequestStatus } from "@/lib/requestStatuses";
 
 import {
   buildInviteUrl,
@@ -11,6 +12,7 @@ import {
   insertDestination,
   insertInvite,
   insertItem,
+  insertRequest,
   insertSector,
   insertShift,
 } from "./db";
@@ -143,4 +145,32 @@ export async function seedSector(
     destination,
     today: todayInSaoPaulo(new Date()),
   };
+}
+
+// Um lote de solicitações do mesmo status (a Tabela paginada e o "Carregar mais" do Quadro): a descrição é "{prefixo} 01",
+// "{prefixo} 02"…, a 01 é a mais nova (criada há 1 h) e a última tem `count` horas: nunca passa de 72 h, então não vira "parada".
+export async function seedRequestBatch(
+  db: Db,
+  world: { sector: { id: string }; destination: { id: string } },
+  input: {
+    createdBy: string;
+    count: number;
+    prefix: string;
+    status?: RequestStatus;
+  },
+): Promise<string[]> {
+  const descriptions: string[] = [];
+  for (let index = 1; index <= input.count; index++) {
+    const description = `${input.prefix} ${String(index).padStart(2, "0")}`;
+    await insertRequest(db, {
+      sectorId: world.sector.id,
+      createdBy: input.createdBy,
+      destinationId: world.destination.id,
+      description,
+      status: input.status ?? "requested",
+      createdAt: ago(index * 3_600_000),
+    });
+    descriptions.push(description);
+  }
+  return descriptions;
 }

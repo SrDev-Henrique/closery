@@ -12,6 +12,7 @@ import {
   insertHandoverItem,
   insertInvite,
   insertRequest,
+  insertRequestComment,
   insertRequestItem,
   insertUser,
   isolateFirstAccess,
@@ -19,6 +20,7 @@ import {
 } from "./db";
 import {
   ago,
+  seedRequestBatch,
   seedSector,
   signUpAdmin,
   signUpOperator,
@@ -70,13 +72,14 @@ async function smallTargets(page: Page): Promise<string[]> {
       if (rect.width === 0 || rect.height === 0) continue;
       const style = getComputedStyle(el);
       if (style.visibility === "hidden" || style.display === "none") continue;
-      // Só o input de rádio escondido do Base UI (type=radio, aria-hidden, caixa de
-      // até 1x1) não é um alvo: o alvo é o `role=radio` ao lado, que é medido. Um
-      // input escondido de outro tipo ou de tamanho real continua sendo medido.
+      // Só o input de rádio ou de caixa escondido do Base UI (type=radio ou checkbox, aria-hidden, caixa de
+      // até 1x1; o do `Switch` é o checkbox) não é um alvo: o alvo é o `role=radio` ou `role=switch` ao lado, que
+      // é medido. Um input escondido de outro tipo ou de tamanho real continua sendo medido.
       if (
         el.tagName === "INPUT" &&
         el.getAttribute("aria-hidden") === "true" &&
-        (el as HTMLInputElement).type === "radio" &&
+        ((el as HTMLInputElement).type === "radio" ||
+          (el as HTMLInputElement).type === "checkbox") &&
         rect.width <= 1 &&
         rect.height <= 1
       )
@@ -574,5 +577,103 @@ test("admin: a folha com o Intervalo aberto (os dois campos de data) tem alvos d
   await expect(sheet.locator('input[type="date"]:visible')).toHaveCount(2);
   expect
     .soft(await smallTargets(page), "folha com o Intervalo em /passagens")
+    .toEqual([]);
+});
+
+test("operador: o Quadro, a Lista, a Tabela (com paginação) e a folha de filtros (com os dois Intervalos) em /solicitacoes têm alvos de toque de 44px", async ({
+  page,
+}) => {
+  test.slow();
+  const world = await seedSector(db);
+  const diego = await insertUser(db, {
+    role: "operator",
+    sectorId: world.sector.id,
+    name: "Diego Teste",
+  });
+  // Descrição longa (clamp de 2 linhas), item, comentário e uma parada há 5 dias: todos os controles do cartão aparecem.
+  const first = await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: diego.id,
+    destinationId: world.destination.id,
+    description:
+      "Repor stretch do ULD 12 e conferir o lacre da doca com a equipe da noite antes da saída",
+    createdAt: ago(2 * 3_600_000),
+  });
+  await insertRequestItem(db, {
+    requestId: first.id,
+    itemId: world.stretch.id,
+    quantity: 12,
+  });
+  await insertRequestComment(db, {
+    requestId: first.id,
+    authorId: diego.id,
+    body: "Já separei metade",
+    createdAt: ago(3_600_000),
+  });
+  await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: diego.id,
+    destinationId: world.destination.id,
+    description: "Repor fita de amarração",
+    createdAt: ago(5 * 24 * 3_600_000),
+  });
+  await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: diego.id,
+    destinationId: world.destination.id,
+    description: "Levar redes à doca",
+    status: "in_transit",
+    createdAt: ago(5 * 3_600_000),
+    statusChangedAt: ago(3_600_000),
+  });
+  // 21 entregues: o "Carregar mais" do Quadro (20 por coluna) e a segunda página da Tabela aparecem.
+  await seedRequestBatch(db, world, {
+    createdBy: diego.id,
+    count: 21,
+    prefix: "Lote",
+    status: "delivered",
+  });
+  await signUpOperator(page, db, world.sector.id, "Ana Teste");
+
+  for (const path of [
+    "/solicitacoes?visao=quadro",
+    "/solicitacoes?visao=quadro&busca=Repor",
+    "/solicitacoes?visao=lista&busca=Repor",
+    "/solicitacoes?visao=tabela",
+    "/solicitacoes?visao=tabela&pagina=2",
+    "/solicitacoes?visao=quadro&status=entregue&parada=1",
+  ]) {
+    await expectTouchSized(page, path);
+  }
+
+  // A folha de filtros aberta, depois com os dois Intervalos (quatro campos de data): o guarda mede o diálogo todo.
+  await page.goto("/solicitacoes?visao=quadro");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: /^Filtros/ }).click();
+  const sheet = page.getByRole("dialog").filter({
+    has: page.getByRole("button", { name: "Fechar filtros" }),
+  });
+  await expect(sheet).toBeVisible();
+  await expect(
+    sheet.getByRole("switch", { name: "Só as paradas" }),
+  ).toBeVisible();
+  expect
+    .soft(await smallTargets(page), "folha de filtros em /solicitacoes")
+    .toEqual([]);
+
+  await sheet
+    .getByRole("radiogroup", { name: "Período" })
+    .getByRole("radio", { name: "Intervalo", exact: true })
+    .click();
+  await sheet
+    .getByRole("radiogroup", { name: "Entregue em" })
+    .getByRole("radio", { name: "Intervalo", exact: true })
+    .click();
+  await expect(sheet.locator('input[type="date"]:visible')).toHaveCount(4);
+  expect
+    .soft(
+      await smallTargets(page),
+      "folha de filtros com os dois Intervalos em /solicitacoes",
+    )
     .toEqual([]);
 });

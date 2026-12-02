@@ -248,6 +248,24 @@ export async function countRequestEvents(
   return row?.total ?? 0;
 }
 
+// Muda o status direto na tabela, sem evento nem autor: simula alguém que mexeu na solicitação por fora da tela que está
+// aberta (o conflito do "Desfazer", spec §8). Lança se o id não existe; o banco recusa uma data anterior à criação.
+export async function forceRequestStatus(
+  db: Db,
+  id: string,
+  status: RequestStatus,
+  now: Date = new Date(),
+): Promise<void> {
+  const rows = await db
+    .update(request)
+    .set({ status, statusChangedAt: now })
+    .where(eq(request.id, id))
+    .returning({ id: request.id });
+  if (rows.length !== 1) {
+    throw new Error(`Solicitação ${id} não encontrada para mudar o status.`);
+  }
+}
+
 // Comentários da solicitação, do mais antigo ao mais novo, com os apagados e o
 // motivo de cancelamento marcados.
 export async function commentsOf(

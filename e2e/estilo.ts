@@ -69,3 +69,24 @@ export async function distanceFromBottom(target: Locator): Promise<number> {
     (element) => window.innerHeight - element.getBoundingClientRect().bottom,
   );
 }
+
+/**
+ * O anel de foco aparece: um `box-shadow` visível (do elemento ou do `::after`) ou um contorno com largura. Sem foco devolve
+ * `false`. É a prova genérica (qualquer anel conta); a cor e a largura de cada peça são do `themeContrast` e do `hasRing`.
+ */
+export async function focusRingVisible(target: Locator): Promise<boolean> {
+  return target.evaluate((element) => {
+    const visibleShadow = (shadow: string) =>
+      shadow !== "none" &&
+      shadow
+        .replaceAll("rgba(0, 0, 0, 0) 0px 0px 0px 0px", "")
+        .replace(/[,\s]/g, "") !== "";
+    const own = getComputedStyle(element);
+    const after = getComputedStyle(element, "::after");
+    return (
+      visibleShadow(own.boxShadow) ||
+      visibleShadow(after.boxShadow) ||
+      (own.outlineStyle !== "none" && Number.parseFloat(own.outlineWidth) > 0)
+    );
+  });
+}
