@@ -9,7 +9,6 @@ import { formatDateAtTimeBR } from "@/features/handovers/saoPaulo";
 import type { RequestCommentsPage } from "@/features/requests/types";
 import { avatarTilt } from "@/lib/avatarTilt";
 import { avatarUrl } from "@/lib/avatarUrl";
-import { formatDateTimeBR } from "@/lib/dateTime";
 import { cn } from "@/lib/utils";
 
 import { CommentComposer } from "./CommentComposer";
@@ -60,7 +59,7 @@ const LAYOUT = {
     section: "flex flex-col gap-3",
     heading:
       "font-heading text-[19px] leading-[normal] font-bold tracking-[-0.01em] tabular-nums",
-    empty: "text-[14.5px] text-muted-foreground",
+    empty: "mb-3 text-[14.5px] leading-[normal] text-muted-foreground",
     item: "flex gap-3 rounded-[22px] bg-accent px-4 py-3.5",
     column: "flex min-w-0 flex-1 flex-col gap-1",
     header: "flex flex-wrap items-baseline justify-between gap-x-2.5 gap-y-1",
@@ -133,9 +132,7 @@ export function RequestComments({
                       dateTime={comment.createdAt.toISOString()}
                       className={style.time}
                     >
-                      {layout === "page"
-                        ? formatDateAtTimeBR(comment.createdAt)
-                        : formatDateTimeBR(comment.createdAt)}
+                      {formatDateAtTimeBR(comment.createdAt)}
                     </time>
                   </p>
                   {comment.canDelete && (

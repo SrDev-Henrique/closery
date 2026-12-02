@@ -99,7 +99,7 @@ export function CancelReasonForm({
         <Field className="gap-3">
           <FieldLabel
             htmlFor={fieldId}
-            className="font-heading text-[15px] leading-[normal] font-bold text-foreground"
+            className="font-heading text-[15px] leading-[normal] font-bold text-danger-foreground"
           >
             Motivo do cancelamento
           </FieldLabel>

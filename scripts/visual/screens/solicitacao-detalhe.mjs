@@ -67,10 +67,11 @@ const TYPE_COMMENT = [
   wait(500),
 ];
 
-// O preview: o primeiro cartão do Quadro (1440) ou a primeira linha da Lista (390). No app o clique cai no link da
+// O preview: a solicitação "Separar material para a vistoria de sexta" de Bruno (a primeira do protótipo; a ordem do app
+// é outra, SD-D2), no cartão do Quadro (1440) ou na linha da Lista (390). No app o clique cai no link da
 // descrição (o link esticado cobre o cartão); no protótipo, no texto da descrição (o `onClick` é do `<li>`).
 const APP_OPEN_PREVIEW = click({
-  css: '[data-slot="request-card-link"], [data-slot="request-list-row"] a:not([aria-label])',
+  css: `li:has-text("vistoria de sexta"):has-text("Bruno Teste") [data-slot="request-card-link"], [data-slot="request-list-row"]:has-text("vistoria de sexta"):has-text("Bruno Teste") a:not([aria-label])`,
 });
 const PROTO_OPEN_PREVIEW = click({ css: "section[aria-label] ul > li p" });
 

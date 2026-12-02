@@ -2,7 +2,6 @@ import { TimelineStep } from "@/components/app-shell/TimelineStep";
 import { formatDateAtTimeBR } from "@/features/handovers/saoPaulo";
 import { timelineSentence } from "@/features/requests/timeline";
 import type { RequestTimelineEntry } from "@/features/requests/types";
-import { formatDateTimeBR } from "@/lib/dateTime";
 import { cn } from "@/lib/utils";
 
 import { StatusCircle } from "./StatusCircle";
@@ -62,9 +61,7 @@ export function RequestTimeline({
               dateTime={entry.at.toISOString()}
               className="font-mono text-xs leading-[normal] font-medium text-muted-foreground tabular-nums"
             >
-              {layout === "page"
-                ? formatDateAtTimeBR(entry.at)
-                : formatDateTimeBR(entry.at)}
+              {formatDateAtTimeBR(entry.at)}
             </time>
             {entry.reason !== null && (
               <p className={cn("break-words whitespace-pre-wrap", skin.reason)}>
