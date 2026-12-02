@@ -155,3 +155,62 @@ describe("LoadMoreButton dentro do RequestsScope", () => {
     await act(async () => hold.release());
   });
 });
+
+describe("LoadMoreButton: variantes", () => {
+  beforeEach(() => {
+    mocks.replace.mockReset();
+  });
+
+  it("na coluna do Quadro: botão de 44 no fundo do cartão, sem borda, e contador mono", () => {
+    render(
+      <LoadMoreButton
+        href="/solicitacoes?mais_solicitada=40"
+        shown={20}
+        total={45}
+        variant="column"
+      />,
+    );
+
+    const button = screen.getByRole("button", { name: "Carregar mais" });
+    expect(button).toHaveClass("h-11", "bg-card", "border-0", "font-bold");
+    expect(button.className).not.toContain("border-input");
+    const counter = screen.getByText("20 de 45");
+    expect(counter).toHaveClass("font-mono", "tabular-nums");
+    expect(counter).toHaveAttribute("aria-live", "polite");
+  });
+
+  it("na lista (o padrão) continua o botão de contorno de hoje", () => {
+    render(
+      <LoadMoreButton
+        href="/solicitacoes?mais_solicitada=40"
+        shown={20}
+        total={45}
+      />,
+    );
+
+    const button = screen.getByRole("button", { name: "Carregar mais" });
+    expect(button).toHaveClass("border-input");
+    expect(button.className).not.toContain("bg-card");
+    expect(screen.getByText("20 de 45")).toHaveClass("text-xs");
+  });
+
+  it("na coluna clicar também troca a URL sem rolar a página", async () => {
+    render(
+      <LoadMoreButton
+        href="/solicitacoes?mais_entregue=40"
+        shown={20}
+        total={45}
+        variant="column"
+      />,
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Carregar mais" }),
+    );
+
+    expect(mocks.replace).toHaveBeenCalledExactlyOnceWith(
+      "/solicitacoes?mais_entregue=40",
+      { scroll: false },
+    );
+  });
+});

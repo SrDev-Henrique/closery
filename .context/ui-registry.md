@@ -1461,25 +1461,25 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Status:** ✅ pronto (2026-11-24)
 - **Local:** `src/components/solicitacoes/RequestBoard.tsx`
 - **Propósito:** o Quadro: três colunas (Solicitada, Em separação / Trânsito, Entregue).
-- **Como funciona:** `"use client"`. Lado a lado a partir de `lg`, empilhadas entre `md` e `lg`; abaixo de `md` o grupo "Coluna" (botões `aria-pressed` com a contagem) escolhe uma coluna e as outras ganham `max-md:hidden` (só CSS: as três ficam montadas; nada de `matchMedia`). Entregue mostra "Últimos 30 dias" só sem período.
-- **Usa:** `useRequestMove`, `RequestColumn`, `FieldSet`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11).
+- **Como funciona:** `"use client"`. Um trilho de CSS puro (`data-slot="request-board"`: `grid-flow-col`, `snap-x snap-mandatory`, sem barra): colunas de 340, `minmax(0,1fr)` com área útil de 1020 ou mais (`@min-[1020px]/main`) e 86% no celular; gap 14 (10 no celular); a sangria até a borda e o crescimento até 1480 vêm de `--pad` e `100cqw` por margem negativa local. As três colunas ficam sempre lado a lado e montadas; nada de `matchMedia` e nenhum botão "Coluna". Entregue mostra "Últimos 30 dias" só sem período.
+- **Usa:** `useRequestMove`, `RequestColumn`.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — E (Task 14, SE-E11): trilho com snap no lugar dos botões "Coluna" e do empilhamento entre `md` e `lg`.
 
 ### RequestColumn
 - **Status:** ✅ pronto (2026-11-24)
 - **Local:** `src/components/solicitacoes/RequestColumn.tsx`
 - **Propósito:** uma coluna do Quadro: cabeçalho com ícone do status, contagem do servidor, cartões e "Carregar mais".
-- **Como funciona:** desde a Fase 5 é só a `className` da coluna (`min-w-0`, borda, `bg-muted/30`, `p-3`) e um `<li><RequestCard/></li>` por linha, sobre `RequestGroupSection`; o cabeçalho, a contagem, o vazio, a nota e o "Carregar mais" são dela.
+- **Como funciona:** é só a `className` da coluna (`bg-column`, raio 30, `p-2.5`, `gap-2.5`, `snap-start`) e um `RequestCard` (que já é o `<li>`) por linha, sobre `RequestGroupSection variant="column"`; o cabeçalho, a contagem, o vazio, a nota e o "Carregar mais" são dela.
 - **Usa:** `RequestGroupSection`, `RequestCard`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-11-25 — Fase 5 (Tarefa 1, P48): o miolo (cabeçalho, contagem, nota, vazio, `LoadMoreButton`) sai para `RequestGroupSection`; mesmo HTML e mesmos testes. 2026-12-01 — Solicitações refeita (Task 2): passa `variant="column"` à seção; nada visual muda.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-11-25 — Fase 5 (Tarefa 1, P48): o miolo (cabeçalho, contagem, nota, vazio, `LoadMoreButton`) sai para `RequestGroupSection`; mesmo HTML e mesmos testes. 2026-12-01 — Solicitações refeita (Task 2): passa `variant="column"` à seção; nada visual muda. 2026-12-01 — E (Task 14): coluna `--column` de raio 30 sem borda; sai a exceção `bg-muted/30` do guarda `mutedBackground`.
 
 ### RequestCard
 - **Status:** ✅ pronto (2026-11-24)
 - **Local:** `src/components/solicitacoes/RequestCard.tsx`
 - **Propósito:** o cartão da solicitação; também exporta `RequestHeadline` e `RequestMeta`, que a linha da Lista reaproveita.
 - **Como funciona:** a descrição (2 linhas) é um `<Link href={requestHref(id)} scroll={false}>` esticado pelo cartão (`after:absolute after:inset-0`): abre o detalhe rápido no Sheet. O ↗ é um `<a href>` comum (página completa), com `aria-label` "Abrir página completa de {prévia}" e tooltip. Mostra "Para {destino}", setor (admin em Todos os setores), itens, comentários (ícone + número, "{n} comentários" só para leitor de tela), "Criada por {nome} em {data}", o selo de parada e o botão do próximo passo (`MoveStatusButton`, acima do link esticado).
-- **Usa:** `MoveStatusButton`, `StaleBadge`, `Tooltip`, `buttonVariants`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11).
+- **Usa:** `MoveStatusButton`, `StaleBadge`, `Tooltip`, `buttonVariants`, `UserAvatar`, `SectorChip`, `m` (Motion).
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — E (Task 14, SE-E11): vira `<li>` (casco) + `<m.article>` (raio 22, `bg-card`, `shadow-card`, hover com contorno de 2px); avatar de 26 pela rota (`avatarUrl(createdById)`, `avatarTilt(id)`), chip do setor só com `showSector`, "Criada por **nome** em data", selo `lg`, botão de 40; em voo a .55 e `scale(.98)` (`CARD_PENDING`; reduzido: só a opacidade, na hora); os dois links com `draggable={false}`. `RequestHeadline` e `RequestMeta` seguem exportados para a linha da Lista.
 
 ### MoveStatusButton
 - **Status:** ✅ pronto (2026-11-24)
@@ -1487,7 +1487,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** a ação "Mover para {status}" na cor do status de destino (regra: o rótulo nomeia o resultado).
 - **Como funciona:** `"use client"`; ícone e `buttonClass` de `REQUEST_STATUS_STYLE[to]`; `size` `default` ou `sm`; `className` extra.
 - **Usa:** `Button`, `REQUEST_STATUS_STYLE`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11).
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — E (Task 14): o rótulo vai num `<span class="min-w-0 truncate">` (reticências quando falta espaço no cartão).
 
 ### LoadMoreButton
 - **Status:** ✅ pronto (2026-11-24)
@@ -1495,7 +1495,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** "Carregar mais" de uma coluna ou grupo, com "{mostradas} de {total}".
 - **Como funciona:** `"use client"`; `useScopedTransition` (a transição do `RequestsScope`; fora dele, uma local) + `router.replace(href, { scroll: false })`; `disabled` com qualquer transição do escopo pendente e só o botão clicado diz "Carregando…" (um `useOptimistic(false)` ligado à transição do clique) (o limite cresce pela URL, `?mais_<status>=`); pendente "Carregando…"; contador em `<p aria-live="polite">`.
 - **Usa:** `Button`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — Solicitações refeita (Task 10): usa a transição do RequestsScope (a coluna fica a .6 junto com a tela); continua botão com router.replace (P50 item 2 recusado: um Link não participaria da transição).
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — Solicitações refeita (Task 10): usa a transição do RequestsScope (a coluna fica a .6 junto com a tela); continua botão com router.replace (P50 item 2 recusado: um Link não participaria da transição). 2026-12-01 — E (Task 14): prop `variant` `"list"` (a de hoje, padrão) ou `"column"` (botão de 44 em `bg-card` sem borda, contador mono de 12).
 
 ### RequestList
 - **Status:** ✅ pronto (2026-11-24)
@@ -1629,7 +1629,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** a seção de um status que o Quadro (`RequestColumn`) e a Lista (`RequestList`) compartilham (P48).
 - **Como funciona:** `<section aria-labelledby data-variant="column" | "list">` (o id vem de `useId()`: sem `visao` o Quadro e a Lista estão os dois no DOM) com `className` dada pelo chamador; `<header>` com o ícone do status (`REQUEST_STATUS_STYLE`, decorativo), `<h2>` com o rótulo e, ao lado dele (fora do `<h2>`), o total do servidor (`tabular-nums`, com " solicitações" só para leitor de tela); nota opcional (`text-xs`); vazio "Nenhuma solicitação."; `<ul>` com o que `renderRow(row)` devolve (o chamador devolve o `<li>` já com `key`); `LoadMoreButton` só com `moreHref`.
 - **Usa:** `LoadMoreButton`, `REQUEST_STATUS_STYLE`, `REQUEST_STATUS_LABEL`.
-- **Histórico:** 2026-11-25 — criado na Fase 5 (Tarefa 1, P48), extraído de `RequestColumn` e do `ListGroup` de `RequestList`. 2026-12-01 — Solicitações refeita (Task 1): o círculo do status do cabeçalho sai para o `StatusCircle`; mesmo HTML e mesmos testes. 2026-12-01 — Solicitações refeita (Task 2): prop `variant: "column" | "list"` (obrigatória), gravada em `data-variant` na `<section>`; o HTML e as classes não mudam (as Tasks 14 e 16 restilizam cada variante).
+- **Histórico:** 2026-11-25 — criado na Fase 5 (Tarefa 1, P48), extraído de `RequestColumn` e do `ListGroup` de `RequestList`. 2026-12-01 — Solicitações refeita (Task 1): o círculo do status do cabeçalho sai para o `StatusCircle`; mesmo HTML e mesmos testes. 2026-12-01 — Solicitações refeita (Task 2): prop `variant: "column" | "list"` (obrigatória), gravada em `data-variant` na `<section>`; o HTML e as classes não mudam (as Tasks 14 e 16 restilizam cada variante). 2026-12-01 — E (Task 14): a pele da `column` (`PRESENTATION`: cabeçalho de 28 com `StatusCircle` `neutral="card"`, total em pílula `bg-card` de 26, nota mono, vazio tracejado); a pele `list` não mudou (Task 16).
 
 ### StatusCircle
 - **Status:** ✅ pronto (2026-12-01)

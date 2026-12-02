@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  CARD_PENDING,
   COLOR_FADE,
   chevronMotion,
   knobTransition,
@@ -289,5 +290,14 @@ describe("knobTransition (o botão do SwitchRow)", () => {
 
   it("com movimento reduzido o botão chega na hora, sem mola", () => {
     expect(knobTransition(true)).toEqual({ duration: 0 });
+  });
+});
+
+describe("CARD_PENDING", () => {
+  it("o cartão em voo fica mais apagado que a lista pendente e encolhe pouco", () => {
+    expect(CARD_PENDING.opacity).toBeGreaterThan(0.5);
+    expect(CARD_PENDING.opacity).toBeLessThan(PENDING_OPACITY);
+    expect(CARD_PENDING.scale).toBeGreaterThanOrEqual(0.95);
+    expect(CARD_PENDING.scale).toBeLessThan(1);
   });
 });

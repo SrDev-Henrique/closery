@@ -47,7 +47,7 @@ function setup(
   ]),
   props: Partial<Parameters<typeof RequestBoard>[0]> = {},
 ) {
-  render(
+  return render(
     <RequestBoard
       groups={groups}
       moreHrefs={NO_MORE}
@@ -146,39 +146,53 @@ describe("RequestBoard", () => {
     expect(screen.queryByText("Últimos 30 dias")).toBeNull();
   });
 
-  it("celular: o grupo Coluna tem um botão por coluna com a contagem", () => {
-    setup(requestGroups([requestListItem()], { in_transit: 4, delivered: 9 }));
+  it("o trilho é CSS puro: grade em coluna com snap, sem barra, 340 de coluna (1fr com 1020 de área útil, 86% no celular)", () => {
+    const { container } = setup();
 
-    const group = screen.getByRole("group", { name: "Coluna" });
-    expect(
-      within(group).getByRole("button", { name: "Solicitada (1)" }),
-    ).toHaveAttribute("aria-pressed", "true");
-    expect(
-      within(group).getByRole("button", {
-        name: "Em separação / Trânsito (4)",
-      }),
-    ).toHaveAttribute("aria-pressed", "false");
-    expect(
-      within(group).getByRole("button", { name: "Entregue (9)" }),
-    ).toHaveAttribute("aria-pressed", "false");
+    const rail = container.querySelector('[data-slot="request-board"]');
+    expect(rail).not.toBeNull();
+    expect(rail).toHaveClass(
+      "grid",
+      "grid-flow-col",
+      "items-start",
+      "gap-3.5",
+      "max-md:gap-2.5",
+      "snap-x",
+      "snap-mandatory",
+      "overflow-x-auto",
+      "overscroll-x-contain",
+      "[scrollbar-width:none]",
+      "auto-cols-[340px]",
+      "max-md:auto-cols-[86%]",
+      "@min-[1020px]/main:auto-cols-[minmax(0,1fr)]",
+    );
   });
 
-  it("celular: só a coluna escolhida fica sem max-md:hidden (só CSS, as três montadas)", async () => {
-    setup();
+  it("a sangria até a borda (--pad: 40, 16 no celular) e o crescimento até 1480 saem do 100cqw, sem medir nada em JS", () => {
+    const { container } = setup();
 
-    expect(column("Solicitada").className).not.toContain("max-md:hidden");
-    expect(column("Em separação / Trânsito").className).toContain(
-      "max-md:hidden",
+    const rail = container.querySelector('[data-slot="request-board"]');
+    expect(rail).toHaveClass(
+      "[--pad:40px]",
+      "max-md:[--pad:16px]",
+      "px-(--pad)",
+      "scroll-px-(--pad)",
+      "pb-1",
     );
-    expect(column("Entregue").className).toContain("max-md:hidden");
+    expect(rail?.className).toContain("min(1240px,100cqw)");
+    expect(rail?.className).toContain("min(1480px,100cqw)");
+  });
 
-    await userEvent.click(screen.getByRole("button", { name: /^Entregue \(/ }));
+  it("as três colunas ficam sempre montadas e visíveis: sem os botões Coluna, sem aria-pressed e sem max-md:hidden", () => {
+    setup(requestGroups([requestListItem()], { in_transit: 4, delivered: 9 }));
 
-    expect(column("Solicitada").className).toContain("max-md:hidden");
-    expect(column("Entregue").className).not.toContain("max-md:hidden");
-    expect(
-      screen.getByRole("button", { name: /^Entregue \(/ }),
-    ).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("group", { name: "Coluna" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Solicitada \(/ })).toBeNull();
+    expect(document.querySelector("[aria-pressed]")).toBeNull();
+    for (const name of ["Solicitada", "Em separação / Trânsito", "Entregue"]) {
+      expect(column(name).className).not.toContain("max-md:hidden");
+      expect(column(name)).toHaveClass("snap-start");
+    }
   });
 
   it("o botão de uma coluna mostra Carregar mais com a contagem do servidor", () => {

@@ -33,15 +33,6 @@ function setup(
 }
 
 describe("RequestColumn", () => {
-  it("a seção é da variante column", () => {
-    setup();
-
-    expect(screen.getByRole("region", { name: "Solicitada" })).toHaveAttribute(
-      "data-variant",
-      "column",
-    );
-  });
-
   it("é uma região com o nome do status e a contagem do servidor", () => {
     setup(
       {},
@@ -57,10 +48,37 @@ describe("RequestColumn", () => {
     expect(within(region).getAllByRole("article")).toHaveLength(2);
   });
 
-  it("coluna vazia diz uma linha", () => {
+  it("a coluna é o --column de raio 30, com 10 de padding e encaixe no snap; sem borda nem bg-muted", () => {
+    setup();
+
+    const region = screen.getByRole("region", { name: "Solicitada" });
+    expect(region).toHaveAttribute("data-variant", "column");
+    expect(region).toHaveClass(
+      "bg-column",
+      "rounded-[30px]",
+      "p-2.5",
+      "gap-2.5",
+      "snap-start",
+      "min-w-0",
+    );
+    expect(region.className).not.toMatch(/(^|\s)border(\s|$)/);
+    expect(region.className).not.toContain("bg-muted");
+  });
+
+  it("cada cartão é um item da lista da coluna (o <li> é do cartão)", () => {
+    setup();
+
+    const region = screen.getByRole("region", { name: "Solicitada" });
+    const list = within(region).getByRole("list");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("coluna vazia é o bloco tracejado de uma linha", () => {
     setup({}, requestGroups([]));
 
-    expect(screen.getByText("Nenhuma solicitação.")).toBeInTheDocument();
+    expect(screen.getByText("Nenhuma solicitação.")).toHaveClass(
+      "border-dashed",
+    );
     expect(screen.queryByRole("article")).toBeNull();
   });
 
@@ -76,15 +94,16 @@ describe("RequestColumn", () => {
     expect(screen.queryByRole("button", { name: "Carregar mais" })).toBeNull();
   });
 
-  it("com moreHref mostra Carregar mais e quantas linhas aparecem", () => {
+  it("com moreHref mostra Carregar mais (o da coluna) e quantas linhas aparecem", () => {
     setup(
       { moreHref: "/solicitacoes?mais_solicitada=40" },
       requestGroups([requestListItem(), requestListItem()], { requested: 45 }),
     );
 
-    expect(
-      screen.getByRole("button", { name: "Carregar mais" }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Carregar mais" })).toHaveClass(
+      "h-11",
+      "bg-card",
+    );
     expect(screen.getByText("2 de 45")).toBeInTheDocument();
   });
 
@@ -102,6 +121,15 @@ describe("RequestColumn", () => {
       expect.objectContaining({ id: item.id }),
       "in_transit",
     );
+  });
+
+  it("com showSector o chip do setor aparece no cartão", () => {
+    setup(
+      { showSector: true },
+      requestGroups([requestListItem({ sectorName: "Setor Teste" })]),
+    );
+
+    expect(screen.getByText("Setor Teste")).toBeInTheDocument();
   });
 
   it("duas colunas na mesma tela têm ids de título diferentes", () => {

@@ -86,6 +86,13 @@ export const COLOR_FADE = {
 export const PENDING_OPACITY = 0.6;
 
 /**
+ * O cartão do Quadro com o movimento em voo (spec §6.4): fica a .55 e encolhe para .98, um pouco mais apagado
+ * que a lista pendente (`PENDING_OPACITY`): o cartão é pequeno e o botão desativado já diz o resto. Com
+ * movimento reduzido só a opacidade muda, na hora (`pendingTransition`).
+ */
+export const CARD_PENDING = { opacity: 0.55, scale: 0.98 } as const;
+
+/**
  * A troca da opacidade da área pendente: um tween curto (entra e sai com o mesmo). Com movimento
  * reduzido a opacidade troca na hora, sem fade.
  */

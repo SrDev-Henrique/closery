@@ -1,9 +1,16 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { avatarTilt } from "@/features/handovers/historyPresentation";
+import {
+  MotionTree,
+  recordStyle,
+  scaleOf,
+  stubReducedMotion,
+} from "../../../test/motion";
 import { requestListItem } from "../../../test/requestCards";
 import { RequestCard } from "./RequestCard";
 
@@ -24,33 +31,104 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+const ANA_ID = "11111111-1111-4111-8111-111111111111";
+
 function card(overrides = {}) {
   return { ...requestListItem(overrides), pending: false };
+}
+
+function tree(
+  request: ReturnType<typeof card>,
+  props: Partial<Parameters<typeof RequestCard>[0]> = {},
+) {
+  return (
+    <MotionTree>
+      <TooltipProvider>
+        <RequestCard request={request} showSector={false} {...props} />
+      </TooltipProvider>
+    </MotionTree>
+  );
 }
 
 function setup(
   props: Partial<Parameters<typeof RequestCard>[0]> = {},
   request = card(),
 ) {
-  render(
-    <TooltipProvider>
-      <RequestCard request={request} showSector={false} {...props} />
-    </TooltipProvider>,
-  );
-  return request;
+  const view = render(tree(request, props));
+  return {
+    request,
+    container: view.container,
+    rerender: (next: ReturnType<typeof card>) =>
+      view.rerender(tree(next, props)),
+    // A Task 15 usa este para ligar e desligar `dragging` no mesmo cartão.
+    rerenderWith: (next: Partial<Parameters<typeof RequestCard>[0]>) =>
+      view.rerender(tree(request, { ...props, ...next })),
+  };
 }
 
+let restoreMedia: () => void;
+
+beforeEach(() => {
+  restoreMedia = stubReducedMotion(false);
+});
+afterEach(() => {
+  restoreMedia();
+});
+
 describe("RequestCard", () => {
+  it("é um item de lista com o <article> dentro", () => {
+    setup();
+
+    const item = screen.getByRole("listitem");
+    expect(item.querySelector("article")).toBe(screen.getByRole("article"));
+  });
+
+  it("o cartão é o --card de raio 22, com a sombra do token e sem a borda de antes", () => {
+    setup();
+
+    const article = screen.getByRole("article");
+    expect(article).toHaveClass(
+      "rounded-[22px]",
+      "bg-card",
+      "p-4",
+      "shadow-card",
+      "gap-2.5",
+    );
+    expect(article.className).not.toMatch(/(^|\s)border(\s|$)/);
+    expect(article.className).toContain(
+      "hover:shadow-[0_0_0_2px_var(--border)]",
+    );
+  });
+
   it("a descrição é um link para o detalhe rápido (sem rolar)", () => {
-    const request = setup({}, card({ description: "Rolos para a doca" }));
+    const request = setup(
+      {},
+      card({ description: "Rolos para a doca" }),
+    ).request;
 
     const link = screen.getByRole("link", { name: "Rolos para a doca" });
     expect(link).toHaveAttribute("href", `/solicitacoes/${request.id}`);
     expect(link).toHaveAttribute("data-scroll", "false");
   });
 
+  it("os dois links levam draggable=false (o clique abre o preview; o arrasto é do cartão)", () => {
+    setup({}, card({ description: "Rolos para a doca" }));
+
+    expect(
+      screen.getByRole("link", { name: "Rolos para a doca" }),
+    ).toHaveAttribute("draggable", "false");
+    expect(
+      screen.getByRole("link", {
+        name: "Abrir página completa de Rolos para a doca",
+      }),
+    ).toHaveAttribute("draggable", "false");
+  });
+
   it("o ↗ é um <a> para a página completa, com nome e tooltip", async () => {
-    const request = setup({}, card({ description: "Rolos para a doca" }));
+    const request = setup(
+      {},
+      card({ description: "Rolos para a doca" }),
+    ).request;
 
     const open = screen.getByRole("link", {
       name: "Abrir página completa de Rolos para a doca",
@@ -67,19 +145,78 @@ describe("RequestCard", () => {
     );
   });
 
-  it("mostra destino, quem criou e a data de criação em São Paulo", () => {
-    setup({}, card({ destinationName: "Doca 3", createdByName: "Ana Teste" }));
+  it("o ↗ tem 32 de lado e, abaixo de 860, uma área de toque de 44 por um pseudo-elemento", () => {
+    setup({}, card({ description: "Rolos" }));
 
-    expect(screen.getByText("Para Doca 3")).toBeInTheDocument();
-    expect(
-      screen.getByText("Criada por Ana Teste em 20/11/2026"),
-    ).toBeInTheDocument();
+    const open = screen.getByRole("link", {
+      name: "Abrir página completa de Rolos",
+    });
+    expect(open).toHaveClass(
+      "size-8",
+      "max-md:before:absolute",
+      "max-md:before:-inset-1.5",
+    );
+    expect(open.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   });
 
-  it("o setor só aparece com showSector", () => {
-    setup({ showSector: true }, card({ sectorName: "Setor Teste" }));
+  it("descrição longa corta em duas linhas e quebra em qualquer ponto", () => {
+    setup({}, card({ description: "x".repeat(400) }));
+
+    expect(screen.getByRole("link", { name: "x".repeat(400) })).toHaveClass(
+      "line-clamp-2",
+      "[overflow-wrap:anywhere]",
+    );
+  });
+
+  it("mostra o destino em destaque e, numa linha à parte, quem criou com o nome em destaque e a data em São Paulo", () => {
+    setup({}, card({ destinationName: "Doca 3", createdByName: "Ana Teste" }));
+
+    expect(screen.getByText("Para Doca 3")).toHaveClass(
+      "font-medium",
+      "text-foreground",
+    );
+    const name = screen.getByText("Ana Teste");
+    expect(name).toHaveClass("font-medium", "text-foreground");
+    expect(name.parentElement).toHaveTextContent(
+      "Criada por Ana Teste em 20/11/2026",
+    );
+  });
+
+  it("destino de 80 caracteres corta com reticências (o texto inteiro fica no DOM)", () => {
+    const destinationName = "d".repeat(80);
+    setup({}, card({ destinationName }));
+
+    const destination = screen.getByText(`Para ${destinationName}`);
+    expect(destination).toHaveClass("truncate", "max-w-full");
+  });
+
+  it("o avatar de quem criou é o de 26 pela rota, com a inclinação estável da solicitação", () => {
+    const request = card({ createdById: ANA_ID });
+    const { container } = setup({}, request);
+
+    const frame = container.querySelector<HTMLElement>(
+      '[data-slot="user-avatar"]',
+    );
+    expect(frame).not.toBeNull();
+    expect(frame).toHaveClass("size-[26px]");
+    expect(frame?.querySelector("img")).toHaveAttribute(
+      "src",
+      `/api/avatar/v1/${ANA_ID}`,
+    );
+    const tilt = Number.parseFloat(avatarTilt(request.id));
+    expect(frame?.style.transform ?? "").toBe(
+      tilt === 0 ? "" : `rotate(${tilt}deg)`,
+    );
+  });
+
+  it("o setor aparece como chip só com showSector, na cor do setor", () => {
+    const { container } = setup(
+      { showSector: true },
+      card({ sectorName: "Setor Teste", sectorColor: "peach" }),
+    );
 
     expect(screen.getByText("Setor Teste")).toBeInTheDocument();
+    expect(container.querySelector(".bg-sector-peach")).not.toBeNull();
   });
 
   it("sem showSector o setor não aparece", () => {
@@ -105,16 +242,25 @@ describe("RequestCard", () => {
     expect(screen.getByText("3 comentários")).toHaveClass("sr-only");
   });
 
+  it("um comentário só diz no singular e 120 mostram o número inteiro", () => {
+    const first = setup({}, card({ commentCount: 1 }));
+    expect(screen.getByText("1 comentário")).toHaveClass("sr-only");
+    first.container.remove();
+
+    setup({}, card({ commentCount: 120 }));
+    expect(screen.getByText("120 comentários")).toHaveClass("sr-only");
+  });
+
   it("sem comentários nada é mostrado", () => {
     setup({}, card({ commentCount: 0 }));
 
     expect(screen.queryByText(/comentários?$/)).toBeNull();
   });
 
-  it("parada mostra o selo com os dias", () => {
+  it("parada mostra o selo grande (26) com os dias", () => {
     setup({}, card({ stale: true, daysInStatus: 5 }));
 
-    expect(screen.getByText("Parada há 5 dias")).toBeInTheDocument();
+    expect(screen.getByText("Parada há 5 dias")).toHaveClass("h-[26px]");
   });
 
   it("sem parada não há selo", () => {
@@ -135,6 +281,25 @@ describe("RequestCard", () => {
 
     expect(onMove).toHaveBeenCalledExactlyOnceWith("in_transit");
     expect(screen.getAllByRole("button")).toHaveLength(1);
+  });
+
+  it("o botão do próximo passo é o de 40 (44 abaixo de 860), Satoshi 700 de 13,5, e o ícone de 15", () => {
+    setup({ onMove: vi.fn() }, card({ status: "requested" }));
+
+    const button = screen.getByRole("button", {
+      name: "Mover para Em separação / Trânsito",
+    });
+    expect(button).toHaveClass(
+      "h-10",
+      "max-md:h-11",
+      "font-heading",
+      "text-[13.5px]",
+      "font-bold",
+      "pl-3",
+      "pr-4",
+      "w-fit",
+    );
+    expect(button.className).toContain("size-[15px]");
   });
 
   it("Em separação / Trânsito oferece Entregue", () => {
@@ -169,5 +334,59 @@ describe("RequestCard", () => {
     expect(
       screen.getByRole("button", { name: "Mover para Entregue" }),
     ).toBeDisabled();
+  });
+});
+
+describe("RequestCard: o movimento em voo", () => {
+  it("em repouso o cartão está a 1, sem transformação e sem data-pending", () => {
+    setup();
+
+    const article = screen.getByRole("article");
+    expect(article.style.opacity).toBe("1");
+    expect(article.style.transform).toBe("none");
+    expect(article).not.toHaveAttribute("data-pending");
+  });
+
+  it("em voo: a .55, encolhido para .98 e marcado com data-pending (nada anima na carga)", () => {
+    setup({}, { ...card(), pending: true });
+
+    const article = screen.getByRole("article");
+    expect(article.style.opacity).toBe("0.55");
+    expect(scaleOf(article.style.transform)).toBe(0.98);
+    expect(article).toHaveAttribute("data-pending");
+  });
+
+  it("de repouso para em voo anima: valores no meio da opacidade e da escala até .55 e .98", async () => {
+    const { request, rerender } = setup();
+    const article = screen.getByRole("article");
+
+    const opacity = await recordStyle(article, "opacity", 500, () =>
+      rerender({ ...request, pending: true }),
+    );
+
+    expect(opacity[0]).toBe("1");
+    expect(opacity.at(-1)).toBe("0.55");
+    expect(
+      opacity.filter((value) => value !== "1" && value !== "0.55").length,
+    ).toBeGreaterThan(0);
+    expect(scaleOf(article.style.transform)).toBe(0.98);
+  });
+
+  it("com movimento reduzido a opacidade troca na hora e nada encolhe", async () => {
+    restoreMedia();
+    restoreMedia = stubReducedMotion(true);
+    const { request, rerender } = setup();
+    const article = screen.getByRole("article");
+
+    const opacity = await recordStyle(article, "opacity", 300, () =>
+      rerender({ ...request, pending: true }),
+    );
+
+    expect(opacity[0]).toBe("1");
+    expect(opacity.at(-1)).toBe("0.55");
+    expect(opacity.every((value) => value === "1" || value === "0.55")).toBe(
+      true,
+    );
+    expect(article.style.transform).toBe("none");
   });
 });

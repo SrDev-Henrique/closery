@@ -30,15 +30,7 @@ export const MUTED_BG_PATTERN =
 export const MUTED_BG_EXCEPTIONS: Record<
   string,
   readonly { snippet: string; reason: string }[]
-> = {
-  "components/solicitacoes/RequestColumn.tsx": [
-    {
-      snippet: "bg-muted/30",
-      reason:
-        "a coluna do Quadro fica sobre o background da página (não dentro de cartão) e tem borda; a branch E troca pelo token --column (roteiro §3.1)",
-    },
-  ],
-};
+> = {};
 
 /** As classes `bg-muted` do código (comentários fora), menos as exceções do arquivo. */
 export function mutedBackgroundViolations(source: string, key = ""): string[] {
@@ -104,17 +96,17 @@ describe("nenhum .ts/.tsx de src/ usa bg-muted como fundo", () => {
     }
   });
 
-  it("a exceção vale só no arquivo dela e só para a classe exata", () => {
+  it("sem exceções: o bg-muted/30 reprova em qualquer arquivo, também no RequestColumn (a coluna usa o --column)", () => {
     const column = "components/solicitacoes/RequestColumn.tsx";
+    expect(
+      mutedBackgroundViolations('className="bg-muted/30"', column),
+    ).toEqual(["bg-muted/30"]);
     expect(
       mutedBackgroundViolations(
         'className="bg-muted/30"',
         "components/x/Outro.tsx",
       ),
     ).toEqual(["bg-muted/30"]);
-    expect(
-      mutedBackgroundViolations('className="bg-muted/30"', column),
-    ).toEqual([]);
     expect(
       mutedBackgroundViolations(
         'className="hover:bg-muted/30 bg-muted"',

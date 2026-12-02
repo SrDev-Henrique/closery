@@ -51,4 +51,17 @@ describe("MoveStatusButton", () => {
     expect(button.className).not.toContain("hover:bg-primary/80");
     expect(button.className).not.toMatch(/hover:bg-[a-z-]+\/\d+/);
   });
+
+  it("o rótulo fica num trecho que corta com reticências quando falta espaço (o cartão do Quadro)", () => {
+    render(<MoveStatusButton to="in_transit" onClick={() => {}} />);
+
+    const label = screen.getByText("Mover para Em separação / Trânsito");
+    expect(label.tagName).toBe("SPAN");
+    expect(label).toHaveClass("min-w-0", "truncate");
+    expect(
+      screen.getByRole("button", {
+        name: "Mover para Em separação / Trânsito",
+      }),
+    ).toBeInTheDocument();
+  });
 });
