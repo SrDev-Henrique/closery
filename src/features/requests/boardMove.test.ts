@@ -106,16 +106,105 @@ describe("applyMove", () => {
     expect(next.delivered.total).toBe(0);
   });
 
-  it("coluna aberta truncada: soma a contagem, mas não insere o cartão", () => {
+  it("coluna aberta truncada (SD-D1): soma a contagem E põe o cartão no fim, em voo", () => {
     const moving = requestListItem();
     const shown = requestListItem({ status: "in_transit" });
     // 1 linha mostrada de 5 no servidor: faltam 4 ("Carregar mais").
     const groups = boardOf([moving, shown], { in_transit: 5 });
     const next = applyMove(groups, { id: moving.id, to: "in_transit", at: AT });
 
-    expect(ids(next.in_transit.rows)).toEqual([shown.id]);
+    expect(ids(next.in_transit.rows)).toEqual([shown.id, moving.id]);
+    expect(next.in_transit.rows.at(-1)).toMatchObject({
+      id: moving.id,
+      pending: true,
+    });
     expect(next.in_transit.total).toBe(6);
     expect(next.requested.total).toBe(0);
+  });
+
+  it("coluna aberta truncada: o 'Carregar mais' continua (linhas na tela < total)", () => {
+    const moving = requestListItem();
+    const shown = requestListItem({ status: "in_transit" });
+    const groups = boardOf([moving, shown], { in_transit: 5 });
+    const next = applyMove(groups, { id: moving.id, to: "in_transit", at: AT });
+
+    expect(next.in_transit.rows.length).toBeLessThan(next.in_transit.total);
+  });
+
+  it("coluna aberta truncada sem nenhuma linha na tela: o cartão é a única linha", () => {
+    const moving = requestListItem();
+    const groups = boardOf([moving], { in_transit: 3 });
+    const next = applyMove(groups, { id: moving.id, to: "in_transit", at: AT });
+
+    expect(ids(next.in_transit.rows)).toEqual([moving.id]);
+    expect(next.in_transit.total).toBe(4);
+  });
+
+  it("Solicitada truncada também recebe, no fim (voltar de Entregue)", () => {
+    const done = requestListItem({ status: "delivered" });
+    const shown = requestListItem();
+    const groups = boardOf([done, shown], { requested: 25 });
+    const next = applyMove(groups, { id: done.id, to: "requested", at: AT });
+
+    expect(ids(next.requested.rows)).toEqual([shown.id, done.id]);
+    expect(next.requested.total).toBe(26);
+    expect(next.delivered.total).toBe(0);
+  });
+
+  it("dois cartões seguidos para a mesma coluna truncada entram em ordem de chegada", () => {
+    const first = requestListItem();
+    const second = requestListItem();
+    const shown = requestListItem({ status: "in_transit" });
+    const groups = boardOf([first, second, shown], { in_transit: 9 });
+    const one = applyMove(groups, { id: first.id, to: "in_transit", at: AT });
+    const two = applyMove(one, { id: second.id, to: "in_transit", at: AT });
+
+    expect(ids(two.in_transit.rows)).toEqual([shown.id, first.id, second.id]);
+    expect(two.in_transit.total).toBe(11);
+  });
+
+  it("na Lista (4 grupos), a coluna aberta truncada também recebe no fim; Cancelada segue no topo", () => {
+    const moving = requestListItem();
+    const shown = requestListItem({ status: "in_transit" });
+    const old = requestListItem({ status: "cancelled" });
+    const groups = toGroupView(
+      requestGroups([moving, shown, old], { in_transit: 5, cancelled: 8 }),
+    );
+
+    const toOpen = applyMove(groups, {
+      id: moving.id,
+      to: "in_transit",
+      at: AT,
+    });
+    expect(ids(toOpen.in_transit.rows)).toEqual([shown.id, moving.id]);
+
+    const toCancelled = applyMove(groups, {
+      id: moving.id,
+      to: "cancelled",
+      at: AT,
+    });
+    expect(ids(toCancelled.cancelled.rows)).toEqual([moving.id, old.id]);
+    expect(toCancelled.cancelled.total).toBe(9);
+  });
+
+  it("origem truncada: o cartão sai da tela e o total cai um (as linhas escondidas não mudam)", () => {
+    const moving = requestListItem();
+    const groups = boardOf([moving], { requested: 12 });
+    const next = applyMove(groups, { id: moving.id, to: "in_transit", at: AT });
+
+    expect(next.requested.rows).toEqual([]);
+    expect(next.requested.total).toBe(11);
+    expect(next.in_transit.total).toBe(1);
+  });
+
+  it("coluna aberta truncada: não muta a entrada", () => {
+    const moving = requestListItem();
+    const shown = requestListItem({ status: "in_transit" });
+    const groups = boardOf([moving, shown], { in_transit: 5 });
+    const before = structuredClone(groups);
+    applyMove(groups, { id: moving.id, to: "in_transit", at: AT });
+
+    expect(groups).toEqual(before);
   });
 
   it("Entregue truncada: o cartão entra no topo mesmo assim", () => {

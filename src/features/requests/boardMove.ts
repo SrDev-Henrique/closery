@@ -55,10 +55,11 @@ export function toGroupView<K extends RequestStatus>(
 /**
  * Move o cartão de grupo: sai da origem (total − 1, nunca < 0) e entra no
  * destino (total + 1) com `pending`. Entregue e Cancelada entram no topo (a
- * mais recente primeiro); uma coluna aberta só ganha o cartão no fim se
- * mostrava tudo (sem "Carregar mais" pendente). Não achou o cartão ou ele já
- * está em `to` → devolve o MESMO objeto. Destino ausente (Cancelada no
- * Quadro) → só sai da origem.
+ * mais recente primeiro); uma coluna aberta recebe o cartão no fim, mesmo
+ * truncada (SD-D1: o cartão aparece na hora e a resposta do servidor reordena;
+ * o "Carregar mais" continua, porque as linhas na tela seguem abaixo do
+ * total). Não achou o cartão ou ele já está em `to` → devolve o MESMO objeto.
+ * Destino ausente (Cancelada no Quadro) → só sai da origem.
  */
 export function applyMove<K extends RequestStatus>(
   groups: Readonly<Record<K, RequestGroupView>>,
@@ -90,11 +91,8 @@ export function applyMove<K extends RequestStatus>(
       };
     }
     if (key === intent.to) {
-      const complete = group.rows.length >= group.total;
       const rows = isOpenStatus(intent.to)
-        ? complete
-          ? [...group.rows, moved]
-          : group.rows
+        ? [...group.rows, moved]
         : [moved, ...group.rows];
       return { ...group, total: group.total + 1, rows };
     }
