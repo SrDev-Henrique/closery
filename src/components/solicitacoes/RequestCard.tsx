@@ -11,7 +11,6 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { avatarTilt } from "@/features/handovers/historyPresentation";
 import { formatDateBR, saoPauloParts } from "@/features/handovers/saoPaulo";
 import { nextStep } from "@/features/requests/status";
 import {
@@ -21,6 +20,7 @@ import {
 } from "@/features/requests/text";
 import type { BoardStatus, RequestCardView } from "@/features/requests/types";
 import { requestHref } from "@/features/requests/urls";
+import { avatarTilt } from "@/lib/avatarTilt";
 import { avatarUrl } from "@/lib/avatarUrl";
 import {
   CARD_DRAG_OPACITY,
