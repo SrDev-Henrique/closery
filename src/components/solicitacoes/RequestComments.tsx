@@ -8,7 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import type { RequestCommentsPage } from "@/features/requests/types";
 import { avatarTilt } from "@/lib/avatarTilt";
 import { avatarUrl } from "@/lib/avatarUrl";
-import { formatDateTimeBR } from "@/lib/dateTime";
+import { formatDateTimeAtBR, formatDateTimeBR } from "@/lib/dateTime";
 import { cn } from "@/lib/utils";
 
 import { CommentComposer } from "./CommentComposer";
@@ -132,7 +132,9 @@ export function RequestComments({
                       dateTime={comment.createdAt.toISOString()}
                       className={style.time}
                     >
-                      {formatDateTimeBR(comment.createdAt)}
+                      {layout === "page"
+                        ? formatDateTimeAtBR(comment.createdAt)
+                        : formatDateTimeBR(comment.createdAt)}
                     </time>
                   </p>
                   {comment.canDelete && (

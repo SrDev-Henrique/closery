@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 // 0 12, Geist 600 13,5, hover em bloco `--danger`. Preview: 28, padding 0 10, 13, só a tinta muda no hover.
 // O `leading-[normal]` vem depois do `text-[…]` (o twMerge descarta o `leading` que vem antes de um `text-*`).
 const LAYOUT_CLASS = {
-  page: "h-8 px-3 text-[13.5px] leading-[normal] hover:bg-danger hover:text-danger-foreground aria-expanded:bg-danger aria-expanded:text-danger-foreground dark:hover:bg-danger",
+  page: "h-8 border-0 px-3 text-[13.5px] leading-[normal] hover:bg-danger hover:text-danger-foreground aria-expanded:bg-danger aria-expanded:text-danger-foreground dark:hover:bg-danger",
   sheet:
     "h-7 px-2.5 text-[13px] leading-[normal] hover:bg-transparent hover:text-danger-foreground aria-expanded:bg-transparent aria-expanded:text-danger-foreground dark:hover:bg-transparent",
 } as const;

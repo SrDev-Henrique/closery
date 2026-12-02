@@ -75,7 +75,9 @@ describe("RequestTimeline", () => {
   )("%s: mostra data e hora de São Paulo num <time>", (layout) => {
     render(<RequestTimeline layout={layout} entries={[entry({ id: "1" })]} />);
 
-    const time = screen.getByText("20/11/2026, 09:00");
+    const time = screen.getByText(
+      layout === "page" ? "20/11/2026 às 09:00" : "20/11/2026, 09:00",
+    );
     expect(time.tagName).toBe("TIME");
     expect(time).toHaveAttribute("datetime", "2026-11-20T12:00:00.000Z");
     expect(time).toHaveClass("font-mono", "text-xs", "leading-[normal]");

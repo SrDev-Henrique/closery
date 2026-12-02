@@ -109,7 +109,7 @@ describe("RequestComments", () => {
 
     const item = screen.getByRole("listitem");
     expect(within(item).getByText("Ana Teste")).toBeInTheDocument();
-    expect(within(item).getByText("20/11/2026, 09:00")).toBeInTheDocument();
+    expect(within(item).getByText("20/11/2026 às 09:00")).toBeInTheDocument();
     const body = within(item).getByText(/linha 1/);
     expect(body).toHaveTextContent("linha 1 linha 2");
     expect(body.className).toContain("whitespace-pre-wrap");
