@@ -211,4 +211,22 @@ describe("CancelRequestDialog", () => {
     await screen.findByRole("dialog", { name: "Cancelar solicitação" });
     expect(reasonField()).toHaveValue("");
   });
+
+  it("durante o envio o Esc não fecha o diálogo e o motivo continua lá", async () => {
+    const pending = deferred<ReturnType<typeof ok>>();
+    mocks.cancelRequestAction.mockReturnValue(pending.promise);
+    const dialog = await openDialog();
+
+    await userEvent.type(reasonField(), "texto");
+    await userEvent.click(confirm(dialog));
+    await vi.waitFor(() => expect(confirm(dialog)).toBeDisabled());
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(reasonField()).toHaveValue("texto");
+
+    pending.resolve(ok());
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
 });

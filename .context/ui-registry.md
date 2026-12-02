@@ -1581,8 +1581,16 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Local:** `src/components/solicitacoes/CancelRequestDialog.tsx`
 - **Propósito:** cancelar a solicitação com motivo obrigatório (≤ 500 caracteres).
 - **Como funciona:** `"use client"`; `Dialog` com `Textarea` "Motivo do cancelamento"; valida com `cancelRequestSchema` antes da action (erro no campo, sem chamar o servidor); "Voltar" fecha; o motivo não volta na próxima abertura. Só fecha sozinho no sucesso (toast "Solicitação cancelada."); `fieldErrors.reason` fica no campo, `STATUS_CONFLICT`/`NO_CHANGES`/`NOT_FOUND` viram toast + fecha + `router.refresh()` (o botão de cancelar some depois do refresh), qualquer outra falha fica no pé do diálogo, aberto, com o texto.
-- **Usa:** `Dialog`, `Textarea`, `Field*`, `useAdminAction`, `cancelRequestSchema`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 12). 2026-11-24 — revisão final: prop `disabled` (padrão `false`) no gatilho, usada pelo `RequestStatusActions` durante um movimento.
+- **Usa:** `Dialog`, `CancelReasonForm`.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 12). 2026-11-24 — revisão final: prop `disabled` (padrão `false`) no gatilho, usada pelo `RequestStatusActions` durante um movimento. 2026-12-02 — Solicitação completa refeita (Task 1): o formulário (campo, erros, pendente, tela velha, botões) sai para o `CancelReasonForm`, sem mudar desenho nem comportamento; o diálogo fica com o gatilho, a casca e o bloqueio de fechar durante o envio (`onPendingChange`); o formulário nasce do zero a cada abertura.
+
+### CancelReasonForm
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/solicitacoes/CancelReasonForm.tsx`
+- **Propósito:** o formulário do motivo de cancelamento (≤ 500 pontos de código), sem saber onde mora: hoje dentro do `CancelRequestDialog`.
+- **Como funciona:** `"use client"`; props `{ requestId, from, onDone, onCancel, onPendingChange? }`. `Textarea` "Motivo do cancelamento" (`maxLength` 500) com "Obrigatório."; valida com `cancelRequestSchema` antes da action (erro no campo, sem chamar o servidor); "Voltar" chama `onCancel`. `onDone` só no sucesso (toast "Solicitação cancelada.") e em `STATUS_CONFLICT`/`NO_CHANGES`/`NOT_FOUND` (toast + `router.refresh()`); `fieldErrors.reason` fica no campo e qualquer outra falha no pé do formulário, com o texto mantido. `onPendingChange` avisa o dono do envio em voo (o diálogo bloqueia Esc e véu).
+- **Usa:** `Textarea`, `Field*`, `DialogFooter`, `Button`, `useAdminAction`, `cancelRequestSchema`, `isStaleScreenCode`.
+- **Histórico:** 2026-12-02 — Solicitação completa refeita (Task 1): extraído do `CancelRequestDialog` (refactor, mesmo desenho e mesmo comportamento).
 
 ### RequestTimeline
 - **Status:** ✅ pronto (2026-11-24)
