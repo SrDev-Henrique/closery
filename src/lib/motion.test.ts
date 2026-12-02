@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  CARD_DRAG_OPACITY,
   CARD_PENDING,
   COLOR_FADE,
   chevronMotion,
@@ -299,5 +300,10 @@ describe("CARD_PENDING", () => {
     expect(CARD_PENDING.opacity).toBeLessThan(PENDING_OPACITY);
     expect(CARD_PENDING.scale).toBeGreaterThanOrEqual(0.95);
     expect(CARD_PENDING.scale).toBeLessThan(1);
+  });
+
+  it("o cartão arrastado fica mais apagado que o em voo (.4), para o arrasto se ver", () => {
+    expect(CARD_DRAG_OPACITY).toBeGreaterThan(0.3);
+    expect(CARD_DRAG_OPACITY).toBeLessThan(CARD_PENDING.opacity);
   });
 });

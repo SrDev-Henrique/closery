@@ -390,3 +390,76 @@ describe("RequestCard: o movimento em voo", () => {
     expect(article.style.transform).toBe("none");
   });
 });
+
+describe("RequestCard: arrasto", () => {
+  function dragProps() {
+    return {
+      draggable: true as const,
+      onDragStart: vi.fn(),
+      onDragEnd: vi.fn(),
+    };
+  }
+
+  it("com dragProps o <li> é arrastável, ganha o cursor de mão aberta só com ponteiro fino e repassa os eventos", () => {
+    const props = dragProps();
+    setup({ dragProps: props });
+
+    const item = screen.getByRole("listitem");
+    expect(item).toHaveAttribute("draggable", "true");
+    expect(item).toHaveClass("pointer-fine:cursor-grab");
+    expect(
+      screen.getByRole("link", { name: "Solicitação de teste" }),
+    ).toHaveClass("pointer-fine:cursor-grab");
+    fireEvent.dragStart(item);
+    fireEvent.dragEnd(item);
+    expect(props.onDragStart).toHaveBeenCalledTimes(1);
+    expect(props.onDragEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem dragProps o <li> não é arrastável nem tem cursor de mão", () => {
+    setup();
+
+    const item = screen.getByRole("listitem");
+    expect(item).not.toHaveAttribute("draggable");
+    expect(item.className).not.toContain("cursor-grab");
+  });
+
+  it("arrastando o cartão fica a .4 (um arrastado não está em voo)", () => {
+    setup({ dragProps: dragProps(), dragging: true });
+
+    expect(screen.getByRole("article").style.opacity).toBe("0.4");
+  });
+
+  it("em voo vale o .55 mesmo que o cartão ainda conste como arrastado", () => {
+    setup({ dragging: true }, { ...card(), pending: true });
+
+    expect(screen.getByRole("article").style.opacity).toBe("0.55");
+  });
+
+  it("o arrastado anima de 1 a .4 passando por valores no meio e, com movimento reduzido, troca na hora", async () => {
+    const normal = setup({ dragging: false });
+    const article = screen.getByRole("article");
+    const seen = await recordStyle(article, "opacity", 500, () =>
+      normal.rerenderWith({ dragging: true }),
+    );
+    expect(seen[0]).toBe("1");
+    expect(seen.at(-1)).toBe("0.4");
+    expect(
+      seen.filter((value) => value !== "1" && value !== "0.4").length,
+    ).toBeGreaterThan(0);
+    normal.container.remove();
+
+    restoreMedia();
+    restoreMedia = stubReducedMotion(true);
+    const reduced = setup({ dragging: false });
+    const node = reduced.container.querySelector("article") as HTMLElement;
+    const instant = await recordStyle(node, "opacity", 300, () =>
+      reduced.rerenderWith({ dragging: true }),
+    );
+    expect(instant[0]).toBe("1");
+    expect(instant.at(-1)).toBe("0.4");
+    expect(instant.every((value) => value === "1" || value === "0.4")).toBe(
+      true,
+    );
+  });
+});

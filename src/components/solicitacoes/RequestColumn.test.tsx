@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { toGroupView } from "@/features/requests/boardMove";
 import { requestGroups, requestListItem } from "../../../test/requestCards";
 import { RequestColumn } from "./RequestColumn";
+import type { BoardDrag } from "./useBoardDrag";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: vi.fn() }),
@@ -157,5 +158,96 @@ describe("RequestColumn", () => {
       .getAllByRole("heading", { level: 2 })
       .map((heading) => heading.id);
     expect(new Set(ids).size).toBe(2);
+  });
+});
+
+function fakeDrag(overrides: Partial<BoardDrag> = {}): BoardDrag {
+  return {
+    draggingId: null,
+    overStatus: null,
+    cardProps: vi.fn(() => ({
+      draggable: true as const,
+      onDragStart: vi.fn(),
+      onDragEnd: vi.fn(),
+    })),
+    columnProps: vi.fn(() => ({
+      onDragEnter: vi.fn(),
+      onDragOver: vi.fn(),
+      onDragLeave: vi.fn(),
+      onDrop: vi.fn(),
+      "data-drop": "valid" as const,
+    })),
+    isValidTarget: () => true,
+    ...overrides,
+  };
+}
+
+describe("RequestColumn: arrasto", () => {
+  it("com drag, a coluna recebe os eventos e o data-drop do hook", () => {
+    const onDragOver = vi.fn();
+    const drag = fakeDrag({
+      columnProps: vi.fn(() => ({
+        onDragEnter: vi.fn(),
+        onDragOver,
+        onDragLeave: vi.fn(),
+        onDrop: vi.fn(),
+        "data-drop": "over" as const,
+      })),
+    });
+    setup({ drag });
+
+    const region = screen.getByRole("region", { name: "Solicitada" });
+    expect(drag.columnProps).toHaveBeenCalledWith("requested");
+    expect(region).toHaveAttribute("data-drop", "over");
+    fireEvent.dragOver(region);
+    expect(onDragOver).toHaveBeenCalledTimes(1);
+  });
+
+  it("cada cartão fica arrastável (o <li> ganha draggable) e o arrastado vai a .4", () => {
+    const item = requestListItem({ description: "Rolos" });
+    const drag = fakeDrag({ draggingId: item.id });
+    setup({ drag }, requestGroups([item]));
+
+    expect(screen.getByRole("listitem")).toHaveAttribute("draggable", "true");
+    expect(drag.cardProps).toHaveBeenCalledWith(
+      expect.objectContaining({ id: item.id }),
+    );
+    expect(screen.getByRole("article").style.opacity).toBe("0.4");
+  });
+
+  it("um cartão em voo (pending) não é arrastável", () => {
+    const item = requestListItem({ description: "Rolos" });
+    const drag = fakeDrag();
+    const view = toGroupView(requestGroups([item]));
+    const group = {
+      ...view.requested,
+      rows: view.requested.rows.map((row) => ({ ...row, pending: true })),
+    };
+    setup({ drag, group });
+
+    expect(screen.getByRole("listitem")).not.toHaveAttribute("draggable");
+    expect(drag.cardProps).not.toHaveBeenCalled();
+  });
+
+  it("sem drag (os testes antigos, a Lista) nada é arrastável e a coluna não ganha data-drop", () => {
+    setup();
+
+    for (const item of screen.getAllByRole("listitem")) {
+      expect(item).not.toHaveAttribute("draggable");
+    }
+    expect(
+      screen.getByRole("region", { name: "Solicitada" }),
+    ).not.toHaveAttribute("data-drop");
+  });
+
+  it("a coluna leva o realce de cada status só sob data-drop=over, mais o contorno das válidas", () => {
+    setup({ drag: fakeDrag() });
+
+    const region = screen.getByRole("region", { name: "Solicitada" });
+    expect(region).toHaveClass(
+      "data-[drop=over]:bg-accent",
+      "data-[drop=valid]:shadow-[inset_0_0_0_2px_var(--border)]",
+      "transition-[background-color,box-shadow]",
+    );
   });
 });

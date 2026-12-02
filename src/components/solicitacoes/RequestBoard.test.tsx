@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
+  showUndoToast:
+    vi.fn<(args: { message: string; onUndo: () => void }) => void>(),
 }));
 
 vi.mock("@/app/(app)/solicitacoes/actions", () => ({
@@ -24,6 +26,9 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("sonner", () => ({
   toast: { success: mocks.toastSuccess, error: mocks.toastError },
+}));
+vi.mock("@/components/ui/toast-undo", () => ({
+  showUndoToast: mocks.showUndoToast,
 }));
 
 const NO_MORE: Record<BoardStatus, string | null> = {
@@ -225,5 +230,141 @@ describe("RequestBoard", () => {
     setup(requestGroups([]));
 
     expect(screen.getAllByText("Nenhuma solicitação.")).toHaveLength(3);
+  });
+
+  describe("arrastar e soltar", () => {
+    function transfer() {
+      return {
+        setData: vi.fn(),
+        effectAllowed: "uninitialized",
+        dropEffect: "none",
+      };
+    }
+    const tick = () =>
+      act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+    const cardOf = (description: string) =>
+      screen.getByText(description).closest("li") as HTMLElement;
+
+    it("arrastar o cartão para outra coluna faz o mesmo movimento do botão, na hora, e oferece Desfazer", async () => {
+      const pending = deferred<ReturnType<typeof ok>>();
+      mocks.moveRequestAction.mockReturnValue(pending.promise);
+      const item = requestListItem({ description: "Rolos" });
+      setup(requestGroups([item]));
+
+      fireEvent.dragStart(cardOf("Rolos"), { dataTransfer: transfer() });
+      await tick();
+      expect(column("Solicitada")).not.toHaveAttribute("data-drop");
+      expect(column("Em separação / Trânsito")).toHaveAttribute(
+        "data-drop",
+        "valid",
+      );
+      expect(column("Entregue")).toHaveAttribute("data-drop", "valid");
+
+      fireEvent.dragOver(column("Em separação / Trânsito"), {
+        dataTransfer: transfer(),
+      });
+      expect(column("Em separação / Trânsito")).toHaveAttribute(
+        "data-drop",
+        "over",
+      );
+      fireEvent.drop(column("Em separação / Trânsito"), {
+        dataTransfer: transfer(),
+      });
+
+      expect(mocks.moveRequestAction).toHaveBeenCalledExactlyOnceWith({
+        id: item.id,
+        from: "requested",
+        to: "in_transit",
+      });
+      expect(
+        within(column("Em separação / Trânsito")).getByText("Rolos"),
+      ).toBeInTheDocument();
+      for (const name of [
+        "Solicitada",
+        "Em separação / Trânsito",
+        "Entregue",
+      ]) {
+        expect(column(name)).not.toHaveAttribute("data-drop");
+      }
+
+      await act(async () => {
+        pending.resolve(ok());
+      });
+      expect(mocks.showUndoToast).toHaveBeenCalledExactlyOnceWith({
+        message: "“Rolos” movida para Em separação / Trânsito.",
+        onUndo: expect.any(Function),
+      });
+    });
+
+    it("o Desfazer do toast move o cartão de volta", async () => {
+      mocks.moveRequestAction.mockResolvedValue(ok());
+      const item = requestListItem({ description: "Rolos" });
+      setup(requestGroups([item]));
+      fireEvent.dragStart(cardOf("Rolos"), { dataTransfer: transfer() });
+      await tick();
+      fireEvent.drop(column("Entregue"), { dataTransfer: transfer() });
+      await tick();
+
+      await act(async () => {
+        mocks.showUndoToast.mock.calls[0]?.[0].onUndo();
+      });
+
+      expect(mocks.moveRequestAction).toHaveBeenLastCalledWith({
+        id: item.id,
+        from: "delivered",
+        to: "requested",
+      });
+    });
+
+    it("soltar na própria coluna não move nada", async () => {
+      setup(requestGroups([requestListItem({ description: "Rolos" })]));
+      fireEvent.dragStart(cardOf("Rolos"), { dataTransfer: transfer() });
+      await tick();
+
+      fireEvent.drop(column("Solicitada"), { dataTransfer: transfer() });
+
+      expect(mocks.moveRequestAction).not.toHaveBeenCalled();
+    });
+
+    it("o cartão de Entregue também é arrastável (volta a Solicitada ou Em separação) e não tem botão de mover", () => {
+      setup(
+        requestGroups([
+          requestListItem({ description: "Cabo", status: "delivered" }),
+        ]),
+      );
+
+      expect(
+        within(column("Entregue")).queryByRole("button", {
+          name: /^Mover para/,
+        }),
+      ).toBeNull();
+      expect(cardOf("Cabo")).toHaveAttribute("draggable", "true");
+    });
+
+    it("um conflito no servidor devolve o cartão e atualiza a tela, igual ao botão", async () => {
+      const pending = deferred<ReturnType<typeof fail>>();
+      mocks.moveRequestAction.mockReturnValue(pending.promise);
+      setup(requestGroups([requestListItem({ description: "Rolos" })]));
+      fireEvent.dragStart(cardOf("Rolos"), { dataTransfer: transfer() });
+      await tick();
+      fireEvent.drop(column("Em separação / Trânsito"), {
+        dataTransfer: transfer(),
+      });
+
+      await act(async () => {
+        pending.resolve(fail("STATUS_CONFLICT", "Mudou."));
+      });
+
+      expect(
+        within(column("Solicitada")).getByText("Rolos"),
+      ).toBeInTheDocument();
+      expect(mocks.toastError).toHaveBeenCalledExactlyOnceWith(
+        "Não foi possível mover “Rolos”. Mudou.",
+      );
+      expect(mocks.refresh).toHaveBeenCalledTimes(1);
+      expect(mocks.showUndoToast).not.toHaveBeenCalled();
+    });
   });
 });

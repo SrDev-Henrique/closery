@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { toGroupView } from "@/features/requests/boardMove";
@@ -276,5 +276,28 @@ describe("RequestGroupSection: a pele da lista (não muda até a Task 16)", () =
     expect(screen.getByRole("button", { name: "Carregar mais" })).toHaveClass(
       "border-input",
     );
+  });
+});
+
+describe("RequestGroupSection: sectionProps (o alvo do arrasto)", () => {
+  it("espalha na <section> os eventos e o data-drop que o chamador manda", () => {
+    const onDragOver = vi.fn();
+    setup({
+      variant: "column",
+      sectionProps: { onDragOver, "data-drop": "valid" },
+    });
+
+    const region = screen.getByRole("region", { name: "Solicitada" });
+    expect(region).toHaveAttribute("data-drop", "valid");
+    fireEvent.dragOver(region);
+    expect(onDragOver).toHaveBeenCalledTimes(1);
+  });
+
+  it("sem sectionProps a <section> não ganha data-drop", () => {
+    setup({ variant: "column" });
+
+    expect(
+      screen.getByRole("region", { name: "Solicitada" }),
+    ).not.toHaveAttribute("data-drop");
   });
 });

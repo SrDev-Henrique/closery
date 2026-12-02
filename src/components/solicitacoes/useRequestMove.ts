@@ -5,6 +5,7 @@ import { useOptimistic, useTransition } from "react";
 import { toast } from "sonner";
 
 import { moveRequestAction } from "@/app/(app)/solicitacoes/actions";
+import { showUndoToast } from "@/components/ui/toast-undo";
 import {
   type AdminResult,
   fail,
@@ -16,6 +17,7 @@ import {
   moveFailedToastMessage,
 } from "@/features/requests/messages";
 import { isStaleScreenCode } from "@/features/requests/staleScreen";
+import { isBoardStatus } from "@/features/requests/status";
 import { requestPreview } from "@/features/requests/text";
 import type {
   BoardStatus,
@@ -25,14 +27,22 @@ import type {
   RequestStatus,
 } from "@/features/requests/types";
 
-// Mover pelo Quadro e pela Lista: o cartão muda de coluna antes da resposta
+// Mover pelo Quadro (botão ou arrasto) e pela Lista: o cartão muda de coluna antes da resposta
 // (useOptimistic) e volta sozinho quando a transição termina sem sucesso.
 // O setOptimistic roda DENTRO da transição, antes do primeiro await.
+// Com sucesso o toast tem "Desfazer" (SO-D15): ele move de volta ao status de onde saiu, pelo mesmo caminho
+// (a checagem de conflito é a de hoje: se o servidor já mudou de novo, cai no toast de erro e na atualização
+// da tela). O movimento do próprio "Desfazer" (`options.undo`) mostra o toast simples, sem outro "Desfazer".
+// Uma solicitação fora do Quadro (Cancelada) também fica no toast simples: não há coluna para voltar.
 export function useRequestMove<K extends RequestStatus>(
   groups: Readonly<Record<K, RequestGroup>>,
 ): {
   groups: Record<K, RequestGroupView>;
-  move: (request: RequestListItem, to: BoardStatus) => void;
+  move: (
+    request: RequestListItem,
+    to: BoardStatus,
+    options?: { undo?: boolean },
+  ) => void;
 } {
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -44,15 +54,20 @@ export function useRequestMove<K extends RequestStatus>(
     ) => applyMove(current, intent),
   );
 
-  function move(request: RequestListItem, to: BoardStatus) {
+  function move(
+    request: RequestListItem,
+    to: BoardStatus,
+    options: { undo?: boolean } = {},
+  ) {
     const preview = requestPreview(request.description);
+    const from = request.status;
     startTransition(async () => {
       setOptimistic({ id: request.id, to, at: new Date() });
       let result: AdminResult<{ status: RequestStatus }>;
       try {
         result = await moveRequestAction({
           id: request.id,
-          from: request.status,
+          from,
           to,
         });
       } catch (error) {
@@ -61,7 +76,15 @@ export function useRequestMove<K extends RequestStatus>(
         result = fail("INTERNAL", INTERNAL_ERROR_MESSAGE);
       }
       if (result.ok) {
-        toast.success(movedToastMessage(preview, to));
+        const message = movedToastMessage(preview, to);
+        if (options.undo === true || !isBoardStatus(from)) {
+          toast.success(message);
+          return;
+        }
+        showUndoToast({
+          message,
+          onUndo: () => move({ ...request, status: to }, from, { undo: true }),
+        });
         return;
       }
       toast.error(moveFailedToastMessage(preview, result.message));

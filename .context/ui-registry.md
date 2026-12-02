@@ -1351,7 +1351,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** o ícone e as classes de cor de cada status de solicitação, num lugar só.
 - **Como funciona:** `REQUEST_STATUS_STYLE[status]` devolve `{ icon, badgeClass, buttonClass }`. Solicitada `CircleDot` + `bg-accent text-foreground` (neutro); Em separação / Trânsito `Truck` + `bg-info text-info-foreground`; Entregue `CircleCheck` + `bg-success text-success-foreground`; Cancelada `CircleX` + `bg-accent text-muted-foreground` (`bg-muted` some no tema novo, onde `--muted` = `--card`). `buttonClass` = `badgeClass` + `border-transparent hover:bg-{token}/80`: é a cor do botão "Mover para {status}" (o de cancelar usa `variant="destructive"`). Classes sempre inteiras no texto, para o Tailwind enxergá-las.
 - **Usa:** tokens `accent`, `info`, `success`; ícones do lucide.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 10). 2026-11-27 — visual novo do Início (Task 13): Solicitada passa a neutra, Em separação / Trânsito a azul (`info`) e Cancelada a `bg-accent`; a parada continua em `warning`, só no `StaleBadge`. Vale para o botão "Mover para …", a Timeline e os grupos da Lista. 2026-12-01 — Solicitações refeita (Task 9, SE-E20): o hover do `buttonClass` vira `hover:brightness-[1.08]` (Lista, Quadro e preview); o `hover:bg-<token>` repete o fundo do repouso para vencer o `hover:bg-primary/80` do `Button` padrão.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 10). 2026-11-27 — visual novo do Início (Task 13): Solicitada passa a neutra, Em separação / Trânsito a azul (`info`) e Cancelada a `bg-accent`; a parada continua em `warning`, só no `StaleBadge`. Vale para o botão "Mover para …", a Timeline e os grupos da Lista. 2026-12-01 — Solicitações refeita (Task 9, SE-E20): o hover do `buttonClass` vira `hover:brightness-[1.08]` (Lista, Quadro e preview); o `hover:bg-<token>` repete o fundo do repouso para vencer o `hover:bg-primary/80` do `Button` padrão. 2026-12-01 — E (Task 15): `dropClass` por status (o fundo na cor do status e o contorno de 2px na tinta, só sob `data-drop=over`).
 
 ### RequestStatusBadge
 - **Status:** ✅ pronto (2026-11-24)
@@ -1453,9 +1453,17 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Status:** ✅ pronto (2026-11-24)
 - **Local:** `src/components/solicitacoes/useRequestMove.ts`
 - **Propósito:** mover a solicitação no Quadro e na Lista com o cartão mudando de coluna antes da resposta.
-- **Como funciona:** `useRequestMove(groups)` devolve `{ groups, move(request, to) }`. `useOptimistic(toGroupView(groups), applyMove)`; `move` roda o `setOptimistic` DENTRO de `startTransition(async …)`, antes do primeiro `await`, e chama `moveRequestAction({ id, from, to })`. `ok` → `toast.success`; falha → `toast.error` com a prévia da descrição, e `router.refresh()` quando `isStaleScreenCode(code)` (`STATUS_CONFLICT`, `NO_CHANGES`, `NOT_FOUND`); exceção → `unstable_rethrow` e `INTERNAL`. O estado otimista volta sozinho ao fim da transição.
+- **Como funciona:** `useRequestMove(groups)` devolve `{ groups, move(request, to, options?) }`. `useOptimistic(toGroupView(groups), applyMove)`; `move` roda o `setOptimistic` DENTRO de `startTransition(async …)`, antes do primeiro `await`, e chama `moveRequestAction({ id, from, to })`. `ok` → `showUndoToast` com "Desfazer" (que move de volta ao status anterior; o movimento do desfazer, `options.undo`, e o de uma solicitação fora do Quadro mostram `toast.success`); falha → `toast.error` com a prévia da descrição, e `router.refresh()` quando `isStaleScreenCode(code)` (`STATUS_CONFLICT`, `NO_CHANGES`, `NOT_FOUND`); exceção → `unstable_rethrow` e `INTERNAL`. O estado otimista volta sozinho ao fim da transição.
 - **Usa:** `moveRequestAction`, `applyMove`, `toGroupView`, `sonner`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11).
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — E (Task 15, SO-D15): o toast de sucesso passa a ter "Desfazer".
+
+### useBoardDrag
+- **Status:** ✅ pronto (2026-12-01)
+- **Local:** `src/components/solicitacoes/useBoardDrag.ts`
+- **Propósito:** o arrasto do Quadro entre colunas (nativo, só com ponteiro fino): um atalho, nunca o único caminho (o "Mover para…" fica).
+- **Como funciona:** `"use client"`; `useBoardDrag(onDrop)` devolve `{ draggingId, overStatus, cardProps(request), columnProps(status), isValidTarget(status) }`. `cardProps` vai no `<li>` do cartão (`draggable`, `onDragStart`, `onDragEnd`; o ponteiro grosso cancela o arrasto, lido só no `dragstart`); `columnProps` vai na `<section>` (`onDragEnter/Over/Leave/Drop` e `data-drop="valid" | "over"`). Coluna válida = `moveTargets(status do cartão)`; soltar na própria coluna não faz nada; o realce entra num `setTimeout(0)`; o `drop` limpa o estado (o cartão some da origem). `onDrop` é o `move` do `useRequestMove`. Ver `library-docs.md §25`.
+- **Usa:** `moveTargets`.
+- **Histórico:** 2026-12-01 — criado na E (Task 15, SE-E12).
 
 ### RequestBoard
 - **Status:** ✅ pronto (2026-11-24)
@@ -1463,7 +1471,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** o Quadro: três colunas (Solicitada, Em separação / Trânsito, Entregue).
 - **Como funciona:** `"use client"`. Um trilho de CSS puro (`data-slot="request-board"`: `grid-flow-col`, `snap-x snap-mandatory`, sem barra): colunas de 340, `minmax(0,1fr)` com área útil de 1020 ou mais (`@min-[1020px]/main`) e 86% no celular; gap 14 (10 no celular); a sangria até a borda e o crescimento até 1480 vêm de `--pad` e `100cqw` por margem negativa local. As três colunas ficam sempre lado a lado e montadas; nada de `matchMedia` e nenhum botão "Coluna". Entregue mostra "Últimos 30 dias" só sem período.
 - **Usa:** `useRequestMove`, `RequestColumn`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — E (Task 14, SE-E11): trilho com snap no lugar dos botões "Coluna" e do empilhamento entre `md` e `lg`.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — E (Task 14, SE-E11): trilho com snap no lugar dos botões "Coluna" e do empilhamento entre `md` e `lg`. 2026-12-01 — E (Task 15): liga o `useBoardDrag` (as colunas válidas realçam e aceitam o drop; soltar chama o `move`).
 
 ### RequestColumn
 - **Status:** ✅ pronto (2026-11-24)
@@ -1471,7 +1479,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** uma coluna do Quadro: cabeçalho com ícone do status, contagem do servidor, cartões e "Carregar mais".
 - **Como funciona:** é só a `className` da coluna (`bg-column`, raio 30, `p-2.5`, `gap-2.5`, `snap-start`) e um `RequestCard` (que já é o `<li>`) por linha, sobre `RequestGroupSection variant="column"`; o cabeçalho, a contagem, o vazio, a nota e o "Carregar mais" são dela.
 - **Usa:** `RequestGroupSection`, `RequestCard`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-11-25 — Fase 5 (Tarefa 1, P48): o miolo (cabeçalho, contagem, nota, vazio, `LoadMoreButton`) sai para `RequestGroupSection`; mesmo HTML e mesmos testes. 2026-12-01 — Solicitações refeita (Task 2): passa `variant="column"` à seção; nada visual muda. 2026-12-01 — E (Task 14): coluna `--column` de raio 30 sem borda; sai a exceção `bg-muted/30` do guarda `mutedBackground`.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-11-25 — Fase 5 (Tarefa 1, P48): o miolo (cabeçalho, contagem, nota, vazio, `LoadMoreButton`) sai para `RequestGroupSection`; mesmo HTML e mesmos testes. 2026-12-01 — Solicitações refeita (Task 2): passa `variant="column"` à seção; nada visual muda. 2026-12-01 — E (Task 14): coluna `--column` de raio 30 sem borda; sai a exceção `bg-muted/30` do guarda `mutedBackground`. 2026-12-01 — E (Task 15): prop `drag?` (`BoardDrag`): a `<section>` vira alvo (`data-drop`, `dropClass` do status) e cada cartão (fora os em voo) ganha o arrasto.
 
 ### RequestCard
 - **Status:** ✅ pronto (2026-11-24)
@@ -1479,7 +1487,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** o cartão da solicitação; também exporta `RequestHeadline` e `RequestMeta`, que a linha da Lista reaproveita.
 - **Como funciona:** a descrição (2 linhas) é um `<Link href={requestHref(id)} scroll={false}>` esticado pelo cartão (`after:absolute after:inset-0`): abre o detalhe rápido no Sheet. O ↗ é um `<a href>` comum (página completa), com `aria-label` "Abrir página completa de {prévia}" e tooltip. Mostra "Para {destino}", setor (admin em Todos os setores), itens, comentários (ícone + número, "{n} comentários" só para leitor de tela), "Criada por {nome} em {data}", o selo de parada e o botão do próximo passo (`MoveStatusButton`, acima do link esticado).
 - **Usa:** `MoveStatusButton`, `StaleBadge`, `Tooltip`, `buttonVariants`, `UserAvatar`, `SectorChip`, `m` (Motion).
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — E (Task 14, SE-E11): vira `<li>` (casco) + `<m.article>` (raio 22, `bg-card`, `shadow-card`, hover com contorno de 2px); avatar de 26 pela rota (`avatarUrl(createdById)`, `avatarTilt(id)`), chip do setor só com `showSector`, "Criada por **nome** em data", selo `lg`, botão de 40; em voo a .55 e `scale(.98)` (`CARD_PENDING`; reduzido: só a opacidade, na hora); os dois links com `draggable={false}`. `RequestHeadline` e `RequestMeta` seguem exportados para a linha da Lista.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — E (Task 14, SE-E11): vira `<li>` (casco) + `<m.article>` (raio 22, `bg-card`, `shadow-card`, hover com contorno de 2px); avatar de 26 pela rota (`avatarUrl(createdById)`, `avatarTilt(id)`), chip do setor só com `showSector`, "Criada por **nome** em data", selo `lg`, botão de 40; em voo a .55 e `scale(.98)` (`CARD_PENDING`; reduzido: só a opacidade, na hora); os dois links com `draggable={false}`. `RequestHeadline` e `RequestMeta` seguem exportados para a linha da Lista. 2026-12-01 — E (Task 15): props `dragProps` (no `<li>`, com `pointer-fine:cursor-grab` também no link esticado) e `dragging` (cartão a .4, `CARD_DRAG_OPACITY`).
 
 ### MoveStatusButton
 - **Status:** ✅ pronto (2026-11-24)
@@ -1629,7 +1637,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** a seção de um status que o Quadro (`RequestColumn`) e a Lista (`RequestList`) compartilham (P48).
 - **Como funciona:** `<section aria-labelledby data-variant="column" | "list">` (o id vem de `useId()`: sem `visao` o Quadro e a Lista estão os dois no DOM) com `className` dada pelo chamador; `<header>` com o ícone do status (`REQUEST_STATUS_STYLE`, decorativo), `<h2>` com o rótulo e, ao lado dele (fora do `<h2>`), o total do servidor (`tabular-nums`, com " solicitações" só para leitor de tela); nota opcional (`text-xs`); vazio "Nenhuma solicitação."; `<ul>` com o que `renderRow(row)` devolve (o chamador devolve o `<li>` já com `key`); `LoadMoreButton` só com `moreHref`.
 - **Usa:** `LoadMoreButton`, `REQUEST_STATUS_STYLE`, `REQUEST_STATUS_LABEL`.
-- **Histórico:** 2026-11-25 — criado na Fase 5 (Tarefa 1, P48), extraído de `RequestColumn` e do `ListGroup` de `RequestList`. 2026-12-01 — Solicitações refeita (Task 1): o círculo do status do cabeçalho sai para o `StatusCircle`; mesmo HTML e mesmos testes. 2026-12-01 — Solicitações refeita (Task 2): prop `variant: "column" | "list"` (obrigatória), gravada em `data-variant` na `<section>`; o HTML e as classes não mudam (as Tasks 14 e 16 restilizam cada variante). 2026-12-01 — E (Task 14): a pele da `column` (`PRESENTATION`: cabeçalho de 28 com `StatusCircle` `neutral="card"`, total em pílula `bg-card` de 26, nota mono, vazio tracejado); a pele `list` não mudou (Task 16).
+- **Histórico:** 2026-11-25 — criado na Fase 5 (Tarefa 1, P48), extraído de `RequestColumn` e do `ListGroup` de `RequestList`. 2026-12-01 — Solicitações refeita (Task 1): o círculo do status do cabeçalho sai para o `StatusCircle`; mesmo HTML e mesmos testes. 2026-12-01 — Solicitações refeita (Task 2): prop `variant: "column" | "list"` (obrigatória), gravada em `data-variant` na `<section>`; o HTML e as classes não mudam (as Tasks 14 e 16 restilizam cada variante). 2026-12-01 — E (Task 14): a pele da `column` (`PRESENTATION`: cabeçalho de 28 com `StatusCircle` `neutral="card"`, total em pílula `bg-card` de 26, nota mono, vazio tracejado); a pele `list` não mudou (Task 16). 2026-12-01 — E (Task 15): prop `sectionProps` (eventos de arrasto e `data-drop`) espalhada na `<section>`.
 
 ### StatusCircle
 - **Status:** ✅ pronto (2026-12-01)

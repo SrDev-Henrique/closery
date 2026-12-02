@@ -92,6 +92,9 @@ export const PENDING_OPACITY = 0.6;
  */
 export const CARD_PENDING = { opacity: 0.55, scale: 0.98 } as const;
 
+/** O cartão do Quadro enquanto se arrasta (README §5): a .4, mais apagado que o cartão em voo. */
+export const CARD_DRAG_OPACITY = 0.4;
+
 /**
  * A troca da opacidade da área pendente: um tween curto (entra e sai com o mesmo). Com movimento
  * reduzido a opacidade troca na hora, sem fade.

@@ -904,6 +904,35 @@ Decisão: `architecture.md` (PD-E4 e PD-E5, 2026-12-01) e a spec de 2026-12-01 �
   `sonner` (`vi.mock("sonner", ...)`) ou, se usa `showUndoToast`, `@/components/ui/toast-undo`. Fundo, cor, sombra, altura
   de 48 e o 24 ou 96 de distância da borda se provam por estilo calculado no E2E.
 
+## 25. Arrastar e soltar nativo (HTML5) · Quadro de Solicitações (E)
+
+Sem biblioteca: o Quadro usa os eventos nativos (`dragstart`, `dragenter`, `dragover`, `dragleave`, `drop`, `dragend`) num hook,
+`useBoardDrag` (`src/components/solicitacoes/useBoardDrag.ts`; SO-D1, SE-E12). O `@dnd-kit` ficou de fora: três colunas fixas não
+pedem o peso e o arrasto nunca é o único caminho.
+
+- **Só atalho (WCAG 2.5.7).** Tudo que o arrasto faz o botão "Mover para…" também faz (teclado e toque). Arrastar chama o mesmo
+  `move` do `useRequestMove`, e depois de mover (arrasto ou botão) o toast leva "Desfazer" (`showUndoToast`).
+- **Links `draggable={false}`.** O link esticado do cartão e o ↗ levam `draggable={false}`: sem isso o navegador arrasta a URL em
+  vez do cartão. O `draggable` fica no `<li>` (o `m.*` do Motion redefine `onDragStart`/`onDragEnd`; por isso o `<li>` é o casco e o
+  `<article>` é o cartão). O clique sem arrasto continua abrindo o preview.
+- **Ponteiro.** `matchMedia("(pointer: coarse)")` só é lido dentro do `dragstart` (nunca no render: o servidor não sabe o ponteiro e a
+  hidratação divergiria); ponteiro grosso cancela o arrasto (`preventDefault`) e o "Mover para…" fica. `cursor-grab` só com
+  `pointer-fine:`.
+- **Alvo.** Só `preventDefault` no `dragenter` e no `dragover` torna a coluna um alvo, e só a coluna válida o chama
+  (`moveTargets(status do cartão)`: as outras duas do Quadro; de Entregue volta a Solicitada ou Em separação; Cancelada não é
+  coluna). A inválida mostra o cursor de "proibido" e o `drop` nem dispara. `dropEffect = "move"` e, no cartão,
+  `effectAllowed = "move"` e `setData("text/plain", id)` (o Firefox só arrasta com um dado gravado).
+- **Realce adiado.** O cartão a .4 e o contorno das colunas entram num `setTimeout(0)` depois do `dragstart`: mexer no DOM dentro do
+  `dragstart` pode cancelar o arrasto e o navegador fotografaria o cartão já apagado. A lógica dos handlers usa uma ref (o `dragenter`
+  chega antes de qualquer renderização); o estado só serve ao realce.
+- **`dragleave` sobe dos filhos.** Só vale se `currentTarget.contains(relatedTarget)` for falso.
+- **O cartão some no drop.** O movimento otimista o tira da coluna de origem: o `dragend` pode nunca chegar a um nó removido, então o
+  `drop` também limpa o estado.
+- **Testes.** O jsdom não tem `DataTransfer` nem `DragEvent`: `fireEvent.dragStart(el, { dataTransfer: { setData, effectAllowed } })`
+  com objeto simples; o `dragleave` com `relatedTarget` se monta com `createEvent` e `Object.defineProperty`; `fireEvent` devolve
+  `false` quando o handler chamou `preventDefault`. O arrasto de verdade (Chromium, `dragTo`) e o estilo computado do contorno ficam
+  no E2E.
+
 ## Como adicionar uma biblioteca nova
 
 1. Justifique (o que resolve que o stack atual não resolve?) — YAGNI.

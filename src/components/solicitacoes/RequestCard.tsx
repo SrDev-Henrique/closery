@@ -23,12 +23,17 @@ import {
 import type { BoardStatus, RequestCardView } from "@/features/requests/types";
 import { requestHref } from "@/features/requests/urls";
 import { avatarUrl } from "@/lib/avatarUrl";
-import { CARD_PENDING, pendingTransition } from "@/lib/motion";
+import {
+  CARD_DRAG_OPACITY,
+  CARD_PENDING,
+  pendingTransition,
+} from "@/lib/motion";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 import { cn } from "@/lib/utils";
 
 import { MoveStatusButton } from "./MoveStatusButton";
 import { StaleBadge } from "./StaleBadge";
+import type { BoardDrag } from "./useBoardDrag";
 
 // A descrição abre o detalhe rápido (Link: a navegação no cliente é
 // interceptada pelo slot @detalhe); o ↗ é um <a> comum, que abre a página
@@ -97,9 +102,24 @@ export function RequestMeta({
   );
 }
 
+// O que o Quadro pendura no <li> para o cartão ser arrastado (o `cardProps` do `useBoardDrag`).
+type CardDragProps = ReturnType<BoardDrag["cardProps"]>;
+
+// Em voo vale o .55 (o cartão já mudou de coluna); arrastado, o .4.
+function cardOpacity(pending: boolean, dragging: boolean): number {
+  if (pending) return CARD_PENDING.opacity;
+  return dragging ? CARD_DRAG_OPACITY : 1;
+}
+
 // O link esticado cobre o cartão (after:absolute, relativo ao <article>); o ↗ e o botão ficam acima (z-10).
 // Os dois links levam draggable={false}: o navegador arrastaria a URL em vez do cartão.
-function CardHeadline({ request }: { request: RequestCardView }) {
+function CardHeadline({
+  request,
+  grab,
+}: {
+  request: RequestCardView;
+  grab: boolean;
+}) {
   return (
     <div className="flex items-start gap-2.5">
       <Link
@@ -107,7 +127,10 @@ function CardHeadline({ request }: { request: RequestCardView }) {
         scroll={false}
         draggable={false}
         data-slot="request-card-link"
-        className="line-clamp-2 min-w-0 flex-1 font-heading text-[16px] leading-[1.3] font-bold [overflow-wrap:anywhere] outline-none after:absolute after:inset-0 focus-visible:underline"
+        className={cn(
+          "line-clamp-2 min-w-0 flex-1 font-heading text-[16px] leading-[1.3] font-bold [overflow-wrap:anywhere] outline-none after:absolute after:inset-0 focus-visible:underline",
+          grab && "pointer-fine:cursor-grab",
+        )}
       >
         {request.description}
       </Link>
@@ -185,34 +208,41 @@ function CardCreatedBy({ request }: { request: RequestCardView }) {
   );
 }
 
-// Cartão do Quadro. O <li> é só o casco (a Task 15 pendura nele o arrasto nativo: o `m.*` do Motion tem os
-// próprios onDrag*); o cartão é o <article> do Motion. Em voo (movimento otimista) ele fica a .55 e encolhe
+// Cartão do Quadro. O <li> é o casco do arrasto nativo (o `m.*` do Motion tem os próprios onDrag*); o cartão é
+// o <article> do Motion. Em arrasto o cartão fica a .4. Em voo (movimento otimista) ele fica a .55 e encolhe
 // para .98; com movimento reduzido só a opacidade muda, na hora. `initial={false}`: nada anima na carga.
 export function RequestCard({
   request,
   showSector,
   onMove,
+  dragProps,
+  dragging = false,
 }: {
   request: RequestCardView;
   showSector: boolean;
   onMove?: (to: BoardStatus) => void;
+  dragProps?: CardDragProps;
+  dragging?: boolean;
 }) {
   const next = nextStep(request.status);
   const reduce = usePrefersReducedMotion();
   const pending = request.pending;
   return (
-    <li>
+    <li
+      {...dragProps}
+      className={cn(dragProps !== undefined && "pointer-fine:cursor-grab")}
+    >
       <m.article
         initial={false}
         animate={{
-          opacity: pending ? CARD_PENDING.opacity : 1,
+          opacity: cardOpacity(pending, dragging),
           scale: pending && !reduce ? CARD_PENDING.scale : 1,
         }}
         transition={pendingTransition(reduce)}
         data-pending={pending ? "" : undefined}
         className="relative flex flex-col gap-2.5 rounded-[22px] bg-card p-4 text-card-foreground shadow-card transition-shadow hover:shadow-[0_0_0_2px_var(--border)] has-[[data-slot=request-card-link]:focus-visible]:shadow-[0_0_0_2px_var(--ring)]"
       >
-        <CardHeadline request={request} />
+        <CardHeadline request={request} grab={dragProps !== undefined} />
         <CardMeta request={request} showSector={showSector} />
         <CardCreatedBy request={request} />
         {request.stale && <StaleBadge days={request.daysInStatus} size="lg" />}

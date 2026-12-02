@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from "react";
+import { type DragEventHandler, type ReactNode, useId } from "react";
 
 import { REQUEST_STATUS_LABEL } from "@/features/requests/status";
 import type {
@@ -8,6 +8,15 @@ import type {
 
 import { LoadMoreButton } from "./LoadMoreButton";
 import { StatusCircle } from "./StatusCircle";
+
+// O que o Quadro pendura na <section> para ela ser alvo do arrasto (vem do `useBoardDrag.columnProps`).
+export type SectionDropProps = {
+  onDragEnter?: DragEventHandler<HTMLElement>;
+  onDragOver?: DragEventHandler<HTMLElement>;
+  onDragLeave?: DragEventHandler<HTMLElement>;
+  onDrop?: DragEventHandler<HTMLElement>;
+  "data-drop"?: "valid" | "over";
+};
 
 // Seção de um status: cabeçalho (ícone, nome, total do servidor), nota, linhas
 // e "Carregar mais". É o miolo que o Quadro (RequestColumn) e a Lista
@@ -50,6 +59,7 @@ export function RequestGroupSection({
   moreHref,
   note,
   className,
+  sectionProps,
   renderRow,
 }: {
   group: RequestGroupView;
@@ -57,6 +67,7 @@ export function RequestGroupSection({
   moreHref: string | null;
   note: string | null;
   className: string;
+  sectionProps?: SectionDropProps;
   renderRow: (row: RequestCardView) => ReactNode;
 }) {
   const headingId = useId();
@@ -66,6 +77,7 @@ export function RequestGroupSection({
       aria-labelledby={headingId}
       data-variant={variant}
       className={className}
+      {...sectionProps}
     >
       <header className={look.header}>
         <h2 id={headingId} className={look.title}>

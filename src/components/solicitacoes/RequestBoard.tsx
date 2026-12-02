@@ -5,6 +5,7 @@ import { BOARD_STATUSES } from "@/features/requests/status";
 import type { BoardStatus, RequestGroup } from "@/features/requests/types";
 
 import { RequestColumn } from "./RequestColumn";
+import { useBoardDrag } from "./useBoardDrag";
 import { useRequestMove } from "./useRequestMove";
 
 // O trilho do Quadro (spec §6.4, SE-E11), tudo em CSS: o servidor não sabe a largura da tela, então nada aqui
@@ -35,6 +36,8 @@ export function RequestBoard({
   closedWindow: boolean;
 }) {
   const view = useRequestMove(groups);
+  // Arrastar é só um atalho (WCAG 2.5.7): soltar chama o mesmo `move` do botão "Mover para…".
+  const drag = useBoardDrag((request, to) => view.move(request, to));
 
   return (
     <div data-slot="request-board" className={RAIL_CLASS}>
@@ -50,6 +53,7 @@ export function RequestBoard({
               : null
           }
           onMove={view.move}
+          drag={drag}
         />
       ))}
     </div>
