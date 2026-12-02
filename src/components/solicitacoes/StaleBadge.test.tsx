@@ -93,4 +93,69 @@ describe("StaleBadge", () => {
     render(<StaleBadge days={0} size="lg" />);
     expect(screen.getByText("Parada há 0 dias")).toHaveClass("h-[26px]");
   });
+
+  it('size="xl" é a pílula de 28 do preview, com a cor warning e o ícone', () => {
+    const { container } = render(<StaleBadge days={5} size="xl" />);
+
+    const badge = screen.getByText("Parada há 5 dias");
+    expect(badge).toHaveClass(
+      "h-7",
+      "whitespace-nowrap",
+      "bg-warning",
+      "text-warning-foreground",
+    );
+    expect(badge).not.toHaveClass("h-6");
+    expect(container.querySelector("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+  });
+
+  it('size="xl" repassa o className do preview (pl-[9px] pr-3)', () => {
+    render(<StaleBadge days={3} size="xl" className="pl-[9px] pr-3" />);
+
+    expect(screen.getByText("Parada há 3 dias")).toHaveClass(
+      "h-7",
+      "pl-[9px]",
+      "pr-3",
+    );
+  });
+
+  it('size="2xl" é a pílula de 30 da página, com a cor warning e o ícone', () => {
+    const { container } = render(<StaleBadge days={5} size="2xl" />);
+
+    const badge = screen.getByText("Parada há 5 dias");
+    expect(badge).toHaveClass(
+      "h-[30px]",
+      "whitespace-nowrap",
+      "bg-warning",
+      "text-warning-foreground",
+    );
+    expect(badge).not.toHaveClass("h-6");
+    expect(badge).not.toHaveClass("h-7");
+    expect(container.querySelector("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+  });
+
+  it('size="2xl" mantém o singular, o zero e um número grande', () => {
+    const { unmount: first } = render(<StaleBadge days={1} size="2xl" />);
+    expect(screen.getByText("Parada há 1 dia")).toHaveClass("h-[30px]");
+    first();
+    const { unmount: second } = render(<StaleBadge days={0} size="2xl" />);
+    expect(screen.getByText("Parada há 0 dias")).toHaveClass("h-[30px]");
+    second();
+    render(<StaleBadge days={365} size="2xl" />);
+    expect(screen.getByText("Parada há 365 dias")).toHaveClass("h-[30px]");
+  });
+
+  it('size="2xl" com showIcon={false} mostra só o texto', () => {
+    const { container } = render(
+      <StaleBadge days={4} size="2xl" showIcon={false} />,
+    );
+
+    expect(screen.getByText("Parada há 4 dias")).toHaveClass("h-[30px]");
+    expect(container.querySelector("svg")).toBeNull();
+  });
 });
