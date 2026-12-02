@@ -30,12 +30,11 @@ import { cn } from "@/lib/utils";
 import { MoveStatusButton } from "./MoveStatusButton";
 import { StaleBadge } from "./StaleBadge";
 
-// A linha com o movimento em voo fica a .55 (README §6): o token CARD_PENDING da Task 14.
-
 // Linha da Lista (padrão no celular, e o caminho de teclado e de toque do mover: arrastar só existe no Quadro).
 // O link da descrição estica pela linha (after:absolute, a <li> é `relative`); o ↗ e o botão ficam acima (z-10).
 // Os dois links levam `draggable={false}`: nada aqui arrasta a URL. A cor, o foco e o hover do botão são do
 // `MoveStatusButton`; a linha só diz a altura (42; 44 no celular).
+// Com o movimento em voo ela fica a .55 (README §6, o token CARD_PENDING).
 export function RequestListRow({
   request,
   showSector,
