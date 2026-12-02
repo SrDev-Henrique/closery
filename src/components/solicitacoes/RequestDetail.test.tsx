@@ -740,7 +740,7 @@ describe("RequestDetail", () => {
     expect(screen.getAllByText("Setor inativo: só leitura.")).toHaveLength(1);
   });
 
-  it("Sheet: segue como hoje (a linha Status com o selo de 24, sem o cabeçalho da página nem o texto de dias)", async () => {
+  it("Sheet: o selo é o xl de 28 (vai para a barra do painel), sem a linha Status, sem o cabeçalho da página nem o texto de dias", async () => {
     const { sector, ana, doca } = await seed();
     const created = await insertRequest(db, {
       sectorId: sector.id,
@@ -752,8 +752,8 @@ describe("RequestDetail", () => {
     await sheet(created.id);
 
     const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("Status")).toBeInTheDocument();
-    expect(within(dialog).getByText("Solicitada")).toHaveClass("h-6");
+    expect(within(dialog).queryByText("Status")).toBeNull();
+    expect(within(dialog).getByText("Solicitada")).toHaveClass("h-7");
     expect(within(dialog).queryByText(/neste status|Mudou hoje/)).toBeNull();
     expect(within(dialog).queryByRole("heading", { level: 1 })).toBeNull();
     expect(

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import {
   Children,
   isValidElement,
@@ -13,6 +13,7 @@ import InterceptedRequestPage from "./page";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ back: vi.fn() }),
+  useParams: () => ({ id: "00000000-0000-4000-8000-000000000000" }),
 }));
 vi.mock("@/components/solicitacoes/RequestDetail", () => ({
   RequestDetail: () => null,
@@ -53,5 +54,21 @@ describe("detalhe interceptado: fallback de carregamento", () => {
 
     expect(skeleton).toBeDefined();
     expect(skeleton?.props.layout).toBe("sheet");
+  });
+
+  it("dentro do painel o esqueleto põe os selos na barra, ao lado do Fechar, e os blocos no corpo", () => {
+    render(<RequestSheet>{loadingFallback()}</RequestSheet>);
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.querySelector('[aria-busy="true"]')).not.toBeNull();
+    expect(
+      within(dialog).getByRole("button", { name: "Fechar" }),
+    ).toBeInTheDocument();
+    const bar = dialog.querySelector('[data-slot="request-sheet-status"]');
+    expect(bar?.querySelectorAll('[data-slot="skeleton"]').length).toBe(2);
+    const body = dialog.querySelector('[data-slot="request-sheet-body"]');
+    expect(
+      body?.querySelectorAll('[data-slot="skeleton"]').length,
+    ).toBeGreaterThanOrEqual(3);
   });
 });

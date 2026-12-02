@@ -1,6 +1,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 
 import { RequestDetailBody } from "./RequestDetailBody";
+import { RequestSheetStatusSkeleton } from "./RequestSheetStatus";
 
 // `h1` de 60 com a área útil ≥ 900, 48 abaixo e 36 abaixo de 860 de viewport (SF-E3): classes inteiras.
 const H1_LINE_LONG = "h-9 w-4/5 md:h-12 @min-[900px]/main:h-[60px]";
@@ -106,14 +107,7 @@ function PageSkeleton() {
 function SheetSkeleton() {
   return (
     <div aria-busy="true" className="flex flex-col gap-7">
-      {/* O espaço dos selos da barra (o `RequestDetail variant="sheet"` preenche o mesmo): ao lado do "Fechar" real. */}
-      <div
-        data-slot="request-sheet-status"
-        className="flex items-center gap-1.5"
-      >
-        <Skeleton className="h-7 w-[150px] rounded-full" />
-        <Skeleton className="h-4 w-24" />
-      </div>
+      <RequestSheetStatusSkeleton />
       <div className="flex flex-col gap-3">
         <Skeleton className="h-8 w-3/4" />
         <Skeleton className="h-4 w-full" />

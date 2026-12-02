@@ -66,15 +66,17 @@ describe("RequestDetailSkeleton", () => {
     expect(blocks(container).length).toBeGreaterThanOrEqual(8);
   });
 
-  it("preview: os selos em esqueleto ficam no espaço próprio, o primeiro filho do corpo", () => {
+  it("preview: os selos em esqueleto vão para a barra do painel (o RequestSheetStatus), não ficam no espaço do corpo", () => {
     const { container } = render(<RequestDetailSkeleton layout="sheet" />);
 
-    const status = container.querySelector(
-      "[data-slot='request-sheet-status']",
-    );
-    expect(status).not.toBeNull();
-    expect(container.firstElementChild?.firstElementChild).toBe(status);
-    expect(blocks(status as HTMLElement)).toHaveLength(2);
+    expect(
+      container.querySelector("[data-slot='request-sheet-status']"),
+    ).toBeNull();
+    // Fora de um RequestSheet os dois blocos de selo (altura 28) são desenhados no lugar, antes do título.
+    const first = container.firstElementChild?.firstElementChild;
+    const second = first?.nextElementSibling;
+    expect(first).toHaveClass("h-7", "rounded-full");
+    expect(second).toHaveClass("h-7", "rounded-full");
   });
 
   it("preview: nada legível (só blocos)", () => {
