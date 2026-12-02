@@ -66,6 +66,15 @@ describe("RequestColumn", () => {
     expect(region.className).not.toContain("bg-muted");
   });
 
+  it("a transição do realce do arrasto tem o ramo de movimento reduzido", () => {
+    setup();
+
+    expect(screen.getByRole("region", { name: "Solicitada" })).toHaveClass(
+      "transition-[background-color,box-shadow]",
+      "motion-reduce:transition-none",
+    );
+  });
+
   it("cada cartão é um item da lista da coluna (o <li> é do cartão)", () => {
     setup();
 

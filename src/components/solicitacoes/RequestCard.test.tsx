@@ -100,6 +100,15 @@ describe("RequestCard", () => {
     );
   });
 
+  it("a transição da sombra tem o ramo de movimento reduzido", () => {
+    setup();
+
+    expect(screen.getByRole("article")).toHaveClass(
+      "transition-shadow",
+      "motion-reduce:transition-none",
+    );
+  });
+
   it("a descrição é um link para o detalhe rápido (sem rolar)", () => {
     const request = setup(
       {},

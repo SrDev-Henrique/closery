@@ -45,7 +45,7 @@ export function RequestColumn({
       note={note}
       sectionProps={dropProps}
       className={cn(
-        "flex min-w-0 snap-start flex-col gap-2.5 rounded-[30px] bg-column p-2.5 transition-[background-color,box-shadow] data-[drop=valid]:shadow-[inset_0_0_0_2px_var(--border)]",
+        "flex min-w-0 snap-start flex-col gap-2.5 rounded-[30px] bg-column p-2.5 transition-[background-color,box-shadow] motion-reduce:transition-none data-[drop=valid]:shadow-[inset_0_0_0_2px_var(--border)]",
         REQUEST_STATUS_STYLE[group.status].dropClass,
         className,
       )}

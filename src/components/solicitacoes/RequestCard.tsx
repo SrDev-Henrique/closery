@@ -172,7 +172,7 @@ export function RequestCard({
         }}
         transition={pendingTransition(reduce)}
         data-pending={pending ? "" : undefined}
-        className="relative flex flex-col gap-2.5 rounded-[22px] bg-card p-4 text-card-foreground shadow-card transition-shadow hover:shadow-[0_0_0_2px_var(--border)] has-[[data-slot=request-card-link]:focus-visible]:shadow-[0_0_0_2px_var(--ring)]"
+        className="relative flex flex-col gap-2.5 rounded-[22px] bg-card p-4 text-card-foreground shadow-card transition-shadow motion-reduce:transition-none hover:shadow-[0_0_0_2px_var(--border)] has-[[data-slot=request-card-link]:focus-visible]:shadow-[0_0_0_2px_var(--ring)]"
       >
         <CardHeadline request={request} grab={dragProps !== undefined} />
         <CardMeta request={request} showSector={showSector} />
