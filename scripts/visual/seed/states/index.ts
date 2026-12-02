@@ -14,14 +14,15 @@ import { GERAL_STATES } from "./geral";
 import { INICIO_STATES } from "./inicio";
 import { PASSAGEM_DE_TURNO_STATES } from "./passagem-de-turno";
 import { PASSAGENS_STATES } from "./passagens";
-import { SOLICITACAO_COMPLETA_STATES } from "./solicitacao-completa";
+import { SOLICITACAO_DETALHE_STATES } from "./solicitacao-detalhe";
 import { SOLICITACOES_STATES } from "./solicitacoes";
 
 export type StateContext = { sector: string; now: Date };
-// Os seeders de lista não devolvem nada; os de detalhe (resumo e correção da Passagem de turno) devolvem o id da passagem
-// que o par abre, e o `seedState` o grava no `state.json` como `handover` (o `{handover}` do caminho da tela).
+// Os seeders de lista não devolvem nada; os de detalhe devolvem o id do que o par abre, e o `seedState` o grava no
+// `state.json`: `handover` (resumo e correção da Passagem de turno) e `request` (a Solicitação completa), o `{handover}`
+// e o `{request}` do caminho da tela.
 // biome-ignore lint/suspicious/noConfusingVoidType: o seeder sem retorno e o que devolve o id são o mesmo tipo
-type StateResult = void | { handover?: string };
+type StateResult = void | { handover?: string; request?: string };
 export type StateSeeder = (
   db: SeedDb,
   ctx: StateContext,
@@ -58,7 +59,7 @@ export const STATES: Record<string, StateSeeder> = Object.freeze({
   ...prefixed("passagens", PASSAGENS_STATES),
   ...prefixed("passagem-de-turno", PASSAGEM_DE_TURNO_STATES),
   ...prefixed("dashboard", DASHBOARD_STATES),
-  ...prefixed("solicitacao-completa", SOLICITACAO_COMPLETA_STATES),
+  ...prefixed("solicitacao-detalhe", SOLICITACAO_DETALHE_STATES),
   ...prefixed("solicitacoes", SOLICITACOES_STATES),
 });
 
@@ -86,7 +87,7 @@ export async function seedState(
     users[key] = await userIdByEmail(db, VISUAL_PEOPLE[key].email);
   }
 
-  let produced: { handover?: string } = {};
+  let produced: { handover?: string; request?: string } = {};
   await db.transaction(async (tx) => {
     await resetVariable(tx);
     const result = await seeder(tx, { sector, now });

@@ -10,6 +10,7 @@ import legibilidade from "../../scripts/visual/screens/legibilidade.mjs";
 import passagemDeTurno from "../../scripts/visual/screens/passagem-de-turno.mjs";
 import passagens from "../../scripts/visual/screens/passagens.mjs";
 import provas from "../../scripts/visual/screens/provas.mjs";
+import solicitacaoDetalhe from "../../scripts/visual/screens/solicitacao-detalhe.mjs";
 import solicitacoes from "../../scripts/visual/screens/solicitacoes.mjs";
 import { STATES } from "../../scripts/visual/seed/states/index";
 import {
@@ -1071,5 +1072,348 @@ describe("screens/solicitacoes.mjs", () => {
   it("as máscaras são JavaScript que o navegador lê e a tela espera o <main>", () => {
     expect(parses(solicitacoes.masks ?? "")).toBe(true);
     expect(solicitacoes.ready).toBe("main");
+  });
+});
+
+describe("screens/solicitacao-detalhe.mjs (handoff #5 e #4 §8, spec §10.2)", () => {
+  type Step = {
+    kind: string;
+    target?: { role?: string; name?: string; css?: string };
+    value?: string;
+    key?: string;
+  };
+  const config = solicitacaoDetalhe.states;
+  const states = Object.entries(config);
+  const appSteps = (name: string) => (config[name]?.steps?.app ?? []) as Step[];
+  const protoSteps = (name: string) =>
+    (config[name]?.steps?.proto ?? []) as Step[];
+
+  // 13 telas por tema, mais as larguras de 1200 e 1100 e a sidebar recolhida.
+  const SCREENS = [
+    "separacao-admin",
+    "separacao-colega",
+    "inativo-admin",
+    "parada-admin",
+    "entregue-admin",
+    "cancelada-admin",
+    "dialogo-cancelar",
+    "dialogo-cancelar-erro",
+    "dialogo-apagar",
+    "compositor-digitando",
+    "preview-quadro",
+    "preview-lista",
+    "preview-cancelar",
+  ];
+  const EXTRA = [
+    "separacao-admin-escuro-1200",
+    "separacao-admin-claro-1200",
+    "cancelada-admin-escuro-1200",
+    "cancelada-admin-claro-1200",
+    "separacao-admin-escuro-1100",
+    "separacao-admin-claro-1100",
+    "sidebar-recolhida-separacao-escuro",
+  ];
+  const themed = (name: string) => /-(escuro|claro)(-\d+)?$/.test(name);
+
+  it("é válida e tem os 33 estados: 13 por tema, as larguras de 1200 e 1100 e a sidebar recolhida", () => {
+    expect(validateScreen(solicitacaoDetalhe)).toEqual([]);
+    expect(Object.keys(config).sort()).toEqual(
+      [
+        ...SCREENS.flatMap((screen) => [`${screen}-escuro`, `${screen}-claro`]),
+        ...EXTRA,
+      ].sort(),
+    );
+    expect(states).toHaveLength(33);
+  });
+
+  it("cada semente existe em STATES: a página usa solicitacao-detalhe:*, o preview e as lista usam solicitacoes:varias", () => {
+    for (const [name, state] of states) {
+      expect(Object.keys(STATES), name).toContain(state.seed);
+    }
+    const SEEDS: Record<string, string> = {
+      "separacao-admin": "solicitacao-detalhe:separacao",
+      "separacao-colega": "solicitacao-detalhe:separacao",
+      "inativo-admin": "solicitacao-detalhe:inativo",
+      "parada-admin": "solicitacao-detalhe:parada",
+      "entregue-admin": "solicitacao-detalhe:entregue",
+      "cancelada-admin": "solicitacao-detalhe:cancelada",
+      "dialogo-cancelar": "solicitacao-detalhe:separacao",
+      "dialogo-cancelar-erro": "solicitacao-detalhe:separacao",
+      "dialogo-apagar": "solicitacao-detalhe:separacao",
+      "compositor-digitando": "solicitacao-detalhe:separacao",
+      "preview-quadro": "solicitacoes:varias",
+      "preview-lista": "solicitacoes:varias",
+      "preview-cancelar": "solicitacoes:varias",
+    };
+    for (const [screen, seed] of Object.entries(SEEDS)) {
+      for (const theme of ["escuro", "claro"]) {
+        expect(config[`${screen}-${theme}`]?.seed, `${screen}-${theme}`).toBe(
+          seed,
+        );
+      }
+    }
+    expect(config["cancelada-admin-escuro-1200"]?.seed).toBe(
+      "solicitacao-detalhe:cancelada",
+    );
+    expect(config["separacao-admin-claro-1100"]?.seed).toBe(
+      "solicitacao-detalhe:separacao",
+    );
+  });
+
+  it("o tema do estado é o do sufixo, e a cópia do protótipo é a do mesmo tema", () => {
+    for (const [name, state] of states) {
+      expect(themed(name), name).toBe(true);
+      const dark = name.includes("-escuro");
+      expect(state.theme, name).toBe(dark ? "dark" : "light");
+      expect(state.proto, name).toMatch(dark ? /-escuro$/ : /-claro$/);
+    }
+  });
+
+  it("usa as doze cópias da página e só as duas do admin da E para o preview", () => {
+    expect(new Set(states.map(([, state]) => state.proto))).toEqual(
+      new Set([
+        "separacao-admin-escuro",
+        "separacao-admin-claro",
+        "separacao-colega-escuro",
+        "separacao-colega-claro",
+        "inativo-admin-escuro",
+        "inativo-admin-claro",
+        "parada-admin-escuro",
+        "parada-admin-claro",
+        "entregue-admin-escuro",
+        "entregue-admin-claro",
+        "cancelada-admin-escuro",
+        "cancelada-admin-claro",
+        "varias-admin-escuro",
+        "varias-admin-claro",
+      ]),
+    );
+  });
+
+  it("a página abre /solicitacoes/{request} (a Ana; a Carla no colega) e o preview abre a lista do setor, sempre com a Ana", () => {
+    for (const [name, state] of states) {
+      const preview = name.startsWith("preview-");
+      expect(state.path, name).toBe(
+        preview ? "/solicitacoes?setor={setor}" : "/solicitacoes/{request}",
+      );
+      expect(state.person, name).toBe(
+        name.startsWith("separacao-colega") ? "carla" : "ana",
+      );
+    }
+  });
+
+  it("nenhum estado de lista usa {request} (só a semente do detalhe devolve o id)", () => {
+    for (const [name, state] of states) {
+      if (state.path.includes("{request}")) {
+        expect(state.seed, name).toMatch(/^solicitacao-detalhe:/);
+      }
+    }
+  });
+
+  it("as larguras: 1200 e 1100 só em separação e cancelada (1200) e separação (1100); o preview do Quadro é 1440 e o da Lista 390", () => {
+    expect(
+      states
+        .filter(([, state]) => state.sizes?.includes(1200))
+        .map(([n]) => n)
+        .sort(),
+    ).toEqual([
+      "cancelada-admin-claro-1200",
+      "cancelada-admin-escuro-1200",
+      "separacao-admin-claro-1200",
+      "separacao-admin-escuro-1200",
+    ]);
+    expect(
+      states
+        .filter(([, state]) => state.sizes?.includes(1100))
+        .map(([n]) => n)
+        .sort(),
+    ).toEqual(["separacao-admin-claro-1100", "separacao-admin-escuro-1100"]);
+    for (const name of [
+      "separacao-admin-escuro-1200",
+      "separacao-admin-escuro-1100",
+    ]) {
+      expect(config[name]?.sizes, name).toHaveLength(1);
+    }
+    for (const theme of ["escuro", "claro"]) {
+      expect(config[`preview-quadro-${theme}`]?.sizes).toEqual([1440]);
+      expect(config[`preview-lista-${theme}`]?.sizes).toEqual([390]);
+      expect(config[`preview-cancelar-${theme}`]?.sizes).toBeUndefined();
+      expect(config[`separacao-admin-${theme}`]?.sizes).toBeUndefined();
+    }
+  });
+
+  it("separação, colega e inativo: o app mostra os 7 comentários e o protótipo clica Ver comentários anteriores; a equivalência está declarada", () => {
+    for (const theme of ["escuro", "claro"]) {
+      for (const screen of [
+        "separacao-admin",
+        "separacao-colega",
+        "inativo-admin",
+      ]) {
+        const name = `${screen}-${theme}`;
+        expect(appSteps(name), name).toEqual([]);
+        expect(protoSteps(name)[0], name).toEqual({
+          kind: "click",
+          target: {
+            role: "button",
+            name: "Ver comentários anteriores",
+            exact: true,
+          },
+        });
+        expect(config[name]?.equivalence, name).toBeTruthy();
+      }
+    }
+    for (const name of [
+      "separacao-admin-escuro-1200",
+      "separacao-admin-claro-1100",
+      "cancelada-admin-claro-1200",
+    ]) {
+      const expanded = name.startsWith("separacao");
+      expect(protoSteps(name).length > 0, name).toBe(expanded);
+      expect(Boolean(config[name]?.equivalence), name).toBe(expanded);
+    }
+  });
+
+  it("parada, entregue e cancelada: sem passo nem equivalência (1 comentário ou nenhum: os dois lados mostram tudo)", () => {
+    for (const theme of ["escuro", "claro"]) {
+      for (const screen of [
+        "parada-admin",
+        "entregue-admin",
+        "cancelada-admin",
+      ]) {
+        const name = `${screen}-${theme}`;
+        expect(appSteps(name), name).toEqual([]);
+        expect(protoSteps(name), name).toEqual([]);
+        expect(config[name]?.equivalence, name).toBeUndefined();
+      }
+    }
+  });
+
+  it("dialogo-cancelar: os dois lados clicam em Cancelar solicitação; o erro confirma vazio pelo botão de dentro do diálogo", () => {
+    for (const theme of ["escuro", "claro"]) {
+      const open = `dialogo-cancelar-${theme}`;
+      const cancel = {
+        kind: "click",
+        target: { role: "button", name: "Cancelar solicitação", exact: true },
+      };
+      expect(appSteps(open)[0]).toEqual(cancel);
+      expect(protoSteps(open)[0]).toEqual(cancel);
+      expect(config[open]?.viewportOnly).toBe(true);
+      expect(config[open]?.equivalence).toBeUndefined();
+
+      const error = `dialogo-cancelar-erro-${theme}`;
+      for (const steps of [appSteps(error), protoSteps(error)]) {
+        expect(steps[0]).toEqual(cancel);
+        const confirm = steps.find((step) => step.target?.css !== undefined);
+        // O botão de dentro do diálogo, não o da página (os dois se chamam Cancelar solicitação).
+        expect(confirm?.target?.css).toContain('[role="dialog"]');
+        expect(confirm?.target?.css).toContain("Cancelar solicitação");
+      }
+      expect(config[error]?.equivalence).toBeUndefined();
+    }
+  });
+
+  it("dialogo-apagar: os dois lados clicam no Apagar do comentário da Ana de 26/11 às 11:48 (pelo prefixo e o fim do rótulo, que a vírgula e o 'às' não mudam); o protótipo expande antes", () => {
+    for (const theme of ["escuro", "claro"]) {
+      const name = `dialogo-apagar-${theme}`;
+      const apagar = appSteps(name).find((step) => step.kind === "click");
+      const protoApagar = protoSteps(name).filter(
+        (step) => step.kind === "click",
+      );
+      expect(apagar?.target?.css).toContain("Apagar comentário de 26/11/2026");
+      expect(apagar?.target?.css).toContain('$="11:48"');
+      expect(protoApagar).toHaveLength(2);
+      expect(protoApagar[0]?.target).toEqual({
+        role: "button",
+        name: "Ver comentários anteriores",
+        exact: true,
+      });
+      expect(protoApagar[1]).toEqual(apagar);
+      expect(config[name]?.viewportOnly).toBe(true);
+      expect(config[name]?.equivalence).toBeUndefined();
+    }
+  });
+
+  it("compositor-digitando: os dois lados digitam o mesmo texto do vocabulário no compositor e saem do campo com Tab (o protótipo só confirma no change)", () => {
+    for (const theme of ["escuro", "claro"]) {
+      const name = `compositor-digitando-${theme}`;
+      const fill = (steps: Step[]) =>
+        steps.find((step) => step.kind === "fill");
+      expect(fill(appSteps(name))).toEqual(fill(protoSteps(name)));
+      expect(fill(appSteps(name))?.value).toBe(
+        "Pode deixar no box 2, por favor.",
+      );
+      expect(fill(appSteps(name))?.target?.css).toContain(
+        "Escreva para a equipe do setor",
+      );
+      for (const steps of [appSteps(name), protoSteps(name)]) {
+        expect(
+          steps.some((step) => step.kind === "press" && step.key === "Tab"),
+        ).toBe(true);
+      }
+      expect(protoSteps(name)[0]?.target?.name).toBe(
+        "Ver comentários anteriores",
+      );
+      expect(config[name]?.equivalence).toBeUndefined();
+    }
+  });
+
+  it("o preview abre pelo primeiro cartão (Quadro) ou pela primeira linha (Lista); só a janela; o cancelar inline é o clique seguinte nos dois lados", () => {
+    for (const theme of ["escuro", "claro"]) {
+      for (const screen of [
+        "preview-quadro",
+        "preview-lista",
+        "preview-cancelar",
+      ]) {
+        const name = `${screen}-${theme}`;
+        expect(config[name]?.viewportOnly, name).toBe(true);
+        expect(config[name]?.equivalence, name).toBeUndefined();
+        const [openApp] = appSteps(name);
+        const [openProto] = protoSteps(name);
+        expect(openApp?.kind, name).toBe("click");
+        expect(openApp?.target?.css, name).toContain("request-card-link");
+        expect(openApp?.target?.css, name).toContain("request-list-row");
+        expect(openProto?.kind, name).toBe("click");
+        expect(openProto?.target?.css, name).toContain("section[aria-label]");
+      }
+      const cancel = "preview-cancelar";
+      const click = (steps: Step[]) =>
+        steps.filter((step) => step.kind === "click");
+      expect(click(appSteps(`${cancel}-${theme}`))[1]?.target).toEqual({
+        role: "button",
+        name: "Cancelar solicitação",
+        exact: true,
+      });
+      expect(click(protoSteps(`${cancel}-${theme}`))[1]?.target).toEqual({
+        role: "button",
+        name: "Cancelar solicitação",
+        exact: true,
+      });
+      expect(click(appSteps(`preview-quadro-${theme}`))).toHaveLength(1);
+    }
+  });
+
+  it("a sidebar recolhida: só 1440, o botão tem um nome em cada lado e o protótipo também expande os comentários", () => {
+    const name = "sidebar-recolhida-separacao-escuro";
+    expect(config[name]?.sizes).toEqual([1440]);
+    expect(appSteps(name)[0]?.target).toEqual({
+      role: "button",
+      name: "Alternar menu",
+    });
+    expect(
+      protoSteps(name).find(
+        (step) => step.target?.name === "Alternar barra lateral",
+      )?.target,
+    ).toEqual({ role: "button", name: "Alternar barra lateral" });
+    expect(config[name]?.equivalence).toBeUndefined();
+  });
+
+  it("as máscaras são JavaScript que o navegador lê e a tela espera o <main>", () => {
+    expect(parses(solicitacaoDetalhe.masks ?? "")).toBe(true);
+    expect(solicitacaoDetalhe.ready).toBe("main");
+  });
+
+  it("a configuração antiga da PR #13 (solicitacao-completa) saiu da pasta", () => {
+    expect(SCREEN_FILES).not.toContain("solicitacao-completa.mjs");
+    expect(SCREEN_FILES).toContain("solicitacao-detalhe.mjs");
   });
 });

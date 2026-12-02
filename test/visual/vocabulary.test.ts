@@ -10,6 +10,7 @@ import { SECTOR_COLORS } from "@/features/sectors/colors";
 import { REQUEST_STATUSES } from "@/lib/requestStatuses";
 import { findForbidden, loadNamesList } from "../../scripts/visual/names.mjs";
 import {
+  DETAIL_REQUESTS,
   REQUEST_COMMENTS,
   REQUEST_DESCRIPTIONS,
   REQUEST_OTHER_DESTINATIONS,
@@ -47,6 +48,7 @@ const VOCABULARY = {
   REQUEST_COMMENTS,
   REQUEST_OTHER_DESTINATIONS,
   REQUEST_REASONS,
+  DETAIL_REQUESTS,
 };
 
 describe("pessoas", () => {
@@ -231,6 +233,197 @@ describe("textos das solicitações do gerador (Solicitações)", () => {
     for (const list of LISTS) {
       expect(Object.isFrozen(list)).toBe(true);
     }
+  });
+});
+
+describe("solicitações do detalhe (DETAIL_REQUESTS)", () => {
+  const entries = Object.entries(DETAIL_REQUESTS);
+  const STAMP = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/;
+  const at = (value: string) =>
+    new Date(`${value.replace(" ", "T")}:00-03:00`).getTime();
+
+  it("são as quatro do protótipo, na ordem: separação, parada, entregue e cancelada", () => {
+    expect(Object.keys(DETAIL_REQUESTS)).toEqual([
+      "separacao",
+      "parada",
+      "entregue",
+      "cancelada",
+    ]);
+  });
+
+  it("status válido, setor e criador do mundo, e toda pessoa é uma das quatro", () => {
+    const sectors = VISUAL_SECTORS.map((s) => s.name);
+    const people = Object.keys(VISUAL_PEOPLE);
+    expect(entries.map(([, r]) => r.status)).toEqual([
+      "in_transit",
+      "requested",
+      "delivered",
+      "cancelled",
+    ]);
+    for (const [key, request] of entries) {
+      expect(REQUEST_STATUSES, key).toContain(request.status);
+      expect(sectors, key).toContain(request.sector);
+      expect(people, key).toContain(request.createdBy);
+      for (const event of request.events)
+        expect(people, key).toContain(event.by);
+      for (const comment of request.comments)
+        expect(people, key).toContain(comment.by);
+      // A Ana confirma a passagem de origem no seed: quem cria nunca é ela.
+      expect(request.createdBy, key).not.toBe("ana");
+    }
+  });
+
+  it("o destino é o da lista OU o texto do Outro, nunca os dois nem nenhum", () => {
+    for (const [key, request] of entries) {
+      expect(
+        (request.destination === null) !== (request.destinationOther === null),
+        key,
+      ).toBe(true);
+      if (request.destination !== null) {
+        expect(VISUAL_DESTINATIONS, key).toContain(request.destination);
+      }
+      if (request.destinationOther !== null) {
+        expect(REQUEST_OTHER_DESTINATIONS, key).toContain(
+          request.destinationOther,
+        );
+        expect(request.destinationOther.length, key).toBeLessThanOrEqual(
+          DESTINATION_OTHER_MAX_LENGTH,
+        );
+      }
+    }
+    expect(DETAIL_REQUESTS.entregue.destinationOther).toBe(
+      REQUEST_OTHER_DESTINATIONS[0],
+    );
+  });
+
+  it("a descrição cabe no limite, não é só espaço e a de separação tem duas linhas", () => {
+    for (const [key, request] of entries) {
+      expect(request.description.trim(), key).not.toBe("");
+      expect(request.description.length, key).toBeLessThanOrEqual(
+        DESCRIPTION_MAX_LENGTH,
+      );
+    }
+    expect(DETAIL_REQUESTS.separacao.description).toContain("\n");
+  });
+
+  it("os itens são do cadastro do setor, com quantidade inteira maior que zero e unidade", () => {
+    for (const [key, request] of entries) {
+      const catalog = VISUAL_ITEMS[request.sector] ?? [];
+      for (const line of request.items) {
+        expect(catalog, key).toContain(line.name);
+        expect(Number.isInteger(line.quantity), key).toBe(true);
+        expect(line.quantity, key).toBeGreaterThan(0);
+        expect(line.unit.trim(), key).not.toBe("");
+      }
+      // Na ordem do cadastro: é a ordem que o app lista (por `item.sortOrder`).
+      const order = request.items.map((line) => catalog.indexOf(line.name));
+      expect(order, key).toEqual([...order].sort((a, b) => a - b));
+    }
+    expect(DETAIL_REQUESTS.separacao.items.map((i) => i.name)).toEqual([
+      "Rede de proteção",
+      "Stretch",
+      "Cinta azul",
+    ]);
+    expect(DETAIL_REQUESTS.separacao.items[1]).toEqual({
+      name: "Stretch",
+      quantity: 2,
+      unit: "rolo",
+    });
+    expect(DETAIL_REQUESTS.cancelada.items).toEqual([]);
+  });
+
+  it("as datas são AAAA-MM-DD HH:MM; a linha do tempo anda para a frente e termina no status", () => {
+    for (const [key, request] of entries) {
+      expect(request.createdAt, key).toMatch(STAMP);
+      let previous = at(request.createdAt);
+      for (const event of request.events) {
+        expect(event.at, key).toMatch(STAMP);
+        expect(REQUEST_STATUSES, key).toContain(event.to);
+        expect(at(event.at), key).toBeGreaterThan(previous);
+        previous = at(event.at);
+      }
+      const last = request.events.at(-1)?.to ?? "requested";
+      expect(last, key).toBe(request.status);
+    }
+  });
+
+  it("só o cancelamento leva motivo, e é o segundo motivo do vocabulário, dentro do limite", () => {
+    for (const [key, request] of entries) {
+      for (const event of request.events) {
+        expect(event.reason !== undefined, key).toBe(event.to === "cancelled");
+      }
+    }
+    expect(DETAIL_REQUESTS.cancelada.events).toEqual([
+      expect.objectContaining({ to: "cancelled", reason: REQUEST_REASONS[1] }),
+    ]);
+    expect((REQUEST_REASONS[1] ?? "").length).toBeLessThanOrEqual(
+      CANCEL_REASON_MAX_LENGTH,
+    );
+  });
+
+  it("os comentários andam para a frente depois da criação e cabem no limite; a de separação tem 7 (o protótipo mostra 4)", () => {
+    for (const [key, request] of entries) {
+      let previous = at(request.createdAt);
+      for (const comment of request.comments) {
+        expect(comment.at, key).toMatch(STAMP);
+        expect(at(comment.at), key).toBeGreaterThanOrEqual(previous);
+        previous = at(comment.at);
+        expect(comment.body.trim(), key).not.toBe("");
+        expect(comment.body.length, key).toBeLessThanOrEqual(
+          COMMENT_MAX_LENGTH,
+        );
+      }
+    }
+    expect(DETAIL_REQUESTS.separacao.comments).toHaveLength(7);
+    expect(DETAIL_REQUESTS.parada.comments).toEqual([]);
+    expect(DETAIL_REQUESTS.entregue.comments).toHaveLength(1);
+    // O último comentário da de separação é da Ana, às 11:48 de 26/11: o "Apagar" que os pares clicam.
+    expect(DETAIL_REQUESTS.separacao.comments.at(-1)).toMatchObject({
+      by: "ana",
+      at: "2026-11-26 11:48",
+    });
+  });
+
+  it("só a de separação (a aberta que mudou há 2 dias) não está parada; a parada é a única aberta há 3 dias ou mais", () => {
+    const stale = entries
+      .filter(
+        ([, r]) =>
+          (r.status === "requested" || r.status === "in_transit") &&
+          r.daysInStatus >= 3,
+      )
+      .map(([key]) => key);
+    expect(stale).toEqual(["parada"]);
+    expect(entries.map(([, r]) => r.daysInStatus)).toEqual([2, 4, 4, 6]);
+  });
+
+  it("a origem é um turno do vocabulário: só a de separação e a cancelada têm", () => {
+    const turns = VISUAL_SHIFTS.map((s) => s.name);
+    expect(DETAIL_REQUESTS.parada.origin).toBeNull();
+    expect(DETAIL_REQUESTS.entregue.origin).toBeNull();
+    expect(DETAIL_REQUESTS.separacao.origin).toEqual({
+      shift: "Turno 3",
+      date: "2026-11-25",
+    });
+    expect(DETAIL_REQUESTS.cancelada.origin).toEqual({
+      shift: "Turno 1",
+      date: "2026-11-20",
+    });
+    expect(DETAIL_REQUESTS.cancelada.sector).toBe("Carga");
+    for (const [key, request] of entries) {
+      if (request.origin) expect(turns, key).toContain(request.origin.shift);
+    }
+  });
+
+  it("é imutável, até as linhas", () => {
+    expect(Object.isFrozen(DETAIL_REQUESTS)).toBe(true);
+    expect(Object.isFrozen(DETAIL_REQUESTS.separacao)).toBe(true);
+    expect(Object.isFrozen(DETAIL_REQUESTS.separacao.items[0])).toBe(true);
+    expect(Object.isFrozen(DETAIL_REQUESTS.separacao.events[0])).toBe(true);
+    expect(Object.isFrozen(DETAIL_REQUESTS.separacao.comments[0])).toBe(true);
+  });
+
+  it("o completeRequest da F antiga saiu do VISUAL_TEXTS", () => {
+    expect("completeRequest" in VISUAL_TEXTS).toBe(false);
   });
 });
 
