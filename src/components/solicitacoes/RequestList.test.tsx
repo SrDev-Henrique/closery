@@ -176,4 +176,17 @@ describe("RequestList", () => {
       }),
     ).toBeNull();
   });
+
+  it("as quatro seções são da variante list", () => {
+    setup();
+
+    for (const name of [
+      "Solicitada",
+      "Em separação / Trânsito",
+      "Entregue",
+      "Cancelada",
+    ]) {
+      expect(group(name)).toHaveAttribute("data-variant", "list");
+    }
+  });
 });

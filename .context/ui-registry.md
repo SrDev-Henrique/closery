@@ -1412,7 +1412,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** uma coluna do Quadro: cabeçalho com ícone do status, contagem do servidor, cartões e "Carregar mais".
 - **Como funciona:** desde a Fase 5 é só a `className` da coluna (`min-w-0`, borda, `bg-muted/30`, `p-3`) e um `<li><RequestCard/></li>` por linha, sobre `RequestGroupSection`; o cabeçalho, a contagem, o vazio, a nota e o "Carregar mais" são dela.
 - **Usa:** `RequestGroupSection`, `RequestCard`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-11-25 — Fase 5 (Tarefa 1, P48): o miolo (cabeçalho, contagem, nota, vazio, `LoadMoreButton`) sai para `RequestGroupSection`; mesmo HTML e mesmos testes.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-11-25 — Fase 5 (Tarefa 1, P48): o miolo (cabeçalho, contagem, nota, vazio, `LoadMoreButton`) sai para `RequestGroupSection`; mesmo HTML e mesmos testes. 2026-12-01 — Solicitações refeita (Task 2): passa `variant="column"` à seção; nada visual muda.
 
 ### RequestCard
 - **Status:** ✅ pronto (2026-11-24)
@@ -1444,7 +1444,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** a Lista agrupada por status (os quatro, com Cancelada): a visão padrão no celular.
 - **Como funciona:** `"use client"`; mesmo `useRequestMove` do Quadro; uma `RequestGroupSection` por status (cada grupo com `className="flex flex-col gap-2"` e uma `RequestListRow` por linha); nota "Últimos 30 dias" em Entregue e Cancelada só sem período.
 - **Usa:** `RequestGroupSection`, `RequestListRow`, `useRequestMove`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-11-25 — Fase 5 (Tarefa 1, P48): o `ListGroup` local passa a usar `RequestGroupSection`; mesmo HTML e mesmos testes.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-11-25 — Fase 5 (Tarefa 1, P48): o `ListGroup` local passa a usar `RequestGroupSection`; mesmo HTML e mesmos testes. 2026-12-01 — Solicitações refeita (Task 2): o `ListGroup` passa `variant="list"` à seção; nada visual muda.
 
 ### RequestListRow
 - **Status:** ✅ pronto (2026-11-24)
@@ -1568,9 +1568,9 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Status:** ✅ pronto (2026-11-25)
 - **Local:** `src/components/solicitacoes/RequestGroupSection.tsx` (client-safe: sem `"use client"` próprio, usado dentro de componentes de cliente)
 - **Propósito:** a seção de um status que o Quadro (`RequestColumn`) e a Lista (`RequestList`) compartilham (P48).
-- **Como funciona:** `<section aria-labelledby>` (o id vem de `useId()`: sem `visao` o Quadro e a Lista estão os dois no DOM) com `className` dada pelo chamador; `<header>` com o ícone do status (`REQUEST_STATUS_STYLE`, decorativo), `<h2>` com o rótulo e, ao lado dele (fora do `<h2>`), o total do servidor (`tabular-nums`, com " solicitações" só para leitor de tela); nota opcional (`text-xs`); vazio "Nenhuma solicitação."; `<ul>` com o que `renderRow(row)` devolve (o chamador devolve o `<li>` já com `key`); `LoadMoreButton` só com `moreHref`.
+- **Como funciona:** `<section aria-labelledby data-variant="column" | "list">` (o id vem de `useId()`: sem `visao` o Quadro e a Lista estão os dois no DOM) com `className` dada pelo chamador; `<header>` com o ícone do status (`REQUEST_STATUS_STYLE`, decorativo), `<h2>` com o rótulo e, ao lado dele (fora do `<h2>`), o total do servidor (`tabular-nums`, com " solicitações" só para leitor de tela); nota opcional (`text-xs`); vazio "Nenhuma solicitação."; `<ul>` com o que `renderRow(row)` devolve (o chamador devolve o `<li>` já com `key`); `LoadMoreButton` só com `moreHref`.
 - **Usa:** `LoadMoreButton`, `REQUEST_STATUS_STYLE`, `REQUEST_STATUS_LABEL`.
-- **Histórico:** 2026-11-25 — criado na Fase 5 (Tarefa 1, P48), extraído de `RequestColumn` e do `ListGroup` de `RequestList`. 2026-12-01 — Solicitações refeita (Task 1): o círculo do status do cabeçalho sai para o `StatusCircle`; mesmo HTML e mesmos testes.
+- **Histórico:** 2026-11-25 — criado na Fase 5 (Tarefa 1, P48), extraído de `RequestColumn` e do `ListGroup` de `RequestList`. 2026-12-01 — Solicitações refeita (Task 1): o círculo do status do cabeçalho sai para o `StatusCircle`; mesmo HTML e mesmos testes. 2026-12-01 — Solicitações refeita (Task 2): prop `variant: "column" | "list"` (obrigatória), gravada em `data-variant` na `<section>`; o HTML e as classes não mudam (as Tasks 14 e 16 restilizam cada variante).
 
 ### StatusCircle
 - **Status:** ✅ pronto (2026-12-01)

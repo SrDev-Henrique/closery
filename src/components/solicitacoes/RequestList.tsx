@@ -30,6 +30,7 @@ function ListGroup({
   return (
     <RequestGroupSection
       group={group}
+      variant="list"
       moreHref={moreHref}
       note={note}
       className="flex flex-col gap-2"

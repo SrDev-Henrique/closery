@@ -28,6 +28,7 @@ export function RequestColumn({
   return (
     <RequestGroupSection
       group={group}
+      variant="column"
       moreHref={moreHref}
       note={note}
       className={cn(

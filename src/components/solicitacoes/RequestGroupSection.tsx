@@ -11,18 +11,24 @@ import { StatusCircle } from "./StatusCircle";
 
 // Seção de um status: cabeçalho (ícone, nome, total do servidor), nota, linhas
 // e "Carregar mais". É o miolo que o Quadro (RequestColumn) e a Lista
-// (RequestList) compartilham; cada um só diz as classes da <section> e como
-// desenhar uma linha (`renderRow` devolve o <li> já com key).
+// (RequestList) compartilham; cada um diz a sua `variant`, as classes da
+// <section> e como desenhar uma linha (`renderRow` devolve o <li> já com key).
+// `variant` vai para `data-variant`: o Quadro e a Lista divergem no visual e
+// cada um restiliza a sua pelo className e por esse atributo.
 // O id do título vem de useId: sem `visao` o Quadro e a Lista estão os dois no
 // DOM e um id derivado do status se repetiria.
+export type RequestGroupVariant = "column" | "list";
+
 export function RequestGroupSection({
   group,
+  variant,
   moreHref,
   note,
   className,
   renderRow,
 }: {
   group: RequestGroupView;
+  variant: RequestGroupVariant;
   moreHref: string | null;
   note: string | null;
   className: string;
@@ -30,7 +36,11 @@ export function RequestGroupSection({
 }) {
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId} className={className}>
+    <section
+      aria-labelledby={headingId}
+      data-variant={variant}
+      className={className}
+    >
       <header className="flex items-center justify-between gap-2">
         <h2
           id={headingId}

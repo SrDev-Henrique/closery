@@ -33,6 +33,15 @@ function setup(
 }
 
 describe("RequestColumn", () => {
+  it("a seção é da variante column", () => {
+    setup();
+
+    expect(screen.getByRole("region", { name: "Solicitada" })).toHaveAttribute(
+      "data-variant",
+      "column",
+    );
+  });
+
   it("é uma região com o nome do status e a contagem do servidor", () => {
     setup(
       {},
