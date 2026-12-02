@@ -89,8 +89,8 @@ jobs:
       - name: Instalar Chromium
         run: bunx playwright install --with-deps chromium
 
-      # Só a chave exata: o cache do Turbopack (`.next/cache/turbopack`) de outra versão do `src` gerou um build
-      # com o CSS sem um token novo (`--column`, PR #20). Sem `restore-keys`, o cache só volta com o mesmo `src`.
+      # Só a chave exata, por precaução: o E2E (y) falhou uma vez com o cache do Turbopack (`.next/cache/turbopack`)
+      # restaurado de outra versão do `src`, e passou com o mesmo cache na segunda tentativa. Causa aberta: P132.
       - name: Cache do build do Next
         uses: actions/cache@v6
         with:
