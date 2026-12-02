@@ -199,12 +199,15 @@ Base `--radius: 0.625rem`; escala `rounded-sm` … `rounded-4xl` derivada dela (
 |---|---|
 | botão, badge, seletor, thumb, switch de tema | pílula (`rounded-full`), **no app inteiro** (C-V2) |
 | `Badge` | escala de altura: `default` 20 · `sm` 22 (padding 9, 11,5px/600, gap 5, ícone de 11px) · `md` 24 · `lg` 26 (padding 11, 12,5px/600, gap 6, ícone de 13px) · `xl` 28 (padding 12, 13px/600, gap 6, ícone de 14px); todos menos o `default` sem borda. Variante `on-pastel` (`bg-on-pastel-secondary text-on-pastel`): selo dentro de cartão colorido |
+| `StatusCircle` (círculo do status com o ícone) | 24 (o padrão: ícone de 14; a linha do tempo do preview, em `accent`) · 28 (a coluna do Quadro) · 30 (o grupo da Lista), os dois com ícone de 15 e `shrink-0`. `neutral="card"` põe o círculo da Solicitada em `card` (o `accent` some sobre `--column` e sobre a página no claro, 1,00:1); o ícone carrega o sentido (13:1 e 17:1) |
+| `ChipGroup` | `md` 44 (Passagens) · `sm` 40 de 860px em diante e 44 visuais abaixo (`max-md:h-11 max-md:min-w-11`; os chips do sheet de Solicitações, T7) |
+| selos de status e de parada (`RequestStatusBadge`, `StaleBadge`) | `md` 24 (o padrão: o Início e a passagem) · `lg` 26 (Quadro, Lista e Tabela, escala `lg` do `Badge`) |
 | card `feature` | 32px (padding 32px, 22px abaixo de 860px) |
 | grupo da nav | 28px |
 | card do usuário | 24px |
 | bloco interno de card colorido | 22px |
 | linha clicável de solicitação | 18px |
-| avatar 26 / 34 / 36 / 44 / 52 / 64 / 84px | moldura 9 / 11 / 12 / 15 / 17 / 21 / 26px, padding 2 / 2,5 / 2,5 / 3 / 3 / 3 / 4px, imagem interna 7 / 9 / 10 / 12 / 14 / 18 / 22px (o de 26 é o do cartão do Quadro e da Tabela de Solicitações) (o protótipo vence a spec nesses valores; o de 64 é o do vazio "sem itens" da passagem) |
+| avatar 26 / 34 / 36 / 44 / 52 / 64 / 84px | moldura 9 / 11 / 12 / 15 / 17 / 21 / 26px, padding 2 / 2,5 / 2,5 / 3 / 3 / 3 / 4px, imagem interna 7 / 9 / 10 / 12 / 14 / 18 / 22px (o de 26 é o do cartão do Quadro e da Tabela de Solicitações; o protótipo vence a spec nesses valores; o de 64 é o do vazio "sem itens" da passagem) |
 
 Celular é **abaixo de 860px** no app inteiro (`md:` e `max-md:` valem em 860px; C-V3).
 
@@ -246,5 +249,6 @@ A fonte única é `src/lib/motion.ts` (o guarda `src/app/motionUsage.test.ts` re
 | `PRESS_SCALE_COUNTER` | 0,9 | aperto dos botões − e + do contador de quantidade (o mais fundo dos três: o alvo é só o número) |
 | `popupMotion(reduce)` | entra de escala 0,96 a partir de `--transform-origin`, com fade, pela mola `panel` (opacidade em `ENTER_FADE`); sai levando a opacidade a 0 em `EXIT` (0,18 s), que é por onde o Base UI espera antes de desmontar. Reduzido: só o fade curto, sem escala nem mola | popup do `Select` (`ui/select`) |
 | `chevronMotion(open, reduce)` | gira 180° com o popup aberto, pela mola `panel`. Reduzido: troca na hora (`duration: 0`) | chevron do `Select` |
+| `CARD_PENDING` · `CARD_DRAG_OPACITY` | opacidade .55 e escala .98 do cartão em voo · opacidade .4 do cartão arrastado | cartão do Quadro (`RequestCard`); a Lista usa só a opacidade (`PENDING_OPACITY` é a da área, .6) |
 | `knobTransition(reduce)` | a mola `knob`; reduzido: troca na hora (`duration: 0`) | botão do `SwitchRow` |
 | deslocamentos dos presets | painel 40px · gaveta 105% · tooltip 4px e escala 0,96 | `sheetMotion`, `tooltipMotion` |
