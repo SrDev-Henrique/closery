@@ -124,8 +124,12 @@ export function RequestListRow({
               </span>
             </div>
             {request.stale && (
-              <div className="pt-0.5">
-                <StaleBadge days={request.daysInStatus} size="lg" />
+              <div className="flex pt-0.5">
+                <StaleBadge
+                  days={request.daysInStatus}
+                  size="lg"
+                  className="pl-[9px]"
+                />
               </div>
             )}
           </div>
@@ -134,7 +138,7 @@ export function RequestListRow({
           <MoveStatusButton
             to={next}
             disabled={request.pending}
-            className="relative z-10 h-[42px] max-w-full shrink-0 gap-2 pr-4 pl-3 font-heading text-[14px] leading-[normal] font-bold max-md:h-11 [&_svg:not([class*='size-'])]:size-[15px]"
+            className="relative z-10 h-[42px] max-w-full shrink-0 gap-2 border-0 pr-4 pl-3 font-heading text-[14px] leading-[normal] font-bold max-md:h-11 [&_svg:not([class*='size-'])]:size-[15px]"
             onClick={() => onMove(next)}
           />
         )}

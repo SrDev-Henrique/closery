@@ -1519,7 +1519,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** a linha da Lista: avatar de quem criou, descrição, meta e o próximo passo; no celular é onde se avança (arrastar só existe no Quadro).
 - **Como funciona:** `"use client"`; `m.li` `relative` com `data-slot="request-list-row"`; avatar `UserAvatar` 44 (`avatarUrl(createdById)`, inclinação `avatarTilt(id)`); descrição Satoshi 700/16,5 em link esticado (`after:absolute after:inset-0`, `draggable={false}`, corte de 2 linhas) e o ↗ (32; 44 no celular) com tooltip; meta 13,5 (Para {destino} em 500, `SectorChip` só com `showSector`, itens, comentários, "Criada por {nome} em {data}" sem destaque no nome); `StaleBadge size="lg"`; `MoveStatusButton` de 42 (44 no celular). Pendente: a linha vai a .55 pelo `pendingTransition` (Motion, `initial={false}`; com movimento reduzido troca na hora).
 - **Usa:** `UserAvatar`, `SectorChip`, `StaleBadge`, `MoveStatusButton`, `Tooltip`, `buttonVariants`, `avatarUrl`, `avatarTilt`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — Solicitações refeita (Task 16): reescrita no desenho do handoff #4 (avatar, meta nova, selos `lg`, mover de 42, pendente pelo Motion); ganhou `RequestListRow.test.tsx`.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — Solicitações refeita (Task 16): reescrita no desenho do handoff #4 (avatar, meta nova, selos `lg`, mover de 42, pendente pelo Motion); ganhou `RequestListRow.test.tsx`. 2026-12-02: botão "Mover para" sem borda (largura igual à do protótipo) e selo de parada em linha flex com 9px à esquerda (altura da linha igual)
 
 ### RequestListGroup
 - **Status:** ✅ pronto (2026-12-01)
