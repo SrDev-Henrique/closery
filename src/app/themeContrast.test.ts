@@ -841,6 +841,8 @@ const SURFACE_PAIRS: [string, string][] = [
   // texto do bloco `--danger` com o textarea `--card` (`foreground` sobre `card`) já estão acima.
   ["danger-foreground", "card"],
   ["danger-foreground", "accent"],
+  // O rótulo "Motivo do cancelamento" do bloco `--danger` do preview (F, SF-E14, `contraste.md` §2.1).
+  ["foreground", "danger"],
 ];
 
 for (const [theme, selector] of THEMES) {

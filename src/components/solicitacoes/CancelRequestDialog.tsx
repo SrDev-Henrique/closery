@@ -58,9 +58,10 @@ export function CancelRequestDialog({
           key={session}
           requestId={requestId}
           from={from}
+          layout="dialog"
+          onPendingChange={setPending}
           onDone={() => setOpen(false)}
           onCancel={() => handleOpenChange(false)}
-          onPendingChange={setPending}
         />
       </DialogContent>
     </Dialog>
