@@ -98,6 +98,11 @@ Toda tela/componente com dado trata:
   contorno sólido do §6.
 - Nada depende só de cor — status tem texto ou ícone junto (o texto sempre; o ícone sai só nas
   linhas do cartão de Solicitações do Início, D-V5).
+- **Arrastar é só um atalho (WCAG 2.5.7).** Todo arrasto tem, ao lado, o caminho de teclado e de toque que faz a mesma
+  coisa ("Mover para…" no Quadro de Solicitações), e o arrasto nunca é o único. Só o ponteiro fino arrasta: a mídia
+  (`(pointer: coarse)`) se lê no `dragstart`, nunca no render (hidratação); o ponteiro grosso cancela. Todo link dentro de
+  um item arrastável leva `draggable={false}` (senão o navegador arrasta o link, não o cartão). O destino só aceita o
+  arrasto que a própria tela começou (o tipo e o id gravados no `dragstart`), e o item com movimento em voo não arrasta.
 
 ## 6. Visual: tema, formas e cor (desde 2026-11-27)
 
@@ -159,6 +164,16 @@ Valores em `ui-tokens.md`; a decisão e os desvios no `architecture.md §10` (20
 - **Filtros com estado otimista.** A escolha aparece na hora e a lista e a paginação ficam a .6 de opacidade até o servidor
   responder; o total, o resumo e o "Ver N" seguem o servidor. O padrão é o do `HistoryScope` e do `TransitionScope`
   (`library-docs.md §1`); tela nova de listagem com filtro o reutiliza em vez de montar o dela.
+- **Filtro aplica na hora; a URL é a única fonte.** Nada de botão "Aplicar filtros": cada escolha, a busca (com pausa de
+  300 ms) e a remoção de uma pílula vão por `router.replace` dentro de um escopo otimista (`useOptimistic` mais
+  `TransitionScope`, como o `RequestsScope`), de volta à primeira página e sem rolar; a lista fica a .6 até a resposta.
+  O Voltar do navegador não percorre filtros. Setor, visão e página mudam de lugar na tela e vão por `router.push`
+  (links). O `build…Href` da tela é o único que escreve a query, e o nome de um parâmetro nunca muda (os links do
+  dashboard dependem dele).
+- **Contêiner que rola na horizontal é `relative`.** Um descendente absoluto, o `sr-only` inclusive, escapa do recorte do
+  `overflow` do contêiner se ele não for o bloco de contenção e alarga a página inteira (o total `sr-only` das colunas do
+  Quadro fez a página rolar na horizontal a 390, 820 e 1280; `65d433c`). Todo trilho com `overflow-x` leva `relative`, e o
+  E2E prova que a página não rola na horizontal, nas larguras da tela.
 - **Largura de tela por `useSyncExternalStore` com snapshot de servidor.** O primeiro render é o do servidor (desktop) e a mídia só
   muda depois da hidratação. Nunca troque, no primeiro render do cliente, um contexto que um `Suspense` ainda desidratado lê: era
   o erro #418 abaixo de 860px (P125).
