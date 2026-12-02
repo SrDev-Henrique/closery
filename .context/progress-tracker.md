@@ -11,7 +11,9 @@
 
 ## ▸ Próximo passo
 
-- **2026-12-01 — A D (Passagem de turno refeita, passo 4) está pronta para o portão e o PR**, na branch
+- **2026-12-01 — Passo 4 segue pela E (Solicitações), na branch `feat/visual-solicitacoes-refeita`, depois do merge do
+  PR #18 (a D refeita).** Etapa 0 da skill `/handoff-visual` em andamento; fecha a parte da E na P122.
+- **2026-12-01 — A D (Passagem de turno refeita, passo 4) mergeada no PR #18**, na branch
   `feat/visual-passagem-de-turno-refeita` (spec e plano de 2026-12-01). Fecha a P121; as pontas soltas são a P128, a
   P129 e a P130. Falta o portão e o merge pelo dono; depois do merge, a E (Solicitações) começa da `main`, pela skill
   `/handoff-visual` (P122).
@@ -210,7 +212,7 @@ Feitos por outra ferramenta e mergeados com o título "Visual novo", sem spec, p
   Preenchendo pela metade; o Resumo, o Corrigir e o Corrigir com motivo do handoff não foram feitos. As regressões
   foram corrigidas no hotfix de 2026-11-30; o resto é a P121, que a D refeita fecha (branch
   `feat/visual-passagem-de-turno-refeita`, spec de 2026-12-01)
-- ⬜ E Solicitações (PR #12): não redesenhada, só o `h1` pelo `PageHero`; o colapso dos filtros (regressão) foi
+- 🟡 E Solicitações (PR #12; refeita na branch `feat/visual-solicitacoes-refeita` desde 2026-12-01): não redesenhada, só o `h1` pelo `PageHero`; o colapso dos filtros (regressão) foi
   desfeito no hotfix. Refazer pela skill (P122)
 - ⬜ F Solicitação completa (PR #13): não redesenhada; entraram só o seed e a configuração de medição (P122, P123)
 - ⬜ G Dashboard (PR #14): não redesenhado; entraram só o seed, a configuração e o `VISUAL_NOW` no `src/` (P122, P123)
@@ -231,7 +233,7 @@ Spec `docs/superpowers/specs/2026-12-01-visual-passagem-de-turno-refeita-design.
 - ✅ Revisão final em três lentes e rodada de correções (o "Desfazer" fecha ao sair, foco por contorno no acordeão e no contador, E2E da saída pelo shell, saída com campo apagado não exclui, guardas de toque e da passagem padrão); o resto virou a P128, a P129 e a P130
 - ✅ Documentos: pendências, registro de componentes, tokens, regras (2.7), library-docs, architecture (PD-D1, PD-E1 a PD-E19) e a spec
 - ✅ Portão: `check-types` e `lint` limpos; Vitest 7238 testes em 448 arquivos (em seis partes; a soma bate com o `git ls-files` dos testes); E2E 115 passed com o build de produção; `build` verde; `visual:names --range=main...HEAD` limpo; nenhum arquivo do handoff no git (2026-12-01)
-- ⬜ Merge pelo dono; depois, a E
+- ✅ PR #18 mergeado pelo dono (2026-12-01); a E começou
 
 ## Hotfix das regressões das telas (2026-11-30) · ✅
 
