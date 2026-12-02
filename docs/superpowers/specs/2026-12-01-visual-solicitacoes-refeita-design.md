@@ -214,7 +214,7 @@ a busca e as pílulas de 44, o seletor de visão e três colunas de raio 30 (sem
 
 ## 7. Interação e acessibilidade
 
-- O sheet: foco preso, Esc fecha, o foco volta ao gatilho; a pele central também.
+- O sheet: foco preso, Esc fecha, o foco volta ao gatilho; a pele larga (`width="wide"`) também.
 - Alvos de 44 abaixo de 860 (T7); tooltip em controle só com ícone; o selo da contagem no nome acessível do botão
   ("Filtros (N ativos)").
 - Arrastar é só um atalho: "Mover para…" continua o caminho de teclado e toque (WCAG 2.5.7).
@@ -239,7 +239,7 @@ tamanho.
   e intervalo; destino inativo e "Outro"; item "Nome (unidade)" e " · {setor}"; remover mantém visão e setor e zera a
   página; o `aria-label` "Remover filtro {label}: {valor}"), `applyMove` no fim da coluna aberta truncada (SD-D1), o
   destino por existência, a coluna válida do arrasto (`moveTargets`, inclusive de Entregue para trás).
-- **Componentes:** `SwitchRow`, `Segmented` link, `FilterSheet` central, `ChipGroup size`, `DateRangeField` com `clamp`
+- **Componentes:** `SwitchRow`, `Segmented` link, `FilterSheet width="wide"`, `ChipGroup size`, `DateRangeField` com `clamp`
   e `labels`, `RequestSearch` (debounce, limpar, 80), `ActiveFilterChips`, `RequestFiltersSheet`, `RequestsScope`,
   `useBoardDrag` (começar, entrar, sair, soltar, mesma coluna, ponteiro grosso bloqueia), o "Desfazer" do mover,
   `StatusCircle`, `RequestGroupSection` nas duas variantes, `RequestCard`, `RequestListRow` (arquivo novo), `RequestTable`
@@ -306,7 +306,7 @@ fora do git, o roteiro §2 e §3 depois do merge.
    reescrever por comportamento no mesmo commit.
 2. **Duas visões no DOM sem `visao`** (C2): o thumb mede só a visível; o `useRequestMove` roda nas duas.
 3. **Drag nativo e o link esticado**: `draggable={false}` nos links; o clique sem arrasto continua abrindo o preview.
-4. **`FilterSheet` compartilhado**: a pele central não pode mudar Passagens (rerodar os pares).
+4. **`FilterSheet` compartilhado**: a pele larga não pode mudar Passagens (rerodar os pares).
 5. **Arrasto e toque**: o ponteiro grosso não arrasta; o "Mover para" fica.
 6. **Peso**: Quadro e Lista no DOM com avatares: por rota (SE-E1).
 7. **Pouca memória**: um servidor e um navegador por vez.
