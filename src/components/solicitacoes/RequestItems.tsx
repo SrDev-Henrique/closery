@@ -49,9 +49,12 @@ export function RequestItems({
       title="Itens"
       size="main"
       aside={
-        <span className="font-mono text-[13px] leading-[normal] font-medium text-muted-foreground">
-          {itemCountLabel(items.length)}
-        </span>
+        // Sem itens o protótipo não mostra a contagem: só "Nenhum item." embaixo.
+        items.length === 0 ? undefined : (
+          <span className="font-mono text-[13px] leading-[normal] font-medium text-muted-foreground">
+            {itemCountLabel(items.length)}
+          </span>
+        )
       }
     >
       {items.length === 0 ? (

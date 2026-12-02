@@ -33,7 +33,6 @@ describe("RequestItems — página", () => {
   });
 
   it.each([
-    [0, "0 itens"],
     [1, "1 item"],
     [2, "2 itens"],
     [50, "50 itens"],
@@ -44,8 +43,10 @@ describe("RequestItems — página", () => {
     expect(screen.queryAllByRole("listitem")).toHaveLength(total);
   });
 
-  it("sem itens: 'Nenhum item.' e nenhuma lista", () => {
+  it("sem itens: 'Nenhum item.', nenhuma lista e nenhuma contagem", () => {
     render(<RequestItems items={[]} layout="page" />);
+
+    expect(screen.queryByText("0 itens")).toBeNull();
 
     expect(screen.getByText("Nenhum item.")).toHaveClass(
       "text-[15px]",

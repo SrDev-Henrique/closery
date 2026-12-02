@@ -32,7 +32,7 @@ const SIZE: Readonly<
   page: {
     button: "pill-md",
     className:
-      "h-auto min-h-[52px] w-full justify-start gap-2.5 py-2 pl-4 pr-[18px] text-[15px] leading-[normal] whitespace-normal",
+      "h-auto min-h-[52px] w-full justify-start gap-2.5 py-0 pl-4 pr-[18px] text-[15px] leading-[normal] whitespace-normal",
     label: "min-w-0 flex-1 text-left break-words",
   },
   // 44, padding 0 18 0 14, gap 8, Satoshi 700 14, ícone 16 (o da `pill-sm`), sem quebra.

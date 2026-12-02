@@ -1503,7 +1503,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** a ação "Mover para {status}" na cor do status de destino (regra: o rótulo nomeia o resultado).
 - **Como funciona:** `"use client"`; ícone e `buttonClass` de `REQUEST_STATUS_STYLE[to]`; `size` `default` ou `sm` (os do cartão e da Lista) e, no detalhe, `page` (bloco de 52 de altura mínima, largura toda, padding 0 18 0 16, Satoshi 15, rótulo que quebra e `ArrowRight` de 16 a .7 à direita) ou `sheet` (44, padding 0 18 0 14, Satoshi 14, sem seta); `className` extra.
 - **Usa:** `Button`, `REQUEST_STATUS_STYLE`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — E (Task 14): o rótulo vai num `<span class="min-w-0 truncate">` (reticências quando falta espaço no cartão). 2026-12-02 — Solicitação completa refeita (Task 9, SF-E8): `size` ganha `page` e `sheet`, opt-in (o cartão e a Lista seguem em `default` e `sm`); a pele vem de um mapa de classes inteiras e o `className` do chamador entra por último.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — E (Task 14): o rótulo vai num `<span class="min-w-0 truncate">` (reticências quando falta espaço no cartão). 2026-12-02 — Solicitação completa refeita (Task 9, SF-E8): `size` ganha `page` e `sheet`, opt-in (o cartão e a Lista seguem em `default` e `sm`); a pele vem de um mapa de classes inteiras e o `className` do chamador entra por último. Passe de pixel do corpo da Solicitação: o botão da página sem padding vertical (min-h 52), para o rótulo que quebra em duas linhas não crescer a 58.
 
 ### LoadMoreButton
 - **Status:** ✅ pronto (2026-11-24)
@@ -1583,7 +1583,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** os itens da solicitação nas duas peles.
 - **Como funciona:** servidor. `layout="page"`: `PanelSection` com `h2` 24 e "N itens" (`itemCountLabel`, Geist Mono 13) à direita; lista `accent` raio 22 com linhas de margem 18 e padding 14 (separador `border` a partir da 2ª); nome 15,5, quantidade Satoshi 900 20 `tabular-nums` e unidade Geist Mono 12 num `span` só (o texto "12 rolo" é um nó acessível). `layout="sheet"`: `h3` Satoshi 700 19 e linhas de margem 16 e padding 12 com "{qtd} {unidade}" Satoshi 700. Vazio: "Nenhum item." nas duas.
 - **Usa:** `PanelSection`, `formatQuantity`, `itemCountLabel`.
-- **Histórico:** 2026-12-02 — criado na F (Task 11).
+- **Histórico:** 2026-12-02 — criado na F (Task 11). Passe de pixel do corpo da Solicitação: sem itens a contagem 'N itens' não aparece (só 'Nenhum item.'), como o protótipo.
 
 ### RequestSheet
 - **Status:** ✅ pronto (2026-11-24)
