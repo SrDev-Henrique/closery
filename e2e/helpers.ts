@@ -13,6 +13,8 @@ import {
   insertInvite,
   insertItem,
   insertRequest,
+  insertRequestComment,
+  insertRequestEvent,
   insertSector,
   insertShift,
 } from "./db";
@@ -173,4 +175,46 @@ export async function seedRequestBatch(
     descriptions.push(description);
   }
   return descriptions;
+}
+
+// `count` comentários do mesmo autor, do mais antigo ao mais novo: "{prefixo} 01", "{prefixo} 02"… O primeiro foi escrito há `count`
+// minutos e o último há 1 minuto (nunca antes da criação da solicitação: crie-a com mais de `count` minutos de idade). Devolve os textos
+// na ordem em que foram escritos. A página mostra os 50 mais novos; o 51º em diante entra em "Ver comentários anteriores".
+export async function seedComments(
+  db: Db,
+  input: { requestId: string; authorId: string; count: number; prefix: string },
+): Promise<string[]> {
+  const bodies: string[] = [];
+  for (let index = 1; index <= input.count; index++) {
+    const body = `${input.prefix} ${String(index).padStart(2, "0")}`;
+    await insertRequestComment(db, {
+      requestId: input.requestId,
+      authorId: input.authorId,
+      body,
+      createdAt: ago((input.count - index + 1) * 60_000),
+    });
+    bodies.push(body);
+  }
+  return bodies;
+}
+
+// `extra` eventos de status além do de criação (a linha do tempo tem 1 + `extra` passos), alternando Solicitada e Em separação, a um
+// minuto um do outro; o último foi há 1 minuto. Não muda `request.status` (o evento é avulso): serve para encher a linha do tempo.
+// A solicitação precisa ter sido criada há mais de `extra` minutos.
+export async function seedTimelineEvents(
+  db: Db,
+  input: { requestId: string; changedBy: string; extra: number },
+): Promise<void> {
+  let from: RequestStatus = "requested";
+  for (let index = 1; index <= input.extra; index++) {
+    const to: RequestStatus = from === "requested" ? "in_transit" : "requested";
+    await insertRequestEvent(db, {
+      requestId: input.requestId,
+      fromStatus: from,
+      toStatus: to,
+      changedBy: input.changedBy,
+      changedAt: ago((input.extra - index + 1) * 60_000),
+    });
+    from = to;
+  }
 }

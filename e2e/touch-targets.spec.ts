@@ -17,9 +17,11 @@ import {
   insertUser,
   isolateFirstAccess,
   openE2eDb,
+  userIdByEmail,
 } from "./db";
 import {
   ago,
+  seedComments,
   seedRequestBatch,
   seedSector,
   signUpAdmin,
@@ -675,5 +677,118 @@ test("operador: o Quadro, a Lista, a Tabela (com paginação) e a folha de filtr
       await smallTargets(page),
       "folha de filtros com os dois Intervalos em /solicitacoes",
     )
+    .toEqual([]);
+});
+
+test("operador: a página da solicitação, o diálogo de cancelar, o preview aberto, o cancelamento inline e o 'Apagar comentário?' em /solicitacoes têm alvos de toque de 44px", async ({
+  page,
+}) => {
+  test.slow();
+  const world = await seedSector(db);
+  const bruno = await insertUser(db, {
+    role: "operator",
+    sectorId: world.sector.id,
+    name: "Bruno Teste",
+  });
+  const email = await signUpOperator(page, db, world.sector.id, "Ana Teste");
+  const ana = await userIdByEmail(db, email);
+  const draft = await insertHandover(db, {
+    sectorId: world.sector.id,
+    shiftId: world.shift.id,
+    operationalDate: world.today,
+    status: "draft",
+    updatedBy: bruno.id,
+  });
+  const description = "Repor stretch do ULD 12";
+  // Em separação, com origem, item e 55 comentários (o "Ver comentários anteriores" aparece) e um da Ana (o "Apagar").
+  const open = await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: bruno.id,
+    destinationId: world.destination.id,
+    description,
+    status: "in_transit",
+    createdAt: ago(5 * 3_600_000),
+    statusChangedAt: ago(3_600_000),
+    originHandoverId: draft.id,
+  });
+  await insertRequestItem(db, {
+    requestId: open.id,
+    itemId: world.stretch.id,
+    quantity: 12,
+  });
+  await seedComments(db, {
+    requestId: open.id,
+    authorId: bruno.id,
+    count: 54,
+    prefix: "Nota",
+  });
+  await insertRequestComment(db, {
+    requestId: open.id,
+    authorId: ana,
+    body: "Já separei metade",
+    createdAt: ago(30_000),
+  });
+  // Cancelada (o motivo na linha do tempo e nos comentários) e parada há 5 dias (o selo âmbar).
+  const cancelled = await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: bruno.id,
+    destinationId: world.destination.id,
+    description: "Pedido repetido",
+    status: "cancelled",
+    cancelReason: "Pedido duplicado",
+    createdAt: ago(7 * 3_600_000),
+    statusChangedAt: ago(3 * 3_600_000),
+  });
+  const stale = await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: bruno.id,
+    destinationId: world.destination.id,
+    description: "Repor fita de amarração",
+    createdAt: ago(5 * 24 * 3_600_000),
+  });
+
+  for (const path of [
+    `/solicitacoes/${open.id}`,
+    `/solicitacoes/${cancelled.id}`,
+    `/solicitacoes/${stale.id}`,
+  ]) {
+    await expectTouchSized(page, path);
+  }
+
+  // O diálogo de cancelar na página (campo, contador, "Voltar" e o botão sólido).
+  await page.goto(`/solicitacoes/${open.id}`);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Cancelar solicitação" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Cancelar solicitação" }),
+  ).toBeVisible();
+  expect
+    .soft(await smallTargets(page), "diálogo Cancelar solicitação (página)")
+    .toEqual([]);
+  await page.keyboard.press("Escape");
+
+  // O preview aberto sobre a Lista, o bloco de cancelamento inline e o "Apagar comentário?" de dentro dele.
+  await page.goto("/solicitacoes?visao=lista");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("link", { name: description, exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: /^Solicitação para / });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Comentar" })).toBeVisible();
+  expect.soft(await smallTargets(page), "preview aberto").toEqual([]);
+
+  await sheet.getByRole("button", { name: "Cancelar solicitação" }).click();
+  await expect(sheet.getByLabel("Motivo do cancelamento")).toBeVisible();
+  expect
+    .soft(await smallTargets(page), "preview com o cancelamento inline")
+    .toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(sheet.getByLabel("Motivo do cancelamento")).toBeHidden();
+
+  await sheet.getByRole("button", { name: /^Apagar comentário de / }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Apagar comentário?" }),
+  ).toBeVisible();
+  expect
+    .soft(await smallTargets(page), "Apagar comentário? dentro do preview")
     .toEqual([]);
 });

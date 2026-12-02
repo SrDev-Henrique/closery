@@ -18,6 +18,7 @@ import {
   insertInvite,
   insertRequest,
   insertRequestComment,
+  insertRequestItem,
   insertUser,
   openE2eDb,
 } from "./db";
@@ -556,4 +557,183 @@ test("(i) celular: Solicitações com a folha de filtros aberta não deixa id do
     dialogIds.filter((id) => serverIds.has(id)),
     "nenhum id do sheet aparece no HTML do servidor (o sheet só existe no cliente)",
   ).toEqual([]);
+});
+
+// A Solicitação completa e o preview refeitos (F): a página tem o cabeçalho e a grade (wrappers `display: contents`, ordem do celular por
+// CSS, PD-E3) do servidor e o compositor e os botões do cliente; o preview só monta no cliente (a rota interceptada). Os quatro estados
+// do protótipo: em separação (origem, item e comentário), parada, cancelada (motivo) e entregue.
+async function seedDetailPages() {
+  const world = await seedSector(db, { shiftCreatedAt: ago(10 * DAY_MS) });
+  const author = await insertUser(db, {
+    role: "operator",
+    sectorId: world.sector.id,
+    name: "Bruno Teste",
+  });
+  const origin = await insertHandover(db, {
+    sectorId: world.sector.id,
+    shiftId: world.shift.id,
+    operationalDate: world.today,
+    status: "draft",
+    updatedBy: author.id,
+  });
+  const description = "Repor stretch do ULD 12";
+  const moving = await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: author.id,
+    destinationId: world.destination.id,
+    description,
+    status: "in_transit",
+    createdAt: ago(3 * DAY_MS),
+    statusChangedAt: ago(DAY_MS),
+    originHandoverId: origin.id,
+  });
+  await insertRequestItem(db, {
+    requestId: moving.id,
+    itemId: world.stretch.id,
+    quantity: 12,
+  });
+  await insertRequestComment(db, {
+    requestId: moving.id,
+    authorId: author.id,
+    body: "Já separei metade",
+    createdAt: ago(3_600_000),
+  });
+  const stale = await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: author.id,
+    destinationId: world.destination.id,
+    description: "Repor fita de amarração",
+    createdAt: ago(5 * DAY_MS),
+  });
+  const done = await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: author.id,
+    destinationId: world.destination.id,
+    description: "Trocar lacres",
+    status: "delivered",
+    createdAt: ago(2 * DAY_MS),
+    statusChangedAt: ago(DAY_MS),
+  });
+  const cancelled = await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: author.id,
+    destinationId: world.destination.id,
+    description: "Pedido repetido",
+    status: "cancelled",
+    cancelReason: "Pedido duplicado",
+    createdAt: ago(2 * DAY_MS),
+    statusChangedAt: ago(DAY_MS),
+  });
+  const checks: PageCheck[] = [
+    {
+      label: "/solicitacoes/<em separação>",
+      url: `/solicitacoes/${moving.id}`,
+      h1: 1,
+    },
+    {
+      label: "/solicitacoes/<parada>",
+      url: `/solicitacoes/${stale.id}`,
+      h1: 1,
+    },
+    {
+      label: "/solicitacoes/<entregue>",
+      url: `/solicitacoes/${done.id}`,
+      h1: 1,
+    },
+    {
+      label: "/solicitacoes/<cancelada>",
+      url: `/solicitacoes/${cancelled.id}`,
+      h1: 1,
+    },
+    {
+      label: "/solicitacoes/<em separação>?comentarios=100",
+      url: `/solicitacoes/${moving.id}?comentarios=100`,
+      h1: 1,
+    },
+  ];
+  return { world, description, checks };
+}
+
+test("(j) admin: a Solicitação completa nos quatro estados e com ?comentarios=, a 1440", async ({
+  page,
+}) => {
+  test.slow();
+  const { checks } = await seedDetailPages();
+  await signUpAdmin(page, db, "Ana Teste");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expectHydrated(page, checks);
+});
+
+test("(k) celular: a Solicitação completa nos quatro estados, com a sessão aberta na janela larga", async ({
+  page,
+}) => {
+  test.slow();
+  const { checks } = await seedDetailPages();
+  await signUpAdmin(page, db, "Ana Teste");
+  // O caminho da reprodução da P125: a sessão nasce larga e a janela estreita depois (a ordem do celular e os tamanhos são CSS).
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectHydrated(page, checks);
+});
+
+test("(l) Solicitações com o preview aberto (1440 e 390): nenhum id do cliente fora do portal e nenhum erro de hidratação", async ({
+  page,
+}) => {
+  test.slow();
+  const { world, description } = await seedDetailPages();
+  await signUpAdmin(page, db, "Ana Teste");
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  page.on("pageerror", (error) =>
+    errors.push(`${error.name}: ${error.message}`),
+  );
+
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 390, height: 844 },
+  ]) {
+    errors.length = 0;
+    await page.setViewportSize(viewport);
+    await page.goto(`/solicitacoes?setor=${world.sector.id}&visao=quadro`);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    await page.waitForLoadState("networkidle", { timeout: NETWORK_IDLE_MS });
+    const closed = await page.evaluate(snapshotDom);
+    expect
+      .soft(hydrationProblems(closed, 1, errors), `fechado (${viewport.width})`)
+      .toEqual([]);
+
+    // Abre pelo cartão (navegação no cliente: a rota interceptada) e espera o conteúdo trocar o esqueleto.
+    await page.getByRole("link", { name: description, exact: true }).click();
+    const sheet = page.getByRole("dialog", { name: /^Solicitação para / });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Comentar" })).toBeVisible();
+    await page.waitForLoadState("networkidle", { timeout: NETWORK_IDLE_MS });
+
+    // Os ids `_r_` do painel (e do tooltip do "Fechar") são legítimos: só existem no cliente, depois da hidratação. Qualquer outro
+    // id do cliente na página, ou uma mensagem de hidratação, reprova.
+    const portalIds = await page.evaluate(() =>
+      Array.from(
+        document.querySelectorAll(
+          "[data-base-ui-portal], [data-base-ui-portal] [id]",
+        ),
+      )
+        .map((node) => node.id)
+        .filter((id) => id !== ""),
+    );
+    const open = withoutIds(await page.evaluate(snapshotDom), portalIds);
+    expect
+      .soft(
+        hydrationProblems(open, 1, errors),
+        `preview aberto (${viewport.width})`,
+      )
+      .toEqual([]);
+    expect(
+      portalIds.filter((id) => new Set(closed.ids).has(id)),
+      "nenhum id do painel aparece no HTML do servidor (o painel só existe no cliente)",
+    ).toEqual([]);
+  }
 });
