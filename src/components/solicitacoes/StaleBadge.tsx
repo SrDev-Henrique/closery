@@ -10,13 +10,15 @@ export function StaleBadge({
   days,
   showIcon = true,
   size = "md",
+  className,
 }: {
   days: number;
   showIcon?: boolean;
   size?: "md" | "lg";
+  className?: string;
 }) {
   return (
-    <Badge variant="warning" size={size}>
+    <Badge variant="warning" size={size} className={className}>
       {showIcon && <ClockAlert aria-hidden="true" />}
       {staleLabel(days)}
     </Badge>

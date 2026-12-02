@@ -177,12 +177,18 @@ export function RequestCard({
         <CardHeadline request={request} grab={dragProps !== undefined} />
         <CardMeta request={request} showSector={showSector} />
         <CardCreatedBy request={request} />
-        {request.stale && <StaleBadge days={request.daysInStatus} size="lg" />}
+        {request.stale && (
+          <StaleBadge
+            days={request.daysInStatus}
+            size="lg"
+            className="pl-[9px]"
+          />
+        )}
         {onMove && next !== null && (
           <MoveStatusButton
             to={next}
             disabled={request.pending}
-            className="relative z-10 h-10 w-fit max-w-full gap-2 pr-4 pl-3 font-heading text-[13.5px] leading-[normal] font-bold [&_svg:not([class*='size-'])]:size-[15px]"
+            className="relative z-10 h-10 w-fit max-w-full gap-2 border-0 pr-4 pl-3 font-heading text-[13.5px] leading-[normal] font-bold [&_svg:not([class*='size-'])]:size-[15px]"
             onClick={() => onMove(next)}
           />
         )}
