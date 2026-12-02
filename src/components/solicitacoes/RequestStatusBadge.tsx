@@ -6,18 +6,21 @@ import { REQUEST_STATUS_STYLE } from "./statusStyle";
 
 // Status nunca só cor: o texto vem sempre e, por padrão, o ícone junto.
 // `showIcon={false}` só nas linhas do cartão do Início (o protótipo não tem
-// ícone ali; o texto continua dizendo o status). Pílula de 24px (size md) que
-// nunca quebra linha; a cor vem do `statusStyle`.
+// ícone ali; o texto continua dizendo o status). Pílula que nunca quebra
+// linha; a cor vem do `statusStyle`. `size` (SE-E22): `md` (24, o de hoje:
+// Início e passagem) ou `lg` (26: Quadro, Lista e Tabela).
 export function RequestStatusBadge({
   status,
   showIcon = true,
+  size = "md",
 }: {
   status: RequestStatus;
   showIcon?: boolean;
+  size?: "md" | "lg";
 }) {
   const { icon: Icon, badgeClass } = REQUEST_STATUS_STYLE[status];
   return (
-    <Badge variant="secondary" size="md" className={badgeClass}>
+    <Badge variant="secondary" size={size} className={badgeClass}>
       {showIcon && <Icon aria-hidden="true" />}
       {REQUEST_STATUS_LABEL[status]}
     </Badge>

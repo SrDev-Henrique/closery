@@ -58,15 +58,18 @@ describe("RequestStatusBadge", () => {
     expect(new Set(icons).size).toBe(REQUEST_STATUSES.length);
   });
 
-  it("o botão do status de destino usa a mesma cor do selo, com o hover do token", () => {
+  it("o botão do status de destino usa a mesma cor do selo e o hover é brilho (SE-E20), sem trocar o fundo", () => {
     expect(REQUEST_STATUS_STYLE.requested.buttonClass).toBe(
-      "bg-accent text-foreground border-transparent hover:bg-accent/80",
+      "bg-accent text-foreground border-transparent hover:bg-accent hover:brightness-[1.08]",
     );
     expect(REQUEST_STATUS_STYLE.in_transit.buttonClass).toBe(
-      "bg-info text-info-foreground border-transparent hover:bg-info/80",
+      "bg-info text-info-foreground border-transparent hover:bg-info hover:brightness-[1.08]",
     );
     expect(REQUEST_STATUS_STYLE.delivered.buttonClass).toBe(
-      "bg-success text-success-foreground border-transparent hover:bg-success/80",
+      "bg-success text-success-foreground border-transparent hover:bg-success hover:brightness-[1.08]",
+    );
+    expect(REQUEST_STATUS_STYLE.cancelled.buttonClass).toBe(
+      "bg-accent text-muted-foreground border-transparent hover:bg-accent hover:brightness-[1.08]",
     );
     for (const status of REQUEST_STATUSES) {
       expect(
@@ -74,6 +77,14 @@ describe("RequestStatusBadge", () => {
           REQUEST_STATUS_STYLE[status].badgeClass,
         ),
       ).toBe(true);
+    }
+  });
+
+  it("nenhum buttonClass escurece nem clareia o fundo por opacidade no hover (hover:bg-X/NN)", () => {
+    for (const status of REQUEST_STATUSES) {
+      const { buttonClass } = REQUEST_STATUS_STYLE[status];
+      expect(buttonClass).toContain("hover:brightness-[1.08]");
+      expect(buttonClass).not.toMatch(/hover:bg-[a-z-]+\/\d+/);
     }
   });
 
@@ -104,5 +115,42 @@ describe("RequestStatusBadge", () => {
       }
       unmount();
     }
+  });
+
+  it("sem size é o de hoje: pílula de 24 (md)", () => {
+    render(<RequestStatusBadge status="delivered" />);
+
+    const badge = screen.getByText("Entregue");
+    expect(badge).toHaveClass("h-6");
+    expect(badge).not.toHaveClass("h-[26px]");
+  });
+
+  it('size="lg" é a pílula de 26 do Quadro, da Lista e da Tabela, com a mesma cor e o ícone', () => {
+    const { container } = render(
+      <RequestStatusBadge status="in_transit" size="lg" />,
+    );
+
+    const badge = screen.getByText("Em separação / Trânsito");
+    expect(badge).toHaveClass(
+      "h-[26px]",
+      "rounded-full",
+      "whitespace-nowrap",
+      "bg-info",
+      "text-info-foreground",
+    );
+    expect(badge).not.toHaveClass("h-6");
+    expect(container.querySelector("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+  });
+
+  it('size="lg" com showIcon={false} mostra só o texto', () => {
+    const { container } = render(
+      <RequestStatusBadge status="cancelled" size="lg" showIcon={false} />,
+    );
+
+    expect(screen.getByText("Cancelada")).toHaveClass("h-[26px]");
+    expect(container.querySelector("svg")).toBeNull();
   });
 });

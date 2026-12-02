@@ -1341,7 +1341,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** o ícone e as classes de cor de cada status de solicitação, num lugar só.
 - **Como funciona:** `REQUEST_STATUS_STYLE[status]` devolve `{ icon, badgeClass, buttonClass }`. Solicitada `CircleDot` + `bg-accent text-foreground` (neutro); Em separação / Trânsito `Truck` + `bg-info text-info-foreground`; Entregue `CircleCheck` + `bg-success text-success-foreground`; Cancelada `CircleX` + `bg-accent text-muted-foreground` (`bg-muted` some no tema novo, onde `--muted` = `--card`). `buttonClass` = `badgeClass` + `border-transparent hover:bg-{token}/80`: é a cor do botão "Mover para {status}" (o de cancelar usa `variant="destructive"`). Classes sempre inteiras no texto, para o Tailwind enxergá-las.
 - **Usa:** tokens `accent`, `info`, `success`; ícones do lucide.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 10). 2026-11-27 — visual novo do Início (Task 13): Solicitada passa a neutra, Em separação / Trânsito a azul (`info`) e Cancelada a `bg-accent`; a parada continua em `warning`, só no `StaleBadge`. Vale para o botão "Mover para …", a Timeline e os grupos da Lista.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 10). 2026-11-27 — visual novo do Início (Task 13): Solicitada passa a neutra, Em separação / Trânsito a azul (`info`) e Cancelada a `bg-accent`; a parada continua em `warning`, só no `StaleBadge`. Vale para o botão "Mover para …", a Timeline e os grupos da Lista. 2026-12-01 — Solicitações refeita (Task 9, SE-E20): o hover do `buttonClass` vira `hover:brightness-[1.08]` (Lista, Quadro e preview); o `hover:bg-<token>` repete o fundo do repouso para vencer o `hover:bg-primary/80` do `Button` padrão.
 
 ### RequestStatusBadge
 - **Status:** ✅ pronto (2026-11-24)
@@ -1349,7 +1349,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** selo do status da solicitação (cartão, linha, tabela, detalhe, passagem).
 - **Como funciona:** `<Badge variant="secondary" size="md" className="…">` (pílula de 24 px, `whitespace-nowrap`, vindo do `Badge`) com o ícone (`aria-hidden`) e o rótulo do `REQUEST_STATUS_STYLE`. Nunca só cor: o texto vem sempre. `showIcon={false}` (padrão `true`) tira o ícone; só as linhas do cartão do Início usam (D-V5, decisão do dono de 2026-11-27, como no protótipo).
 - **Usa:** `Badge`, `statusStyle`, `REQUEST_STATUS_LABEL`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 10). 2026-11-27 — visual novo (Task 13): pílula `size="md"`; as cores de Solicitada, Em separação / Trânsito e Cancelada mudam (ver `statusStyle`). 2026-11-27 — Task 16 (D-V5, decisão do dono de 2026-11-27): prop `showIcon` (padrão `true`); `false` só nas linhas do `RequestsHomeCard`.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 10). 2026-11-27 — visual novo (Task 13): pílula `size="md"`; as cores de Solicitada, Em separação / Trânsito e Cancelada mudam (ver `statusStyle`). 2026-11-27 — Task 16 (D-V5, decisão do dono de 2026-11-27): prop `showIcon` (padrão `true`); `false` só nas linhas do `RequestsHomeCard`. 2026-12-01 — Solicitações refeita (Task 9, SE-E22): prop `size` (`md` 24, o padrão; `lg` 26 para Quadro, Lista e Tabela). O Início e a passagem não passam nada e seguem em 24.
 
 ### StaleBadge
 - **Status:** ✅ pronto (2026-11-24)
@@ -1357,7 +1357,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** selo "Parada há N dias" das solicitações abertas há mais de 72 h no mesmo status.
 - **Como funciona:** `<Badge variant="warning" size="md">` com `ClockAlert` (`aria-hidden`; `showIcon={false}` o tira, só nas linhas do cartão do Início) e `staleLabel(days)` (`Parada há 1 dia`, `Parada há 5 dias`). Quem decide se a solicitação está parada é o SQL (`stale`); o selo só mostra.
 - **Usa:** `Badge`, `staleLabel`, token `warning`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 10). 2026-11-27 — visual novo (Task 13): usa a variante `warning` e `size="md"` do `Badge` (mesma cor de antes, agora em pílula). 2026-11-27 — Task 16 (D-V5, decisão do dono de 2026-11-27): prop `showIcon` (padrão `true`); `false` só nas linhas do `RequestsHomeCard`.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 10). 2026-11-27 — visual novo (Task 13): usa a variante `warning` e `size="md"` do `Badge` (mesma cor de antes, agora em pílula). 2026-11-27 — Task 16 (D-V5, decisão do dono de 2026-11-27): prop `showIcon` (padrão `true`); `false` só nas linhas do `RequestsHomeCard`. 2026-12-01 — Solicitações refeita (Task 9, SE-E22): prop `size` (`md` 24, o padrão; `lg` 26 para Quadro, Lista e Tabela). O Início e a passagem seguem em 24.
 
 ### RequestForm
 - **Status:** ✅ pronto (2026-11-24)
@@ -1587,7 +1587,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** o círculo do status com o ícone do status, uma peça só para o cabeçalho do grupo (`RequestGroupSection`) e a linha do tempo (`RequestTimeline`); o Quadro, a Lista e o preview (E, F e G) a reusam.
 - **Como funciona:** `StatusCircle({ status, className? })`: `<span>` `flex size-6 items-center justify-center rounded-full` com a `badgeClass` do status (`REQUEST_STATUS_STYLE`) e o ícone do status (`size-3.5`, `aria-hidden`); decorativo (o nome do status vem do texto ao lado, nunca só da cor). `className` é para o chamador posicionar (a linha do tempo passa `mt-0.5 shrink-0`).
 - **Usa:** `REQUEST_STATUS_STYLE`, `cn`.
-- **Histórico:** 2026-12-01 — Solicitações refeita (Task 1): extraído do `RequestGroupSection` e do `RequestTimeline` sem mudar o desenho (24, `bg-accent` no neutro).
+- **Histórico:** 2026-12-01 — Solicitações refeita (Task 1): extraído do `RequestGroupSection` e do `RequestTimeline` sem mudar o desenho (24, `bg-accent` no neutro). 2026-12-01 — Solicitações refeita (Task 9): props `size` (24, 28, 30; padrão 24) e `neutral` (`accent` padrão, `card` troca o fundo da Solicitada por `bg-card`, T10). 28 é o da coluna do Quadro e 30 o do grupo da Lista, ícone de 15 e `shrink-0`; o 24 com `accent` é o desenho de antes (linha do tempo).
 
 ### Dashboard — `src/components/dashboard/*` e `src/components/kokonutui/*` (Fase 5)
 

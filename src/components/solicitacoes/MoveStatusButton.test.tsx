@@ -38,4 +38,17 @@ describe("MoveStatusButton", () => {
 
     expect(onClick).not.toHaveBeenCalled();
   });
+
+  it.each([
+    ["in_transit", "bg-info"],
+    ["delivered", "bg-success"],
+    ["requested", "bg-accent"],
+  ] as const)("destino %s: o hover é brilho e o fundo do hover é o do repouso (nunca o primary/80 do Button)", (to, token) => {
+    render(<MoveStatusButton to={to} onClick={() => {}} />);
+
+    const button = screen.getByRole("button", { name: /^Mover para/ });
+    expect(button).toHaveClass("hover:brightness-[1.08]", `hover:${token}`);
+    expect(button.className).not.toContain("hover:bg-primary/80");
+    expect(button.className).not.toMatch(/hover:bg-[a-z-]+\/\d+/);
+  });
 });
