@@ -31,3 +31,9 @@ export function isStale(
 export function staleLabel(days: number): string {
   return `Parada há ${pluralize(days, "dia", "dias")}`;
 }
+
+/** A idade do status no cabeçalho da página: "Mudou hoje", "1 dia neste status", "5 dias neste status". */
+export function statusAgeLabel(daysInStatus: number): string {
+  if (daysInStatus < 1) return "Mudou hoje";
+  return `${pluralize(daysInStatus, "dia", "dias")} neste status`;
+}

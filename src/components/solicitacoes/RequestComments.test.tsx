@@ -14,10 +14,12 @@ vi.mock("@/app/(app)/solicitacoes/actions", () => ({
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const ID = "11111111-1111-4111-8111-111111111111";
+const AUTHOR_ID = "22222222-2222-4222-8222-222222222222";
 
 function comment(overrides: Partial<RequestComment> = {}): RequestComment {
   return {
     id: crypto.randomUUID(),
+    authorId: AUTHOR_ID,
     authorName: "Ana Teste",
     body: "Separado e na doca",
     createdAt: new Date("2026-11-20T12:00:00Z"),

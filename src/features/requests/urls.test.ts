@@ -31,6 +31,38 @@ describe("requestHref", () => {
       `/solicitacoes/${ID}?comentarios=500`,
     );
   });
+
+  it("a âncora #comentarios só entra quando pedida", () => {
+    expect(requestHref(ID, { anchor: "comentarios" })).toBe(
+      `/solicitacoes/${ID}#comentarios`,
+    );
+    expect(requestHref(ID, { anchor: undefined })).toBe(`/solicitacoes/${ID}`);
+    expect(requestHref(ID, {})).toBe(`/solicitacoes/${ID}`);
+  });
+
+  it("com a âncora, a query vem antes do # e a primeira página continua sem query", () => {
+    expect(requestHref(ID, { comments: 100, anchor: "comentarios" })).toBe(
+      `/solicitacoes/${ID}?comentarios=100#comentarios`,
+    );
+    expect(
+      requestHref(ID, { comments: COMMENTS_MAX_LIMIT, anchor: "comentarios" }),
+    ).toBe(`/solicitacoes/${ID}?comentarios=500#comentarios`);
+    expect(
+      requestHref(ID, { comments: COMMENTS_PAGE_SIZE, anchor: "comentarios" }),
+    ).toBe(`/solicitacoes/${ID}#comentarios`);
+    expect(requestHref(ID, { comments: 0, anchor: "comentarios" })).toBe(
+      `/solicitacoes/${ID}#comentarios`,
+    );
+  });
+
+  it("o valor de ?comentarios= arredonda para baixo, com e sem âncora", () => {
+    expect(requestHref(ID, { comments: 100.9 })).toBe(
+      `/solicitacoes/${ID}?comentarios=100`,
+    );
+    expect(requestHref(ID, { comments: 100.9, anchor: "comentarios" })).toBe(
+      `/solicitacoes/${ID}?comentarios=100#comentarios`,
+    );
+  });
 });
 
 describe("requestsHref", () => {

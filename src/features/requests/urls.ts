@@ -4,16 +4,21 @@ import { COMMENTS_MAX_LIMIT, COMMENTS_PAGE_SIZE } from "./limits";
 
 export const REQUESTS_PATH = "/solicitacoes";
 
-/** `/solicitacoes/{id}`; `?comentarios=N` só quando N pede mais que a primeira página de comentários. */
+/**
+ * `/solicitacoes/{id}`; `?comentarios=N` só quando N pede mais que a primeira página de comentários;
+ * `#comentarios` só quando a âncora é pedida (o "Ver comentários anteriores" da página, SF-E13).
+ */
 export function requestHref(
   id: string,
-  options: { comments?: number } = {},
+  options: { comments?: number; anchor?: "comentarios" } = {},
 ): string {
   const base = `${REQUESTS_PATH}/${id}`;
   const comments = options.comments;
-  return comments !== undefined && comments > COMMENTS_PAGE_SIZE
-    ? `${base}?comentarios=${Math.floor(comments)}`
-    : base;
+  const path =
+    comments !== undefined && comments > COMMENTS_PAGE_SIZE
+      ? `${base}?comentarios=${Math.floor(comments)}`
+      : base;
+  return options.anchor ? `${path}#${options.anchor}` : path;
 }
 
 /** A lista de solicitações; o admin leva o setor escolhido (id ou "todos"). */

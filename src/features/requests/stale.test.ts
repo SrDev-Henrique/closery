@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { REQUEST_STATUSES } from "@/lib/requestStatuses";
 
-import { daysInStatus, isStale, staleLabel } from "./stale";
+import { daysInStatus, isStale, staleLabel, statusAgeLabel } from "./stale";
 
 const HOUR = 60 * 60 * 1000;
 const NOW = new Date("2026-11-23T12:00:00Z");
@@ -59,6 +59,39 @@ describe("isStale", () => {
       const stale = isStale(status, ago(365 * 24 * HOUR), NOW);
       expect(stale).toBe(status === "requested" || status === "in_transit");
     }
+  });
+});
+
+describe("statusAgeLabel", () => {
+  it("0 dias é 'Mudou hoje'", () => {
+    expect(statusAgeLabel(0)).toBe("Mudou hoje");
+  });
+
+  it("1 dia fica no singular", () => {
+    expect(statusAgeLabel(1)).toBe("1 dia neste status");
+  });
+
+  it.each([
+    [2, "2 dias neste status"],
+    [3, "3 dias neste status"],
+    [30, "30 dias neste status"],
+    [1000, "1000 dias neste status"],
+  ])("%i dias usa o plural", (days, expected) => {
+    expect(statusAgeLabel(days)).toBe(expected);
+  });
+
+  it("número negativo ou fração abaixo de 1 nunca quebra: 'Mudou hoje'", () => {
+    expect(statusAgeLabel(-1)).toBe("Mudou hoje");
+    expect(statusAgeLabel(0.5)).toBe("Mudou hoje");
+  });
+
+  it("combina com o daysInStatus: 23 h 59 é hoje, 24 h exatas é 1 dia", () => {
+    expect(statusAgeLabel(daysInStatus(ago(24 * HOUR - 60_000), NOW))).toBe(
+      "Mudou hoje",
+    );
+    expect(statusAgeLabel(daysInStatus(ago(24 * HOUR), NOW))).toBe(
+      "1 dia neste status",
+    );
   });
 });
 
