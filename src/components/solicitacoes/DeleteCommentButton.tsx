@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { deleteCommentAction } from "@/app/(app)/solicitacoes/actions";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { Button } from "@/components/ui/button";
-import { formatDateTimeBR } from "@/lib/dateTime";
+import { formatDateAtTimeBR } from "@/features/handovers/saoPaulo";
 import { cn } from "@/lib/utils";
 
 // A pele de cada tela, em classes inteiras (o Tailwind só lê o que está escrito). Página: 32, padding
@@ -36,7 +36,7 @@ export function DeleteCommentButton({
           type="button"
           variant="ghost"
           size="xs"
-          aria-label={`Apagar comentário de ${formatDateTimeBR(createdAt)}`}
+          aria-label={`Apagar comentário de ${formatDateAtTimeBR(createdAt)}`}
           className={cn(
             "font-semibold text-muted-foreground",
             LAYOUT_CLASS[layout],

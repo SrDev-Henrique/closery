@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -167,6 +167,21 @@ describe("CommentComposer", () => {
         screen.getByText("Você não pode comentar nesta solicitação."),
       ).toBeInTheDocument();
       expect(field()).toHaveValue("Quero registrar isto");
+    });
+
+    it("depois do envio, com sucesso ou com erro, o foco volta ao campo", async () => {
+      setup(layout);
+      mocks.addCommentAction.mockResolvedValueOnce(
+        ok({ id: "c1", createdAt: new Date() }),
+      );
+      await userEvent.type(field(), "Primeiro");
+      await userEvent.click(send());
+      await waitFor(() => expect(field()).toHaveFocus());
+
+      mocks.addCommentAction.mockRejectedValueOnce(new Error("rede"));
+      await userEvent.type(field(), "Segundo");
+      await userEvent.click(send());
+      await waitFor(() => expect(field()).toHaveFocus());
     });
 
     it("a action que lança (rede): a mensagem de erro fica no campo e o texto não se perde", async () => {

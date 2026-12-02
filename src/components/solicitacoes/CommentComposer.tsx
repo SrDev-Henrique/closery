@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 
 import { addCommentAction } from "@/app/(app)/solicitacoes/actions";
 import { useAdminAction } from "@/components/admin/useAdminAction";
@@ -47,6 +47,15 @@ export function CommentComposer({
   const [error, setError] = useState<string | null>(null);
   const { pending, run } = useAdminAction();
   const empty = body.trim() === "";
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const wasPending = useRef(false);
+
+  // O textarea fica `disabled` com o envio em voo e o foco cai no body: ao terminar (sucesso ou erro)
+  // ele volta para o campo, para quem usa teclado seguir escrevendo.
+  useEffect(() => {
+    if (wasPending.current && !pending) textareaRef.current?.focus();
+    wasPending.current = pending;
+  }, [pending]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -95,6 +104,7 @@ export function CommentComposer({
         </FieldLabel>
         <Textarea
           id={fieldId}
+          ref={textareaRef}
           variant="surface"
           tone={style.tone}
           className={style.textarea}

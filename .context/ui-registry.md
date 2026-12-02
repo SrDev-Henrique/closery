@@ -1663,7 +1663,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** escrever um comentário.
 - **Como funciona:** `"use client"`; prop `layout` (`"page"` ou `"sheet"`, obrigatória). `Textarea variant="surface"` "Novo comentário" (16px, 2.000 caracteres, placeholder "Escreva para a equipe do setor") + "Comentar" desabilitado com `body.trim() === ""` (pendente "Comentando…"); valida com `addCommentSchema` antes da action; limpa só no sucesso (toast "Comentário adicionado."); o erro (do schema, do servidor ou da rede) fica no campo, em `danger-foreground`, e o texto digitado nunca se perde. Página: bloco com o contorno `inset 0 0 0 1.5px --border`, raio 24, padding 16, textarea `tone="accent"` de 96, rodapé com o contador "{n}/2000" (pontos de código, `aria-describedby`, sem `aria-live`) e "Comentar" de 46. Preview: bloco `bg-accent`, padding 14, textarea `tone="card"` de 84, sem contador e "Comentar" de 44 abaixo (`self-start`).
 - **Usa:** `useAdminAction`, `Textarea`, `Field*`, `Button`, `codePointLength`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 12). 2026-12-02 — Solicitação completa refeita (Task 15): prop `layout`; as duas peles; contador por pontos de código só na página; "Comentar" desabilitado sem texto (SC-D7).
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 12). 2026-12-02 — Solicitação completa refeita (Task 15): prop `layout`; as duas peles; contador por pontos de código só na página; "Comentar" desabilitado sem texto (SC-D7). O foco volta ao campo depois do envio, com sucesso ou com erro.
 
 ### DeleteCommentButton
 - **Status:** ✅ pronto (2026-11-24)
@@ -1671,7 +1671,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** apagar o próprio comentário, com confirmação.
 - **Como funciona:** `"use client"`; prop `layout` (`"page"` ou `"sheet"`, obrigatória): botão `ghost` `xs` "Apagar" com `aria-label` "Apagar comentário de {data}", 32 (padding `0 12`, hover em bloco `--danger`) na página e 28 (padding `0 10`, só a tinta muda no hover) no preview, 44 abaixo de 860; `ConfirmDialog confirmVariant="danger-solid"` ("Apagar comentário?" / "Ele some da solicitação para todos."); sucesso: toast "Comentário apagado."; falha: a mensagem fica no diálogo.
 - **Usa:** `ConfirmDialog`, `deleteCommentAction`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 12). 2026-12-02 — Solicitação completa refeita (Task 15): prop `layout`; o diálogo confirma com o `danger-solid`. 2026-12-02 — passe de pixel: a página mostra data e hora como 'dd/mm/aaaa às HH:MM' (formatDateAtTimeBR; o preview mantém a vírgula); o Apagar da página sem a borda transparente (71px, como o protótipo).
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 12). 2026-12-02 — Solicitação completa refeita (Task 15): prop `layout`; o diálogo confirma com o `danger-solid`. 2026-12-02 — passe de pixel: a página mostra data e hora como 'dd/mm/aaaa às HH:MM' (formatDateAtTimeBR; o preview mantém a vírgula); o Apagar da página sem a borda transparente (71px, como o protótipo). O rótulo do Apagar usa a data com o mesmo 'às' do texto visível.
 
 ### OpenRequestItem
 - **Status:** ✅ pronto (2026-11-24)

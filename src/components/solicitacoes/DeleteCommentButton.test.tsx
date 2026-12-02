@@ -24,7 +24,7 @@ function setup(layout: "page" | "sheet" = "page") {
 
 const trigger = () =>
   screen.getByRole("button", {
-    name: "Apagar comentário de 20/11/2026, 09:00",
+    name: "Apagar comentário de 20/11/2026 às 09:00",
   });
 
 describe("DeleteCommentButton", () => {
