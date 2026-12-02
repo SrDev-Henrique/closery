@@ -89,12 +89,13 @@ jobs:
       - name: Instalar Chromium
         run: bunx playwright install --with-deps chromium
 
+      # Só a chave exata: o cache do Turbopack (`.next/cache/turbopack`) de outra versão do `src` gerou um build
+      # com o CSS sem um token novo (`--column`, PR #20). Sem `restore-keys`, o cache só volta com o mesmo `src`.
       - name: Cache do build do Next
         uses: actions/cache@v6
         with:
           path: .next/cache
           key: next-${{ runner.os }}-${{ hashFiles('bun.lock') }}-${{ hashFiles('src/**', 'next.config.ts') }}
-          restore-keys: next-${{ runner.os }}-${{ hashFiles('bun.lock') }}-
 
       # A Satoshi vem da Fontshare (a licença proíbe versionar o arquivo): o `prebuild` baixa e confere
       # o SHA-256; com o cache ele só confere. A chave muda quando os hashes (scripts/fontsCheck.mjs) mudam.
