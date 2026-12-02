@@ -1,4 +1,4 @@
-# Memory — Fases 0 a 6 (código) prontas; visual do Início, Passagens e Passagem de turno na main; a E pronta para o PR; F e G por refazer; o go-live continua pendente
+# Memory — Fases 0 a 6 (código) prontas; visual do Início, Passagens, Passagem de turno e Solicitações na main; a F pronta para o portão e o PR; G e o lote acesso por refazer; o go-live continua pendente
 
 Last updated: 2026-12-02 (UTC-3)
 
@@ -6,17 +6,21 @@ Last updated: 2026-12-02 (UTC-3)
 
 ## Estado para a próxima sessão (2026-12-02)
 
-- **A E (Solicitações refeita, passo 4) está pronta para o portão e o PR**, na branch `feat/visual-solicitacoes-refeita`
-  (da `main` em `7a37154`, depois do merge do PR #18). Entregou `/solicitacoes` no handoff #4: busca sempre visível e
-  filtros num sheet que aplica na hora (`RequestsScope`), Quadro com arrastar e "Desfazer", Lista em grupos, Tabela
-  numerada de 20 em 20, e as peças para a F e a G (`StatusCircle`, `SwitchRow`, o modo link do `Segmented`, `--column`).
-  Fecha a P46, a P50 e a P56, os itens 1 e 2 da P61 e a parte da E na P122; as pontas soltas estão na P131. Os documentos
-  estão em dia. Decisões do dono: SD-D1 (o cartão vai ao fim da coluna truncada) e SD-D2 (a ordem das colunas abertas
-  segue a do app). Falta o portão (o controlador roda e escreve os números no PR) e o merge pelo dono. **Próximo: a F
-  (Solicitação completa) começa da `main` depois do merge**, pela skill `/handoff-visual`, com o **desenho do diálogo
-  "Nova solicitação" mostrado ao dono antes** (T19: ele não existe no handoff); depois a G. Antes de cada uma, refazer as
-  cópias do protótipo na Etapa 0. Ledger, relatórios, `pixel.md` e `legibilidade.md` da E estão em
-  `.git/sdd/visual-solicitacoes/` (fora do git).
+- **A F (Solicitação completa, preview e Dialog global, passo 4) está pronta para o portão e o PR**, na branch
+  `feat/visual-solicitacao-detalhe-refeita` (da `main` em `2e123ca`; a `main` de 2026-12-02, com os PRs #20 a #22, entrou
+  por merge em `571045d`). Entregou `/solicitacoes/[id]` (handoff #5), o preview em painel solto e bottom sheet (handoff #4 §8,
+  `RequestSheet`, `RequestSheetDetail`, `RequestSheetStatus`), o `CancelReasonForm` (`dialog` e `inline`), o Dialog global
+  (uma casca só, `dialogMotion`, X com tooltip) e o `error.tsx` do slot `@detalhe`; o "Nova solicitação" só ganhou a casca
+  (SF-D1). Fecha a P47 e a P54; a P44 e a P122 ganharam `Atualização`; abertas a P133 (rascunho perdido ao sair por um
+  link), a P134 (Cancelar na Entregue, regra de negócio do dono), a P135 (sem o passe de pixel consolidado) e a P136 (pontas
+  soltas). **O pixel foi pulado por decisão do dono (SF-D4)** e a revisão final em três lentes não rodou (tokens da semana):
+  o que vale é a revisão por tarefa, a legibilidade (`on-danger`, `d99040b`), as correções F1 a F8 e o E2E (150 casos).
+  Os documentos estão em dia. **Falta o portão** (`check-types`, `lint`, `test`, `test:e2e` com o build de produção,
+  `build`, `visual:names --range=main...HEAD`; o `lint` pode quebrar pela worktree `.claude/worktrees/processo-enxuto` com
+  `biome.json` aninhado) e o merge pelo dono. **Próximo: o lote `acesso`** (roteiro §2.5), da `main` depois do merge, pela
+  trilha enxuta da skill `/handoff-visual`; depois a G. Ledger, relatórios e `legibilidade.md` da F estão em
+  `.git/sdd/visual-solicitacao-detalhe/` (fora do git); as decisões, em `decisions.md` da mesma pasta.
+- **A E (Solicitações refeita) está mergeada (PR #19)**; as pontas soltas são a P131 e a P132 (o E2E (y) instável no CI).
 - **A D (Passagem de turno refeita) está mergeada (PR #18)**; as pontas soltas são a P128 (a saída do Corrigir com motivo
   pelo shell), a P129 e a P130. O passo 3 (fechamento de Passagens, P120) está mergeado (PR #17; pontas soltas na P127).
 
@@ -33,7 +37,7 @@ Last updated: 2026-12-02 (UTC-3)
      depois da subida). Os hooks `pre-commit` e `commit-msg` saem do `bun run visual:hooks`;
   3. ✅ fechar Passagens em cima do que existe (P120), no PR da `feat/visual-passagens-fechamento`;
   4. refazer D, E, F e G pela skill `/handoff-visual`, uma por vez, cada uma da `main` depois do merge da anterior
-     (P121, P122): a D está mergeada (PR #18) e a E está pronta para o PR; **próximo: a F**.
+     (P121, P122): a D (PR #18) e a E (PR #19) estão mergeadas e a F está pronta para o PR; **próximo: o lote `acesso`, depois a G**.
 - **Os subagentes rodam em Sonnet**, inclusive as revisões (pedido do dono em 2026-11-30).
 - **O banco de dev do Neon mudou de host** (a outra ferramenta criou uma branch nova). Antes de qualquer escrita no Neon,
   confira o host com `bun run db:hosts`. As quatro contas fictícias de lá tiveram as senhas trocadas (fora do git, em

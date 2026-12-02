@@ -190,7 +190,7 @@ de área útil na ordem Mudar status → Dados → Itens → Linha do tempo → 
   (`formatDateAtTimeBR`, Geist Mono 12,5) embaixo (gap 2). Origem: bloco `--accent` (raio 18, padding `10 14 10 12`, `Clipboard`
   16, gap 10, 14,5px, inline-flex de conteúdo, hover `brightness(1.08)`, `max-md:min-h-11`) com "Criada na passagem de
   {turno} de dd/mm/aaaa".
-- **Itens**: `h2` 24 e "N itens" (`itemCountLabel`, Geist Mono 13) à direita pela baseline; lista `--accent` raio 22, padding
+- **Itens**: `h2` 24 e, com pelo menos um item, "N itens" (`itemCountLabel`, Geist Mono 13) à direita pela baseline (sem item a contagem não aparece: o protótipo não mostra "0 itens", commit `be13ae5`); lista `--accent` raio 22, padding
   vertical 4; linhas com margem 18, padding 14, separador `--border` a partir da 2ª; nome 15,5; quantidade Satoshi 900 20
   `tabular-nums` e a unidade Geist Mono 12 (gap 6), o texto "12 rolo" continua num nó acessível (o E2E o procura); vazio:
   "Nenhum item." (15).
@@ -266,7 +266,7 @@ Solicitações; o rodapé perde a faixa (o teste de hoje que fixa a faixa muda j
 - Conflito ao mover e ao cancelar: as mensagens e o stale-screen de hoje.
 - Textos longos: descrição de 500 sem espaço, destino "Outro" de 80, motivo de 500, comentário de 2.000 (`min-w-0`,
   `break-words` nos cartões, no `h1` e no painel).
-- 0, 1 e 50 itens; 0 e 50+ comentários ("Ver comentários anteriores"); linha do tempo com 1 e 200 entradas (a lateral rola,
+- 0 (só "Nenhum item.", sem a contagem), 1 e 50 itens; 0 e 50+ comentários ("Ver comentários anteriores"); linha do tempo com 1 e 200 entradas (a lateral rola,
   SC-D12); Cancelada sem itens.
 - Permissão: operador sem a linha "Setor" e sem setor alheio; setor inativo sem Mudar status, compositor e "Apagar"; o
   "Apagar" só no comentário próprio e nunca no motivo.
