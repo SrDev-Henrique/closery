@@ -272,6 +272,19 @@ states["sidebar-recolhida-quadro-escuro"] = state(
   },
 );
 
+// Simulação de medida (nunca correção): abaixo de 860px o app tem alvos de 44 (T7, spec §2.4) onde o protótipo tem a
+// altura do desktop. Só a Lista aqui (o "Mover para…" de 42 e o ↗ de 32): separa, nos pares de 390, o deslocamento dos
+// alvos do que sobra de verdade. VISUAL_REAL_44=1 a desliga e o par mede o app como ele é.
+const MOBILE_DESKTOP_HEIGHTS = String.raw`@media (max-width: 859.98px) {
+  [data-slot="request-list-row"] button.max-md\:h-11 { height: 42px !important; }
+  [data-slot="request-list-row"] a.max-md\:size-11 { width: 32px !important; height: 32px !important; margin-top: -5px !important; }
+}`;
+if (process.env.VISUAL_REAL_44 !== "1") {
+  for (const config of Object.values(states)) {
+    if (config.css === undefined) config.css = MOBILE_DESKTOP_HEIGHTS;
+  }
+}
+
 /** @type {import("../screen.mjs").ScreenConfig} */
 const solicitacoes = {
   name: "solicitacoes",
