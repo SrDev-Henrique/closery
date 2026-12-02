@@ -19,7 +19,7 @@ const TITLE_CLASS = {
 // permissão de mover) não desenha o cartão.
 function Slot({ order, children }: { order: string; children: ReactNode }) {
   return (
-    <Card variant="panel" className={cn("min-w-0", order)}>
+    <Card variant="panel" className={cn("min-w-0 shrink-0", order)}>
       {children}
     </Card>
   );

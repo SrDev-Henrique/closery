@@ -110,7 +110,7 @@ describe("RequestSheet", () => {
       "data-[side=right]:sm:max-w-none",
       "rounded-[32px]",
       "bg-card",
-      "[box-shadow:var(--shadow-preview)]",
+      "shadow-preview",
       "ring-1",
       "ring-foreground/10",
     );
@@ -168,7 +168,7 @@ describe("RequestSheet", () => {
     setup();
 
     const dialog = screen.getByRole("dialog");
-    expect(dialog).toHaveClass("[box-shadow:var(--shadow-preview)]");
+    expect(dialog).toHaveClass("shadow-preview");
   });
 
   it("a barra tem o lugar dos selos à esquerda e o Fechar à direita, fora do corpo que rola", () => {

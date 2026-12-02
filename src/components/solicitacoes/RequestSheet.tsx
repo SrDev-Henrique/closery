@@ -21,7 +21,7 @@ export {
 // sheet (preso embaixo, topo a 5%, raio 32 só em cima, a alça). O `cn` troca as classes do mesmo
 // `data-[side=...]` do Sheet (`inset-y-0`, `w-3/4`, `border-l`, `sm:max-w-sm`).
 const PANEL_CLASS = cn(
-  "gap-0 overflow-hidden rounded-[32px] border-0 bg-card text-card-foreground [box-shadow:var(--shadow-preview)] ring-1 ring-foreground/10",
+  "gap-0 overflow-hidden rounded-[32px] border-0 bg-card text-card-foreground shadow-preview ring-1 ring-foreground/10",
   "data-[side=right]:inset-y-3 data-[side=right]:right-3 data-[side=right]:h-auto data-[side=right]:w-[min(540px,calc(100%-24px))] data-[side=right]:border-l-0 data-[side=right]:sm:max-w-none",
   "data-[side=bottom]:top-[5%] data-[side=bottom]:rounded-b-none data-[side=bottom]:border-t-0",
 );

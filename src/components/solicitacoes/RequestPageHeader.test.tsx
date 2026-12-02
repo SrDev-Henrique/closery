@@ -170,7 +170,7 @@ describe("RequestPageHeader", () => {
       "text-balance",
       "break-words",
       "max-md:text-[36px]",
-      "md:@max-[899px]/main:text-[48px]",
+      "md:@max-[900px]/main:text-[48px]",
     );
   });
 

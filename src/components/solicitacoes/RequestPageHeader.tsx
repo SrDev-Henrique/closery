@@ -26,7 +26,7 @@ const BACK_CLASS = cn(
 );
 
 const TITLE_CLASS =
-  "font-heading text-[60px] leading-none font-black tracking-[-0.035em] text-balance break-words max-md:text-[36px] md:@max-[899px]/main:text-[48px]";
+  "font-heading text-[60px] leading-none font-black tracking-[-0.035em] text-balance break-words max-md:text-[36px] md:@max-[900px]/main:text-[48px]";
 
 const DESCRIPTION_CLASS =
   "text-[18px] leading-[1.55] break-words whitespace-pre-wrap text-pretty max-md:text-[16.5px]";

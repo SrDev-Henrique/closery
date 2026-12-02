@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 
 import { CommentComposer } from "./CommentComposer";
 import { DeleteCommentButton } from "./DeleteCommentButton";
+import { ScrollToHash } from "./ScrollToHash";
 
 type Style = {
   Heading: "h2" | "h3";
@@ -96,6 +97,7 @@ export function RequestComments({
       id={layout === "page" ? "comentarios" : undefined}
       className={style.section}
     >
+      {layout === "page" && <ScrollToHash id="comentarios" />}
       <Heading className={style.heading}>
         {comments.total > 0 ? `Comentários (${comments.total})` : "Comentários"}
       </Heading>
