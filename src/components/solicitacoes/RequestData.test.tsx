@@ -269,5 +269,10 @@ describe("RequestData — preview (sheet)", () => {
     expect(link).toHaveClass("underline", "underline-offset-4");
     expect(link).not.toHaveClass("rounded-[18px]");
     expect(link.querySelector("svg")).toBeNull();
+    expect(link).toHaveClass(
+      "max-md:inline-flex",
+      "max-md:min-h-11",
+      "max-md:items-center",
+    );
   });
 });

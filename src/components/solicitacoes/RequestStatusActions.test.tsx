@@ -538,6 +538,36 @@ describe("RequestStatusActions (preview): o primeiro Esc fecha só o bloco (SF-E
     expect(names()).toContain("Cancelar solicitação");
   });
 
+  it("com o envio em voo o Esc não fecha o bloco nem sobe, o Voltar fica desativado e a falha aparece no bloco visível", async () => {
+    const pendingCancel = deferred<ReturnType<typeof fail>>();
+    mocks.cancelRequestAction.mockReturnValue(pendingCancel.promise);
+    setup("requested", sheet);
+    await userEvent.click(cancelTrigger());
+    await userEvent.type(reasonField(), "Pedido duplicado");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Cancelar solicitação" }),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Voltar" })).toBeDisabled(),
+    );
+    reachedDocument.mockClear();
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.getByPlaceholderText(INLINE_PLACEHOLDER)).toBeVisible();
+    expect(reasonField()).toHaveValue("Pedido duplicado");
+    expect(reachedDocument).not.toHaveBeenCalled();
+
+    pendingCancel.resolve(
+      fail("INTERNAL", "Não foi possível concluir. Tente de novo."),
+    );
+    expect(
+      await screen.findByText("Não foi possível concluir. Tente de novo."),
+    ).toBeVisible();
+    expect(screen.getByPlaceholderText(INLINE_PLACEHOLDER)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Voltar" })).toBeEnabled();
+  });
+
   it("com o bloco fechado o Esc passa direto (nada é engolido)", async () => {
     setup("requested", sheet);
     cancelTrigger().focus();

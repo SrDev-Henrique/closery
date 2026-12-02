@@ -57,6 +57,7 @@ export function RequestStatusActions({
   // depois de um cancelamento concluído.
   const [cancelOpen, setCancelOpen] = useState(false);
   const [formKey, setFormKey] = useState(0);
+  const [cancelPending, setCancelPending] = useState(false);
   const open = cancelOpen && canCancel;
   const rootRef = useRef<HTMLDivElement>(null);
   const blockRef = useRef<HTMLDivElement>(null);
@@ -108,13 +109,14 @@ export function RequestStatusActions({
       const origin = target?.closest('[role="dialog"]') ?? null;
       if (origin !== panel && target !== document.body) return;
       event.stopPropagation();
+      if (cancelPending) return;
       setCancelOpen(false);
     }
     document.addEventListener("keydown", closeBlockOnEscape, true);
     return () => {
       document.removeEventListener("keydown", closeBlockOnEscape, true);
     };
-  }, [layout, open]);
+  }, [layout, open, cancelPending]);
 
   if (layout === "page") {
     return (
@@ -179,6 +181,7 @@ export function RequestStatusActions({
             layout="inline"
             onDone={finishCancel}
             onCancel={() => setCancelOpen(false)}
+            onPendingChange={setCancelPending}
           />
         </div>
       )}

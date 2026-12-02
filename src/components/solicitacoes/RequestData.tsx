@@ -77,7 +77,7 @@ export function RequestData({
             <dd className="min-w-0">
               <Link
                 href={handoverHref(detail.origin.handoverId)}
-                className="underline decoration-muted-foreground underline-offset-4"
+                className="underline decoration-muted-foreground underline-offset-4 max-md:inline-flex max-md:min-h-11 max-md:items-center"
               >
                 {originText(detail.origin)}
               </Link>
