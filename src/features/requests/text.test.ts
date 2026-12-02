@@ -5,9 +5,10 @@ import {
   normalizeReason,
 } from "@/features/handovers/fieldRules";
 
-import { PREVIEW_LENGTH } from "./limits";
+import { CLOSED_WINDOW_DAYS, PREVIEW_LENGTH } from "./limits";
 import {
   boardSummary,
+  cancelledSummary,
   commentCountLabel,
   destinationLabel,
   itemCountLabel,
@@ -144,5 +145,29 @@ describe("destinationLabel", () => {
   it("o texto do Outro ganha a marca; o da lista não", () => {
     expect(destinationLabel("Doca 9", true)).toBe("Doca 9 (outro destino)");
     expect(destinationLabel("Doca 3", false)).toBe("Doca 3");
+  });
+});
+
+describe("cancelledSummary", () => {
+  it("com a janela: '3 canceladas nos últimos 30 dias'", () => {
+    expect(cancelledSummary(3, true)).toBe("3 canceladas nos últimos 30 dias");
+  });
+
+  it("sem a janela (período escolhido): só a contagem", () => {
+    expect(cancelledSummary(3, false)).toBe("3 canceladas");
+  });
+
+  it("singular: '1 cancelada' nos dois casos", () => {
+    expect(cancelledSummary(1, true)).toBe("1 cancelada nos últimos 30 dias");
+    expect(cancelledSummary(1, false)).toBe("1 cancelada");
+  });
+
+  it("zero: '0 canceladas' (plural), nos dois casos", () => {
+    expect(cancelledSummary(0, true)).toBe("0 canceladas nos últimos 30 dias");
+    expect(cancelledSummary(0, false)).toBe("0 canceladas");
+  });
+
+  it("usa a janela do projeto (CLOSED_WINDOW_DAYS), não um 30 solto", () => {
+    expect(cancelledSummary(2, true)).toContain(`${CLOSED_WINDOW_DAYS} dias`);
   });
 });

@@ -16,10 +16,19 @@ import {
   insertHandover,
   insertHandoverItem,
   insertInvite,
+  insertRequest,
+  insertRequestComment,
   insertUser,
   openE2eDb,
 } from "./db";
-import { ago, seedSector, signUpAdmin, signUpOperator, test } from "./helpers";
+import {
+  ago,
+  seedRequestBatch,
+  seedSector,
+  signUpAdmin,
+  signUpOperator,
+  test,
+} from "./helpers";
 
 // Guarda de hidratação (PR B, spec §8). O PR A perdeu horas com conteúdo
 // duplicado: um <script> num componente client acima dos <Suspense> fazia o
@@ -408,4 +417,143 @@ test("(g) celular: a Passagem de turno com a barra fixa, o resumo e as correçõ
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await expectHydrated(page, checks);
+});
+
+// Solicitações refeita (E): o Quadro e a Lista estão os dois no DOM sem `visao`, e o trilho, as colunas e o seletor são CSS puro
+// (PD-E3); com `visao` explícita a hidratação confere uma visão por vez. O sheet de filtros só existe no cliente depois do clique.
+async function seedSolicitacoesPages() {
+  const world = await seedSector(db, { shiftCreatedAt: ago(10 * DAY_MS) });
+  const author = await insertUser(db, {
+    role: "operator",
+    sectorId: world.sector.id,
+    name: "Bruno Teste",
+  });
+  const commented = await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: author.id,
+    destinationId: world.destination.id,
+    description: "Repor stretch do ULD 12",
+    createdAt: ago(2 * 3_600_000),
+  });
+  await insertRequestComment(db, {
+    requestId: commented.id,
+    authorId: author.id,
+    body: "Já separei metade",
+    createdAt: ago(3_600_000),
+  });
+  await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: author.id,
+    destinationId: world.destination.id,
+    description: "Repor fita de amarração",
+    createdAt: ago(5 * DAY_MS),
+  });
+  await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: author.id,
+    destinationId: world.destination.id,
+    description: "Levar redes à doca",
+    status: "in_transit",
+    createdAt: ago(5 * 3_600_000),
+    statusChangedAt: ago(3_600_000),
+  });
+  await seedRequestBatch(db, world, {
+    createdBy: author.id,
+    count: 22,
+    prefix: "Lote",
+    status: "delivered",
+  });
+  return world;
+}
+
+test("(h) celular: o Quadro, a Lista e a Tabela de Solicitações, com a sessão aberta na janela larga", async ({
+  page,
+}) => {
+  test.slow();
+  const world = await seedSolicitacoesPages();
+  await signUpAdmin(page, db, "Ana Teste");
+  // O caminho da reprodução da P125: a sessão nasce larga e a janela estreita depois.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  const base = `/solicitacoes?setor=${world.sector.id}`;
+  await expectHydrated(page, [
+    {
+      label: "/solicitacoes?visao=quadro (390)",
+      url: `${base}&visao=quadro`,
+      h1: 1,
+    },
+    {
+      label: "/solicitacoes?visao=lista (390)",
+      url: `${base}&visao=lista`,
+      h1: 1,
+    },
+    {
+      label: "/solicitacoes?visao=tabela (390)",
+      url: `${base}&visao=tabela`,
+      h1: 1,
+    },
+    {
+      label: "/solicitacoes?visao=tabela&pagina=2 (390)",
+      url: `${base}&visao=tabela&pagina=2`,
+      h1: 1,
+    },
+    // Com filtro, busca e Status = Cancelada (o Quadro vira Lista): a pílula e o subtítulo também hidratam.
+    {
+      label: "/solicitacoes com filtros (390)",
+      url: `${base}&visao=quadro&status=abertas&busca=Repor`,
+      h1: 1,
+    },
+  ]);
+});
+
+test("(i) celular: Solicitações com a folha de filtros aberta não deixa id do cliente na página nem erro de hidratação", async ({
+  page,
+}) => {
+  test.slow();
+  const world = await seedSolicitacoesPages();
+  await signUpAdmin(page, db, "Ana Teste");
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  const errors: string[] = [];
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  page.on("pageerror", (error) =>
+    errors.push(`${error.name}: ${error.message}`),
+  );
+
+  await page.goto(`/solicitacoes?setor=${world.sector.id}&visao=quadro`);
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await page.waitForLoadState("networkidle", { timeout: NETWORK_IDLE_MS });
+  const closedSnapshot = await page.evaluate(snapshotDom);
+  expect
+    .soft(hydrationProblems(closedSnapshot, 1, errors), "folha fechada")
+    .toEqual([]);
+
+  // Aberta: o sheet monta no cliente, depois da hidratação, então os ids `_r_` dele são legítimos (a lista fechada é o próprio
+  // portal). Qualquer outro id `_r_` na página, ou uma mensagem de hidratação, reprova.
+  await page.getByRole("button", { name: /^Filtros/ }).click();
+  const dialog = page.getByRole("dialog").filter({
+    has: page.getByRole("button", { name: "Fechar filtros" }),
+  });
+  await expect(dialog).toBeVisible();
+  const serverIds = new Set(closedSnapshot.ids);
+  const dialogIds = await page.evaluate(() =>
+    Array.from(
+      document.querySelectorAll(
+        "[data-base-ui-portal], [data-base-ui-portal] [id]",
+      ),
+    )
+      .map((node) => node.id)
+      .filter((id) => id !== ""),
+  );
+  const open = withoutIds(await page.evaluate(snapshotDom), dialogIds);
+  expect.soft(hydrationProblems(open, 1, errors), "folha aberta").toEqual([]);
+  expect(
+    dialogIds.filter((id) => serverIds.has(id)),
+    "nenhum id do sheet aparece no HTML do servidor (o sheet só existe no cliente)",
+  ).toEqual([]);
 });

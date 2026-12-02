@@ -213,4 +213,20 @@ describe("OpenRequestItem", () => {
       container.querySelector('[data-slot="open-request-row"] > div'),
     ).toHaveClass("min-w-0", "flex-1");
   });
+
+  it("os selos de status e de parada continuam em 24 (size md; só Quadro, Lista e Tabela usam o lg)", () => {
+    renderItem({
+      request: openRequest({
+        status: "in_transit",
+        stale: true,
+        daysInStatus: 4,
+      }),
+    });
+
+    for (const text of ["Em separação / Trânsito", "Parada há 4 dias"]) {
+      const badge = screen.getByText(text);
+      expect(badge).toHaveClass("h-6");
+      expect(badge).not.toHaveClass("h-[26px]");
+    }
+  });
 });

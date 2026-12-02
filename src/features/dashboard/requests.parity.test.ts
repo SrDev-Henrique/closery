@@ -55,7 +55,10 @@ async function screenFilters(
 ): Promise<RequestFilters> {
   const parsed = parseRequestFilters(queryRecord(hrefQuery(href)), world.today);
   const items = await listFilterItems(db, ADMIN, sectorId, parsed.itemId);
-  const destinations = await listFilterDestinations(db);
+  const destinations = await listFilterDestinations(
+    db,
+    parsed.destination === "outro" ? null : parsed.destination,
+  );
   return {
     ...parsed,
     itemId: items.some((entry) => entry.id === parsed.itemId)

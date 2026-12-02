@@ -12,6 +12,8 @@ describe("requestListItem", () => {
       description: "Solicitação de teste",
       destinationName: "Doca 3",
       destinationIsOther: false,
+      createdById: "00000000-0000-4000-8000-0000000000b1",
+      sectorColor: "lilac",
       createdByName: "Ana Teste",
       daysInStatus: 0,
       stale: false,
@@ -24,9 +26,17 @@ describe("requestListItem", () => {
 
   it("cada chamada devolve um id novo e os campos podem ser trocados", () => {
     const first = requestListItem();
-    const second = requestListItem({ status: "delivered", itemCount: 3 });
+    const second = requestListItem({
+      status: "delivered",
+      itemCount: 3,
+      sectorColor: "peach",
+    });
     expect(second.id).not.toBe(first.id);
-    expect(second).toMatchObject({ status: "delivered", itemCount: 3 });
+    expect(second).toMatchObject({
+      status: "delivered",
+      itemCount: 3,
+      sectorColor: "peach",
+    });
   });
 });
 

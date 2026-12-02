@@ -113,4 +113,20 @@ describe("CheckList (linhas da folha)", () => {
     ).toBeInTheDocument();
     expect(screen.queryAllByRole("radio")).toHaveLength(0);
   });
+
+  it('size="lg" (Solicitações): 15px, a marcada em 700 e as outras em 500', () => {
+    render(
+      <CheckList
+        label="Item"
+        value="a"
+        options={OPTIONS}
+        onChange={vi.fn()}
+        size="lg"
+      />,
+    );
+    const rows = screen.getAllByRole("radio");
+    expect(rows[1]).toHaveClass("text-[15px]", "font-bold");
+    expect(rows[0]).toHaveClass("text-[15px]", "font-medium");
+    expect(rows[0]).not.toHaveClass("text-[14.5px]");
+  });
 });

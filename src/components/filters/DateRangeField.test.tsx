@@ -7,7 +7,13 @@ import { DateRangeField, isCompleteIsoDate } from "./DateRangeField";
 const TODAY = "2026-11-27";
 
 function setup(
-  props: Partial<{ from: string; to: string; skin: "pill" | "card" }> = {},
+  props: Partial<{
+    from: string;
+    to: string;
+    skin: "pill" | "card";
+    maxDays: number | null;
+    labels: { from: string; to: string };
+  }> = {},
 ) {
   const onRange = vi.fn();
   const view = render(
@@ -16,13 +22,15 @@ function setup(
       to={props.to ?? TODAY}
       today={TODAY}
       skin={props.skin ?? "pill"}
+      maxDays={props.maxDays}
+      labels={props.labels}
       onRange={onRange}
     />,
   );
   return { onRange, ...view };
 }
 
-function type(label: "De" | "Até", value: string) {
+function type(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
 }
 
@@ -359,5 +367,110 @@ describe("DateRangeField — a URL manda", () => {
     rerender(view("2026-11-03", "2026-11-10"));
     wait(DATE_DEBOUNCE_MS * 3);
     expect(onRange).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("DateRangeField — maxDays", () => {
+  it("padrão: 94 dias cortam o início em 93 (o de Passagens)", () => {
+    const { onRange } = setup();
+    type("De", "2026-08-26");
+    fireEvent.blur(screen.getByLabelText("De"));
+    expect(onRange).toHaveBeenCalledWith("2026-08-27", TODAY);
+    expect(screen.getByLabelText("De")).toHaveValue("2026-08-27");
+  });
+
+  it("maxDays null: mais de 200 dias passam inteiros no blur e vão para a URL", () => {
+    const { onRange } = setup({ maxDays: null });
+    type("De", "2026-05-11");
+    fireEvent.blur(screen.getByLabelText("De"));
+    expect(onRange).toHaveBeenCalledTimes(1);
+    expect(onRange).toHaveBeenCalledWith("2026-05-11", TODAY);
+    expect(screen.getByLabelText("De")).toHaveValue("2026-05-11");
+    expect(screen.getByLabelText("Até")).toHaveValue(TODAY);
+  });
+
+  it("maxDays null: a pausa de digitação também navega com o intervalo longo", () => {
+    const { onRange } = setup({ maxDays: null });
+    type("De", "2026-01-05");
+    wait(DATE_DEBOUNCE_MS);
+    expect(onRange).toHaveBeenCalledWith("2026-01-05", TODAY);
+  });
+
+  it("maxDays null ainda ordena as pontas e corta o futuro", () => {
+    const { onRange } = setup({
+      maxDays: null,
+      from: "2026-11-01",
+      to: "2026-11-10",
+    });
+    type("De", "2026-11-15");
+    fireEvent.blur(screen.getByLabelText("De"));
+    expect(onRange).toHaveBeenLastCalledWith("2026-11-10", "2026-11-15");
+
+    type("Até", "2026-12-05");
+    fireEvent.blur(screen.getByLabelText("Até"));
+    expect(onRange).toHaveBeenLastCalledWith("2026-11-10", TODAY);
+    expect(screen.getByLabelText("Até")).toHaveValue(TODAY);
+  });
+
+  it("maxDays null: o intervalo inteiro no futuro vira hoje a hoje, nunca vai para a URL", () => {
+    const { onRange } = setup({ maxDays: null });
+    type("De", "2026-12-05");
+    type("Até", "2026-12-10");
+    fireEvent.blur(screen.getByLabelText("Até"));
+    expect(onRange).toHaveBeenCalledTimes(1);
+    expect(onRange).toHaveBeenCalledWith(TODAY, TODAY);
+  });
+
+  it("maxDays 30: 30 dias passam inteiros e 31 cortam o início", () => {
+    const { onRange } = setup({ maxDays: 30 });
+    type("De", "2026-10-29");
+    fireEvent.blur(screen.getByLabelText("De"));
+    expect(onRange).toHaveBeenLastCalledWith("2026-10-29", TODAY);
+    expect(screen.getByLabelText("De")).toHaveValue("2026-10-29");
+
+    type("De", "2026-10-28");
+    fireEvent.blur(screen.getByLabelText("De"));
+    expect(screen.getByLabelText("De")).toHaveValue("2026-10-29");
+  });
+});
+
+describe("DateRangeField — labels", () => {
+  it("o padrão é De e Até", () => {
+    setup();
+    expect(screen.getByText("De")).toBeInTheDocument();
+    expect(screen.getByText("Até")).toBeInTheDocument();
+  });
+
+  it("labels troca os rótulos dos dois campos e o resto fica igual", () => {
+    const { onRange } = setup({
+      labels: { from: "Entregue de", to: "Entregue até" },
+    });
+    expect(screen.getByLabelText("Entregue de")).toHaveValue("2026-11-20");
+    expect(screen.getByLabelText("Entregue até")).toHaveValue(TODAY);
+    expect(screen.queryByLabelText("De")).toBeNull();
+    expect(screen.queryByLabelText("Até")).toBeNull();
+    expect(
+      screen.getByRole("group", { name: "Intervalo" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Entregue de")).toHaveClass(
+      "font-mono",
+      "uppercase",
+      "text-muted-foreground",
+    );
+
+    type("Entregue de", "2026-11-10");
+    wait(DATE_DEBOUNCE_MS);
+    expect(onRange).toHaveBeenCalledTimes(1);
+    expect(onRange).toHaveBeenCalledWith("2026-11-10", TODAY);
+  });
+
+  it("os rótulos novos valem nas duas peles", () => {
+    setup({
+      skin: "card",
+      labels: { from: "Entregue de", to: "Entregue até" },
+    });
+    const field = screen.getByText("Entregue até").closest("label");
+    expect(field).toHaveClass("flex-col", "rounded-[18px]", "bg-accent");
+    expect(field?.querySelector("input")).toHaveValue(TODAY);
   });
 });

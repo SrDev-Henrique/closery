@@ -30,9 +30,10 @@ function ListGroup({
   return (
     <RequestGroupSection
       group={group}
+      variant="list"
       moreHref={moreHref}
       note={note}
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-3"
       renderRow={(row) => (
         <RequestListRow
           key={row.id}
@@ -59,7 +60,7 @@ export function RequestList({
 }) {
   const view = useRequestMove(groups);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-7">
       {REQUEST_STATUS_ORDER.map((status: RequestStatus) => (
         <ListGroup
           key={status}

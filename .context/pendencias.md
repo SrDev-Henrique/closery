@@ -20,7 +20,7 @@
 
 **Severidade:** 🔴 Crítico · 🟠 Alto · 🟡 Médio · ⚪ Baixo (o emoji do título é só severidade).
 
-**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P131.**
+**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P132.**
 
 ```markdown
 #### P999 — Título que nomeia o defeito, não a área 🟠
@@ -82,17 +82,17 @@
 | P43 | Limites conhecidos do rascunho: item inativo e preenchimento de zeros | ⚪ | Aberto, não triado |
 | P44 | Detalhe rápido das solicitações depende do cabeçalho next-url | ⚪ | Aberto, não triado |
 | P45 | Trocar de setor em /solicitacoes perde os filtros da URL | 🟡 | Resolvido |
-| P46 | Cartão movido para uma coluna aberta e truncada some até a revalidação | ⚪ | Aberto, não triado |
+| P46 | Cartão movido para uma coluna aberta e truncada some até a revalidação | ⚪ | Resolvido |
 | P47 | X só com ícone do EditDialog continua sem tooltip | ⚪ | Aberto, não triado |
 | P48 | Refatorações da Fase 4 para o início da Fase 5 | 🟡 | Resolvido |
 | P49 | Higiene de testes da Fase 4 | ⚪ | Aberto, não triado |
-| P50 | UX das solicitações: intervalo vazio, "Carregar mais" como link e contrato das escolhas | ⚪ | Aberto, não triado |
+| P50 | UX das solicitações: intervalo vazio, "Carregar mais" como link e contrato das escolhas | ⚪ | Resolvido |
 | P51 | Defesa em profundidade no banco das solicitações | ⚪ | Aberto, não triado |
 | P52 | Desempenho: a CTE `last` das abertas na entrega varre todo o histórico do setor | ⚪ | Aberto, não triado |
 | P53 | Item que muda de unidade ou de tipo no período não é tratado pelo dashboard | 🟡 | Aberto, não triado |
 | P54 | Erro do detalhe rápido aparece fora do Sheet | ⚪ | Aberto, não triado |
 | P55 | Helpers do E2E repetidos nos quatro specs antigos e em helpers.ts | ⚪ | Aberto, não triado |
-| P56 | Destino além do teto de 200 escolhas cai do filtro de /solicitacoes | ⚪ | Aberto, não triado |
+| P56 | Destino além do teto de 200 escolhas cai do filtro de /solicitacoes | ⚪ | Resolvido |
 | P57 | Índices do dashboard só sob medição no Neon | ⚪ | Aberto, não triado |
 | P58 | A cor das situações do anel não separa em daltonismo | ⚪ | Aberto, não triado |
 | P59 | O CSV se monta inteiro em memória | ⚪ | Aberto, não triado |
@@ -167,6 +167,7 @@
 | P128 | Corrigir com motivo: a saída pelo shell e pelo voltar do navegador descarta a correção sem confirmação | 🟡 | Aberto, não triado |
 | P129 | Pontas soltas da Passagem de turno refeita | 🟡 | Aberto, não triado |
 | P130 | Observação do recebimento: sair da tela descarta o texto digitado sem confirmação | 🟡 | Aberto, não triado |
+| P131 | Pontas soltas da Solicitações refeita | 🟡 | Aberto, não triado |
 
 ---
 
@@ -320,13 +321,6 @@
 **Registrado em:** 2026-11-24
 **Atualização (2026-11-27):** o PR B trocou o `@detalhe/[...catchAll]` pelo espelho por segmento (P81, `library-docs.md §14`). A interceptação `(.)solicitacoes/[id]` não mudou e continua dependendo do cabeçalho `next-url`: a pendência segue aberta.
 
-#### P46 — Cartão movido para uma coluna aberta e truncada some até a revalidação ⚪
-**Estado:** Aberto, não triado
-**Arquivos:** `src/features/requests/boardMove.ts` (`applyMove`) · `src/components/solicitacoes/useRequestMove.ts`
-**Impacto:** o movimento otimista não insere o cartão numa coluna aberta cujas linhas não estão todas carregadas (para não furar a ordem "mais antigo no status primeiro"): a contagem sobe e o cartão sai da origem, mas só aparece no destino depois da resposta do servidor (ou atrás de "Carregar mais"). Sem perda de dados.
-**Correção:** — (opção: inserir no fim da coluna truncada e deixar a revalidação reordenar; ou aceitar)
-**Registrado em:** 2026-11-24
-
 #### P47 — X só com ícone do EditDialog continua sem tooltip ⚪
 **Estado:** Aberto, não triado
 **Arquivos:** `src/components/ui/dialog.tsx` · `src/components/admin/EditDialog.tsx`
@@ -342,13 +336,6 @@
 **Registrado em:** 2026-11-24
 **Atualização (2026-11-25):** spike F5-13 sobre o `portal "" does not exist` no log do `[app]` (o dashboard faz várias leituras em paralelo). Seis execuções completas de `bun run test:e2e`: com o pool padrão (10), 2, 2 e 2 ocorrências (soma 6); com `DATABASE_POOL_MAX=1` só no `webServer` do app, 0, 0 e 0 (soma 0). Critério de adoção: a linha de base com pelo menos 1 ocorrência, as três execuções com `max: 1` com 0, e nenhum teste estourando o tempo. Decisão: **adotado.** `poolMaxFrom(process.env)` (`src/db/poolSize.ts`, inteiro de 1 a 10 de `DATABASE_POOL_MAX`, senão 10) é lido por `createPool` e só o `webServer` do app no `playwright.config.ts` define `DATABASE_POOL_MAX: "1"`; o processo de teste, o dev e a Vercel seguem com 10. Cuidado: com uma conexão só, um `db` usado dentro do callback de uma transação travaria (nenhuma das chamadas de `.transaction(` de `src` faz isso; o Better Auth mantém `transaction` desligado). Os demais itens de P49 continuam abertos.
 **Atualização (2026-11-25):** a revisão final da Fase 5 mandou para cá estas lacunas de teste (todas sem defeito conhecido): as 8 desativações de setor por SQL cru (`update sector set active = false`) que sobraram nos testes de confirm, correction, deliver, draft e formState (usar `deactivateSector`); os títulos dos testes de `RequestGroupSection`; as lacunas de `screenSector.test`; `loaders.test` é o próprio oráculo; o erro de página do P19 dentro do shell não tem E2E; `lists.test` sem parada/item × destino; o nome de status no `RequestsScreen.test`; os escopos de `expected` em `history.test`, o setor sem itens em `HandoverHistory.test` e o comentário `SEVEN`; a paridade do `criterioDePronto` sem afirmar `setor`; os casos de 93 dias, unicode e rascunho de Controles; os casos que faltam em `requests.test`; o teste do ramo do `DashboardScreen`; o nome do arquivo do CSV a partir do escopo de quem chama; o `scopeOf` escrito 3 vezes; o teste do 413 sem conferir os argumentos.
-
-#### P50 — UX das solicitações: intervalo vazio, "Carregar mais" como link e contrato das escolhas ⚪
-**Estado:** Aberto, não triado
-**Arquivos:** `src/components/solicitacoes/RequestFiltersForm.tsx` · `src/components/solicitacoes/LoadMoreButton.tsx` · `src/features/requests/choices.ts`
-**Impacto:** sem perda de dados. "Intervalo" com uma das datas vazia (ou "De" depois de "Até", que o servidor já inverte) volta em silêncio para "Todo o período"; `LoadMoreButton` é um botão com `router.replace` (o plano mandou assim); como é só uma mudança de URL, o certo seria `<Link replace scroll={false}>` com o estilo de botão; as funções de escolha de `choices.ts` recebem `sectorIds` crus: os chamadores de hoje (`RequestsScreen` e `NewHandover`) só passam ids ativos e do escopo da pessoa. Falta registrar isso como contrato em JSDoc.
-**Correção:** — (opção: validar as duas datas antes de enviar, ou avisar; trocar o botão por `Link`; escrever a nota de contrato no JSDoc das funções de escolha)
-**Registrado em:** 2026-11-24
 
 #### P51 — Defesa em profundidade no banco das solicitações ⚪
 **Estado:** Aberto, não triado
@@ -383,13 +370,6 @@
 **Arquivos:** `e2e/helpers.ts` · `e2e/auth.spec.ts` · `e2e/cadastros.spec.ts` · `e2e/passagem.spec.ts` · `e2e/solicitacoes.spec.ts`
 **Impacto:** `ipPrefix`/`clientIp`, `text`, `unique`, `uniqueEmail`, `ago`, `signUp*` e `seedSector` existem em cinco arquivos; `e2e/helpers.ts` nasceu só para `dashboard.spec.ts` porque migrar os specs antigos seria refatoração no commit de feature. Uma correção de helper precisa ser feita em cinco lugares.
 **Correção:** — (um commit só de refatoração: os quatro specs passam a importar de `e2e/helpers.ts`, sem mudar asserção)
-**Registrado em:** 2026-11-25
-
-#### P56 — Destino além do teto de 200 escolhas cai do filtro de /solicitacoes ⚪
-**Estado:** Aberto, não triado
-**Arquivos:** `src/features/requests/choices.ts` (`listFilterDestinations`) · `src/components/solicitacoes/RequestsScreen.tsx`
-**Impacto:** o filtro `destino=` só aceita um destino que esteja entre as 200 escolhas do `listFilterDestinations` (ordenadas por `lower(name)`). A barra de destino do dashboard leva a `/solicitacoes?visao=tabela&entrega=…&destino=<uuid>`; com mais de 200 destinos, o destino além do teto é descartado pela tela e a lista deixa de bater com o número do dashboard. Hoje há poucos destinos.
-**Correção:** — (opção: validar `?destino=` por existência, como o `?item=` já faz com `listFilterItems(db, actor, sectorId, selectedItemId)`)
 **Registrado em:** 2026-11-25
 
 #### P57 — Índices do dashboard só sob medição no Neon ⚪
@@ -429,6 +409,7 @@
 **Atualização (2026-11-28):** item 3 — o `?turno=` de outro setor continua filtrando o histórico: a nova barra de filtros mostra o turno escolhido e a consulta aplica `shiftScopeSql` sem validar o setor. Pendência mantida; o item 3 só ficou **visível**, não foi corrigido.
 **Atualização (2026-11-30):** item 3 corrigido no hotfix das regressões (`fix/regressoes-telas`): o `HandoverHistory` ignora um `?turno=` que não está entre os turnos do setor, na pílula, no contador de filtros e na consulta, como já fazia com o item. Os itens 1, 2, 4, 5 e 6 continuam abertos.
 **Atualização (2026-12-01):** o item 3 está saneado e testado: o hotfix (`?turno=` de outro setor ignorado na pílula, no contador e na consulta) e a Task 20 do fechamento de Passagens cobrem o caso nas duas pontas. Os itens 1, 2, 4, 5 e 6 seguem abertos.
+**Atualização (2026-12-02):** na branch `feat/visual-solicitacoes-refeita` (aguarda o merge do dono), o item 1 está resolvido: em "Todos os setores", o item de mesmo nome em setores diferentes ganha " · {setor}" no rótulo da lista e da pílula (`itemOptions` em `filterOptions.ts` e `FilterItem.sectorName` em `choices.ts`). O item 2 está resolvido: com Status = Cancelada fora da Tabela, o subtítulo é o `cancelledSummary` ("{n} canceladas nos últimos 30 dias", ou sem o sufixo quando há período escolhido). Os itens 4, 5 e 6 seguem abertos; a pendência continua aberta.
 
 #### P62 — A `main` não tem proteção: push direto vira deploy sem CI 🟠
 **Estado:** Aberto, não triado
@@ -829,6 +810,7 @@
 **Registrado em:** 2026-11-30
 **Atualização (2026-12-01):** continua aberta. A Etapa 0 de cada tela refaz as configurações de cópia do protótipo e as de tela (para a E: `?setor`, `visao` e os estados além do Quadro, R-17); o `visual:proto` recusa as cópias antigas com a lista de nomes nova (P124). Na G, medir de novo o par "vazio", porque o seed do vazio mudou (P123).
 **Atualização (2026-12-01):** o fechamento de Passagens deixou prontas, para a E: `OPERATION_PAGE_SIZE` na Tabela (Solicitações segue com 50 por página até lá, PF-E7), o `SwitchRow`, o modo link do `Segmented` e `filters/`; para a E e a G: trocar as cópias do campo de data pelo `DateRangeField` (as cópias do Dashboard e de Solicitações migram nelas).
+**Atualização (2026-12-02):** a parte da E (Solicitações) foi refeita pela skill `handoff-visual` na branch `feat/visual-solicitacoes-refeita` (aguarda o merge do dono): busca sempre visível e filtros num sheet que aplica na hora, com pílulas removíveis (`RequestsScope` otimista); seletor de visão em `Segmented` por links; Quadro com trilho e arrastar e soltar (só um atalho, com "Desfazer"); Lista em grupos; Tabela numerada de 20 em 20; vazios e esqueleto no layout novo. Entraram as peças compartilhadas `StatusCircle`, `SwitchRow`, `SheetSection`, o modo link do `Segmented`, a pele `wide` do `FilterSheet`, `ChipGroup size`, `UserAvatar` 26 e os tokens `--column` e `--shadow-card`. As pontas soltas estão na P131. **Correção da Atualização de 2026-12-01 acima:** o `SwitchRow` e o modo link do `Segmented` **não** existiam depois do fechamento de Passagens; nasceram nesta branch (Tasks 5 e 6). A linha antiga fica, por ser histórico; vale esta. A F (Solicitação completa) e a G (Dashboard) seguem.
 
 #### P126 — O avatar de quem está logado vai embutido em toda página do shell 🟡
 **Estado:** Aberto, não triado
@@ -866,6 +848,13 @@
 **Impacto:** a observação do recebimento (opcional, até 500 caracteres) é texto livre de uma tela nova, sem autosave nem rascunho local (PD-E14). Quem digita e sai da tela sem confirmar o recebimento (link do shell, voltar, recarregar ou fechar a aba) perde o texto sem aviso. É a outra exceção à regra "texto digitado nunca se perde" do `ui-rules.md` §2.7, além da P128.
 **Correção:** — (opções: `beforeunload` com texto digitado e confirmação na saída, como no "Corrigir com motivo"; ou um rascunho local)
 **Registrado em:** 2026-12-01
+
+#### P131 — Pontas soltas da Solicitações refeita 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/solicitacoes/RequestListRow.tsx` · `src/components/solicitacoes/RequestTable.tsx` · `src/components/filters/FiltersButton.tsx` · `src/app/themeContrast.test.ts` · `src/features/requests/activeFilters.ts` · `src/features/requests/requestFilters.ts` · `src/components/solicitacoes/NewRequestDialog.tsx` · `src/components/solicitacoes/RequestListGroup.tsx` · `scripts/visual/seed/states/solicitacoes.ts` · `e2e/solicitacoes.spec.ts` · `src/components/solicitacoes/useBoardDrag.ts` · `src/components/solicitacoes/RequestColumn.tsx` · `src/components/solicitacoes/RequestCard.tsx` · `src/components/solicitacoes/statusStyle.ts` · `src/components/solicitacoes/useRequestMove.ts` · `src/components/ui/segmented.tsx` · `src/components/filters/SheetSection.tsx`
+**Impacto:** sem defeito de dados nem de regra de negócio; o que a revisão final (lentes A, B e C, com a triagem da C) e as re-revisões deixaram de fora do PR. (1) Foco e contraste por estado das peças novas: o anel `ring-3 ring-ring/50` na linha da Lista (`RequestListRow`), na linha da Tabela (`RequestTable`) e na pílula "Filtros" (`FiltersButton`) mede cerca de 2,1:1 no claro e 2,6:1 no escuro contra o cartão, abaixo de 3:1 (a mesma dívida do anel `ring-ring/50`; o cartão do Quadro já usa 2px em `--ring`); o E2E prova que o anel existe, não o contraste dele; o foco do `SwitchRow`, do "Mover para…", da busca, do X do chip e dos itens do `Segmented` em link não tem prova por estilo computado; no `themeContrast.test.ts` faltam os pares do texto da pílula ativa, do rótulo das pílulas em hover, do "Mover para…" em hover (`brightness` 1,08), do chip `sm` marcado, do botão `disabled` do "Ver N" e do X do chip (hover e disabled das peças novas, e o `muted-foreground` sobre `card` e `accent` das pílulas); o bloco "pares do Quadro" só confere que a lista contém o par, não mede. (2) A regra "diferente do padrão" está repetida em `activeRequestFilters` (`activeFilters.ts`) e em `filtersActive` (`requestFilters.ts`) e pode divergir; juntar quando houver o próximo filtro, num commit de refatoração. (3) O tooltip `md:hidden` do gatilho `hero` do `NewRequestDialog` pode reabrir por foco quando o diálogo fecha no celular e o foco volta ao círculo (só em touch com teclado; some no Esc ou no toque; falta um E2E mobile). (4) A nota do grupo da Lista (`RequestListGroup`, `whitespace-nowrap`) pode estourar a 360 de largura; o E2E mediu 390. Medir a 360 e, se estourar, `whitespace-normal` abaixo de 400. (5) A paridade de dias no status do seed visual (`scripts/visual/seed/states/solicitacoes.ts`) só está provada com o relógio das 18:00; uma segunda hora (por exemplo 23:30 em UTC-3) protegeria a virada do dia. (6) `waitForTimeout` fixos em `e2e/solicitacoes.spec.ts` (o helper e três cenários, de 100 a 700 ms): fonte provável de flake no CI; trocar por `expect.poll` quando virar problema. (7) O `dragleave` do `useBoardDrag` lê `relatedTarget`, que o Safari e o Firefox entregam nulo: o realce "over" pode apagar por um quadro ao passar de um filho para outro dentro da coluna (cosmético; testar na passagem do piloto). (8) O selo da Solicitada e da Cancelada (`bg-accent`, `statusStyle.ts`) some sob o hover `bg-accent` da linha da Tabela (`RequestTable`): o texto e o ícone seguem legíveis, só a pílula some. (9) O contorno da coluna válida do arrasto (`RequestColumn`: `--border` sobre `--column`) fica perto de 1,1:1, abaixo dos 3:1 do 1.4.11; o README desenha assim, a coluna "over" (cor do status) é visível e o arrasto é só um atalho; o dono decide se sobe para `--muted-foreground`. (10) O texto do cartão arrastável (`RequestCard`, `draggable` no `<li>`, SE-E12) não se seleciona com o arrasto do mouse em ponteiro fino, só por duplo clique: limite conhecido; a alternativa é restringir a alça a uma área. (11) O `useRequestMove` só dispensa, na desmontagem, o último toast "Desfazer": um anterior ainda aberto (um mover seguido de outro em menos de 7 s) sobrevive e, se tocado, roda o mover sem o movimento otimista (o servidor ainda confere o `from`). (12) O `Segmented` em modo link com `disabled` ainda abre pelo botão do meio (`auxclick`) e tem `aria-disabled` só no `nav`; nenhuma tela usa `disabled` em modo link hoje. (13) O título da seção do sheet (`SheetSection`) é um `<span>` dentro de `<section>` sem nome: leitor de tela não navega por título nem por região (os controles têm `aria-label` próprio; já era assim em Passagens). (14) O "Desfazer" de uma entrega grava um evento novo (`requestStatusEvent`) e a solicitação continua casando com o filtro "Entregue em", que olha a primeira entrega: coerente com a D13 e a SO-D15, mas não documentado (`src/components/solicitacoes/useRequestMove.ts`, `src/features/requests/lists.ts`). (15) O " · {setor}" do rótulo do item em "Todos os setores" vem do setor atual do item (`item.sectorId`, `listFilterItems` em `src/features/requests/choices.ts`), não do snapshot da solicitação; hoje coincidem, e um item que mudar de setor mostraria o setor novo.
+**Correção:** — (triar item a item; (1) e (6) cabem num commit só de testes, (2) num de refatoração, (4) pede a medida a 360, (9) pede a decisão do dono)
+**Registrado em:** 2026-12-02
 
 ## 2. Triado, plano pronto
 
@@ -946,6 +935,30 @@ usuário sem conta (deve voltar com "Conta não encontrada. Peça um convite.").
 *(nenhuma)*
 
 ## 5. Resolvido
+
+#### P46 — Cartão movido para uma coluna aberta e truncada some até a revalidação ⚪
+**Estado:** Resolvido
+**Arquivos:** `src/features/requests/boardMove.ts` (`applyMove`) · `src/components/solicitacoes/useRequestMove.ts`
+**Impacto:** o movimento otimista não insere o cartão numa coluna aberta cujas linhas não estão todas carregadas (para não furar a ordem "mais antigo no status primeiro"): a contagem sobe e o cartão sai da origem, mas só aparece no destino depois da resposta do servidor (ou atrás de "Carregar mais"). Sem perda de dados.
+**Correção:** — (opção: inserir no fim da coluna truncada e deixar a revalidação reordenar; ou aceitar)
+**Registrado em:** 2026-11-24
+**Atualização (2026-12-02):** resolvida na branch `feat/visual-solicitacoes-refeita` (aguarda o merge do dono). Decisão do dono (SD-D1): o `applyMove` (`boardMove.ts`) põe o cartão no fim da coluna aberta truncada, na hora, e a revalidação do servidor reordena (a contagem e a origem seguem como antes). Entregue e Cancelada continuam no topo, como sempre. O arrasto entre colunas (Task 15) usa o mesmo caminho do botão "Mover para…" (`useRequestMove`), então a regra vale para os dois.
+
+#### P50 — UX das solicitações: intervalo vazio, "Carregar mais" como link e contrato das escolhas ⚪
+**Estado:** Resolvido
+**Arquivos:** `src/components/solicitacoes/RequestFiltersForm.tsx` · `src/components/solicitacoes/LoadMoreButton.tsx` · `src/features/requests/choices.ts`
+**Impacto:** sem perda de dados. "Intervalo" com uma das datas vazia (ou "De" depois de "Até", que o servidor já inverte) volta em silêncio para "Todo o período"; `LoadMoreButton` é um botão com `router.replace` (o plano mandou assim); como é só uma mudança de URL, o certo seria `<Link replace scroll={false}>` com o estilo de botão; as funções de escolha de `choices.ts` recebem `sectorIds` crus: os chamadores de hoje (`RequestsScreen` e `NewHandover`) só passam ids ativos e do escopo da pessoa. Falta registrar isso como contrato em JSDoc.
+**Correção:** — (opção: validar as duas datas antes de enviar, ou avisar; trocar o botão por `Link`; escrever a nota de contrato no JSDoc das funções de escolha)
+**Registrado em:** 2026-11-24
+**Atualização (2026-12-02):** resolvida na branch `feat/visual-solicitacoes-refeita` (aguarda o merge do dono). Item 1: o Intervalo só navega com as duas datas; o sheet de filtros usa o `DateRangeField` com `maxDays={null}` (sem o corte de 93 dias de Passagens), e os intervalos abrem com a última semana. Item 2 **recusado**: o "Carregar mais" continua botão com `router.replace` dentro do `RequestsScope`, porque um `Link` não entraria na transição do escopo (a coluna a .6 até a resposta). Item 3: o JSDoc do contrato das funções de escolha, que recebem `sectorIds` crus, está em `choices.ts` (Task 7). O `RequestFiltersForm.tsx` citado em "Arquivos" saiu na Task 13 (o conteúdo virou o `RequestFiltersSheet`); a linha fica como estava, por ser histórico.
+
+#### P56 — Destino além do teto de 200 escolhas cai do filtro de /solicitacoes ⚪
+**Estado:** Resolvido
+**Arquivos:** `src/features/requests/choices.ts` (`listFilterDestinations`) · `src/components/solicitacoes/RequestsScreen.tsx`
+**Impacto:** o filtro `destino=` só aceita um destino que esteja entre as 200 escolhas do `listFilterDestinations` (ordenadas por `lower(name)`). A barra de destino do dashboard leva a `/solicitacoes?visao=tabela&entrega=…&destino=<uuid>`; com mais de 200 destinos, o destino além do teto é descartado pela tela e a lista deixa de bater com o número do dashboard. Hoje há poucos destinos.
+**Correção:** — (opção: validar `?destino=` por existência, como o `?item=` já faz com `listFilterItems(db, actor, sectorId, selectedItemId)`)
+**Registrado em:** 2026-11-25
+**Atualização (2026-12-02):** resolvida na branch `feat/visual-solicitacoes-refeita` (aguarda o merge do dono). `listFilterDestinations(db, selectedDestinationId)` (`choices.ts`) inclui o destino da URL além do teto de 200 (só faz a segunda consulta quando ele não está entre as escolhas) e o `RequestsScreen` valida o `?destino=` por existência, como já fazia com o `?item=` (Task 7). Teste PGlite com o destino além do teto, e o `requests.parity.test.ts` acompanha a assinatura nova.
 
 #### P121 — Passagem de turno (D) pela metade: Resumo, Corrigir e Corrigir com motivo do handoff não foram feitos 🟠
 **Estado:** Resolvido

@@ -7,7 +7,11 @@ import { destination } from "@/db/schema/catalog";
 import { request } from "@/db/schema/requests";
 import { sector } from "@/db/schema/sectors";
 import type { Db } from "@/db/types";
-import { PAGE_SIZE, type Page, resolvePage } from "@/features/admin/pagination";
+import {
+  OPERATION_PAGE_SIZE,
+  type Page,
+  resolvePage,
+} from "@/features/admin/pagination";
 import type { Authz } from "@/features/authz/authz";
 import type { RequestStatus } from "@/lib/requestStatuses";
 
@@ -32,10 +36,12 @@ function listColumns(now: Date) {
     id: request.id,
     sectorId: request.sectorId,
     sectorName: sector.name,
+    sectorColor: sector.color,
     description: request.description,
     destinationName: destinationNameSql(),
     destinationIsOther: sql<boolean>`(${request.destinationId} is null)`,
     status: request.status,
+    createdById: request.createdBy,
     createdByName: user.name,
     createdAt: request.createdAt,
     statusChangedAt: request.statusChangedAt,
@@ -147,7 +153,7 @@ export async function getRequestGroups(
 }
 
 // A Tabela é o arquivo: todos os status, sem a janela de 30 dias, do mais
-// novo para o mais antigo, PAGE_SIZE por página.
+// novo para o mais antigo, OPERATION_PAGE_SIZE (20) por página.
 export async function listRequestTable(
   db: Db,
   actor: Authz,
@@ -162,7 +168,11 @@ export async function listRequestTable(
     .leftJoin(destination, eq(destination.id, request.destinationId))
     .where(where);
   const total = counted?.total ?? 0;
-  const { page, pageCount, offset } = resolvePage(total, input.filters.page);
+  const { page, pageCount, offset } = resolvePage(
+    total,
+    input.filters.page,
+    OPERATION_PAGE_SIZE,
+  );
 
   const rows = await db
     .select(listColumns(now))
@@ -172,8 +182,8 @@ export async function listRequestTable(
     .leftJoin(destination, eq(destination.id, request.destinationId))
     .where(where)
     .orderBy(desc(request.createdAt), desc(request.id))
-    .limit(PAGE_SIZE)
+    .limit(OPERATION_PAGE_SIZE)
     .offset(offset);
 
-  return { rows, total, page, pageCount, pageSize: PAGE_SIZE };
+  return { rows, total, page, pageCount, pageSize: OPERATION_PAGE_SIZE };
 }

@@ -106,6 +106,23 @@ describe("RequestTimeline", () => {
     }
   });
 
+  it("o círculo de cada evento é o StatusCircle: 24, a cor do destino, mt-0.5 e shrink-0", () => {
+    render(<RequestTimeline entries={[entry({ id: "1", to: "delivered" })]} />);
+
+    const circle = screen.getByRole("listitem").firstElementChild;
+    expect(circle).toHaveClass(
+      "mt-0.5",
+      "shrink-0",
+      "flex",
+      "size-6",
+      "items-center",
+      "justify-center",
+      "rounded-full",
+      "bg-success",
+    );
+    expect(circle?.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+  });
+
   it("sem eventos a lista fica vazia", () => {
     render(<RequestTimeline entries={[]} />);
 

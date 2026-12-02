@@ -492,6 +492,65 @@ describe("clampHistoryRange", () => {
     });
   });
 
+  it("maxDays null: sem janela, o início muito antigo passa inteiro", () => {
+    expect(clampHistoryRange("2025-01-01", "2026-11-10", TODAY, null)).toEqual({
+      from: "2025-01-01",
+      to: "2026-11-10",
+    });
+  });
+
+  it("maxDays null ainda ordena as pontas e corta o fim em hoje", () => {
+    expect(clampHistoryRange("2026-11-10", "2025-01-01", TODAY, null)).toEqual({
+      from: "2025-01-01",
+      to: "2026-11-10",
+    });
+    expect(clampHistoryRange("2025-01-01", "2026-12-31", TODAY, null)).toEqual({
+      from: "2025-01-01",
+      to: TODAY,
+    });
+  });
+
+  it("maxDays null com o intervalo inteiro no futuro devolve null", () => {
+    expect(
+      clampHistoryRange("2026-11-22", "2026-12-31", TODAY, null),
+    ).toBeNull();
+  });
+
+  it("maxDays próprio: 7 dias exatos ficam, 8 sobem o início para a janela", () => {
+    expect(clampHistoryRange("2026-11-15", TODAY, TODAY, 7)).toEqual({
+      from: "2026-11-15",
+      to: TODAY,
+    });
+    expect(clampHistoryRange("2026-11-14", TODAY, TODAY, 7)).toEqual({
+      from: "2026-11-15",
+      to: TODAY,
+    });
+  });
+
+  it("maxDays 1: só o dia do fim", () => {
+    expect(clampHistoryRange("2026-11-10", TODAY, TODAY, 1)).toEqual({
+      from: TODAY,
+      to: TODAY,
+    });
+  });
+
+  it("maxDays 0 ou negativo vale como 1 (nunca devolve início depois do fim)", () => {
+    expect(clampHistoryRange("2026-11-10", TODAY, TODAY, 0)).toEqual({
+      from: TODAY,
+      to: TODAY,
+    });
+    expect(clampHistoryRange("2026-11-10", TODAY, TODAY, -5)).toEqual({
+      from: TODAY,
+      to: TODAY,
+    });
+  });
+
+  it("maxDays omitido é o de hoje (93)", () => {
+    expect(clampHistoryRange("2026-08-20", TODAY, TODAY)).toEqual(
+      clampHistoryRange("2026-08-20", TODAY, TODAY, HISTORY_MAX_DAYS),
+    );
+  });
+
   it("data inválida lança (quem chama valida antes)", () => {
     expect(() => clampHistoryRange("2026-02-30", "2026-03-01", TODAY)).toThrow(
       RangeError,

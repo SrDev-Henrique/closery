@@ -10,6 +10,7 @@ import legibilidade from "../../scripts/visual/screens/legibilidade.mjs";
 import passagemDeTurno from "../../scripts/visual/screens/passagem-de-turno.mjs";
 import passagens from "../../scripts/visual/screens/passagens.mjs";
 import provas from "../../scripts/visual/screens/provas.mjs";
+import solicitacoes from "../../scripts/visual/screens/solicitacoes.mjs";
 import { STATES } from "../../scripts/visual/seed/states/index";
 import {
   VISUAL_ITEMS,
@@ -811,5 +812,264 @@ describe("screens/passagem-de-turno.mjs (handoff #3, spec §10.2)", () => {
     expect(passagemDeTurno.masks).toContain("img");
     expect(passagemDeTurno.masks).toContain("76");
     expect(passagemDeTurno.masks).toContain("Registrar");
+  });
+});
+
+describe("screens/solicitacoes.mjs", () => {
+  const states = Object.entries(solicitacoes.states);
+  type Step = {
+    kind: string;
+    target?: { role?: string; name?: string; css?: string };
+    value?: string;
+    key?: string;
+  };
+  const appSteps = (name: string) =>
+    (solicitacoes.states[name]?.steps?.app ?? []) as Step[];
+  const protoSteps = (name: string) =>
+    (solicitacoes.states[name]?.steps?.proto ?? []) as Step[];
+
+  // 14 telas por tema, mais os três de 1280 e a sidebar recolhida.
+  const SCREENS = [
+    "quadro-varias-admin",
+    "quadro-poucas-admin",
+    "quadro-varias-colega",
+    "quadro-celular",
+    "quadro-poucas-celular",
+    "lista-varias-admin",
+    "tabela-varias-admin",
+    "tabela-pagina-2",
+    "todos-admin",
+    "filtros-aberto",
+    "filtros-ativos",
+    "busca",
+    "vazio-admin",
+    "vazio-filtros",
+  ];
+
+  it("é válida e tem os 32 estados: 14 por tema, os três de 1280 e a sidebar recolhida", () => {
+    expect(validateScreen(solicitacoes)).toEqual([]);
+    expect(Object.keys(solicitacoes.states).sort()).toEqual(
+      [
+        ...SCREENS.flatMap((screen) => [`${screen}-escuro`, `${screen}-claro`]),
+        "quadro-varias-admin-escuro-1280",
+        "quadro-varias-admin-claro-1280",
+        "quadro-poucas-admin-escuro-1280",
+        "sidebar-recolhida-quadro-escuro",
+      ].sort(),
+    );
+  });
+
+  it("cada semente é varias, poucas ou vazio e existe em STATES", () => {
+    for (const [name, state] of states) {
+      expect(state.seed, name).toMatch(/^solicitacoes:(varias|poucas|vazio)$/);
+      expect(Object.keys(STATES), name).toContain(state.seed);
+    }
+    expect(solicitacoes.states["quadro-poucas-admin-claro"]?.seed).toBe(
+      "solicitacoes:poucas",
+    );
+    expect(solicitacoes.states["vazio-filtros-escuro"]?.seed).toBe(
+      "solicitacoes:vazio",
+    );
+    expect(solicitacoes.states["tabela-pagina-2-claro"]?.seed).toBe(
+      "solicitacoes:varias",
+    );
+  });
+
+  it("o tema do estado é o do sufixo, e a cópia do protótipo é a do mesmo tema", () => {
+    for (const [name, state] of states) {
+      const dark = name.includes("-escuro");
+      expect(state.theme, name).toBe(dark ? "dark" : "light");
+      expect(state.proto, name).toMatch(dark ? /-escuro$/ : /-claro$/);
+    }
+  });
+
+  it("usa só oito das dez cópias do protótipo (não há par de poucas-colega)", () => {
+    expect(new Set(states.map(([, state]) => state.proto))).toEqual(
+      new Set([
+        "varias-admin-escuro",
+        "varias-admin-claro",
+        "poucas-admin-escuro",
+        "poucas-admin-claro",
+        "varias-colega-escuro",
+        "varias-colega-claro",
+        "vazio-admin-escuro",
+        "vazio-admin-claro",
+      ]),
+    );
+  });
+
+  it("o admin é a Ana, em /solicitacoes?setor={setor}; o colega é a Carla, em /solicitacoes sem setor", () => {
+    for (const [name, state] of states) {
+      if (name.startsWith("quadro-varias-colega")) {
+        expect(state.person, name).toBe("carla");
+        expect(state.path, name).toBe("/solicitacoes");
+      } else {
+        expect(state.person, name).toBe("ana");
+        expect(state.path, name).toMatch(/^\/solicitacoes\?setor=/);
+      }
+    }
+  });
+
+  it("1280 só no Quadro de várias e de poucas; 390 só nos dois do celular; a paginação numerada só a 1440", () => {
+    expect(
+      states.filter(([, state]) => state.sizes?.includes(1280)).map(([n]) => n),
+    ).toEqual([
+      "quadro-varias-admin-escuro-1280",
+      "quadro-varias-admin-claro-1280",
+      "quadro-poucas-admin-escuro-1280",
+    ]);
+    for (const name of [
+      "quadro-varias-admin-escuro-1280",
+      "quadro-varias-admin-claro-1280",
+      "quadro-poucas-admin-escuro-1280",
+    ]) {
+      expect(solicitacoes.states[name]?.sizes, name).toEqual([1280]);
+    }
+    for (const theme of ["escuro", "claro"]) {
+      expect(solicitacoes.states[`quadro-celular-${theme}`]?.sizes).toEqual([
+        390,
+      ]);
+      expect(
+        solicitacoes.states[`quadro-poucas-celular-${theme}`]?.sizes,
+      ).toEqual([390]);
+      expect(solicitacoes.states[`tabela-pagina-2-${theme}`]?.sizes).toEqual([
+        1440,
+      ]);
+    }
+  });
+
+  it("quadro-celular: os dois lados clicam em Quadro (link no app, botão no protótipo), sem equivalence", () => {
+    for (const name of [
+      "quadro-celular-escuro",
+      "quadro-poucas-celular-claro",
+    ]) {
+      expect(appSteps(name)[0]).toEqual({
+        kind: "click",
+        target: { role: "link", name: "Quadro", exact: true },
+      });
+      expect(protoSteps(name)[0]).toEqual({
+        kind: "click",
+        target: { role: "button", name: "Quadro", exact: true },
+      });
+      expect(solicitacoes.states[name]?.equivalence).toBeUndefined();
+    }
+  });
+
+  it("lista e tabela: o app chega pela URL, o protótipo clica a visão, e a equivalência está declarada", () => {
+    expect(solicitacoes.states["lista-varias-admin-escuro"]?.path).toContain(
+      "visao=lista",
+    );
+    expect(solicitacoes.states["tabela-varias-admin-claro"]?.path).toContain(
+      "visao=tabela",
+    );
+    for (const [name, label] of [
+      ["lista-varias-admin-escuro", "Lista"],
+      ["tabela-varias-admin-claro", "Tabela"],
+    ] as const) {
+      expect(appSteps(name)).toEqual([]);
+      expect(protoSteps(name)[0]?.target).toEqual({
+        role: "button",
+        name: label,
+        exact: true,
+      });
+      expect(solicitacoes.states[name]?.equivalence).toBeTruthy();
+    }
+  });
+
+  it("tabela-pagina-2 usa 'Todos os setores' (76 linhas: o ULD sozinho tem 19 e não passa de 20) e a URL traz a página 2", () => {
+    const state = solicitacoes.states["tabela-pagina-2-escuro"];
+    expect(state?.path).toBe("/solicitacoes?setor=todos&visao=tabela&pagina=2");
+    expect(appSteps("tabela-pagina-2-escuro")).toEqual([]);
+    const names = protoSteps("tabela-pagina-2-escuro")
+      .filter((step) => step.kind === "click")
+      .map((step) => step.target?.name);
+    expect(names).toEqual(["Todos", "Tabela", "2"]);
+    expect(state?.equivalence).toBeTruthy();
+  });
+
+  it("todos-admin: o app clica em 'Todos os setores' (o nome acessível) e o protótipo em 'Todos', nos dois lados", () => {
+    for (const theme of ["escuro", "claro"]) {
+      const name = `todos-admin-${theme}`;
+      expect(appSteps(name)[0]?.target).toEqual({
+        role: "radio",
+        name: "Todos os setores",
+        exact: true,
+      });
+      expect(protoSteps(name)[0]?.target).toEqual({
+        role: "radio",
+        name: "Todos",
+        exact: true,
+      });
+      expect(solicitacoes.states[name]?.equivalence).toBeUndefined();
+    }
+  });
+
+  it("filtros-aberto: os dois lados clicam em Filtros; filtros-ativos: a URL traz status, período e destino e o protótipo escolhe os três e fecha", () => {
+    for (const theme of ["escuro", "claro"]) {
+      const open = `filtros-aberto-${theme}`;
+      expect(appSteps(open)[0]?.target).toEqual({
+        role: "button",
+        name: "Filtros",
+        exact: true,
+      });
+      expect(protoSteps(open)[0]?.target).toEqual({
+        role: "button",
+        name: "Filtros",
+        exact: true,
+      });
+      const active = `filtros-ativos-${theme}`;
+      const url = new URL(
+        solicitacoes.states[active]?.path ?? "",
+        "http://app.local",
+      );
+      expect(url.searchParams.get("status")).toBe("entregue");
+      expect(url.searchParams.get("periodo")).toBe("30");
+      expect(url.searchParams.get("destino")).toBe("outro");
+      expect(appSteps(active)).toEqual([]);
+      expect(
+        protoSteps(active)
+          .filter((step) => step.kind === "click")
+          .map((step) => step.target?.name),
+      ).toEqual(["Filtros", "Entregue", "30 dias", "Outro", "Fechar filtros"]);
+      expect(solicitacoes.states[active]?.equivalence).toBeTruthy();
+    }
+  });
+
+  it("busca e vazio-filtros: os dois lados digitam o mesmo termo do vocabulário e confirmam com Enter", () => {
+    for (const name of [
+      "busca-escuro",
+      "busca-claro",
+      "vazio-filtros-escuro",
+      "vazio-filtros-claro",
+    ]) {
+      const fill = (steps: Step[]) =>
+        steps.find((step) => step.kind === "fill");
+      expect(fill(appSteps(name))).toEqual(fill(protoSteps(name)));
+      expect(fill(appSteps(name))?.value).toBe("doca");
+      expect(
+        appSteps(name).some(
+          (step) => step.kind === "press" && step.key === "Enter",
+        ),
+      ).toBe(true);
+      expect(solicitacoes.states[name]?.equivalence).toBeUndefined();
+    }
+  });
+
+  it("a sidebar recolhida: o botão tem um nome em cada lado", () => {
+    const name = "sidebar-recolhida-quadro-escuro";
+    expect(appSteps(name)[0]?.target).toEqual({
+      role: "button",
+      name: "Alternar menu",
+    });
+    expect(protoSteps(name)[0]?.target).toEqual({
+      role: "button",
+      name: "Alternar barra lateral",
+    });
+    expect(solicitacoes.states[name]?.sizes).toEqual([1440]);
+  });
+
+  it("as máscaras são JavaScript que o navegador lê e a tela espera o <main>", () => {
+    expect(parses(solicitacoes.masks ?? "")).toBe(true);
+    expect(solicitacoes.ready).toBe("main");
   });
 });

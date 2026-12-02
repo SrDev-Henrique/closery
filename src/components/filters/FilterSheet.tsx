@@ -13,9 +13,13 @@ import {
 } from "@/components/ui/tooltip";
 
 /**
- * Casco da folha de filtros do celular: `Sheet` do Base UI preso embaixo, alça, título, fechar, corpo
- * que rola (`children`: as seções) e rodapé fixo com "Limpar" e o botão de confirmação (`confirmLabel`,
- * que só fecha: os filtros já foram aplicados a cada escolha). Não sabe de histórico nem de URL.
+ * Casco da folha de filtros: `Sheet` do Base UI preso embaixo, alça, título, fechar, corpo que rola
+ * (`children`: as seções) e rodapé fixo com "Limpar" e o botão de confirmação (`confirmLabel`, que só
+ * fecha: os filtros já foram aplicados a cada escolha; aceita nós, para o "Ver N" ter um rótulo por
+ * largura). `width="default"` é a folha do celular de Passagens (`max-height` 86%); `width="wide"` é a
+ * das Solicitações: continua ancorada embaixo (entra pela base, com o mesmo `sheetMotion`) e de 860px
+ * em diante fica centrada na janela, com 640 de largura e `max-height` de `calc(100% - 48px)`; abaixo de
+ * 860, largura total e 88%. Não sabe de histórico nem de URL.
  */
 export function FilterSheet({
   open,
@@ -26,6 +30,7 @@ export function FilterSheet({
   clearDisabled,
   onClear,
   confirmLabel,
+  width = "default",
   children,
 }: {
   open: boolean;
@@ -35,7 +40,8 @@ export function FilterSheet({
   clearLabel: string;
   clearDisabled: boolean;
   onClear: () => void;
-  confirmLabel: string;
+  confirmLabel: ReactNode;
+  width?: "default" | "wide";
   children: ReactNode;
 }) {
   return (
@@ -46,7 +52,13 @@ export function FilterSheet({
         showCloseButton={false}
         overlayClassName="bg-scrim supports-backdrop-filter:backdrop-blur-none"
         aria-label={ariaLabel}
-        className="max-h-[86%] gap-0 rounded-t-[32px] border-0 bg-card p-0 shadow-sheet data-[side=bottom]:border-t-0"
+        data-width={width}
+        className={cn(
+          "gap-0 rounded-t-[32px] border-0 bg-card p-0 shadow-sheet data-[side=bottom]:border-t-0",
+          width === "wide"
+            ? "max-md:max-h-[88%] md:mx-auto md:max-h-[calc(100%-48px)] md:max-w-[640px]"
+            : "max-h-[86%]",
+        )}
       >
         <div className="flex justify-center pt-2.5 pb-0.5">
           <span

@@ -86,6 +86,16 @@ export const COLOR_FADE = {
 export const PENDING_OPACITY = 0.6;
 
 /**
+ * O cartão do Quadro com o movimento em voo (spec §6.4): fica a .55 e encolhe para .98, um pouco mais apagado
+ * que a lista pendente (`PENDING_OPACITY`): o cartão é pequeno e o botão desativado já diz o resto. Com
+ * movimento reduzido só a opacidade muda, na hora (`pendingTransition`).
+ */
+export const CARD_PENDING = { opacity: 0.55, scale: 0.98 } as const;
+
+/** O cartão do Quadro enquanto se arrasta (README §5): a .4, mais apagado que o cartão em voo. */
+export const CARD_DRAG_OPACITY = 0.4;
+
+/**
  * A troca da opacidade da área pendente: um tween curto (entra e sai com o mesmo). Com movimento
  * reduzido a opacidade troca na hora, sem fade.
  */
@@ -93,6 +103,15 @@ export function pendingTransition(reduce: boolean): Transition {
   return reduce
     ? { duration: 0 }
     : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.out };
+}
+
+/**
+ * A troca do botão do `SwitchRow`: a mola `knob` (a do `ThemeSwitch`); com movimento reduzido o botão
+ * chega na hora, sem mola. O componente não escreve `duration` nem mola: os números moram aqui
+ * (guarda `src/app/motionUsage.test.ts`).
+ */
+export function knobTransition(reduce: boolean): Transition {
+  return reduce ? { duration: 0 } : MOTION_SPRING.knob;
 }
 
 /** Os valores que um `m.*` recebe em `initial` e nos alvos (só transformação e opacidade). */

@@ -16,6 +16,9 @@ const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
+  showUndoToast:
+    vi.fn<(args: { message: string; onUndo: () => void }) => string>(),
+  dismissUndoToast: vi.fn(),
 }));
 
 vi.mock("@/app/(app)/solicitacoes/actions", () => ({
@@ -31,6 +34,10 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("sonner", () => ({
   toast: { success: mocks.toastSuccess, error: mocks.toastError },
+}));
+vi.mock("@/components/ui/toast-undo", () => ({
+  showUndoToast: mocks.showUndoToast,
+  dismissUndoToast: mocks.dismissUndoToast,
 }));
 
 function deferred<T>() {
@@ -116,9 +123,11 @@ describe("useRequestMove", () => {
     });
 
     expect(within(region("in_transit")).getByText("Rolos")).toBeInTheDocument();
-    expect(mocks.toastSuccess).toHaveBeenCalledExactlyOnceWith(
-      "“Rolos” movida para Em separação / Trânsito.",
-    );
+    expect(mocks.showUndoToast).toHaveBeenCalledExactlyOnceWith({
+      message: "“Rolos” movida para Em separação / Trânsito.",
+      onUndo: expect.any(Function),
+    });
+    expect(mocks.toastSuccess).not.toHaveBeenCalled();
     expect(mocks.toastError).not.toHaveBeenCalled();
   });
 
@@ -195,9 +204,42 @@ describe("useRequestMove", () => {
       screen.getByRole("button", { name: `Para entregue ${description}` }),
     );
 
-    expect(mocks.toastSuccess).toHaveBeenCalledExactlyOnceWith(
-      `“${"a".repeat(59)}…” movida para Entregue.`,
+    expect(mocks.showUndoToast).toHaveBeenCalledExactlyOnceWith({
+      message: `“${"a".repeat(59)}…” movida para Entregue.`,
+      onUndo: expect.any(Function),
+    });
+  });
+
+  it("desmontar depois de um mover com sucesso fecha o toast do Desfazer", async () => {
+    mocks.moveRequestAction.mockResolvedValue(ok());
+    mocks.showUndoToast.mockReturnValue("undo-toast-7");
+    const { unmount } = render(
+      <Harness
+        groups={requestGroups([requestListItem({ description: "Rolos" })])}
+      />,
     );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Para entregue Rolos" }),
+    );
+    expect(mocks.dismissUndoToast).not.toHaveBeenCalled();
+
+    unmount();
+
+    expect(mocks.dismissUndoToast).toHaveBeenCalledExactlyOnceWith(
+      "undo-toast-7",
+    );
+  });
+
+  it("desmontar sem nenhum Desfazer aberto não fecha toast nenhum", () => {
+    const { unmount } = render(
+      <Harness
+        groups={requestGroups([requestListItem({ description: "Rolos" })])}
+      />,
+    );
+
+    unmount();
+
+    expect(mocks.dismissUndoToast).not.toHaveBeenCalled();
   });
 
   it("o cartão movido em voo fica pending (botões desativados pelo consumidor)", async () => {
@@ -230,5 +272,95 @@ describe("useRequestMove", () => {
     await act(async () => {
       pending.resolve(ok());
     });
+  });
+
+  it("o Desfazer move de volta ao status anterior e o movimento dele só mostra o toast simples, sem outro Desfazer", async () => {
+    mocks.moveRequestAction.mockResolvedValue(ok());
+    const item = requestListItem({ description: "Rolos" });
+    render(<Harness groups={requestGroups([item])} />);
+    await userEvent.click(
+      screen.getByRole("button", { name: "Para em separação Rolos" }),
+    );
+    const undo = mocks.showUndoToast.mock.calls[0]?.[0].onUndo;
+    expect(undo).toBeDefined();
+
+    await act(async () => {
+      undo?.();
+    });
+
+    expect(mocks.moveRequestAction).toHaveBeenCalledTimes(2);
+    expect(mocks.moveRequestAction).toHaveBeenLastCalledWith({
+      id: item.id,
+      from: "in_transit",
+      to: "requested",
+    });
+    expect(mocks.showUndoToast).toHaveBeenCalledTimes(1);
+    expect(mocks.toastSuccess).toHaveBeenCalledExactlyOnceWith(
+      "“Rolos” movida para Solicitada.",
+    );
+  });
+
+  it("o Desfazer de um movimento que já mudou no servidor cai no conflito de hoje: toast de erro e a tela atualiza", async () => {
+    mocks.moveRequestAction
+      .mockResolvedValueOnce(ok())
+      .mockResolvedValueOnce(fail("STATUS_CONFLICT", "Mudou."));
+    render(
+      <Harness
+        groups={requestGroups([requestListItem({ description: "Rolos" })])}
+      />,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Para em separação Rolos" }),
+    );
+    const undo = mocks.showUndoToast.mock.calls[0]?.[0].onUndo;
+
+    await act(async () => {
+      undo?.();
+    });
+
+    expect(mocks.toastError).toHaveBeenCalledExactlyOnceWith(
+      "Não foi possível mover “Rolos”. Mudou.",
+    );
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    expect(mocks.showUndoToast).toHaveBeenCalledTimes(1);
+  });
+
+  it("falha ao mover não oferece o Desfazer (só o toast de erro)", async () => {
+    mocks.moveRequestAction.mockResolvedValue(
+      fail("SECTOR_INACTIVE", "Setor inativo."),
+    );
+    render(
+      <Harness
+        groups={requestGroups([requestListItem({ description: "Fita" })])}
+      />,
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Para em separação Fita" }),
+    );
+
+    expect(mocks.showUndoToast).not.toHaveBeenCalled();
+    expect(mocks.toastError).toHaveBeenCalledTimes(1);
+  });
+
+  it("uma solicitação fora do Quadro (Cancelada) mostra o toast simples: não há como desfazer para uma coluna que não existe", async () => {
+    mocks.moveRequestAction.mockResolvedValue(ok());
+    const item = requestListItem({ description: "Cabo", status: "cancelled" });
+    function Cancelled() {
+      const view = useRequestMove(requestGroups([item]));
+      return (
+        <button type="button" onClick={() => view.move(item, "requested")}>
+          reabrir
+        </button>
+      );
+    }
+    render(<Cancelled />);
+
+    await userEvent.click(screen.getByRole("button", { name: "reabrir" }));
+
+    expect(mocks.showUndoToast).not.toHaveBeenCalled();
+    expect(mocks.toastSuccess).toHaveBeenCalledExactlyOnceWith(
+      "“Cabo” movida para Solicitada.",
+    );
   });
 });

@@ -32,7 +32,7 @@ export function MoveStatusButton({
       onClick={onClick}
     >
       <Icon aria-hidden="true" />
-      {moveLabel(to)}
+      <span className="min-w-0 truncate">{moveLabel(to)}</span>
     </Button>
   );
 }

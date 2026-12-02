@@ -1,3 +1,4 @@
+import type { SectorColor } from "@/features/sectors/colors";
 import type { RequestStatus } from "@/lib/requestStatuses";
 
 import type { RequestCapabilities } from "./access";
@@ -12,8 +13,14 @@ export type FilterDestination = DestinationChoice & { active: boolean };
 export type StockItemChoice = { id: string; name: string; unit: string };
 export type PersonChoice = { id: string; name: string };
 
-// Item do filtro de itens (nome e unidade do snapshot mais recente).
-export type FilterItem = { id: string; name: string; unit: string };
+// Item do filtro de itens (nome e unidade do snapshot mais recente) e o setor dele: em "Todos os setores"
+// o mesmo nome em setores diferentes se distingue pelo setor.
+export type FilterItem = {
+  id: string;
+  name: string;
+  unit: string;
+  sectorName: string;
+};
 // defaultDestinationId null = "Outro".
 export type SectorFormChoices = {
   stockItems: StockItemChoice[];
@@ -34,10 +41,12 @@ export type RequestListItem = {
   id: string;
   sectorId: string;
   sectorName: string;
+  sectorColor: SectorColor; // a bolinha do setor na Tabela e o chip no Quadro em "Todos"
   description: string;
   destinationName: string; // destination.name ou o texto do "Outro"
   destinationIsOther: boolean;
   status: RequestStatus;
+  createdById: string; // a semente do avatar (avatarUrl) de quem criou
   createdByName: string;
   createdAt: Date;
   statusChangedAt: Date;

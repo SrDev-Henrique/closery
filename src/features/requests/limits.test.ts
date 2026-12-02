@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { MAX_QUANTITY } from "@/features/handovers/limits";
+import { DATE_DEBOUNCE_MS, MAX_QUANTITY } from "@/features/handovers/limits";
 
 import * as limits from "./limits";
 
@@ -20,6 +20,7 @@ describe("limites das solicitações", () => {
       REQUEST_ITEMS_MAX: 50,
       REQUEST_ITEM_MIN_QUANTITY: 1,
       SEARCH_MAX_LENGTH: 80,
+      SEARCH_DEBOUNCE_MS: 300,
       HOME_STALE_LIMIT: 5,
       HANDOVER_OPEN_LIMIT: 20,
       COMMENTS_PAGE_SIZE: 50,
@@ -44,5 +45,11 @@ describe("limites das solicitações", () => {
   it("o valor de 'Outro' não colide com um uuid nem com 'todos'", () => {
     expect(limits.DESTINATION_OTHER).toMatch(/^[a-z]+$/);
     expect(limits.DESTINATION_OTHER).not.toBe("todos");
+  });
+
+  it("o debounce da busca (300 ms) é menor que o das datas e curto o bastante para não atrasar a passagem", () => {
+    expect(limits.SEARCH_DEBOUNCE_MS).toBe(300);
+    expect(limits.SEARCH_DEBOUNCE_MS).toBeLessThan(DATE_DEBOUNCE_MS);
+    expect(limits.SEARCH_DEBOUNCE_MS).toBeGreaterThan(0);
   });
 });

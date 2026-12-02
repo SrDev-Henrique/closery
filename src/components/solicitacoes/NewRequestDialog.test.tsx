@@ -1,4 +1,10 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -175,5 +181,134 @@ describe("NewRequestDialog", () => {
     await userEvent.click(trigger());
 
     expect(dialog()).toBeInTheDocument();
+  });
+
+  it("o gatilho padrão (button) segue igual: h-9, texto visível, sem tooltip e sem classe do hero", () => {
+    setup();
+
+    expect(trigger()).toHaveClass("h-9");
+    expect(trigger()).not.toHaveClass("max-md:size-12");
+    expect(within(trigger()).getByText("Nova solicitação")).not.toHaveClass(
+      "max-md:sr-only",
+    );
+    expect(trigger()).toHaveAttribute("aria-haspopup", "dialog");
+  });
+});
+
+function setupHero() {
+  render(
+    <TooltipProvider>
+      <NewRequestDialog
+        trigger="hero"
+        sectors={null}
+        initialSectorId={SECTOR}
+        choices={CHOICES}
+        originRef={null}
+      />
+    </TooltipProvider>,
+  );
+}
+
+describe('NewRequestDialog: gatilho "hero" (SE-E10)', () => {
+  beforeEach(() => {
+    for (const mock of Object.values(mocks)) mock.mockReset();
+  });
+
+  it("é um botão só, 'Nova solicitação': pílula de 48 com o texto; no celular, círculo de 48 só com o ícone", () => {
+    setupHero();
+
+    expect(
+      screen.getAllByRole("button", { name: "Nova solicitação" }),
+    ).toHaveLength(1);
+    expect(trigger()).toHaveClass(
+      "h-12",
+      "rounded-full",
+      "gap-2",
+      "pl-[18px]",
+      "max-md:size-12",
+      "max-md:p-0",
+    );
+    expect(trigger().querySelector("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    // O nome acessível vem do texto; abaixo de 860 ele só some da vista (sr-only).
+    expect(within(trigger()).getByText("Nova solicitação")).toHaveClass(
+      "max-md:sr-only",
+    );
+    expect(trigger()).toHaveAttribute("aria-haspopup", "dialog");
+    expect(trigger()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("abre o diálogo, marca aria-expanded e devolve o foco ao botão ao fechar com 'Voltar'", async () => {
+    setupHero();
+
+    await userEvent.click(trigger());
+    expect(dialog()).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Nova solicitação", hidden: true }),
+    ).toHaveAttribute("aria-expanded", "true");
+
+    await userEvent.click(
+      within(dialog()).getByRole("button", { name: "Voltar" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    await waitFor(() => expect(trigger()).toHaveFocus());
+    expect(mocks.createRequestAction).not.toHaveBeenCalled();
+  });
+
+  it("sucesso pelo hero: fecha o diálogo e mostra o toast (o caminho controlado fecha igual ao do padrão)", async () => {
+    mocks.createRequestAction.mockResolvedValue(ok({ id: CREATED_ID }));
+    setupHero();
+
+    await userEvent.click(trigger());
+    await userEvent.type(description(), "Luvas para a doca");
+    await userEvent.click(
+      within(dialog()).getByRole("button", { name: "Criar solicitação" }),
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(mocks.toastSuccess).toHaveBeenCalledWith("Solicitação criada.");
+  });
+
+  it("erro pelo hero: o diálogo continua aberto com a mensagem e o texto digitado", async () => {
+    mocks.createRequestAction.mockResolvedValue(
+      fail("SECTOR_INACTIVE", "Este setor está inativo."),
+    );
+    setupHero();
+
+    await userEvent.click(trigger());
+    await userEvent.type(description(), "Luvas para a doca");
+    await userEvent.click(
+      within(dialog()).getByRole("button", { name: "Criar solicitação" }),
+    );
+
+    expect(
+      await within(dialog()).findByText("Este setor está inativo."),
+    ).toBeInTheDocument();
+    expect(description()).toHaveValue("Luvas para a doca");
+  });
+
+  it("tem tooltip 'Nova solicitação', que só aparece abaixo de 860 (md:hidden)", async () => {
+    setupHero();
+    const button = trigger();
+
+    fireEvent.pointerEnter(button, { pointerType: "mouse" });
+    fireEvent.mouseEnter(button);
+    fireEvent.pointerMove(button, { pointerType: "mouse" });
+    fireEvent.mouseMove(button);
+
+    await waitFor(() =>
+      expect(
+        document.querySelector('[data-slot="tooltip-content"]'),
+      ).not.toBeNull(),
+    );
+    const tip = document.querySelector('[data-slot="tooltip-content"]');
+    expect(tip).toHaveTextContent("Nova solicitação");
+    expect(tip).toHaveClass("md:hidden");
   });
 });

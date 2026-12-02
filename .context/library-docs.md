@@ -87,6 +87,7 @@
   layout; o popup é um `m.div` (`popupMotion`) e a saída termina na opacidade 0, que é o que o Base UI espera antes de desmontar;
   o chevron gira pelo `chevronMotion`. Os dois com o ramo reduzido (`ui-tokens.md §8`).
   O painel e a opção são partes exportadas (Passagem de turno refeita, Task 4): `SelectPopup` (portal, posicionador, popup e lista; `width` numérico ou `"anchor"`) e `SelectItem` (42px, `Check` reservado; a `className` vence a base). Um gatilho que não é a pílula de filtro (o campo escuro de turno do `ShiftSelect`) monta o `Select.Root` e o `Select.Trigger` do Base UI e usa as duas partes, em vez de copiar o painel.
+- **`Switch` (Base UI) do `SwitchRow` (Solicitações refeita, Task 6).** Doc atual: `node_modules/@base-ui/react/docs/react/components/switch.md`. A linha inteira é o switch: `Switch.Root` com `nativeButton` e `render={<button type="button" />}` (o padrão é um `<span>`); o `<input>` escondido vem ao lado dele e não entra no layout. O estado fica nos atributos `data-checked`/`data-unchecked` do Root: a classe `group/switch` no Root e `group-data-checked/switch:` nos filhos pintam o trilho e o botão. Nome por `aria-labelledby` (o rótulo) e descrição por `aria-describedby`. O botão é o `Switch.Thumb` com `render` de um `m.span` (`initial={false}`, `animate={{ x }}`, `transition={knobTransition(reduce)}`): nada anima na carga nem na hidratação, e o CSS não toca em `transform` (um dono por propriedade). Controlado: `checked` + `onCheckedChange(checked)`; sem o pai trocar o valor, o switch não vira.
 - **`table` (Fase 4).** A Tabela de `/solicitacoes` é a primeira tabela do projeto e vem pelo CLI:
   `bunx shadcn@latest add table --yes`, depois `git status` e `git checkout -- src/components/ui/<arquivo>.tsx`
   para qualquer outro primitivo que o CLI tenha tocado, e `bun run format`. O primitivo traz o contêiner com
@@ -902,6 +903,43 @@ Decisão: `architecture.md` (PD-E4 e PD-E5, 2026-12-01) e a spec de 2026-12-01 �
   o efeito do React e 200ms): dois `advance`, cada um dentro de `act`. Teste de tela que dispara toast mocka
   `sonner` (`vi.mock("sonner", ...)`) ou, se usa `showUndoToast`, `@/components/ui/toast-undo`. Fundo, cor, sombra, altura
   de 48 e o 24 ou 96 de distância da borda se provam por estilo calculado no E2E.
+
+## 25. Arrastar e soltar nativo (HTML5) · Quadro de Solicitações (E)
+
+Sem biblioteca: o Quadro usa os eventos nativos (`dragstart`, `dragenter`, `dragover`, `dragleave`, `drop`, `dragend`) num hook,
+`useBoardDrag` (`src/components/solicitacoes/useBoardDrag.ts`; SO-D1, SE-E12). O `@dnd-kit` ficou de fora: três colunas fixas não
+pedem o peso e o arrasto nunca é o único caminho.
+
+- **Só atalho (WCAG 2.5.7).** Tudo que o arrasto faz o botão "Mover para…" também faz (teclado e toque). Arrastar chama o mesmo
+  `move` do `useRequestMove`, e depois de mover (arrasto ou botão) o toast leva "Desfazer" (`showUndoToast`).
+- **Links `draggable={false}`.** O link esticado do cartão e o ↗ levam `draggable={false}`: sem isso o navegador arrasta a URL em
+  vez do cartão. O `draggable` fica no `<li>` (o `m.*` do Motion redefine `onDragStart`/`onDragEnd`; por isso o `<li>` é o casco e o
+  `<article>` é o cartão). O clique sem arrasto continua abrindo o preview.
+- **Ponteiro.** `matchMedia("(pointer: coarse)")` só é lido dentro do `dragstart` (nunca no render: o servidor não sabe o ponteiro e a
+  hidratação divergiria); ponteiro grosso cancela o arrasto (`preventDefault`) e o "Mover para…" fica. `cursor-grab` só com
+  `pointer-fine:`.
+- **Alvo.** Só `preventDefault` no `dragenter` e no `dragover` torna a coluna um alvo, e só a coluna válida o chama
+  (`moveTargets(status do cartão)`: as outras duas do Quadro; de Entregue volta a Solicitada ou Em separação; Cancelada não é
+  coluna). A inválida mostra o cursor de "proibido" e o `drop` nem dispara. `dropEffect = "move"` e, no cartão,
+  `effectAllowed = "move"` e `setData("text/plain", id)` (o Firefox só arrasta com um dado gravado).
+- **Realce adiado.** O cartão a .4 e o contorno das colunas entram num `setTimeout(0)` depois do `dragstart`: mexer no DOM dentro do
+  `dragstart` pode cancelar o arrasto e o navegador fotografaria o cartão já apagado. A lógica dos handlers usa uma ref (o `dragenter`
+  chega antes de qualquer renderização); o estado só serve ao realce.
+- **`dragleave` sobe dos filhos.** Só vale se `currentTarget.contains(relatedTarget)` for falso.
+- **O cartão some no drop.** O movimento otimista o tira da coluna de origem: o `dragend` pode nunca chegar a um nó removido, então o
+  `drop` também limpa o estado.
+- **O drop confere o tipo e o id (revisão final, F1).** A ref `source` só é limpa no `drop` e no `dragend`; se o cartão sai do DOM no
+  meio do arrasto (uma revalidação, outro movimento terminando) e o `dragend` nunca chega, ela fica velha e qualquer arrasto de fora
+  (arquivo, link, texto) moveria a solicitação antiga. Por isso `dragenter` e `dragover` só aceitam o arrasto que carrega o tipo
+  `text/plain` gravado pelo `dragstart` (só se lê `dataTransfer.types` ali: `getData` é protegido durante o arrasto) e o `drop` exige
+  que o `getData("text/plain")` seja o id da ref; senão ele limpa o estado (`finish()`) e ignora. O servidor ainda confere o `from`.
+- **O "Desfazer" fecha ao sair da tela (revisão final, F2).** O `useRequestMove` guarda o id que o `showUndoToast` devolve e chama
+  `dismissUndoToast` na desmontagem (trocar de visão ou sair da tela): o botão não fica solto num hook que já não existe. Só o
+  último toast é dispensado; um "Desfazer" anterior ainda aberto sobrevive (P131).
+- **Testes.** O jsdom não tem `DataTransfer` nem `DragEvent`: `fireEvent.dragStart(el, { dataTransfer: { setData, effectAllowed } })`
+  com objeto simples que grava o `setData` e responde `types` e `getData` como o navegador (sem isso o `drop` seria ignorado pelo F1); o `dragleave` com `relatedTarget` se monta com `createEvent` e `Object.defineProperty`; `fireEvent` devolve
+  `false` quando o handler chamou `preventDefault`. O arrasto de verdade (Chromium, `dragTo`) e o estilo computado do contorno ficam
+  no E2E.
 
 ## Como adicionar uma biblioteca nova
 

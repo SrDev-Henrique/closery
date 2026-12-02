@@ -3,8 +3,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
+  CARD_DRAG_OPACITY,
+  CARD_PENDING,
   COLOR_FADE,
   chevronMotion,
+  knobTransition,
   MOTION_DEFAULT_TRANSITION,
   MOTION_DURATION,
   MOTION_EASE,
@@ -275,5 +278,32 @@ describe("a área pendente (lista e paginação esperando o servidor)", () => {
 
   it("com movimento reduzido a opacidade troca na hora, sem tween", () => {
     expect(pendingTransition(true)).toEqual({ duration: 0 });
+  });
+});
+
+describe("knobTransition (o botão do SwitchRow)", () => {
+  it("é a mola knob, dentro do teto de movimento", () => {
+    expect(knobTransition(false)).toBe(MOTION_SPRING.knob);
+    expect(MOTION_SPRING.knob.visualDuration).toBeLessThanOrEqual(
+      MOTION_MAX_SECONDS,
+    );
+  });
+
+  it("com movimento reduzido o botão chega na hora, sem mola", () => {
+    expect(knobTransition(true)).toEqual({ duration: 0 });
+  });
+});
+
+describe("CARD_PENDING", () => {
+  it("o cartão em voo fica mais apagado que a lista pendente e encolhe pouco", () => {
+    expect(CARD_PENDING.opacity).toBeGreaterThan(0.5);
+    expect(CARD_PENDING.opacity).toBeLessThan(PENDING_OPACITY);
+    expect(CARD_PENDING.scale).toBeGreaterThanOrEqual(0.95);
+    expect(CARD_PENDING.scale).toBeLessThan(1);
+  });
+
+  it("o cartão arrastado fica mais apagado que o em voo (.4), para o arrasto se ver", () => {
+    expect(CARD_DRAG_OPACITY).toBeGreaterThan(0.3);
+    expect(CARD_DRAG_OPACITY).toBeLessThan(CARD_PENDING.opacity);
   });
 });

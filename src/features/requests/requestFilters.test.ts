@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { BOARD_MAX_LIMIT, BOARD_PAGE_SIZE, SEARCH_MAX_LENGTH } from "./limits";
 import {
   buildRequestsHref,
-  clearFiltersHref,
   closedWindowApplies,
   DELIVERY_PARAMS,
   defaultRequestFilters,
@@ -512,22 +511,6 @@ describe("filtersActive", () => {
   });
 });
 
-describe("clearFiltersHref", () => {
-  it("preserva a visão e o setor", () => {
-    expect(clearFiltersHref("list")).toBe("/solicitacoes?visao=lista");
-    expect(clearFiltersHref("table", { sector: SECTOR })).toBe(
-      `/solicitacoes?visao=tabela&setor=${SECTOR}`,
-    );
-    expect(clearFiltersHref(null, { sector: "todos" })).toBe(
-      "/solicitacoes?setor=todos",
-    );
-  });
-
-  it("sem visão nem setor, só o caminho", () => {
-    expect(clearFiltersHref(null)).toBe("/solicitacoes");
-  });
-});
-
 describe("moreHref", () => {
   it("soma 20 ao limite do status e mantém o resto (filtros, outros limites, visão, setor)", () => {
     const filters: RequestFilters = {
@@ -876,7 +859,7 @@ describe("buildRequestsHref: filtros novos", () => {
   });
 });
 
-describe("filtros novos: filtersActive, clearFiltersHref, resetPaging", () => {
+describe("filtros novos: filtersActive, resetPaging", () => {
   it.each([
     ["status", { status: "open" }],
     ["parada", { stale: true }],
@@ -884,12 +867,6 @@ describe("filtros novos: filtersActive, clearFiltersHref, resetPaging", () => {
     ["item", { itemId: ITEM }],
   ] as const)("%s conta como filtro", (_label, patch) => {
     expect(filtersActive({ ...DEFAULTS, ...patch })).toBe(true);
-  });
-
-  it("Limpar filtros zera os novos e mantém a visão e o setor", () => {
-    expect(clearFiltersHref("table", { sector: SECTOR })).toBe(
-      `/solicitacoes?visao=tabela&setor=${SECTOR}`,
-    );
   });
 
   it("resetPaging mantém os filtros novos", () => {

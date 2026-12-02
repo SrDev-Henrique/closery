@@ -6,6 +6,7 @@ import {
   countCorrections,
   countRequestEvents,
   countSessionsByEmail,
+  forceRequestStatus,
   handoverItemsOf,
   handoverOf,
   requestByDescription,
@@ -358,5 +359,52 @@ describe("helpers das solicitações no E2E", () => {
       { body: "Depois", deleted: false, isReason: false },
     ]);
     expect(await commentsOf(db, empty.id)).toEqual([]);
+  });
+
+  it("forceRequestStatus muda só aquela solicitação, sem criar evento, e lança para um id que não existe", async () => {
+    const { sector, ana } = await seed();
+    const target = await insertRequest(db, {
+      sectorId: sector.id,
+      createdBy: ana.id,
+      description: "Alvo",
+    });
+    const bystander = await insertRequest(db, {
+      sectorId: sector.id,
+      createdBy: ana.id,
+      description: "Vizinha",
+    });
+
+    await forceRequestStatus(db, target.id, "delivered");
+
+    expect((await requestOf(db, target.id))?.status).toBe("delivered");
+    expect((await requestOf(db, bystander.id))?.status).toBe("requested");
+    // Mexe por fora da tela: nenhum evento novo (só o da criação).
+    expect(await countRequestEvents(db, target.id)).toBe(1);
+
+    await expect(
+      forceRequestStatus(
+        db,
+        "00000000-0000-4000-8000-000000000000",
+        "cancelled",
+      ),
+    ).rejects.toThrow("não encontrada");
+  });
+
+  it("forceRequestStatus recusa uma data anterior à criação (o banco guarda a regra)", async () => {
+    const { sector, ana } = await seed();
+    const created = await insertRequest(db, {
+      sectorId: sector.id,
+      createdBy: ana.id,
+      createdAt: new Date("2026-11-20T12:00:00Z"),
+    });
+    await expect(
+      forceRequestStatus(
+        db,
+        created.id,
+        "in_transit",
+        new Date("2026-11-19T12:00:00Z"),
+      ),
+    ).rejects.toThrow();
+    expect((await requestOf(db, created.id))?.status).toBe("requested");
   });
 });

@@ -1,9 +1,19 @@
 import { describe, expect, it } from "vitest";
 
+import {
+  CANCEL_REASON_MAX_LENGTH,
+  COMMENT_MAX_LENGTH,
+  DESCRIPTION_MAX_LENGTH,
+  DESTINATION_OTHER_MAX_LENGTH,
+} from "@/features/requests/limits";
 import { SECTOR_COLORS } from "@/features/sectors/colors";
 import { REQUEST_STATUSES } from "@/lib/requestStatuses";
 import { findForbidden, loadNamesList } from "../../scripts/visual/names.mjs";
 import {
+  REQUEST_COMMENTS,
+  REQUEST_DESCRIPTIONS,
+  REQUEST_OTHER_DESTINATIONS,
+  REQUEST_REASONS,
   VISUAL_DESTINATIONS,
   VISUAL_ITEMS,
   VISUAL_PASSWORD,
@@ -33,6 +43,10 @@ const VOCABULARY = {
   VISUAL_ITEMS,
   VISUAL_DESTINATIONS,
   VISUAL_TEXTS,
+  REQUEST_DESCRIPTIONS,
+  REQUEST_COMMENTS,
+  REQUEST_OTHER_DESTINATIONS,
+  REQUEST_REASONS,
 };
 
 describe("pessoas", () => {
@@ -170,6 +184,53 @@ describe("textos", () => {
     expect(Object.isFrozen(VISUAL_PEOPLE.ana)).toBe(true);
     expect(Object.isFrozen(VISUAL_ITEMS.ULD)).toBe(true);
     expect(Object.isFrozen(VISUAL_TEXTS.staleRequests[0])).toBe(true);
+  });
+});
+
+describe("textos das solicitações do gerador (Solicitações)", () => {
+  const LISTS = [
+    REQUEST_DESCRIPTIONS,
+    REQUEST_COMMENTS,
+    REQUEST_OTHER_DESTINATIONS,
+    REQUEST_REASONS,
+  ];
+
+  it("18 descrições, 6 comentários, 2 destinos de texto livre e 2 motivos, sem repetir dentro de cada lista", () => {
+    expect(REQUEST_DESCRIPTIONS).toHaveLength(18);
+    expect(REQUEST_COMMENTS).toHaveLength(6);
+    expect(REQUEST_OTHER_DESTINATIONS).toHaveLength(2);
+    expect(REQUEST_REASONS).toHaveLength(2);
+    for (const list of LISTS) {
+      expect(new Set(list).size).toBe(list.length);
+    }
+  });
+
+  it("cada texto cabe no limite do app e não é só espaço", () => {
+    const limits = [
+      [REQUEST_DESCRIPTIONS, DESCRIPTION_MAX_LENGTH],
+      [REQUEST_COMMENTS, COMMENT_MAX_LENGTH],
+      [REQUEST_OTHER_DESTINATIONS, DESTINATION_OTHER_MAX_LENGTH],
+      [REQUEST_REASONS, CANCEL_REASON_MAX_LENGTH],
+    ] as const;
+    for (const [list, max] of limits) {
+      for (const text of list) {
+        expect(text.trim()).not.toBe("");
+        expect(text.length).toBeLessThanOrEqual(max);
+      }
+    }
+  });
+
+  it("o primeiro motivo é o cancelReason do mundo; o destino de texto livre nunca repete um destino da lista", () => {
+    expect(REQUEST_REASONS[0]).toBe(VISUAL_TEXTS.cancelReason);
+    for (const other of REQUEST_OTHER_DESTINATIONS) {
+      expect(VISUAL_DESTINATIONS).not.toContain(other);
+    }
+  });
+
+  it("as quatro listas são imutáveis", () => {
+    for (const list of LISTS) {
+      expect(Object.isFrozen(list)).toBe(true);
+    }
   });
 });
 

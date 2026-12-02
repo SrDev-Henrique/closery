@@ -167,26 +167,16 @@ describe(".context/pendencias.md", () => {
     ).toBe(true);
   });
 
-  it("Fase 4: P44, P46 e P47 entraram como Aberto, não triado", () => {
-    for (const id of ["P44", "P46", "P47"]) {
+  it("Fase 4: P44 e P47 entraram como Aberto, não triado (a P46 fechou na Solicitações refeita)", () => {
+    for (const id of ["P44", "P47"]) {
       const entry = entries.get(id);
       expect(entry?.state, id).toBe("Aberto, não triado");
       expect(entry?.section, id).toBe("1");
     }
   });
 
-  it("Fase 5: P53 a P61 entraram como Aberto, não triado", () => {
-    for (const id of [
-      "P53",
-      "P54",
-      "P55",
-      "P56",
-      "P57",
-      "P58",
-      "P59",
-      "P60",
-      "P61",
-    ]) {
+  it("Fase 5: P53 a P61 entraram como Aberto, não triado (menos a P56, fechada na Solicitações refeita)", () => {
+    for (const id of ["P53", "P54", "P55", "P57", "P58", "P59", "P60", "P61"]) {
       const entry = entries.get(id);
       expect(entry?.state, id).toBe("Aberto, não triado");
       expect(entry?.section, id).toBe("1");
@@ -297,5 +287,25 @@ describe(".context/pendencias.md", () => {
     expect(entry?.section).toBe("5");
     expect(index.get("P118")).toBe("Resolvido");
     expect(entry?.updates).toContain("2026-11-28");
+  });
+
+  it("Solicitações refeita: P46, P50 e P56 resolvidas em 2026-12-02", () => {
+    for (const id of ["P46", "P50", "P56"]) {
+      const entry = entries.get(id);
+      expect(entry?.state, id).toBe("Resolvido");
+      expect(entry?.section, id).toBe("5");
+      expect(index.get(id), `${id}: índice`).toBe("Resolvido");
+      expect(entry?.updates, id).toContain("2026-12-02");
+    }
+  });
+
+  it("Solicitações refeita: P61 e P122 ganharam Atualização e seguem abertas; P131 entrou", () => {
+    for (const id of ["P61", "P122", "P131"]) {
+      const entry = entries.get(id);
+      expect(entry?.state, id).toBe("Aberto, não triado");
+      expect(entry?.section, id).toBe("1");
+    }
+    expect(entries.get("P61")?.updates).toContain("2026-12-02");
+    expect(entries.get("P122")?.updates).toContain("2026-12-02");
   });
 });

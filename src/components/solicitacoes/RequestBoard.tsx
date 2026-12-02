@@ -1,24 +1,31 @@
 "use client";
 
-import { useState } from "react";
-
-import { Button } from "@/components/ui/button";
-import { FieldLegend, FieldSet } from "@/components/ui/field";
 import { CLOSED_WINDOW_DAYS } from "@/features/requests/limits";
-import {
-  BOARD_STATUSES,
-  REQUEST_STATUS_LABEL,
-} from "@/features/requests/status";
+import { BOARD_STATUSES } from "@/features/requests/status";
 import type { BoardStatus, RequestGroup } from "@/features/requests/types";
-import { cn } from "@/lib/utils";
 
 import { RequestColumn } from "./RequestColumn";
+import { useBoardDrag } from "./useBoardDrag";
 import { useRequestMove } from "./useRequestMove";
 
-// Quadro: três colunas lado a lado a partir de `lg`, empilhadas entre `md` e
-// `lg`; abaixo de `md` uma coluna por vez, escolhida pelos botões. O seletor é
-// SÓ CSS (as três colunas ficam montadas): o servidor não sabe a largura da
-// tela, então nada aqui usa matchMedia (a hidratação divergiria).
+// O trilho do Quadro (spec §6.4, SE-E11), tudo em CSS: o servidor não sabe a largura da tela, então nada aqui
+// usa matchMedia nem mede em JS (a hidratação divergiria). Grade em coluna com snap horizontal e sem barra;
+// colunas de 340, `minmax(0,1fr)` quando a ÁREA ÚTIL (o `@container/main`, que inclui o padding) tem 1020 ou
+// mais, e 86% no celular (a próxima coluna aparece na borda); gap de 14 (10 no celular). `--pad` é o padding
+// do layout (40, 16 no celular): a sangria até a borda é `margin-inline` negativa com o mesmo `padding` e o
+// `scroll-padding` iguais. O trilho cresce até 1480 por margem negativa local: a largura do conteúdo é
+// min(1240, área útil) - 2·pad, o trilho quer min(1480, área útil), e a margem é a metade da diferença
+// (com área útil até 1240 dá exatamente -pad). As três colunas sempre lado a lado e montadas. `relative` faz do
+// trilho o bloco de contenção dos filhos absolutos (o `sr-only` do total): sem ele escapam do recorte do
+// overflow e alargam a página; a rolagem é só do trilho.
+const RAIL_CLASS = [
+  "relative grid grid-flow-col items-start gap-3.5 max-md:gap-2.5",
+  "auto-cols-[340px] max-md:auto-cols-[86%] @min-[1020px]/main:auto-cols-[minmax(0,1fr)]",
+  "snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+  "[--pad:40px] max-md:[--pad:16px] px-(--pad) scroll-px-(--pad) pb-1",
+  "mx-[calc((min(1240px,100cqw)_-_2*var(--pad)_-_min(1480px,100cqw))/2)]",
+].join(" ");
+
 export function RequestBoard({
   groups,
   moreHrefs,
@@ -31,43 +38,26 @@ export function RequestBoard({
   closedWindow: boolean;
 }) {
   const view = useRequestMove(groups);
-  const [chosen, setChosen] = useState<BoardStatus>("requested");
+  // Arrastar é só um atalho (WCAG 2.5.7): soltar chama o mesmo `move` do botão "Mover para…".
+  const drag = useBoardDrag((request, to) => view.move(request, to));
 
   return (
-    <div className="flex flex-col gap-4">
-      <FieldSet className="md:hidden">
-        <FieldLegend className="sr-only">Coluna</FieldLegend>
-        <div className="flex flex-wrap gap-2">
-          {BOARD_STATUSES.map((status) => (
-            <Button
-              key={status}
-              type="button"
-              variant={status === chosen ? "default" : "outline"}
-              aria-pressed={status === chosen}
-              onClick={() => setChosen(status)}
-            >
-              {`${REQUEST_STATUS_LABEL[status]} (${view.groups[status].total})`}
-            </Button>
-          ))}
-        </div>
-      </FieldSet>
-      <div className="grid items-start gap-4 lg:grid-cols-3">
-        {BOARD_STATUSES.map((status) => (
-          <RequestColumn
-            key={status}
-            group={view.groups[status]}
-            moreHref={moreHrefs[status]}
-            showSector={showSector}
-            note={
-              status === "delivered" && closedWindow
-                ? `Últimos ${CLOSED_WINDOW_DAYS} dias`
-                : null
-            }
-            onMove={view.move}
-            className={cn(status !== chosen && "max-md:hidden")}
-          />
-        ))}
-      </div>
+    <div data-slot="request-board" className={RAIL_CLASS}>
+      {BOARD_STATUSES.map((status) => (
+        <RequestColumn
+          key={status}
+          group={view.groups[status]}
+          moreHref={moreHrefs[status]}
+          showSector={showSector}
+          note={
+            status === "delivered" && closedWindow
+              ? `Últimos ${CLOSED_WINDOW_DAYS} dias`
+              : null
+          }
+          onMove={view.move}
+          drag={drag}
+        />
+      ))}
     </div>
   );
 }

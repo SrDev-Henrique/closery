@@ -50,6 +50,10 @@
   --color-thumb: var(--thumb);
   --color-thumb-foreground: var(--thumb-foreground);
   --color-frame: var(--frame);
+  --color-column: var(--column);
+  /* A sombra do cartão do Quadro muda com o tema: o valor mora em --card-shadow (:root e .dark). Um `--shadow-card`
+     no @theme comum seria copiado para dentro da classe e o `.dark` nunca o alcançaria. */
+  --shadow-card: var(--card-shadow);
   --color-on-pastel: var(--on-pastel);
   --color-on-pastel-ink: var(--on-pastel-ink);
   --color-on-pastel-muted: var(--on-pastel-muted);
@@ -155,6 +159,9 @@
   --thumb: #ffffff;
   --thumb-foreground: #1c1b19;
   --frame: #1c1b19;
+  /* O Quadro de Solicitações (handoff #4, README `--col` e `--cardSh`): fundo da coluna e sombra do cartão. */
+  --column: #ebe7de;
+  --card-shadow: 0 1px 2px rgba(28, 27, 25, 0.06);
 
   /*
    * Cores fixas: iguais nos dois temas, por isso só aqui (o .dark herda; o guarda
@@ -241,6 +248,9 @@
   --thumb: #f2efe8;
   --thumb-foreground: #1c1b19;
   --frame: #0f0e0d;
+  --column: #222120;
+  /* "Nenhuma sombra" é `0 0 #0000`, nunca `none`: o box-shadow do Tailwind é uma lista e um `none` nela invalida o anel. */
+  --card-shadow: 0 0 #0000;
 }
 
 @layer base {

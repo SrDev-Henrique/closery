@@ -458,6 +458,7 @@ const THEMED_TOKENS = [
   "thumb",
   "thumb-foreground",
   "frame",
+  "column",
   "menu",
   "danger",
   "danger-hover",
@@ -578,6 +579,22 @@ describe("estrutura do globals.css", () => {
       /--shadow-toast:\s*0 16px 40px rgba\(0, 0, 0, 0?\.35\)\s*;/,
     );
   });
+
+  it("--shadow-card (os cartões do Quadro): sombra sutil no claro, nenhuma no escuro, pela ponte do @theme inline", () => {
+    // O valor mora em --card-shadow (um `@theme` comum seria copiado para dentro da classe e o `.dark` não o alcançaria).
+    expect(blockOf(css, "@theme inline")).toMatch(
+      /--shadow-card:\s*var\(\s*--card-shadow\s*\)\s*;/,
+    );
+    expect(blockOf(css, ":root")).toMatch(
+      /--card-shadow:\s*0 1px 2px rgba\(28, 27, 25, 0?\.06\)\s*;/,
+    );
+    // `0 0 #0000`, e não `none`: o box-shadow do Tailwind é uma lista e um `none` nela invalida o anel.
+    expect(blockOf(css, ".dark")).toMatch(/--card-shadow:\s*0 0 #0000\s*;/);
+  });
+
+  it("o @theme comum não define --shadow-card (a classe leria o valor fixo e o escuro mostraria a sombra)", () => {
+    expect(blockOf(css, "@theme")).not.toMatch(/--shadow-card:/);
+  });
 });
 
 describe("celular é abaixo de 860px (C-V3)", () => {
@@ -635,6 +652,7 @@ const SPEC: Record<string, Record<string, string>> = {
     thumb: "#ffffff",
     "thumb-foreground": "#1c1b19",
     frame: "#1c1b19",
+    column: "#ebe7de",
     danger: "#fbe3df",
     "danger-hover": "#f7d3cd",
     "danger-foreground": "#b80000",
@@ -654,6 +672,7 @@ const SPEC: Record<string, Record<string, string>> = {
     thumb: "#f2efe8",
     "thumb-foreground": "#1c1b19",
     frame: "#0f0e0d",
+    column: "#222120",
     danger: "#3a1f1b",
     "danger-hover": "#4a2621",
     "danger-foreground": "#ff9393",
@@ -798,6 +817,10 @@ const SURFACE_PAIRS: [string, string][] = [
   // repouso e no hover (7,08 e 6,19 no escuro; 5,65 e 4,99 no claro).
   ["danger-foreground", "danger"],
   ["danger-foreground", "danger-hover"],
+  // O Quadro de Solicitações (handoff #4, T10): o título e o texto da coluna (`foreground`, 14,00 e 13,95) e a nota
+  // "Últimos 30 dias" e o vazio da coluna (`muted-foreground`, 6,48 e 4,84) sobre `--column`.
+  ["foreground", "column"],
+  ["muted-foreground", "column"],
 ];
 
 for (const [theme, selector] of THEMES) {
@@ -1085,6 +1108,44 @@ describe("pares da spec §4.1 que as peças da passagem refeita usam", () => {
     ["danger-foreground", "danger-hover"],
   ] as const)("%s sobre %s está em SURFACE_PAIRS", (fg, bg) => {
     expect(SURFACE_PAIRS).toContainEqual([fg, bg]);
+  });
+});
+
+// ---------------------------------------------------------------- o Quadro de Solicitações (handoff #4, T10)
+describe("pares do Quadro de Solicitações (--column): o guarda das superfícies os mede", () => {
+  it.each([
+    ["foreground", "column"],
+    ["muted-foreground", "column"],
+    ["foreground", "card"],
+  ] as const)("%s sobre %s está em SURFACE_PAIRS", (fg, bg) => {
+    expect(SURFACE_PAIRS).toContainEqual([fg, bg]);
+  });
+});
+
+/**
+ * Piso de separação do círculo neutro da Solicitada sobre a coluna. Não é texto (o ícone `foreground` sobre `card`
+ * carrega o sentido, 13:1 e 17:1): é o piso para o círculo não sumir. Fica abaixo do menor par que a T10 aceita
+ * (`--card` sobre `--column`, 1,08 no escuro) e acima do 1,00 do `--accent` no claro, que é a razão da troca.
+ */
+const COLUMN_CIRCLE_MIN = 1.05;
+
+for (const [theme, selector] of THEMES) {
+  describe(`círculo neutro da Solicitada sobre a coluna — tema ${theme}`, () => {
+    const token = (name: string) => solid(readToken(css, selector, name), name);
+
+    it("--card se separa de --column (≥1,05:1)", () => {
+      expect(contrast(token("card"), token("column"))).toBeGreaterThanOrEqual(
+        COLUMN_CIRCLE_MIN,
+      );
+    });
+  });
+}
+
+describe("caso negativo: o círculo neutro em --accent sumiria sobre a coluna no claro (por isso --card, T10)", () => {
+  it("claro: --accent e --column têm o mesmo valor (1,00:1) e ficam abaixo do piso", () => {
+    const accent = solid(readToken(css, ":root", "accent"), "accent");
+    const column = solid(readToken(css, ":root", "column"), "column");
+    expect(contrast(accent, column)).toBeLessThan(COLUMN_CIRCLE_MIN);
   });
 });
 
@@ -1866,3 +1927,56 @@ describe("leitura das classes do HTML estático (P109)", () => {
     expect(() => groupName(["group/a", "group/b"])).toThrow("achei 2");
   });
 });
+
+// ---------------------------------------------------------------- contraste: SwitchRow
+/**
+ * `SwitchRow` ("Só as paradas", Solicitações refeita, Task 6): o rótulo, a descrição e o ícone são texto
+ * sobre a linha `accent` (4,5:1); o botão e o trilho ligado são componente de interface (3:1, WCAG
+ * 1.4.11). O trilho desligado (`seg` sobre `accent`, 1,07 claro / 1,18 escuro) é decorativo: o estado
+ * é carregado pelo botão desligado sobre a linha e sobre o trilho.
+ */
+const SWITCH_ROW_PAIRS: readonly (readonly [string, string, number, string])[] =
+  [
+    ["foreground", "accent", TEXT_MIN, "o rótulo sobre a linha"],
+    ["muted-foreground", "accent", TEXT_MIN, "a descrição sobre a linha"],
+    ["warning-foreground", "accent", TEXT_MIN, "o ícone sobre a linha"],
+    [
+      "muted-foreground",
+      "accent",
+      NON_TEXT_MIN,
+      "o botão desligado sobre a linha",
+    ],
+    [
+      "muted-foreground",
+      "seg",
+      NON_TEXT_MIN,
+      "o botão desligado sobre o trilho desligado",
+    ],
+    [
+      "warning-foreground",
+      "accent",
+      NON_TEXT_MIN,
+      "o trilho ligado sobre a linha",
+    ],
+    [
+      "card",
+      "warning-foreground",
+      NON_TEXT_MIN,
+      "o botão ligado sobre o trilho ligado",
+    ],
+  ];
+
+for (const [theme, selector] of THEMES) {
+  describe(`contraste do SwitchRow — tema ${theme}`, () => {
+    it.each(SWITCH_ROW_PAIRS)("%s sobre %s (≥%s): %s", (fg, bg, min) => {
+      const ratio = contrast(
+        solid(readToken(css, selector, fg), fg),
+        solid(readToken(css, selector, bg), bg),
+      );
+      expect(
+        ratio,
+        `${fg} sobre ${bg}: ${ratio.toFixed(2)}:1`,
+      ).toBeGreaterThanOrEqual(min);
+    });
+  });
+}

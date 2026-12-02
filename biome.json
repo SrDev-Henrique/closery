@@ -49,6 +49,17 @@
           }
         }
       }
+    },
+    {
+      "includes": ["src/components/solicitacoes/RequestTable.tsx"],
+      "linter": {
+        "rules": {
+          "a11y": {
+            "useSemanticElements": "off",
+            "useFocusableInteractive": "off"
+          }
+        }
+      }
     }
   ],
   "assist": {

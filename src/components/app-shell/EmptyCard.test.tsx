@@ -348,4 +348,95 @@ describe("EmptyCard avatarSize=64 (o 'sem itens' em cartão)", () => {
       "bg-primary",
     );
   });
+
+  it('copy="relaxed": a coluna de texto tem 560 no máximo e a descrição, leading 1,5 e text-pretty (o vazio de Solicitações)', () => {
+    const { container } = render(
+      <EmptyCard
+        title="Vazio."
+        description="Explica."
+        avatarSrc={SRC}
+        copy="relaxed"
+      />,
+    );
+    const heading = screen.getByRole("heading", { level: 2 });
+    expect(heading.parentElement).toHaveClass(
+      "flex",
+      "flex-col",
+      "gap-1.5",
+      "max-w-[560px]",
+    );
+    const description = screen.getByText("Explica.");
+    expect(description).toHaveClass(
+      "text-[15px]",
+      "leading-[1.5]",
+      "text-pretty",
+      "text-muted-foreground",
+    );
+    expect(description).not.toHaveClass("leading-[normal]");
+    expect(container.firstElementChild).toHaveClass(
+      "gap-4",
+      "rounded-[32px]",
+      "bg-card",
+      "p-8",
+      "max-md:p-5.5",
+    );
+    expect(heading).toHaveClass("text-[28px]", "leading-[1.1]");
+    expect(container.querySelector('[data-slot="user-avatar"]')).toHaveClass(
+      "size-[84px]",
+    );
+  });
+
+  it('sem copy, ou com copy="default", o cartão de hoje não muda (sem 560, descrição em leading normal)', () => {
+    for (const props of [{}, { copy: "default" as const }]) {
+      const { unmount } = render(
+        <EmptyCard
+          title="Vazio."
+          description="Explica."
+          avatarSrc={SRC}
+          {...props}
+        />,
+      );
+      const heading = screen.getByRole("heading", { level: 2 });
+      expect(heading.parentElement).not.toHaveClass("max-w-[560px]");
+      expect(screen.getByText("Explica.")).toHaveClass("leading-[normal]");
+      expect(screen.getByText("Explica.")).not.toHaveClass("text-pretty");
+      unmount();
+    }
+  });
+
+  it('copy="relaxed" é ignorado no tom sector e no avatar de 64 (cada um tem a sua medida)', () => {
+    const { rerender } = render(
+      <EmptyCard
+        title="Vazio."
+        description="Explica."
+        avatarSrc={SRC}
+        tone="sector"
+        color="lilac"
+        copy="relaxed"
+      />,
+    );
+    expect(screen.getByRole("heading", { level: 2 })).toHaveClass(
+      "text-[32px]",
+      "leading-[1.05]",
+    );
+    expect(
+      screen.getByRole("heading", { level: 2 }).parentElement,
+    ).not.toHaveClass("max-w-[560px]");
+    rerender(
+      <EmptyCard
+        title="Vazio."
+        description="Explica."
+        avatarSrc={SRC}
+        avatarSize={64}
+        copy="relaxed"
+      />,
+    );
+    expect(screen.getByRole("heading", { level: 2 })).toHaveClass(
+      "text-[26px]",
+    );
+    expect(screen.getByText("Explica.")).toHaveClass(
+      "max-w-[520px]",
+      "leading-[1.5]",
+    );
+  });
 });

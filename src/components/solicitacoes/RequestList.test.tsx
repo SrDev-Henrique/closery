@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ok } from "@/features/admin/result";
 import type { RequestStatus } from "@/features/requests/types";
+import { SECTOR_COLORS } from "@/features/sectors/colors";
 import { requestGroups, requestListItem } from "../../../test/requestCards";
 import { RequestList } from "./RequestList";
 
@@ -20,7 +21,9 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: mocks.refresh, replace: mocks.replace }),
   unstable_rethrow: () => {},
 }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("sonner", () => ({
+  toast: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() },
+}));
 
 const NO_MORE: Record<RequestStatus, string | null> = {
   requested: null,
@@ -175,5 +178,73 @@ describe("RequestList", () => {
         name: "Carregar mais",
       }),
     ).toBeNull();
+  });
+
+  it("as quatro seções são da variante list", () => {
+    setup();
+
+    for (const name of [
+      "Solicitada",
+      "Em separação / Trânsito",
+      "Entregue",
+      "Cancelada",
+    ]) {
+      expect(group(name)).toHaveAttribute("data-variant", "list");
+    }
+  });
+
+  it("a linha traz o avatar de quem criou, pela rota de avatares", () => {
+    const creator = "55555555-5555-4555-8555-555555555555";
+    setup(requestGroups([requestListItem({ createdById: creator })]));
+
+    const image = document.querySelector('[data-slot="user-avatar"] img');
+    expect(image).toHaveAttribute("src", `/api/avatar/v1/${creator}`);
+  });
+
+  it("cada grupo é um cartão de linhas e o vazio é um bloco tracejado", () => {
+    setup(requestGroups([requestListItem()]));
+
+    expect(within(group("Solicitada")).getByRole("list")).toHaveClass(
+      "rounded-[28px]",
+      "bg-card",
+    );
+    expect(
+      within(group("Cancelada")).getByText("Nenhuma solicitação."),
+    ).toHaveClass("border-dashed");
+  });
+
+  it("Todos os setores: cinco setores, cada chip com o seu nome e a sua cor", () => {
+    const rows = SECTOR_COLORS.map((color, index) =>
+      requestListItem({
+        description: `Linha ${index}`,
+        sectorName: `Setor ${index}`,
+        sectorColor: color,
+      }),
+    );
+    setup(requestGroups(rows), { showSector: true });
+
+    for (const [index] of SECTOR_COLORS.entries()) {
+      expect(screen.getByText(`Setor ${index}`)).toBeInTheDocument();
+    }
+  });
+
+  it("Carregar mais fica à esquerda, ao lado do `2 de 30`", () => {
+    setup(
+      requestGroups([requestListItem(), requestListItem()], { requested: 30 }),
+      {
+        moreHrefs: {
+          ...NO_MORE,
+          requested: "/solicitacoes?mais_solicitada=40",
+        },
+      },
+    );
+
+    const more = within(group("Solicitada")).getByRole("button", {
+      name: "Carregar mais",
+    });
+    expect(more.closest("div")).toHaveClass("flex-row");
+    expect(
+      within(group("Solicitada")).getByText("2 de 30"),
+    ).toBeInTheDocument();
   });
 });

@@ -34,6 +34,12 @@ describe("StaleBadge", () => {
     );
   });
 
+  it("repassa className ao selo (o cartão do Quadro usa pl-[9px] para igualar o protótipo)", () => {
+    render(<StaleBadge days={3} size="lg" className="pl-[9px]" />);
+
+    expect(screen.getByText("Parada há 3 dias")).toHaveClass("pl-[9px]");
+  });
+
   it("singular: 'Parada há 1 dia'", () => {
     render(<StaleBadge days={1} />);
 
@@ -53,5 +59,38 @@ describe("StaleBadge", () => {
       /\b(?:bg|text|border)-(?:red|green|blue|yellow|amber|orange|gray|slate|zinc)-\d+/,
     );
     expect(container.innerHTML).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  });
+
+  it("sem size é o de hoje: pílula de 24 (md)", () => {
+    render(<StaleBadge days={5} />);
+
+    const badge = screen.getByText("Parada há 5 dias");
+    expect(badge).toHaveClass("h-6");
+    expect(badge).not.toHaveClass("h-[26px]");
+  });
+
+  it('size="lg" é a pílula de 26, com a mesma cor warning e o ícone', () => {
+    const { container } = render(<StaleBadge days={5} size="lg" />);
+
+    const badge = screen.getByText("Parada há 5 dias");
+    expect(badge).toHaveClass(
+      "h-[26px]",
+      "whitespace-nowrap",
+      "bg-warning",
+      "text-warning-foreground",
+    );
+    expect(badge).not.toHaveClass("h-6");
+    expect(container.querySelector("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+  });
+
+  it('size="lg" mantém o singular e o zero', () => {
+    const { unmount } = render(<StaleBadge days={1} size="lg" />);
+    expect(screen.getByText("Parada há 1 dia")).toHaveClass("h-[26px]");
+    unmount();
+    render(<StaleBadge days={0} size="lg" />);
+    expect(screen.getByText("Parada há 0 dias")).toHaveClass("h-[26px]");
   });
 });

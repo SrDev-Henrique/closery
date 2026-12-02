@@ -1,11 +1,15 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { EmptyState } from "@/components/admin/EmptyState";
+import {
+  EMPTY_CARD_ACTION_CLASS,
+  EmptyCard,
+} from "@/components/app-shell/EmptyCard";
 import { PageHero } from "@/components/app-shell/PageHero";
 import { SectorPicker } from "@/components/passagens/SectorPicker";
 import { db } from "@/db";
 import { isAdmin } from "@/features/authz/authz";
-import { addDays, todayInSaoPaulo } from "@/features/handovers/saoPaulo";
+import { todayInSaoPaulo } from "@/features/handovers/saoPaulo";
 import { resolveScreenSector } from "@/features/handovers/screenSector";
 import { resolveHandoverSector } from "@/features/handovers/sectorChoice";
 import {
@@ -14,11 +18,11 @@ import {
   listFilterItems,
   listRequestCreators,
 } from "@/features/requests/choices";
+import type { RequestFilterChoices } from "@/features/requests/filterOptions";
 import { BOARD_MAX_LIMIT, DESTINATION_OTHER } from "@/features/requests/limits";
 import { getRequestGroups, listRequestTable } from "@/features/requests/lists";
 import {
   buildRequestsHref,
-  clearFiltersHref,
   closedWindowApplies,
   filtersActive,
   moreHref,
@@ -26,9 +30,16 @@ import {
   type RequestFilters,
   viewHrefs,
 } from "@/features/requests/requestFilters";
-import { boardSummary, tableSummary } from "@/features/requests/text";
+import { BOARD_STATUSES } from "@/features/requests/status";
+import {
+  boardSummary,
+  cancelledSummary,
+  tableSummary,
+} from "@/features/requests/text";
 import type { RequestGroups, RequestStatus } from "@/features/requests/types";
+import { viewNote } from "@/features/requests/viewNote";
 import { requireUser } from "@/lib/auth/session";
+import { avatarUrl } from "@/lib/avatarUrl";
 import { REQUEST_STATUSES } from "@/lib/requestStatuses";
 import {
   hrefQuery,
@@ -38,8 +49,17 @@ import {
 
 import { NewRequestDialog } from "./NewRequestDialog";
 import { RequestBoard } from "./RequestBoard";
-import { RequestFiltersForm } from "./RequestFiltersForm";
+import {
+  RequestFiltersBar,
+  RequestFiltersMobileButton,
+} from "./RequestFiltersBar";
+import { RequestFiltersSheet, type SeeTotal } from "./RequestFiltersSheet";
 import { RequestList } from "./RequestList";
+import {
+  ClearRequestFiltersButton,
+  RequestsPendingArea,
+  RequestsScope,
+} from "./RequestsScope";
 import { RequestTable } from "./RequestTable";
 import { RequestViewSwitcher } from "./RequestViewSwitcher";
 
@@ -49,17 +69,34 @@ type RequestsScreenProps = {
 
 const TITLE = "Solicitações";
 
-function Header({
+// Distâncias do protótipo (medidas.md §1; as mesmas de Passagens). A tela é uma coluna sem `gap`: cada bloco leva a
+// margem de topo, e um bloco ausente (operador sem seletor) não deixa gap fantasma. O topo (28; 12 no celular) é o
+// `pt-7` do hero.
+const AFTER_HERO = "mt-7 max-md:mt-5"; // descrição → seletor de setor (28; 20 no celular)
+const BEFORE_FILTERS = "mt-8 max-md:mt-6"; // seletor (ou descrição) → busca (32; 24 no celular)
+
+/**
+ * O invólucro de todos os estados da tela (com lista, sem setor, setor inativo, nenhum setor): o mesmo hero com o mesmo
+ * padding, para a tela não pular ao trocar de estado. A ação (Nova solicitação) fica à direita do título.
+ */
+function Shell({
   subtitle,
   action,
+  children,
 }: {
   subtitle?: string;
   action?: ReactNode;
+  children: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <PageHero title={TITLE} subtitle={subtitle} />
-      {action}
+    <div className="flex flex-col">
+      <PageHero
+        title={TITLE}
+        subtitle={subtitle}
+        action={action}
+        className="pt-7"
+      />
+      {children}
     </div>
   );
 }
@@ -85,6 +122,14 @@ function moreHrefs(
   return result;
 }
 
+// O total do "Ver N" vem dos totais do servidor (agregados no SQL), nunca de `rows.length`.
+function sumTotals(
+  groups: RequestGroups,
+  statuses: readonly RequestStatus[],
+): number {
+  return statuses.reduce((sum, status) => sum + groups[status].total, 0);
+}
+
 export async function RequestsScreen({ searchParams }: RequestsScreenProps) {
   const actor = await requireUser();
   const params = await searchParams;
@@ -101,33 +146,46 @@ export async function RequestsScreen({ searchParams }: RequestsScreenProps) {
   });
   if (screen.kind === "none") {
     return (
-      <div className="flex flex-col gap-6">
-        <Header />
-        <EmptyState
-          title="Nenhum setor ativo."
-          description="Cadastre ou reative um setor para usar as solicitações."
-          action={{ label: "Ir para Setores", href: "/admin/setores" }}
-        />
-      </div>
+      <Shell>
+        <div data-slot="requests-empty" className={AFTER_HERO}>
+          <EmptyCard
+            title="Nenhum setor ativo."
+            description="Cadastre ou reative um setor para usar as solicitações."
+            avatarSrc={avatarUrl("vazio-lilac")}
+            copy="relaxed"
+            action={
+              <Link href="/admin/setores" className={EMPTY_CARD_ACTION_CLASS}>
+                Ir para Setores
+              </Link>
+            }
+          />
+        </div>
+      </Shell>
     );
   }
   if (screen.kind === "missing" || screen.kind === "inactive") {
     return (
-      <div className="flex flex-col gap-6">
-        <Header />
-        <EmptyState
-          title="Seu setor está inativo."
-          description="Peça a um administrador para reativá-lo."
-        />
-      </div>
+      <Shell>
+        <div data-slot="requests-empty" className={AFTER_HERO}>
+          <EmptyCard
+            title="Seu setor está inativo."
+            description="Peça a um administrador para reativá-lo."
+            avatarSrc={avatarUrl("vazio-lilac")}
+            copy="relaxed"
+          />
+        </div>
+      </Shell>
     );
   }
 
   const { sectorId, sectorParam, sectors, cookie } = screen;
 
+  // O destino escolhido entra na lista mesmo além do teto de escolhas (P56); "outro" não é um destino da lista.
+  const selectedDestination =
+    parsed.destination === DESTINATION_OTHER ? null : parsed.destination;
   const [creators, destinations, items] = await Promise.all([
     listRequestCreators(db, actor, sectorId),
-    listFilterDestinations(db),
+    listFilterDestinations(db, selectedDestination),
     listFilterItems(db, actor, sectorId, parsed.itemId),
   ]);
 
@@ -159,6 +217,7 @@ export async function RequestsScreen({ searchParams }: RequestsScreenProps) {
         path="/solicitacoes"
         allowAll
         query={hrefQuery(buildRequestsHref(filters))}
+        layout="fit"
       />
     );
   const showSector = admin && sectorId === null;
@@ -188,58 +247,73 @@ export async function RequestsScreen({ searchParams }: RequestsScreenProps) {
   // Status = Cancelada a Lista ocupa o lugar dele (corpo e seletor concordam).
   const shownView =
     table === null && filters.status === "cancelled" ? "list" : filters.view;
+  // Com Status = Cancelada fora da Tabela os três primeiros totais são zero: o subtítulo conta só as canceladas.
   const subtitle =
     table !== null
       ? tableSummary(table.total)
-      : groups !== null
-        ? boardSummary(
-            {
-              requested: groups.requested.total,
-              in_transit: groups.in_transit.total,
-              delivered: groups.delivered.total,
-            },
-            closedWindow,
-          )
-        : undefined;
+      : groups === null
+        ? undefined
+        : filters.status === "cancelled"
+          ? cancelledSummary(groups.cancelled.total, closedWindow)
+          : boardSummary(
+              {
+                requested: groups.requested.total,
+                in_transit: groups.in_transit.total,
+                delivered: groups.delivered.total,
+              },
+              closedWindow,
+            );
   const empty =
     table !== null
       ? table.total === 0
       : groups !== null &&
         REQUEST_STATUSES.every((status) => groups[status].total === 0);
 
-  // Os filtros do formulário nunca começam em branco: o intervalo abre com a
-  // última semana quando o período ainda é "Todo o período".
-  const formFilters: RequestFilters = {
-    ...filters,
-    from: filters.from ?? addDays(today, -6),
-    to: filters.to ?? today,
-    delivery: {
-      ...filters.delivery,
-      from: filters.delivery.from ?? addDays(today, -6),
-      to: filters.delivery.to ?? today,
-    },
-  };
   const hrefs = viewHrefs(filters, extras);
+
+  // As escolhas do sheet e das pílulas. Em "Todos os setores" o item de nome repetido leva o setor no rótulo.
+  const filterChoices: RequestFilterChoices = {
+    destinations,
+    creators,
+    items,
+    allSectors: showSector,
+  };
+  // "Ver N solicitações": o total da visão que aparece. Sem `visao` as duas visões vão no DOM, então os dois totais
+  // (Quadro: as três colunas; Lista: os quatro grupos) e a CSS escolhe (SE-E23).
+  let seeTotal: SeeTotal = 0;
+  if (table !== null) {
+    seeTotal = table.total;
+  } else if (groups !== null) {
+    const board = sumTotals(groups, BOARD_STATUSES);
+    const list = sumTotals(groups, REQUEST_STATUSES);
+    seeTotal =
+      shownView === null
+        ? { board, list }
+        : shownView === "board"
+          ? board
+          : list;
+  }
 
   let body: ReactNode;
   if (empty) {
     body = filtersActive(filters) ? (
-      <EmptyState
+      <EmptyCard
         title="Nenhuma solicitação com esses filtros."
         description="Mude ou limpe os filtros para ver mais."
-        action={{
-          label: "Limpar filtros",
-          href: clearFiltersHref(filters.view, extras),
-        }}
+        avatarSrc={avatarUrl("vazio-lilac")}
+        copy="relaxed"
+        action={<ClearRequestFiltersButton variant="pill" />}
       />
     ) : (
-      <EmptyState
+      <EmptyCard
         title="Nenhuma solicitação para mostrar."
         description={
           table !== null
             ? "Use “Nova solicitação” para criar uma."
             : "Aparecem aqui as abertas e as entregues ou canceladas nos últimos 30 dias. Use “Nova solicitação” para criar uma."
         }
+        avatarSrc={avatarUrl("vazio-lilac")}
+        copy="relaxed"
       />
     );
   } else if (table !== null) {
@@ -283,45 +357,69 @@ export async function RequestsScreen({ searchParams }: RequestsScreenProps) {
       );
   }
 
+  // Sem `visao` o servidor não sabe a largura: dois seletores, um por largura (só CSS, pela classe do invólucro), cada
+  // um com a nota da própria visão.
+  const switchers =
+    shownView === null ? (
+      <>
+        <RequestViewSwitcher
+          current="list"
+          hrefs={hrefs}
+          note={viewNote("list", closedWindow)}
+          className="md:hidden"
+        />
+        <RequestViewSwitcher
+          current="board"
+          hrefs={hrefs}
+          note={viewNote("board", closedWindow)}
+          className="hidden md:flex"
+        />
+      </>
+    ) : (
+      <RequestViewSwitcher
+        current={shownView}
+        hrefs={hrefs}
+        note={viewNote(shownView, closedWindow)}
+      />
+    );
+
   return (
-    <div className="flex flex-col gap-6">
-      <Header
+    <RequestsScope filters={filters} extras={extras}>
+      <Shell
         subtitle={subtitle}
         action={
-          <NewRequestDialog
-            sectors={formSectors}
-            initialSectorId={initialSectorId}
-            choices={choices}
-            originRef={null}
-          />
+          <div className="flex items-center gap-2">
+            <RequestFiltersMobileButton />
+            <NewRequestDialog
+              trigger="hero"
+              sectors={formSectors}
+              initialSectorId={initialSectorId}
+              choices={choices}
+              originRef={null}
+            />
+          </div>
         }
-      />
-      {picker}
-      <RequestFiltersForm
-        key={buildRequestsHref(filters, extras)}
-        filters={formFilters}
-        destinations={destinations}
-        creators={creators}
-        items={items}
-        sectorParam={sectorParam}
-      />
-      {shownView === null ? (
-        <>
-          <RequestViewSwitcher
-            current="list"
-            hrefs={hrefs}
-            className="md:hidden"
-          />
-          <RequestViewSwitcher
-            current="board"
-            hrefs={hrefs}
-            className="hidden md:flex"
-          />
-        </>
-      ) : (
-        <RequestViewSwitcher current={shownView} hrefs={hrefs} />
-      )}
-      {body}
-    </div>
+      >
+        {picker && (
+          <div data-slot="requests-picker" className={AFTER_HERO}>
+            {picker}
+          </div>
+        )}
+        <div data-slot="requests-filters" className={BEFORE_FILTERS}>
+          <RequestFiltersBar choices={filterChoices} />
+        </div>
+        <div data-slot="requests-view" className="mt-4">
+          {switchers}
+        </div>
+        <div data-slot="requests-body" className="mt-5">
+          <RequestsPendingArea>{body}</RequestsPendingArea>
+        </div>
+        <RequestFiltersSheet
+          choices={filterChoices}
+          seeTotal={seeTotal}
+          today={today}
+        />
+      </Shell>
+    </RequestsScope>
   );
 }
