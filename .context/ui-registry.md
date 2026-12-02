@@ -1407,6 +1407,22 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Usa:** `TransitionScope`, `useOptimistic`, `buildRequestsHref`, `viewHrefs`, `resetPaging`, `m` do Motion, `PENDING_OPACITY`, `pendingTransition`, `usePrefersReducedMotion`, `PressButton`, `EMPTY_CARD_ACTION_CLASS`.
 - **Histórico:** 2026-12-01 — criado na Solicitações refeita (Task 10). A tela ainda usa o formulário de hoje (a Task 13 o troca pela barra e pelo sheet); o vazio ainda usa o link "Limpar filtros" (a Task 18 passa ao `ClearRequestFiltersButton pill`).
 
+### RequestSearch
+- **Status:** ✅ pronto (2026-12-01)
+- **Local:** `src/components/solicitacoes/RequestSearch.tsx` (`"use client"`)
+- **Propósito:** a busca sempre visível de Solicitações (README §2, SE-E8): descrição ou destino, aplicada enquanto a pessoa digita, sem botão.
+- **Como funciona:** pílula `bg-card` de 300×44 no desktop e 100%×48 abaixo de 860, padding `0 16`, `Search` de 17 em `muted-foreground`, `<input type="search" aria-label="Busca">` sem borda (15px; 16px no celular, para o iOS não dar zoom), `maxLength` 80 (`SEARCH_MAX_LENGTH`), placeholder "Descrição ou destino"; a cruz nativa do WebKit fica escondida. Lê e escreve pelo `useRequestsScope`: o texto é local e, depois de `SEARCH_DEBOUNCE_MS` (300) sem digitar, `apply({ search: normalizeSearch(texto) })` (`router.replace`, sem rolar, de volta à página 1; o `useDebouncedCommit` só liga com o texto normalizado diferente do filtro do escopo). Enter envia na hora. Com texto, o X de limpar (círculo `accent` de 28, ícone de 12; no celular o botão é de 44 e o círculo fica no mesmo lugar) tem tooltip "Limpar busca", limpa na hora, cancela a pausa e devolve o foco ao campo. A URL manda: uma busca que muda por fora (Limpar filtros, a pílula) esvazia ou troca o campo, exceto quando o texto já normaliza para esse valor ("rede " não perde o espaço). Foco: anel na pílula (`has-[input:focus]`). A busca não conta no contador de filtros (SO-D2) mas faz aparecer "Limpar filtros". Sem movimento próprio além do aperto do X (`PressButton`, `PRESS_SCALE_ICON`).
+- **Usa:** `useRequestsScope`, `useDebouncedCommit`, `normalizeSearch`, `SEARCH_DEBOUNCE_MS`, `SEARCH_MAX_LENGTH`, `PressButton`, `Tooltip`, tokens `card`, `accent`, `muted-foreground`, `ring`.
+- **Histórico:** 2026-12-01 — criado na Solicitações refeita (Task 11), ainda fora da tela (a barra da Task 13 o monta).
+
+### ActiveFilterChips
+- **Status:** ✅ pronto (2026-12-01)
+- **Local:** `src/components/solicitacoes/ActiveFilterChips.tsx` (`"use client"`)
+- **Propósito:** as pílulas dos filtros ativos do desktop (README §2, SE-E9), cada uma removível sozinha.
+- **Como funciona:** uma `PressButton` por item de `activeRequestFilters(filters, choices)` (puro, na ordem dele): 44 de altura, `max-w-[300px]`, padding `0 12 0 16`, gap 8, `bg-card` com hover `accent`, rótulo em Geist Mono 11 maiúsculo `muted-foreground`, valor em Satoshi 700 14 com reticências e um `X` decorativo de 13. `aria-label` "Remover filtro {rótulo}: {valor}". Clicar chama `apply(chip.reset)` do `RequestsScope`: o filtro some na hora (otimista), a URL perde só ele (`router.replace`), e a visão, o setor e a busca ficam, na página 1. Sem filtro ativo devolve `null`; com filtros devolve os botões soltos (a barra é a linha `flex-wrap` e esconde as pílulas abaixo de 860). A busca nunca vira pílula. Sem animação de entrada (nada anima na carga). Foco por contorno (`focus-visible:outline-solid` + anel).
+- **Usa:** `useRequestsScope`, `activeRequestFilters`, `RequestFilterChoices`, `PressButton`, tokens `card`, `accent`, `muted-foreground`, `ring`.
+- **Histórico:** 2026-12-01 — criado na Solicitações refeita (Task 11), ainda fora da tela (a barra da Task 13 o monta).
+
 ### useRequestMove
 - **Status:** ✅ pronto (2026-11-24)
 - **Local:** `src/components/solicitacoes/useRequestMove.ts`
