@@ -1268,7 +1268,17 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Propósito:** filtros do histórico no celular (abaixo de 860px), em folha presa embaixo.
 - **Como funciona:** `Sheet` do Base UI (`side="bottom"`, `motionKind="drawer"`), `max-height: 86%`, raio `32px 32px 0 0`, `--shadow-sheet`, scrim `--color-scrim`; alça, topo com "Filtros" e fechar com área de toque de 44px (`size-11`, `-my-0.5 -mr-0.5`) e círculo de 40px alinhado à borda, corpo rolável com `PeriodSegmented variant="sheet"`, chips de Turno/Situação (`RadioGroup`) e lista de Item com `Check`. Rodapé com "Limpar" (esmaecido sem filtro) e "Ver N passagens" (`pluralize`). `router.replace` a cada escolha; foco preso e Esc do Base UI.
 - **Usa:** `FilterSheet`, `ChipGroup`, `CheckList`, `PeriodSegmented`, `DateRangeField`, `HistoryScope`, `historyOptions`, `pluralize`, tokens `card`, `accent`, `primary`, `scrim`, `shadow-sheet`.
-- **Histórico:** 2026-11-28 - Visual de Passagens (Task 10): componente novo. 2026-11-30 — hotfix das regressões (PA-03): mesmo rascunho De/Até do `useRangeDraft`, que segue a URL. 2026-12-01 - Histórico (ambiente de medição): fechar com área de 44px e círculo de 40px alinhado à borda (`-mr-0.5`). 2026-12-01 - Fechamento de Passagens (Task 3): vira só a composição (casco `FilterSheet`, chips `ChipGroup`, lista `CheckList` e opções de `historyOptions`); DOM e classes iguais. 2026-12-01 - Fechamento (Task 12): no Intervalo, DateRangeField skin card logo abaixo do Período; prop today. 2026-12-01 — fechamento do visual de Passagens (Task 14): lê o HistoryScope (a escolha aparece na hora, Ver N segue o total do servidor); perde as props filters e sectorParam, o useTransition e o router. 2026-12-01 — passe de pixel (rodada 2): o rótulo de cada seção tem `leading-none` (12px, como o protótipo; herdava 17px) e o Período e as datas ficam a 10px (`gap-2.5`). 2026-12-01 - Fechamento de Passagens (Task 25): o Usa troca useRangeDraft por DateRangeField e HistoryScope.
+- **Histórico:** 2026-11-28 - Visual de Passagens (Task 10): componente novo. 2026-11-30 — hotfix das regressões (PA-03): mesmo rascunho De/Até do `useRangeDraft`, que segue a URL. 2026-12-01 - Histórico (ambiente de medição): fechar com área de 44px e círculo de 40px alinhado à borda (`-mr-0.5`). 2026-12-01 - Fechamento de Passagens (Task 3): vira só a composição (casco `FilterSheet`, chips `ChipGroup`, lista `CheckList` e opções de `historyOptions`); DOM e classes iguais. 2026-12-01 - Fechamento (Task 12): no Intervalo, DateRangeField skin card logo abaixo do Período; prop today. 2026-12-01 — fechamento do visual de Passagens (Task 14): lê o HistoryScope (a escolha aparece na hora, Ver N segue o total do servidor); perde as props filters e sectorParam, o useTransition e o router. 2026-12-01 — passe de pixel (rodada 2): o rótulo de cada seção tem `leading-none` (12px, como o protótipo; herdava 17px) e o Período e as datas ficam a 10px (`gap-2.5`). 2026-12-01 - Fechamento de Passagens (Task 25): o Usa troca useRangeDraft por DateRangeField e HistoryScope. 2026-12-01 - Solicitações refeita (Task 13): o título de seção passa a vir do `SheetSection` compartilhado (mesmo markup).
+
+### SheetSection
+
+- **Status:** ✅ pronto (2026-12-01)
+- **Local:** `src/components/filters/SheetSection.tsx`
+- **Propósito:** o título de seção de um sheet de filtros (Passagens e Solicitações).
+- **Como funciona:** `<section>` em coluna com gap de 10; eyebrow mono 12, `leading-none`, 500, caixa alta pela CSS,
+  `tracking-[0.06em]`, `--muted-foreground`; depois o controle (`children`).
+- **Usa:** tokens `muted-foreground`.
+- **Histórico:** 2026-12-01 - Solicitações refeita (Task 13): extraído do `HistoryFiltersSheet`, sem mudar um valor visual.
 
 ### FiltersButton
 

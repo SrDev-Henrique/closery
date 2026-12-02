@@ -1,11 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
-
 import { CheckList } from "@/components/filters/CheckList";
 import { ChipGroup } from "@/components/filters/ChipGroup";
 import { DateRangeField } from "@/components/filters/DateRangeField";
 import { FilterSheet } from "@/components/filters/FilterSheet";
+import { SheetSection } from "@/components/filters/SheetSection";
 import { useHistoryScope } from "@/components/passagens/HistoryScope";
 import { PeriodSegmented } from "@/components/passagens/PeriodSegmented";
 import type {
@@ -24,23 +23,6 @@ import type {
   ShiftChoice,
 } from "@/features/handovers/types";
 import { pluralize } from "@/lib/plural";
-
-function SheetSection({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="flex flex-col gap-2.5">
-      <span className="font-mono text-[12px] leading-none font-medium uppercase tracking-[0.06em] text-muted-foreground">
-        {title}
-      </span>
-      {children}
-    </section>
-  );
-}
 
 /**
  * Filtros do histórico no celular. Aplica na hora: cada chip mostra a escolha antes da resposta (o escopo
