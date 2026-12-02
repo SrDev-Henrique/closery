@@ -117,8 +117,8 @@ export async function seedBase(db: SeedDb): Promise<WorldFile> {
  * A parte variável, zerada antes de cada estado: passagens, solicitações e o histórico delas; todos
  * os turnos ativos e com o `createdAt` do mundo base (os estados o mexem para limitar os pares da
  * fonte e o próximo não pode herdar); todos os setores e itens ativos (`sem-itens` e `resumo-inativo`
- * da Passagem de turno os desligam); todas as pessoas ativas; os itens de volta a `control` em
- * `unidade`; os convites pendentes cancelados (o primeiro acesso exige zero pendentes).
+ * da Passagem de turno os desligam); todas as pessoas ativas; todos os destinos ativos (`solicitacoes:varias` e `:poucas`
+ * desativam o Box 7); os itens de volta a `control` em `unidade`; os convites pendentes cancelados (o primeiro acesso exige zero pendentes).
  */
 export async function resetVariable(db: SeedDb): Promise<void> {
   await db.delete(requestComment);
@@ -130,6 +130,7 @@ export async function resetVariable(db: SeedDb): Promise<void> {
   await db.delete(handover);
   await db.update(shift).set({ active: true, createdAt: SHIFTS_CREATED_AT });
   await db.update(sector).set({ active: true });
+  await db.update(destination).set({ active: true });
   await db.update(user).set({ deactivatedAt: null });
   await db.update(item).set({ kind: "control", unit: "unidade", active: true });
   await db

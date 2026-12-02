@@ -151,3 +151,57 @@ export const VISUAL_TEXTS = freeze({
     ],
   },
 });
+
+/**
+ * As 18 descrições do gerador das solicitações de Solicitações (handoff #4): `(i * 7) % 18`. A ordem é a
+ * das cópias do protótipo; trocar uma frase aqui obriga a regerar as cópias.
+ * @type {readonly string[]}
+ */
+export const REQUEST_DESCRIPTIONS = freeze([
+  "Repor capas plásticas da doca norte",
+  "Levar cintas azuis para o terminal B",
+  "Separar 20 calços para o turno da noite",
+  "Trocar a rede de proteção da posição 6",
+  "Etiquetas novas para os paletes do box 7",
+  "Buscar ULDs vazias no armazém 3",
+  "Luvas novas para a equipe da rampa",
+  "Devolver o stretch emprestado pela doca sul",
+  "Rádios carregados para o início do turno",
+  "Produtos de limpeza para a doca sul",
+  "Cones extras para a área de manobra",
+  "Recolher capas usadas do terminal B",
+  "Conferir o estoque de cintas antes do fechamento",
+  "Enviar 12 redes de proteção para o box 2",
+  "Recolher stretch solto perto da doca norte",
+  "Substituir etiquetas rasgadas dos contêineres",
+  "Separar material para a vistoria de sexta",
+  "Levar calços extras para o armazém 3",
+]);
+
+/**
+ * Os 6 comentários do gerador (`(i + j) % 6`).
+ * @type {readonly string[]}
+ */
+export const REQUEST_COMMENTS = freeze([
+  "Separado, esperando o carrinho.",
+  "Pode deixar no box 2, por favor.",
+  "Faltou uma unidade, completo amanhã.",
+  "Chegou tudo certo, obrigado.",
+  "Alguém confere a quantidade?",
+  "Passo na doca às 15h para buscar.",
+]);
+
+/**
+ * O texto livre do "Outro" destino (`i % 2`): nunca repete um destino da lista.
+ * @type {readonly string[]}
+ */
+export const REQUEST_OTHER_DESTINATIONS = freeze(["Hangar 9", "Portão 4"]);
+
+/**
+ * Os motivos do cancelamento (`i % 2`); o primeiro é o do mundo (`VISUAL_TEXTS.cancelReason`).
+ * @type {readonly string[]}
+ */
+export const REQUEST_REASONS = freeze([
+  VISUAL_TEXTS.cancelReason,
+  "O material apareceu no próprio setor.",
+]);

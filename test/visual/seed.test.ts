@@ -1,5 +1,5 @@
 import type { PGlite } from "@electric-sql/pglite";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { user } from "@/db/schema/auth";
@@ -10,7 +10,12 @@ import {
   handoverItem,
 } from "@/db/schema/handovers";
 import { invite } from "@/db/schema/invites";
-import { request, requestComment, requestItem } from "@/db/schema/requests";
+import {
+  request,
+  requestComment,
+  requestItem,
+  requestStatusEvent,
+} from "@/db/schema/requests";
 import { sector } from "@/db/schema/sectors";
 import { getPassagesData } from "@/features/dashboard/passages";
 import { listHandoverHistory } from "@/features/handovers/history";
@@ -21,12 +26,18 @@ import {
 import { getHandoverSummary } from "@/features/handovers/summary";
 import { STALE_AFTER_MS } from "@/features/requests/limits";
 import { listOpenRequestsAtDelivery } from "@/features/requests/open";
-import { isStale } from "@/features/requests/stale";
+import { daysInStatus, isStale } from "@/features/requests/stale";
 import { STATES, seedState } from "../../scripts/visual/seed/states/index";
 import {
   PROTO_DAYS,
   protoRows,
 } from "../../scripts/visual/seed/states/passagens";
+import {
+  FEW_REQUESTS,
+  PROTO_REQUESTS,
+  type ProtoRequest,
+  protoRequests,
+} from "../../scripts/visual/seed/states/solicitacoes";
 import {
   type PersonKey,
   saoPauloAt,
@@ -36,7 +47,13 @@ import {
   type WorldFile,
 } from "../../scripts/visual/seed/world";
 import {
+  REQUEST_COMMENTS,
+  REQUEST_DESCRIPTIONS,
+  REQUEST_OTHER_DESTINATIONS,
+  REQUEST_REASONS,
+  VISUAL_DESTINATIONS,
   VISUAL_PEOPLE,
+  VISUAL_SECTORS,
   VISUAL_TEXTS,
 } from "../../scripts/visual/vocabulary.mjs";
 import { authzOf } from "../authz";
@@ -183,9 +200,9 @@ describe("seedState", () => {
       "solicitacao-completa:entregue",
       "solicitacao-completa:parada",
       "solicitacao-completa:separacao",
-      "solicitacoes:quadro-poucas",
-      "solicitacoes:quadro-varias",
-      "solicitacoes:quadro-vazio",
+      "solicitacoes:poucas",
+      "solicitacoes:varias",
+      "solicitacoes:vazio",
     ]);
   });
 
@@ -649,6 +666,16 @@ describe("resetVariable — itens e setores desligados por um estado voltam", ()
     expect(await db.$count(sector, eq(sector.active, false))).toBe(0);
     expect(await db.$count(item)).toBe(9);
     expect(await db.$count(sector)).toBe(4);
+  });
+
+  it("reativa todos os destinos (o Box 7 inativo de um estado não vaza para o seguinte)", async () => {
+    await db.update(destination).set({ active: false });
+    expect(await db.$count(destination, eq(destination.active, true))).toBe(0);
+
+    await seedState(db, "inicio:primeiro", { now: NOW });
+
+    expect(await db.$count(destination, eq(destination.active, false))).toBe(0);
+    expect(await db.$count(destination)).toBe(5);
   });
 });
 
@@ -1287,5 +1314,343 @@ describe("passagens:varias — os 30 dias do protótipo", () => {
     expect(await db.$count(handover)).toBe(0);
     expect(await db.$count(handoverCorrection)).toBe(0);
     expect(await db.$count(handoverItem)).toBe(0);
+  }, 60_000);
+});
+
+// Solicitações (handoff #4, refeita): o gerador do protótipo no mundo do seed. 18:00 de uma sexta em São Paulo
+// (o relógio visual): o seed põe a mudança de status às 12:00 do dia `dis`, então os dias no status e a parada
+// (mais de 72 h) dão o `dis` e o `dis >= 3` do protótipo, e o relógio pode correr horas sem mudar nenhum dos dois.
+const SOL_NOW = new Date("2026-11-27T21:00:00Z");
+const OPEN_STATUSES = ["requested", "in_transit"];
+
+/** Uma assinatura por solicitação: setor, status, dias no status, dia da criação e parada. */
+async function requestSignatures(now: Date): Promise<string[]> {
+  const sectorIndex = new Map(
+    VISUAL_SECTORS.map(
+      (entry, index) => [sectorOf(entry.name), index] as const,
+    ),
+  );
+  const rows = await db
+    .select({
+      sectorId: request.sectorId,
+      status: request.status,
+      createdAt: request.createdAt,
+      statusChangedAt: request.statusChangedAt,
+    })
+    .from(request);
+  return rows
+    .map((row) =>
+      [
+        sectorIndex.get(row.sectorId),
+        row.status,
+        daysInStatus(row.statusChangedAt, now),
+        saoPauloDate(row.createdAt),
+        isStale(row.status, row.statusChangedAt, now),
+      ].join("|"),
+    )
+    .sort();
+}
+
+function expectedSignatures(rows: readonly ProtoRequest[], now: Date) {
+  return rows
+    .map((row) =>
+      [
+        row.sectorIndex,
+        row.status,
+        row.daysInStatus,
+        saoPauloDate(now, -row.daysSinceCreated),
+        OPEN_STATUSES.includes(row.status) && row.daysInStatus >= 3,
+      ].join("|"),
+    )
+    .sort();
+}
+
+async function destinationStates() {
+  return db
+    .select({ name: destination.name, active: destination.active })
+    .from(destination)
+    .orderBy(destination.name);
+}
+
+describe("solicitacoes — o gerador do protótipo no mundo do seed", () => {
+  it("varias: as 76 do gerador, com dias no status, dia da criação e parada do protótipo, 19 por setor", async () => {
+    await seedState(db, "solicitacoes:varias", { now: SOL_NOW });
+
+    expect(await requestSignatures(SOL_NOW)).toEqual(
+      expectedSignatures(protoRequests(PROTO_REQUESTS), SOL_NOW),
+    );
+    expect(await db.$count(request)).toBe(76);
+    for (const [status, total] of [
+      ["requested", 20],
+      ["in_transit", 16],
+      ["delivered", 33],
+      ["cancelled", 7],
+    ] as const) {
+      expect(await db.$count(request, eq(request.status, status)), status).toBe(
+        total,
+      );
+    }
+    for (const { name } of VISUAL_SECTORS) {
+      expect(
+        await db.$count(request, eq(request.sectorId, sectorOf(name))),
+        name,
+      ).toBe(19);
+    }
+  }, 60_000);
+
+  it("nenhuma solicitação nasce no futuro e o status nunca muda antes da criação", async () => {
+    await seedState(db, "solicitacoes:varias", { now: SOL_NOW });
+    const rows = await db
+      .select({
+        createdAt: request.createdAt,
+        statusChangedAt: request.statusChangedAt,
+      })
+      .from(request);
+    expect(rows).toHaveLength(76);
+    for (const row of rows) {
+      expect(row.statusChangedAt.getTime()).toBeGreaterThanOrEqual(
+        row.createdAt.getTime(),
+      );
+      expect(row.statusChangedAt.getTime()).toBeLessThan(SOL_NOW.getTime());
+    }
+  }, 60_000);
+
+  it("a primeira e a quarta do gerador gravam o dia, a hora, o item e o status do protótipo", async () => {
+    await seedState(db, "solicitacoes:varias", { now: SOL_NOW });
+    const carla = await userIdByEmail(db, VISUAL_PEOPLE.carla.email);
+    const diego = await userIdByEmail(db, VISUAL_PEOPLE.diego.email);
+
+    // Índice 0: ULD, entregue, criada há 25 dias às 08:20 e entregue há 23 dias, a Carla; a Cinta azul (3º item), 6.
+    const first = await db
+      .select({
+        id: request.id,
+        status: request.status,
+        sectorId: request.sectorId,
+        createdBy: request.createdBy,
+        statusChangedAt: request.statusChangedAt,
+      })
+      .from(request)
+      .where(
+        and(
+          eq(request.description, REQUEST_DESCRIPTIONS[0] ?? ""),
+          eq(request.createdAt, new Date("2026-11-02T08:20:00-03:00")),
+        ),
+      );
+    expect(first).toHaveLength(1);
+    expect(first[0]).toMatchObject({
+      status: "delivered",
+      sectorId: sectorOf("ULD"),
+      createdBy: carla,
+      statusChangedAt: new Date("2026-11-04T12:00:00-03:00"),
+    });
+    expect(
+      await db
+        .select({
+          name: requestItem.itemNameSnapshot,
+          quantity: requestItem.quantity,
+        })
+        .from(requestItem)
+        .where(eq(requestItem.requestId, first[0]?.id ?? "")),
+    ).toEqual([{ name: "Cinta azul", quantity: 6 }]);
+
+    // Índice 3: Rampa, solicitada, criada ontem às 11:24 pelo Diego; a mudança de status é de hoje às 12:00.
+    const fourth = await db
+      .select({
+        id: request.id,
+        status: request.status,
+        sectorId: request.sectorId,
+        createdBy: request.createdBy,
+        statusChangedAt: request.statusChangedAt,
+      })
+      .from(request)
+      .where(
+        and(
+          eq(request.description, REQUEST_DESCRIPTIONS[3] ?? ""),
+          eq(request.createdAt, new Date("2026-11-26T11:24:00-03:00")),
+        ),
+      );
+    expect(fourth).toHaveLength(1);
+    expect(fourth[0]).toMatchObject({
+      status: "requested",
+      sectorId: sectorOf("Rampa"),
+      createdBy: diego,
+      statusChangedAt: new Date("2026-11-27T12:00:00-03:00"),
+    });
+  }, 60_000);
+
+  it("a linha do tempo fecha com o status, e cada cancelada leva o motivo ligado ao evento", async () => {
+    await seedState(db, "solicitacoes:varias", { now: SOL_NOW });
+    const requests = await db
+      .select({ id: request.id, status: request.status })
+      .from(request);
+    const events = await db
+      .select({
+        requestId: requestStatusEvent.requestId,
+        from: requestStatusEvent.fromStatus,
+        to: requestStatusEvent.toStatus,
+      })
+      .from(requestStatusEvent)
+      .orderBy(requestStatusEvent.changedAt, requestStatusEvent.seq);
+    const byRequest = new Map<string, typeof events>();
+    for (const event of events) {
+      byRequest.set(event.requestId, [
+        ...(byRequest.get(event.requestId) ?? []),
+        event,
+      ]);
+    }
+    const lengths = {
+      requested: 1,
+      in_transit: 2,
+      delivered: 3,
+      cancelled: 2,
+    } as const;
+    for (const row of requests) {
+      const chain = byRequest.get(row.id) ?? [];
+      expect(chain, row.status).toHaveLength(lengths[row.status]);
+      expect(chain[0]?.from).toBeNull();
+      expect(chain[0]?.to).toBe("requested");
+      expect(chain.at(-1)?.to).toBe(row.status);
+      for (const [index, event] of chain.entries()) {
+        if (index > 0) expect(event.from).toBe(chain[index - 1]?.to);
+      }
+    }
+
+    const reasons = await db
+      .select({
+        body: requestComment.body,
+        authorId: requestComment.authorId,
+        statusEventId: requestComment.statusEventId,
+        deletedAt: requestComment.deletedAt,
+      })
+      .from(requestComment)
+      .where(sql`${requestComment.statusEventId} is not null`);
+    expect(reasons).toHaveLength(7);
+    for (const reason of reasons) {
+      expect(REQUEST_REASONS).toContain(reason.body);
+      expect(reason.deletedAt).toBeNull();
+    }
+  }, 60_000);
+
+  it("itens do próprio setor com 1 a 30 unidades; comentários do gerador; destino da lista ou 'Outro'", async () => {
+    await seedState(db, "solicitacoes:varias", { now: SOL_NOW });
+    const lines = await db
+      .select({
+        requestSector: request.sectorId,
+        itemSector: item.sectorId,
+        quantity: requestItem.quantity,
+      })
+      .from(requestItem)
+      .innerJoin(request, eq(request.id, requestItem.requestId))
+      .innerJoin(item, eq(item.id, requestItem.itemId));
+    expect(lines).toHaveLength(60);
+    for (const line of lines) {
+      expect(line.itemSector).toBe(line.requestSector);
+      expect(line.quantity).toBeGreaterThanOrEqual(1);
+      expect(line.quantity).toBeLessThanOrEqual(30);
+    }
+
+    const plain = await db
+      .select({ body: requestComment.body })
+      .from(requestComment)
+      .where(isNull(requestComment.statusEventId));
+    expect(plain).toHaveLength(42);
+    for (const comment of plain) {
+      expect(REQUEST_COMMENTS).toContain(comment.body);
+    }
+
+    const others = await db
+      .select({ other: request.destinationOther })
+      .from(request)
+      .where(isNull(request.destinationId));
+    expect(others).toHaveLength(11);
+    for (const row of others) {
+      expect(REQUEST_OTHER_DESTINATIONS).toContain(row.other);
+    }
+    expect(
+      await db.$count(
+        request,
+        sql`${request.destinationId} is not null and ${request.destinationOther} is null`,
+      ),
+    ).toBe(65);
+    for (const row of await db
+      .selectDistinct({ description: request.description })
+      .from(request)) {
+      expect(REQUEST_DESCRIPTIONS).toContain(row.description);
+    }
+  }, 60_000);
+
+  it("quem criou segue o gerador (15, 22, 20 e 19) e nenhuma tem passagem de origem", async () => {
+    await seedState(db, "solicitacoes:varias", { now: SOL_NOW });
+    for (const [key, total] of [
+      ["ana", 15],
+      ["bruno", 22],
+      ["carla", 20],
+      ["diego", 19],
+    ] as const) {
+      const id = await userIdByEmail(db, VISUAL_PEOPLE[key].email);
+      expect(await db.$count(request, eq(request.createdBy, id)), key).toBe(
+        total,
+      );
+    }
+    expect(await db.$count(request, isNull(request.originHandoverId))).toBe(76);
+  }, 60_000);
+
+  it("o --setor só muda o state.json: as 76 continuam nos quatro setores", async () => {
+    const file = await seedState(db, "solicitacoes:varias", {
+      sector: "Carga",
+      now: SOL_NOW,
+    });
+    expect(file).toMatchObject({
+      sector: "Carga",
+      sectorId: sectorOf("Carga"),
+    });
+    expect(await requestSignatures(SOL_NOW)).toEqual(
+      expectedSignatures(protoRequests(PROTO_REQUESTS), SOL_NOW),
+    );
+  }, 60_000);
+
+  it("poucas: as 16 primeiras do gerador (2 solicitadas, 4 em trânsito, 10 entregues)", async () => {
+    await seedState(db, "solicitacoes:poucas", { now: SOL_NOW });
+    expect(await requestSignatures(SOL_NOW)).toEqual(
+      expectedSignatures(protoRequests(FEW_REQUESTS), SOL_NOW),
+    );
+    expect(await db.$count(request)).toBe(16);
+    expect(await db.$count(request, eq(request.status, "requested"))).toBe(2);
+    expect(await db.$count(request, eq(request.status, "in_transit"))).toBe(4);
+    expect(await db.$count(request, eq(request.status, "delivered"))).toBe(10);
+    expect(await db.$count(request, eq(request.status, "cancelled"))).toBe(0);
+    expect(await db.$count(requestItem)).toBe(12);
+    expect(await db.$count(requestComment)).toBe(15);
+  }, 60_000);
+
+  it("vazio: nenhuma solicitação, evento, item nem comentário, e todos os destinos ativos", async () => {
+    await seedState(db, "solicitacoes:varias", { now: SOL_NOW });
+    await seedState(db, "solicitacoes:vazio", { now: SOL_NOW });
+    expect(await db.$count(request)).toBe(0);
+    expect(await db.$count(requestStatusEvent)).toBe(0);
+    expect(await db.$count(requestItem)).toBe(0);
+    expect(await db.$count(requestComment)).toBe(0);
+    expect((await destinationStates()).every((row) => row.active)).toBe(true);
+  }, 60_000);
+
+  it("o Box 7 (o quinto destino) fica inativo depois de inserir, em varias e em poucas, e o estado seguinte o reativa", async () => {
+    expect(VISUAL_DESTINATIONS[4]).toBe("Box 7");
+    for (const state of ["solicitacoes:varias", "solicitacoes:poucas"]) {
+      await seedState(db, state, { now: SOL_NOW });
+      const rows = await destinationStates();
+      expect(rows).toHaveLength(5);
+      expect(rows.filter((row) => !row.active).map((row) => row.name)).toEqual([
+        "Box 7",
+      ]);
+    }
+    await seedState(db, "inicio:primeiro", { now: SOL_NOW });
+    expect((await destinationStates()).every((row) => row.active)).toBe(true);
+  }, 60_000);
+
+  it("semear de novo troca tudo: nada do estado anterior sobra", async () => {
+    await seedState(db, "solicitacoes:varias", { now: SOL_NOW });
+    await seedState(db, "solicitacoes:varias", { now: SOL_NOW });
+    expect(await db.$count(request)).toBe(76);
+    expect(await db.$count(requestItem)).toBe(60);
   }, 60_000);
 });
