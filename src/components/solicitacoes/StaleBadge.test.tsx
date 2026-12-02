@@ -34,6 +34,12 @@ describe("StaleBadge", () => {
     );
   });
 
+  it("repassa className ao selo (o cartão do Quadro usa pl-[9px] para igualar o protótipo)", () => {
+    render(<StaleBadge days={3} size="lg" className="pl-[9px]" />);
+
+    expect(screen.getByText("Parada há 3 dias")).toHaveClass("pl-[9px]");
+  });
+
   it("singular: 'Parada há 1 dia'", () => {
     render(<StaleBadge days={1} />);
 

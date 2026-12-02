@@ -261,6 +261,8 @@ describe("RequestCard", () => {
     setup({}, card({ stale: true, daysInStatus: 5 }));
 
     expect(screen.getByText("Parada há 5 dias")).toHaveClass("h-[26px]");
+    // 9px à esquerda (não 11) para a largura do selo bater com o protótipo.
+    expect(screen.getByText("Parada há 5 dias")).toHaveClass("pl-[9px]");
   });
 
   it("sem parada não há selo", () => {
@@ -300,6 +302,8 @@ describe("RequestCard", () => {
       "w-fit",
     );
     expect(button.className).toContain("size-[15px]");
+    // Sem a borda de 1px do Button base, a largura fica igual à do protótipo.
+    expect(button).toHaveClass("border-0");
   });
 
   it("Em separação / Trânsito oferece Entregue", () => {
