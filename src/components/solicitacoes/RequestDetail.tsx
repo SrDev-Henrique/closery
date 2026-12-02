@@ -62,6 +62,7 @@ export async function RequestDetail({
     detail.comments.hasEarlier && detail.comments.limit < COMMENTS_MAX_LIMIT
       ? requestHref(detail.id, {
           comments: detail.comments.limit + COMMENTS_PAGE_SIZE,
+          anchor: "comentarios",
         })
       : null;
 
@@ -110,7 +111,7 @@ export async function RequestDetail({
               comments={detail.comments}
               canComment={capabilities.canComment}
               earlierHref={earlierHref}
-              headingLevel={2}
+              layout="page"
             />
           }
         />
@@ -173,7 +174,7 @@ export async function RequestDetail({
         comments={detail.comments}
         canComment={capabilities.canComment}
         earlierHref={earlierHref}
-        headingLevel={3}
+        layout="sheet"
       />
     </div>
   );

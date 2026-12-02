@@ -1636,25 +1636,25 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Status:** ✅ pronto (2026-11-24)
 - **Local:** `src/components/solicitacoes/RequestComments.tsx`
 - **Propósito:** os comentários da solicitação (mais antigo primeiro, os últimos 50).
-- **Como funciona:** server-safe; título "Comentários (n)" no nível `headingLevel` (2 na página, 3 no Sheet); "Ver comentários anteriores" (`<a href>`) acima da lista; o motivo de cancelamento aparece com o rótulo "Motivo do cancelamento" e sem "Apagar"; `DeleteCommentButton` só onde `canDelete`; `CommentComposer` só com `canComment`; vazio em uma linha.
-- **Usa:** `CommentComposer`, `DeleteCommentButton`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 12).
+- **Como funciona:** server-safe; prop `layout` (`"page"` ou `"sheet"`, obrigatória; substitui o `headingLevel`): título "Comentários (n)" `h2` Satoshi 900 24 na página (a seção leva `id="comentarios"`, o alvo da âncora de "Ver comentários anteriores") e `h3` Satoshi 700 19 no preview; cada comentário é um bloco `bg-accent` (raio 24 e padding `16 18` na página; 22 e `14 16` no preview) com o `UserAvatar` do autor (44 na página, 36 no preview; `avatarUrl(authorId)` e `avatarTilt(comment.id)`), o nome, a hora, o `DeleteCommentButton` onde `canDelete`, o rótulo "Motivo do cancelamento" (pílula `bg-card` de 22 na página, só o texto mono no preview, nunca com "Apagar") e o corpo `pre-wrap` com `break-words`; "Ver comentários anteriores" é um `<a href>` (`buttonVariants` `accent` `pill-sm`, 40 e 44 no celular) acima da lista; `CommentComposer` só com `canComment`; vazio em uma linha.
+- **Usa:** `CommentComposer`, `DeleteCommentButton`, `UserAvatar`, `buttonVariants`, `avatarUrl`, `avatarTilt`.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 12). 2026-12-02 — Solicitação completa refeita (Task 15): prop `layout` no lugar do `headingLevel`; avatar, blocos, eyebrow e link de anteriores em pílula nas duas peles; `id="comentarios"` só na página.
 
 ### CommentComposer
 - **Status:** ✅ pronto (2026-11-24)
 - **Local:** `src/components/solicitacoes/CommentComposer.tsx`
 - **Propósito:** escrever um comentário.
-- **Como funciona:** `"use client"`; `Textarea` "Novo comentário" (`text-base`, 2.000 caracteres) + "Comentar" (pendente "Comentando…"); valida com `addCommentSchema` antes da action; limpa só no sucesso (toast "Comentário adicionado."); o erro fica no campo e o texto digitado nunca se perde.
-- **Usa:** `useAdminAction`, `Textarea`, `Field*`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 12).
+- **Como funciona:** `"use client"`; prop `layout` (`"page"` ou `"sheet"`, obrigatória). `Textarea variant="surface"` "Novo comentário" (16px, 2.000 caracteres, placeholder "Escreva para a equipe do setor") + "Comentar" desabilitado com `body.trim() === ""` (pendente "Comentando…"); valida com `addCommentSchema` antes da action; limpa só no sucesso (toast "Comentário adicionado."); o erro (do schema, do servidor ou da rede) fica no campo, em `danger-foreground`, e o texto digitado nunca se perde. Página: bloco com o contorno `inset 0 0 0 1.5px --border`, raio 24, padding 16, textarea `tone="accent"` de 96, rodapé com o contador "{n}/2000" (pontos de código, `aria-describedby`, sem `aria-live`) e "Comentar" de 46. Preview: bloco `bg-accent`, padding 14, textarea `tone="card"` de 84, sem contador e "Comentar" de 44 abaixo (`self-start`).
+- **Usa:** `useAdminAction`, `Textarea`, `Field*`, `Button`, `codePointLength`.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 12). 2026-12-02 — Solicitação completa refeita (Task 15): prop `layout`; as duas peles; contador por pontos de código só na página; "Comentar" desabilitado sem texto (SC-D7).
 
 ### DeleteCommentButton
 - **Status:** ✅ pronto (2026-11-24)
 - **Local:** `src/components/solicitacoes/DeleteCommentButton.tsx`
 - **Propósito:** apagar o próprio comentário, com confirmação.
-- **Como funciona:** `"use client"`; botão "Apagar" com `aria-label` "Apagar comentário de {data}"; `ConfirmDialog` destrutivo ("Apagar comentário?" / "Ele some da solicitação para todos."); sucesso: toast "Comentário apagado."; falha: a mensagem fica no diálogo.
+- **Como funciona:** `"use client"`; prop `layout` (`"page"` ou `"sheet"`, obrigatória): botão `ghost` `xs` "Apagar" com `aria-label` "Apagar comentário de {data}", 32 (padding `0 12`, hover em bloco `--danger`) na página e 28 (padding `0 10`, só a tinta muda no hover) no preview, 44 abaixo de 860; `ConfirmDialog confirmVariant="danger-solid"` ("Apagar comentário?" / "Ele some da solicitação para todos."); sucesso: toast "Comentário apagado."; falha: a mensagem fica no diálogo.
 - **Usa:** `ConfirmDialog`, `deleteCommentAction`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 12).
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 12). 2026-12-02 — Solicitação completa refeita (Task 15): prop `layout`; o diálogo confirma com o `danger-solid`.
 
 ### OpenRequestItem
 - **Status:** ✅ pronto (2026-11-24)

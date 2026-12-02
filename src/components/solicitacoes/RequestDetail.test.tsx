@@ -555,6 +555,28 @@ describe("RequestDetail", () => {
     expect(screen.getByLabelText("Novo comentário")).toBeInTheDocument();
   });
 
+  it("o avatar de cada comentário vem da rota de avatar, pelo id do autor", async () => {
+    const { sector, ana, bia } = await seed();
+    const created = await insertRequest(db, {
+      sectorId: sector.id,
+      createdBy: ana.id,
+    });
+    await insertRequestComment(db, {
+      requestId: created.id,
+      authorId: bia.id,
+      body: "comentário de outra pessoa",
+    });
+    as("operator", sector.id, ana.id);
+
+    await page(created.id);
+
+    const item = screen.getByText("comentário de outra pessoa").closest("li");
+    expect(item?.querySelector("img")).toHaveAttribute(
+      "src",
+      `/api/avatar/v1/${bia.id}`,
+    );
+  });
+
   it("Ver comentários anteriores só com mais do que a janela, e sempre como <a>", async () => {
     const { sector, ana } = await seed();
     const created = await insertRequest(db, {
@@ -575,7 +597,10 @@ describe("RequestDetail", () => {
 
     expect(
       screen.getByRole("link", { name: "Ver comentários anteriores" }),
-    ).toHaveAttribute("href", `/solicitacoes/${created.id}?comentarios=100`);
+    ).toHaveAttribute(
+      "href",
+      `/solicitacoes/${created.id}?comentarios=100#comentarios`,
+    );
     expect(screen.queryByText("Comentário 00")).toBeNull();
     expect(screen.getByText("Comentário 01")).toBeInTheDocument();
   });
