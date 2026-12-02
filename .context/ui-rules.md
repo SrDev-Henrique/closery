@@ -69,6 +69,9 @@ entregar, ver o resumo, trocar de turno ou de data, sair pelo link do shell, vol
 - **Sem autosave** (o motivo e a alteração do "Corrigir com motivo"): o descarte pede confirmação
   (o diálogo "Descartar a correção?" no "Cancelar" e no voltar "Resumo") e o `beforeunload` cobre recarregar e fechar a aba.
   A navegação pelos links do shell e o voltar do navegador ainda descartam sem confirmação: está na P128.
+  O preview da solicitação (F, SF-E24): o primeiro Esc com o cancelamento inline ou o "Apagar comentário?" aberto fecha só esse
+  bloco e mantém o texto; fechar o painel (Esc, véu, "Fechar") descarta o compositor e o motivo de propósito, e sair por um
+  link com rascunho ("Abrir página completa", "Ver comentários anteriores") descarta sem aviso: P133.
   A observação do recebimento fica fora desta regra por ora: segue sem autosave, sem rascunho local e sem confirmação (PD-E14; P130).
 
 ## 3. Estados obrigatórios
@@ -161,6 +164,21 @@ Valores em `ui-tokens.md`; a decisão e os desvios no `architecture.md §10` (20
   diferentes, então não há componente. O `Card variant="feature"` (raio 32) segue só para o destaque do Início.
 - **Popup de escolha (`ui/select`):** abre 52px abaixo do gatilho (`alignItemWithTrigger={false}`, `sideOffset` de 8), sem cobri-lo, com a
   largura mínima do conteúdo (a do gatilho mais o respiro) e entra e sai pelo `popupMotion` (§9).
+- **Dialog global: uma casca só (SF-E15).** O `ui/dialog` é o único desenho de diálogo do app: painel `--card` de raio 32, padding
+  24, gap 18, `shadow-dialog` e o `ring-1 ring-foreground/10`; 480 centrado de 860 em diante e, abaixo, preso embaixo a 12px das
+  bordas com `max-height: calc(100dvh - 24px)` e rolagem interna; véu `bg-scrim` sem blur; título Satoshi 900 26, descrição 15;
+  rodapé sem faixa, com os botões à direita em `pill-dialog` (48). Tela que precisa de um diálogo usa o primitivo e muda só o
+  conteúdo; nunca uma segunda casca, nunca `className` de largura, raio ou posição por tela. O X existe só onde já existia e
+  leva tooltip "Fechar". O toast fica acima do véu e do painel.
+- **A pele vem da prop `layout`, nunca do contêiner (SF-E1).** Peça compartilhada entre a página e o preview (`RequestDetail` e os
+  filhos, `CancelReasonForm`) recebe `layout` (`"page" | "sheet"`; o formulário do motivo, `"dialog" | "inline"`) e escolhe as
+  classes inteiras de cada pele num mapa (`SKIN`). Nada de CSS que muda a peça pelo contêiner onde ela está, nem `useIsSheet`: a
+  pele da página não pode vazar para o Quadro. A única medida que segue a largura é a da tela (`md:`, `max-md:` e container
+  query), nunca lida em JS.
+- **Campo sobre bloco `danger` usa o tom `on-danger`.** No escuro `--card` e `--danger` têm a mesma luminância (1,01:1) e o
+  campo some: o `Textarea`/`Input` `surface` dentro de um bloco `--danger` (o motivo do cancelamento inline do preview) leva
+  `tone="on-danger"`, que põe a borda `danger-foreground/60` só no escuro (3,5:1). Dentro de bloco `accent` o tom é `card`; sobre
+  cartão, `accent`.
 - **Filtros com estado otimista.** A escolha aparece na hora e a lista e a paginação ficam a .6 de opacidade até o servidor
   responder; o total, o resumo e o "Ver N" seguem o servidor. O padrão é o do `HistoryScope` e do `TransitionScope`
   (`library-docs.md §1`); tela nova de listagem com filtro o reutiliza em vez de montar o dela.
