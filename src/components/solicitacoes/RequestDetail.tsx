@@ -101,7 +101,7 @@ export async function RequestDetail({
               title="Linha do tempo"
               className="gap-4"
             >
-              <RequestTimeline entries={detail.timeline} />
+              <RequestTimeline entries={detail.timeline} layout={variant} />
             </PanelSection>
           }
           comments={
@@ -165,7 +165,7 @@ export async function RequestDetail({
 
       <section className="flex flex-col gap-3">
         <h3 className="text-base font-medium">Linha do tempo</h3>
-        <RequestTimeline entries={detail.timeline} />
+        <RequestTimeline entries={detail.timeline} layout={variant} />
       </section>
 
       <RequestComments

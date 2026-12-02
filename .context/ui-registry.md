@@ -1630,7 +1630,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** a linha do tempo dos status (mais antigo primeiro): "Criada por X", "X moveu para Y", "X cancelou" com "Motivo: …", "X reabriu como Y".
 - **Como funciona:** server-safe; `<ol>` com o ícone do status de destino (nunca só cor), a frase de `timelineSentence`, a data e hora de São Paulo em `<time>`.
 - **Usa:** `StatusCircle`, `timelineSentence`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 12). 2026-12-01 — Solicitações refeita (Task 1): o círculo do ícone é o `StatusCircle` (com `mt-0.5 shrink-0`); mesmo HTML.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 12). 2026-12-01 — Solicitações refeita (Task 1): o círculo do ícone é o `StatusCircle` (com `mt-0.5 shrink-0`); mesmo HTML. 2026-12-02 — Solicitação completa refeita (Task 14): prop obrigatória `layout` (`page` | `sheet`, o `RequestDetail` passa o `variant`); cada entrada é um `TimelineStep` com `spacing` (`request` ou `request-sheet`) e `last` na última (sem linha, com o respiro), o círculo de 30 (página) ou 28 (preview) em `neutral="accent"`, a frase 15/600 (14,5 no preview), a data em Geist Mono 12 e o motivo num bloco `--accent` de raio 14 na página e em texto simples no preview; `Motivo: {texto}` continua num nó só.
 
 ### RequestComments
 - **Status:** ✅ pronto (2026-11-24)
