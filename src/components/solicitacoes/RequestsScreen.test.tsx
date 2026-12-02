@@ -959,6 +959,82 @@ describe("RequestsScreen: filtros novos", () => {
     // Escolhido o setor ao lado, o item do outro setor não existe no escopo: ignorado.
     await renderScreen({ visao: "tabela", setor: sector.id, item: theirs.id });
     expect(screen.getByText("Pede o do setor")).toBeInTheDocument();
+    expect(screen.getByText("Pede o do setor")).toBeInTheDocument();
     expect(screen.getByLabelText("Item")).toHaveValue("all");
+  });
+
+  it("as visões ficam dentro da área pendente (a .6 enquanto o servidor responde); cabeçalho, filtros e seletor de visão ficam fora, e o aviso mora logo depois", async () => {
+    const { sector, ana, doca } = await seed();
+    await insertRequest(db, {
+      sectorId: sector.id,
+      createdBy: ana.id,
+      destinationId: doca.id,
+      description: "Rolos para a doca",
+    });
+    operator(sector.id, ana.id);
+
+    await renderScreen({ visao: "quadro" });
+
+    const area = document.querySelector<HTMLElement>(
+      '[data-slot="requests-pending-area"]',
+    );
+    expect(area).not.toBeNull();
+    const pending = area as HTMLElement;
+    expect(
+      within(pending).getByRole("link", { name: "Rolos para a doca" }),
+    ).toBeInTheDocument();
+    expect(pending).not.toHaveAttribute("data-pending");
+    expect(pending.style.opacity).toBe("1");
+    for (const outside of [
+      screen.getByRole("heading", { level: 1, name: "Solicitações" }),
+      screen.getByRole("form", { name: "Filtros das solicitações" }),
+      screen.getByRole("navigation", { name: "Visão" }),
+    ]) {
+      expect(pending.contains(outside)).toBe(false);
+    }
+    const live = pending.nextElementSibling;
+    expect(live).toHaveAttribute("aria-live", "polite");
+    expect(live).toHaveTextContent("");
+  });
+
+  it("o vazio filtrado também fica dentro da área pendente", async () => {
+    const { sector, ana } = await seed();
+    await insertRequest(db, { sectorId: sector.id, createdBy: ana.id });
+    operator(sector.id, ana.id);
+
+    await renderScreen({ visao: "lista", busca: "nada disso" });
+
+    const area = document.querySelector<HTMLElement>(
+      '[data-slot="requests-pending-area"]',
+    );
+    expect(area).not.toBeNull();
+    expect(
+      within(area as HTMLElement).getByText(
+        "Nenhuma solicitação com esses filtros.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("sem setor ativo e com setor inativo não há o que filtrar: nenhuma área pendente", async () => {
+    await insertSector(db, "Setor Parado", { active: false });
+    admin();
+    await renderScreen();
+    expect(screen.getByText("Nenhum setor ativo.")).toBeInTheDocument();
+    expect(
+      document.querySelector('[data-slot="requests-pending-area"]'),
+    ).toBeNull();
+    cleanup();
+
+    const sector = await insertSector(db, "Setor Inativo", { active: false });
+    const ana = await insertUser(db, {
+      role: "operator",
+      sectorId: sector.id,
+    });
+    operator(sector.id, ana.id);
+    await renderScreen();
+    expect(screen.getByText("Seu setor está inativo.")).toBeInTheDocument();
+    expect(
+      document.querySelector('[data-slot="requests-pending-area"]'),
+    ).toBeNull();
   });
 });

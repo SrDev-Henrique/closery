@@ -40,6 +40,7 @@ import { NewRequestDialog } from "./NewRequestDialog";
 import { RequestBoard } from "./RequestBoard";
 import { RequestFiltersForm } from "./RequestFiltersForm";
 import { RequestList } from "./RequestList";
+import { RequestsPendingArea, RequestsScope } from "./RequestsScope";
 import { RequestTable } from "./RequestTable";
 import { RequestViewSwitcher } from "./RequestViewSwitcher";
 
@@ -290,44 +291,46 @@ export async function RequestsScreen({ searchParams }: RequestsScreenProps) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <Header
-        subtitle={subtitle}
-        action={
-          <NewRequestDialog
-            sectors={formSectors}
-            initialSectorId={initialSectorId}
-            choices={choices}
-            originRef={null}
-          />
-        }
-      />
-      {picker}
-      <RequestFiltersForm
-        key={buildRequestsHref(filters, extras)}
-        filters={formFilters}
-        destinations={destinations}
-        creators={creators}
-        items={items}
-        sectorParam={sectorParam}
-      />
-      {shownView === null ? (
-        <>
-          <RequestViewSwitcher
-            current="list"
-            hrefs={hrefs}
-            className="md:hidden"
-          />
-          <RequestViewSwitcher
-            current="board"
-            hrefs={hrefs}
-            className="hidden md:flex"
-          />
-        </>
-      ) : (
-        <RequestViewSwitcher current={shownView} hrefs={hrefs} />
-      )}
-      {body}
-    </div>
+    <RequestsScope filters={filters} extras={extras}>
+      <div className="flex flex-col gap-6">
+        <Header
+          subtitle={subtitle}
+          action={
+            <NewRequestDialog
+              sectors={formSectors}
+              initialSectorId={initialSectorId}
+              choices={choices}
+              originRef={null}
+            />
+          }
+        />
+        {picker}
+        <RequestFiltersForm
+          key={buildRequestsHref(filters, extras)}
+          filters={formFilters}
+          destinations={destinations}
+          creators={creators}
+          items={items}
+          sectorParam={sectorParam}
+        />
+        {shownView === null ? (
+          <>
+            <RequestViewSwitcher
+              current="list"
+              hrefs={hrefs}
+              className="md:hidden"
+            />
+            <RequestViewSwitcher
+              current="board"
+              hrefs={hrefs}
+              className="hidden md:flex"
+            />
+          </>
+        ) : (
+          <RequestViewSwitcher current={shownView} hrefs={hrefs} />
+        )}
+        <RequestsPendingArea>{body}</RequestsPendingArea>
+      </div>
+    </RequestsScope>
   );
 }
