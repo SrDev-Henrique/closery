@@ -145,7 +145,7 @@ describe("RequestDetail", () => {
     expect(screen.queryByText("Setor")).toBeNull();
   });
 
-  it("página: 'Ver todas as solicitações' tem alvo de toque de 44px no celular e a classe do desktop continua (P12)", async () => {
+  it("página: 'Ver todas as solicitações' é a pílula de 44 (alvo de toque também no celular, P12/T7), com ícone decorativo", async () => {
     const { sector, ana, doca } = await seed();
     const created = await insertRequest(db, {
       sectorId: sector.id,
@@ -159,12 +159,11 @@ describe("RequestDetail", () => {
     const link = screen.getByRole("link", {
       name: "Ver todas as solicitações",
     });
-    expect(link).toHaveClass(
-      "max-md:inline-flex",
-      "max-md:min-h-11",
-      "max-md:items-center",
-    );
-    expect(link).toHaveClass("w-fit", "text-sm", "underline");
+    expect(link).toHaveClass("h-11", "w-fit", "rounded-full", "bg-card");
+    expect(link).not.toHaveClass("underline");
+    expect(link.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    // O link mora no cabeçalho novo, antes do h1.
+    expect(link.closest('[data-slot="request-page-header"]')).not.toBeNull();
   });
 
   it("página do admin: mostra o setor e o link leva ao setor da solicitação", async () => {
@@ -508,6 +507,171 @@ describe("RequestDetail", () => {
     expect(
       screen.queryByRole("link", { name: "Ver comentários anteriores" }),
     ).toBeNull();
+  });
+
+  it("página: o selo do status (30) e o texto de dias moram no cabeçalho, e a linha Status sai das propriedades", async () => {
+    const { sector, ana, doca } = await seed();
+    const created = await insertRequest(db, {
+      sectorId: sector.id,
+      createdBy: ana.id,
+      destinationId: doca.id,
+      status: "in_transit",
+      createdAt: new Date(NOW.getTime() - 10 * DAY),
+      statusChangedAt: new Date(NOW.getTime() - 2 * DAY),
+    });
+    as("operator", sector.id, ana.id);
+
+    await page(created.id);
+
+    const header = screen
+      .getByRole("heading", { level: 1 })
+      .closest('[data-slot="request-page-header"]') as HTMLElement;
+    expect(header).not.toBeNull();
+    expect(within(header).getByText("Em separação / Trânsito")).toHaveClass(
+      "h-[30px]",
+    );
+    expect(within(header).getByText("2 dias neste status")).toBeInTheDocument();
+    expect(screen.queryByText(/^Parada há \d+ dias?$/)).toBeNull();
+    // A linha "Status" da <dl> some na página (o selo subiu para o cabeçalho).
+    expect(screen.queryByText("Status")).toBeNull();
+    // O h1 e a descrição continuam num nó só.
+    expect(
+      within(header).getByRole("heading", {
+        level: 1,
+        name: "Solicitação para Doca 3",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    [0, "Mudou hoje"],
+    [1, "1 dia neste status"],
+    [2, "2 dias neste status"],
+  ] as const)("página: com o status mudado há %i dia(s) o cabeçalho diz %s", async (daysAgo, text) => {
+    const { sector, ana } = await seed();
+    const created = await insertRequest(db, {
+      sectorId: sector.id,
+      createdBy: ana.id,
+      status: "in_transit",
+      createdAt: new Date(NOW.getTime() - 10 * DAY),
+      statusChangedAt: new Date(NOW.getTime() - daysAgo * DAY),
+    });
+    as("operator", sector.id, ana.id);
+
+    await page(created.id);
+
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.queryByText(/Parada há/)).toBeNull();
+  });
+
+  it("página: parada há 400 dias mostra o selo de parada de 30 e o texto de dias, os dois no cabeçalho", async () => {
+    const { sector, ana } = await seed();
+    const created = await insertRequest(db, {
+      sectorId: sector.id,
+      createdBy: ana.id,
+      status: "in_transit",
+      createdAt: new Date(NOW.getTime() - 401 * DAY),
+      statusChangedAt: new Date(NOW.getTime() - 400 * DAY),
+    });
+    as("operator", sector.id, ana.id);
+
+    await page(created.id);
+
+    const header = screen
+      .getByRole("heading", { level: 1 })
+      .closest('[data-slot="request-page-header"]') as HTMLElement;
+    expect(within(header).getByText("Parada há 400 dias")).toHaveClass(
+      "h-[30px]",
+    );
+    expect(
+      within(header).getByText("400 dias neste status"),
+    ).toBeInTheDocument();
+  });
+
+  it("página: o aviso de setor inativo mora no cabeçalho, limitado a 880 (SF-D2)", async () => {
+    const sector = await insertSector(db, "Setor Parado", { active: false });
+    const ana = await insertUser(db, {
+      role: "operator",
+      sectorId: sector.id,
+      name: "Ana Teste",
+    });
+    const created = await insertRequest(db, {
+      sectorId: sector.id,
+      createdBy: ana.id,
+    });
+    as("operator", sector.id, ana.id);
+
+    await page(created.id);
+
+    const alert = screen.getByRole("alert");
+    expect(alert.closest('[data-slot="request-page-header"]')).not.toBeNull();
+    expect(alert.parentElement).toHaveClass("max-w-[880px]");
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+
+  it("página do admin com o setor inativo: o link do cabeçalho leva ao setor e o aviso aparece uma vez", async () => {
+    const sector = await insertSector(db, "Setor Parado", { active: false });
+    const ana = await insertUser(db, {
+      role: "operator",
+      sectorId: sector.id,
+    });
+    const created = await insertRequest(db, {
+      sectorId: sector.id,
+      createdBy: ana.id,
+    });
+    as("admin", sector.id, "admin-1");
+
+    await page(created.id);
+
+    expect(
+      screen.getByRole("link", { name: "Ver todas as solicitações" }),
+    ).toHaveAttribute("href", `/solicitacoes?setor=${sector.id}`);
+    expect(screen.getAllByText("Setor inativo: só leitura.")).toHaveLength(1);
+  });
+
+  it("Sheet: segue como hoje (a linha Status com o selo de 24, sem o cabeçalho da página nem o texto de dias)", async () => {
+    const { sector, ana, doca } = await seed();
+    const created = await insertRequest(db, {
+      sectorId: sector.id,
+      createdBy: ana.id,
+      destinationId: doca.id,
+    });
+    as("operator", sector.id, ana.id);
+
+    await sheet(created.id);
+
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Status")).toBeInTheDocument();
+    expect(within(dialog).getByText("Solicitada")).toHaveClass("h-6");
+    expect(within(dialog).queryByText(/neste status|Mudou hoje/)).toBeNull();
+    expect(within(dialog).queryByRole("heading", { level: 1 })).toBeNull();
+    expect(
+      dialog.querySelector('[data-slot="request-page-header"]'),
+    ).toBeNull();
+  });
+
+  it("Sheet com o setor inativo: o aviso continua logo depois do cabeçalho do Sheet, fora do cabeçalho da página", async () => {
+    const sector = await insertSector(db, "Setor Parado", { active: false });
+    const ana = await insertUser(db, {
+      role: "operator",
+      sectorId: sector.id,
+      name: "Ana Teste",
+    });
+    const created = await insertRequest(db, {
+      sectorId: sector.id,
+      createdBy: ana.id,
+    });
+    as("operator", sector.id, ana.id);
+
+    await sheet(created.id);
+
+    const dialog = screen.getByRole("dialog");
+    const alert = within(dialog).getByRole("alert");
+    expect(
+      within(alert).getByText("Setor inativo: só leitura."),
+    ).toBeInTheDocument();
+    expect(alert.closest('[data-slot="request-page-header"]')).toBeNull();
+    expect(within(dialog).queryByText("Mudar status")).toBeNull();
   });
 
   it("setor inativo: aviso, só leitura, sem Mudar status, sem compositor e sem Apagar", async () => {

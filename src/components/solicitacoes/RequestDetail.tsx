@@ -25,6 +25,7 @@ import { requireUser } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 
 import { RequestComments } from "./RequestComments";
+import { RequestPageHeader } from "./RequestPageHeader";
 import { RequestStatusActions } from "./RequestStatusActions";
 import { RequestStatusBadge } from "./RequestStatusBadge";
 import { RequestTimeline } from "./RequestTimeline";
@@ -71,46 +72,22 @@ export async function RequestDetail({
         })
       : null;
 
-  return (
+  // Tudo abaixo do cabeçalho. Na página o aviso de setor inativo e o selo do status
+  // moram no `RequestPageHeader`; no Sheet continuam aqui até a Task 17.
+  const content = (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        {variant === "page" ? (
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        ) : (
-          <SheetTitle className="text-xl font-semibold tracking-tight">
-            {title}
-          </SheetTitle>
-        )}
-        <p className="text-sm whitespace-pre-wrap">{detail.description}</p>
-        {variant === "sheet" ? (
-          <a
-            href={requestHref(detail.id)}
-            className={cn(
-              buttonVariants({ variant: "outline", size: "sm" }),
-              "w-fit",
-            )}
-          >
-            <SquareArrowOutUpRight aria-hidden="true" />
-            Abrir página completa
-          </a>
-        ) : (
-          <Link
-            href={requestsHref(admin ? detail.sectorId : null)}
-            className="w-fit text-sm underline underline-offset-4 max-md:inline-flex max-md:min-h-11 max-md:items-center"
-          >
-            Ver todas as solicitações
-          </Link>
-        )}
-      </header>
-
-      {!detail.sectorActive && <ReadOnlySectorNotice />}
+      {variant === "sheet" && !detail.sectorActive && <ReadOnlySectorNotice />}
 
       <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2 text-sm">
-        <dt className="text-muted-foreground">Status</dt>
-        <dd className="flex flex-wrap items-center gap-2">
-          <RequestStatusBadge status={detail.status} />
-          {detail.stale && <StaleBadge days={detail.daysInStatus} />}
-        </dd>
+        {variant === "sheet" && (
+          <>
+            <dt className="text-muted-foreground">Status</dt>
+            <dd className="flex flex-wrap items-center gap-2">
+              <RequestStatusBadge status={detail.status} />
+              {detail.stale && <StaleBadge days={detail.daysInStatus} />}
+            </dd>
+          </>
+        )}
         {admin && (
           <>
             <dt className="text-muted-foreground">Setor</dt>
@@ -186,6 +163,45 @@ export async function RequestDetail({
         earlierHref={earlierHref}
         headingLevel={headingLevel}
       />
+    </div>
+  );
+
+  if (variant === "page") {
+    return (
+      <div className="flex flex-col">
+        <RequestPageHeader
+          backHref={requestsHref(admin ? detail.sectorId : null)}
+          status={detail.status}
+          stale={detail.stale}
+          daysInStatus={detail.daysInStatus}
+          title={title}
+          description={detail.description}
+          readOnly={!detail.sectorActive}
+        />
+        {content}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-col gap-2">
+        <SheetTitle className="text-xl font-semibold tracking-tight">
+          {title}
+        </SheetTitle>
+        <p className="text-sm whitespace-pre-wrap">{detail.description}</p>
+        <a
+          href={requestHref(detail.id)}
+          className={cn(
+            buttonVariants({ variant: "outline", size: "sm" }),
+            "w-fit",
+          )}
+        >
+          <SquareArrowOutUpRight aria-hidden="true" />
+          Abrir página completa
+        </a>
+      </header>
+      {content}
     </div>
   );
 }
