@@ -1248,9 +1248,9 @@ o operador usa o próprio setor e nunca vê o seletor.
 - **Status:** ✅ pronto (2026-12-01)
 - **Local:** `src/components/app-shell/TimelineStep.tsx` (server-safe)
 - **Propósito:** um passo de linha do tempo: o rail "Entrega" do resumo e as correções (a F reusa no `RequestTimeline`).
-- **Como funciona:** props `{ marker, children, last?, className? }`; é um `<li>` (quem usa envolve em `<ol>`). Coluna do marcador (`flex-none`, avatar ou `DashedTile`) com a linha vertical de 2px em `bg-border` (`mt-1 -mb-1 flex-1`, `aria-hidden`, `data-slot="timeline-line"`): começa 4px abaixo do marcador e termina 4px abaixo do conteúdo; o último passo (`last`) não tem linha nem `pb-4`. Conteúdo `min-w-0 flex-1 pt-0.5`. Padrão `gap-3.5` (14, correções) e `pb-4` (16); a entrega passa `className="gap-3 pb-[18px]"` (o `cn` troca, não soma).
+- **Como funciona:** props `{ marker, children, last?, spacing?, className? }`; é um `<li>` (quem usa envolve em `<ol>`). Coluna do marcador (`flex-none`, avatar ou `DashedTile`) com a linha vertical de 2px em `bg-border` (`mt-1 -mb-1 flex-1`, `aria-hidden`, `data-slot="timeline-line"`): começa 4px abaixo do marcador e termina 4px abaixo do conteúdo; o último passo (`last`) não tem linha nem `pb-4`. Conteúdo `min-w-0 flex-1 pt-0.5`. Padrão `gap-3.5` (14, correções) e `pb-4` (16); a entrega passa `className="gap-3 pb-[18px]"` (o `cn` troca, não soma). `spacing` (padrão `"default"`, o de cima, sem mudança) tem duas peles da Solicitação (SF-E25): `"request"` (a página, círculo de 30) com o `<li>` sem padding, o texto `pt-1 pb-5` (4/0/20; o último passo mantém os 20) e a linha `my-1 min-h-3.5` (4px de margem nos dois lados, mínimo 14); `"request-sheet"` (o preview, círculo de 28) com o texto `pt-[3px] pb-[18px]` (3/0/18) e a linha `my-1 min-h-3` (mínimo 12). O gap marcador-texto é 14 nos três. Mapa de classes inteiras; o `className` de quem usa ainda troca o gap.
 - **Usa:** `cn`, token `border`.
-- **Histórico:** 2026-12-01 - criado na Passagem de turno refeita (Task 8).
+- **Histórico:** 2026-12-01 - criado na Passagem de turno refeita (Task 8). 2026-12-02 - Solicitação refeita (Task 5): prop `spacing` (`"request"` e `"request-sheet"`, opt-in; o padrão e as chamadas da Entrega e das Correções não mudam, com teste); os pares de Passagens (a tela dona) rodam de novo no passe de pixel.
 
 ### SectorChip
 
