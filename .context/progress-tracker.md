@@ -11,11 +11,13 @@
 
 ## ▸ Próximo passo
 
-- **2026-12-02 — A E (Solicitações refeita, passo 4) está pronta na branch `feat/visual-solicitacoes-refeita`** (spec e
-  plano de 2026-12-01): 20 tarefas, pixel, legibilidade, revisão final com as correções e os documentos. Fecha a P46, a
-  P50 e a P56, os itens 1 e 2 da P61 e a parte da E na P122; as pontas soltas estão na P131. Portão verde; falta o merge pelo
-  dono; depois do merge, a F (Solicitação completa) começa da `main`, pela skill `/handoff-visual`, com o desenho do
-  diálogo "Nova solicitação" mostrado ao dono antes (T19).
+- **2026-12-02 — A F (Solicitação completa e preview, passo 4) começou** na branch
+  `feat/visual-solicitacao-detalhe-refeita`, da `main` em `2e123ca`, pela skill `/handoff-visual`: a página
+  `/solicitacoes/[id]` (handoff #5), o preview em painel (handoff #4 §8) e o Dialog global (T12); o diálogo "Nova
+  solicitação" (T19) vai ao dono antes da spec.
+- **2026-12-02 — A E (Solicitações refeita, passo 4) mergeada no PR #19**, na branch `feat/visual-solicitacoes-refeita`
+  (spec e plano de 2026-12-01). Fecha a P46, a P50 e a P56, os itens 1 e 2 da P61 e a parte da E na P122; as pontas soltas
+  estão na P131.
 - **2026-12-01 — A D (Passagem de turno refeita, passo 4) mergeada no PR #18**, na branch
   `feat/visual-passagem-de-turno-refeita` (spec e plano de 2026-12-01). Fecha a P121; as pontas soltas são a P128, a
   P129 e a P130. Falta o portão e o merge pelo dono; depois do merge, a E (Solicitações) começa da `main`, pela skill
@@ -238,7 +240,7 @@ Spec `docs/superpowers/specs/2026-12-01-visual-passagem-de-turno-refeita-design.
 - ✅ Portão: `check-types` e `lint` limpos; Vitest 7238 testes em 448 arquivos (em seis partes; a soma bate com o `git ls-files` dos testes); E2E 115 passed com o build de produção; `build` verde; `visual:names --range=main...HEAD` limpo; nenhum arquivo do handoff no git (2026-12-01)
 - ✅ PR #18 mergeado pelo dono (2026-12-01); a E começou
 
-### Solicitações refeita (passo 4, branch `feat/visual-solicitacoes-refeita`, 2026-12-01 a 2026-12-02) · 🟡
+### Solicitações refeita (passo 4, branch `feat/visual-solicitacoes-refeita`, 2026-12-01 a 2026-12-02) · ✅
 
 Spec `docs/superpowers/specs/2026-12-01-visual-solicitacoes-refeita-design.md`, plano
 `docs/superpowers/plans/2026-12-01-visual-solicitacoes-refeita.md` (20 tarefas); fecha a P46, a P50, a P56 e os itens 1 e 2
@@ -258,7 +260,7 @@ da P61, e a parte da E na P122.
 - ✅ Revisão final em três lentes e correções: o drop confere o id do `dataTransfer`, o "Desfazer" fecha ao desmontar, `motion-reduce` nas transições do cartão e da coluna, e o E2E da sombra; o resto virou a P131
 - ✅ Documentos: pendências, registro de componentes, tokens, regras (arrastar é só atalho, filtro na hora, contêiner `relative`), library-docs, architecture (SD-D1, SD-D2, SE-E1 a SE-E23) e a spec
 - ✅ Portão: `check-types` e `lint` limpos; Vitest 7792 testes em 469 arquivos (em seis partes; a soma bate com o `git ls-files` dos testes); E2E 134 passed com o build de produção; `build` verde; `visual:names --range=main...HEAD` limpo; nenhum arquivo do handoff no git (2026-12-02)
-- ⬜ Merge pelo dono; depois, a F
+- ✅ Merge pelo dono no PR #19 (2026-12-02); a F começou
 
 ## Hotfix das regressões das telas (2026-11-30) · ✅
 
