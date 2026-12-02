@@ -14,6 +14,8 @@ const VARIANTS = [
   "on-pastel",
   "on-pastel-secondary",
   "danger-soft",
+  "danger-solid",
+  "accent",
 ] as const;
 
 const SIZES = [
@@ -28,6 +30,8 @@ const SIZES = [
   "pill",
   "pill-md",
   "pill-lg",
+  "pill-sm",
+  "pill-dialog",
   "icon-pill",
 ] as const;
 
@@ -207,7 +211,7 @@ describe("buttonVariants — tamanhos novos", () => {
   it("a base não traz mais tamanho de texto: cada size declara o seu (sem font-size duplicado)", () => {
     for (const size of SIZES) {
       const fontSizes = classesOf({ size }).filter((name) =>
-        /^text-(?:xs|sm|base|lg|\[0\.8rem\])$/.test(name),
+        /^text-(?:xs|sm|base|lg|\[0\.8rem\]|\[15px\])$/.test(name),
       );
       expect(fontSizes, `size=${size}`).toHaveLength(1);
     }
@@ -218,6 +222,142 @@ describe("buttonVariants — tamanhos novos", () => {
     expect(classesOf({ size: "xs" })).toContain("text-xs");
     expect(classesOf({ size: "sm" })).toContain("text-[0.8rem]");
     expect(classesOf({ size: "lg" })).toContain("text-sm");
+  });
+});
+
+describe("buttonVariants — pill-sm e pill-dialog (handoff #5, SF-E7)", () => {
+  it("pill-sm: 44px, Satoshi 14px/700, px 18px, gap 8px, sem a borda da base", () => {
+    expect(classesOf({ size: "pill-sm" })).toEqual(
+      expect.arrayContaining([
+        "h-11",
+        "gap-2",
+        "border-0",
+        "px-[18px]",
+        "font-heading",
+        "text-sm",
+        "font-bold",
+        "rounded-full",
+      ]),
+    );
+  });
+
+  it("pill-dialog: 48px, Satoshi 15px/700, px 20px, gap 8px, sem a borda da base", () => {
+    expect(classesOf({ size: "pill-dialog" })).toEqual(
+      expect.arrayContaining([
+        "h-12",
+        "gap-2",
+        "border-0",
+        "px-5",
+        "font-heading",
+        "text-[15px]",
+        "font-bold",
+        "rounded-full",
+      ]),
+    );
+  });
+
+  it.each([
+    "pill-sm",
+    "pill-dialog",
+  ] as const)("size=%s tem uma altura, um padding horizontal e nenhum max-md: de altura (já é alvo de toque)", (size) => {
+    const names = classesOf({ size });
+    expect(names.filter((name) => /^(?:max-md:)?h-/.test(name))).toHaveLength(
+      1,
+    );
+    expect(names.filter((name) => /^px-/.test(name))).toHaveLength(1);
+  });
+
+  it("o padding do pill-sm troca pelo cn (o 'Ver todas' tem 12px do lado do ícone), sem dois paddings", () => {
+    const names = cn(
+      buttonVariants({ variant: "surface", size: "pill-sm" }),
+      "pl-3",
+    ).split(/\s+/);
+    expect(names).toContain("pl-3");
+    expect(names).toContain("px-[18px]");
+    expect(names.indexOf("pl-3")).toBeGreaterThan(names.indexOf("px-[18px]"));
+  });
+
+  it("o padding do pill-dialog troca pelo cn sem dois paddings", () => {
+    const names = cn(
+      buttonVariants({ variant: "accent", size: "pill-dialog" }),
+      "px-4",
+    ).split(/\s+/);
+    expect(names).toContain("px-4");
+    expect(names).not.toContain("px-5");
+  });
+});
+
+describe("buttonVariants — danger-solid e accent (handoff #5, SF-E7)", () => {
+  it("danger-solid: fundo danger-foreground, texto card, hover em filtro e desabilitado a .45", () => {
+    expect(classesOf({ variant: "danger-solid" })).toEqual(
+      expect.arrayContaining([
+        "border-transparent",
+        "bg-danger-foreground",
+        "text-card",
+        "hover:brightness-[1.08]",
+        "disabled:opacity-45",
+      ]),
+    );
+  });
+
+  it("accent: fundo accent, texto foreground e o mesmo hover em filtro", () => {
+    expect(classesOf({ variant: "accent" })).toEqual(
+      expect.arrayContaining([
+        "border-transparent",
+        "bg-accent",
+        "text-foreground",
+        "hover:brightness-[1.08]",
+      ]),
+    );
+  });
+
+  it.each([
+    "danger-solid",
+    "accent",
+  ] as const)("variant=%s mexe no hover só pelo filtro: nenhum hover:bg-* (o guarda de contraste mede o filtro)", (variant) => {
+    expect(
+      classesOf({ variant }).filter((name) => /(?:^|:)hover:bg-/.test(name)),
+    ).toEqual([]);
+  });
+
+  it.each([
+    "danger-solid",
+    "accent",
+  ] as const)("variant=%s não redefine fundo nem tinta para o tema escuro (os tokens já mudam com o tema)", (variant) => {
+    expect(
+      classesOf({ variant }).filter((name) =>
+        /^dark:(?:hover:)?(?:bg|text)-/.test(name),
+      ),
+    ).toEqual([]);
+  });
+
+  it("pelo cn, o danger-solid fica com o desabilitado a .45 e não soma o .50 da base", () => {
+    const names = cn(buttonVariants({ variant: "danger-solid" })).split(/\s+/);
+    expect(names).toContain("disabled:opacity-45");
+    expect(names).not.toContain("disabled:opacity-50");
+  });
+
+  it("o accent mantém o desabilitado a .50 da base", () => {
+    const names = cn(buttonVariants({ variant: "accent" })).split(/\s+/);
+    expect(names).toContain("disabled:opacity-50");
+    expect(names).not.toContain("disabled:opacity-45");
+  });
+
+  it("só tokens: nenhuma das duas variantes usa hex cru nem cor crua do Tailwind", () => {
+    for (const variant of ["danger-solid", "accent"] as const) {
+      expect(buttonVariants({ variant })).not.toMatch(
+        /#[0-9a-f]{3,8}\b|\b(?:bg|text|border|ring)-(?:red|blue|green|yellow|pink|purple|gray|slate|zinc|neutral|stone|amber|orange|white|black)\b/i,
+      );
+    }
+  });
+
+  it("os nomes de hoje continuam: danger-soft e surface seguem como eram", () => {
+    expect(classesOf({ variant: "danger-soft" })).toEqual(
+      expect.arrayContaining(["bg-danger", "text-danger-foreground"]),
+    );
+    expect(classesOf({ variant: "surface" })).toEqual(
+      expect.arrayContaining(["bg-card", "hover:bg-accent"]),
+    );
   });
 });
 

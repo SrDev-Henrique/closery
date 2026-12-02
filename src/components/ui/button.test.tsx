@@ -12,6 +12,99 @@ import {
 } from "../../../test/motion";
 import { Button } from "./button";
 
+describe("Button — danger-solid, accent e os tamanhos pill-sm e pill-dialog (handoff #5)", () => {
+  it("danger-solid pill-dialog: botão sólido de 48px com o texto do cartão", () => {
+    render(
+      <Button variant="danger-solid" size="pill-dialog">
+        Cancelar solicitação
+      </Button>,
+    );
+    const button = screen.getByRole("button", {
+      name: "Cancelar solicitação",
+    });
+    expect(button).toHaveClass(
+      "bg-danger-foreground",
+      "text-card",
+      "hover:brightness-[1.08]",
+      "h-12",
+      "px-5",
+      "rounded-full",
+    );
+    expect(button).not.toHaveClass("bg-danger", "disabled:opacity-50");
+  });
+
+  it("danger-solid desabilitado (a .45, como o 'Cancelar solicitação' sem texto) não dispara onClick", async () => {
+    const onClick = vi.fn();
+    render(
+      <Button variant="danger-solid" size="pill-sm" disabled onClick={onClick}>
+        Cancelar solicitação
+      </Button>,
+    );
+    const button = screen.getByRole("button", {
+      name: "Cancelar solicitação",
+    });
+    expect(button).toBeDisabled();
+    expect(button).toHaveClass("disabled:opacity-45");
+    await userEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("danger-solid habilitado dispara onClick uma vez", async () => {
+    const onClick = vi.fn();
+    render(
+      <Button variant="danger-solid" size="pill-dialog" onClick={onClick}>
+        Apagar comentário
+      </Button>,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Apagar comentário" }),
+    );
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("accent pill-dialog (o 'Voltar' dos diálogos) dispara onClick e fica acessível", async () => {
+    const onClick = vi.fn();
+    render(
+      <Button variant="accent" size="pill-dialog" onClick={onClick}>
+        Voltar
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Voltar" });
+    expect(button).toHaveClass("bg-accent", "text-foreground", "h-12");
+    await userEvent.click(button);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("accent desabilitado não dispara onClick e fica a .50 da base", async () => {
+    const onClick = vi.fn();
+    render(
+      <Button variant="accent" size="pill-sm" disabled onClick={onClick}>
+        Fechar
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Fechar" });
+    expect(button).toBeDisabled();
+    expect(button).toHaveClass("disabled:opacity-50", "h-11");
+    await userEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("pill-sm leva o ícone de 16px da base (o 'Ver todas as solicitações' com ArrowLeft), sem classe de tamanho própria", () => {
+    render(
+      <Button variant="surface" size="pill-sm" className="pl-3">
+        <svg aria-hidden="true" data-testid="icone" />
+        Ver todas as solicitações
+      </Button>,
+    );
+    const button = screen.getByRole("button", {
+      name: "Ver todas as solicitações",
+    });
+    expect(button).toHaveClass("pl-3", "px-[18px]", "gap-2", "h-11");
+    expect(button.className).toContain("[&_svg:not([class*='size-'])]:size-4");
+    expect(button.className).not.toContain("size-[18px]");
+  });
+});
+
 describe("Button", () => {
   it("renderiza o rótulo como botão acessível", () => {
     render(<Button>Entregar turno</Button>);

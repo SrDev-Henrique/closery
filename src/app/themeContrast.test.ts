@@ -843,6 +843,12 @@ const SURFACE_PAIRS: [string, string][] = [
   // "Últimos 30 dias" e o vazio da coluna (`muted-foreground`, 6,48 e 4,84) sobre `--column`.
   ["foreground", "column"],
   ["muted-foreground", "column"],
+  // A Solicitação completa (handoff #5, spec §4.1): a mensagem de erro do motivo no painel do diálogo
+  // (`card`: 7,00 e 6,91) e sobre o textarea (`accent`: 5,93 e 5,60). O "Apagar" em hover
+  // (`danger-foreground` sobre `danger`), o contador (`muted-foreground` sobre `card` e `accent`) e o
+  // texto do bloco `--danger` com o textarea `--card` (`foreground` sobre `card`) já estão acima.
+  ["danger-foreground", "card"],
+  ["danger-foreground", "accent"],
 ];
 
 for (const [theme, selector] of THEMES) {
@@ -1114,6 +1120,167 @@ for (const [theme, selector] of THEMES) {
     });
   });
 }
+
+// ---------------------------------------------------------------- botões danger-solid e accent (handoff #5, SF-E7)
+/**
+ * `danger-solid` (fundo `--danger-foreground`, tinta `--card`) e `accent` (fundo `--accent`, tinta
+ * `--foreground`), lidos das classes das variantes (nenhum token escrito à mão aqui). O hover das duas é
+ * `filter: brightness(1.08)`, que multiplica os canais sRGB do elemento inteiro (fundo e tinta) e corta
+ * em 255: `brighten` faz o mesmo nos dois antes de medir. O desabilitado (opacidade .45 no
+ * `danger-solid`) é isento (WCAG 1.4.3 e 1.4.11: componente inativo): o atributo `disabled` fica e o
+ * texto de ajuda do formulário ("Obrigatório.", o contador) diz o motivo.
+ */
+const DANGER_SOLID = classesOfVariant(
+  buttonVariants({ variant: "danger-solid" }),
+);
+const ACCENT_BUTTON = classesOfVariant(buttonVariants({ variant: "accent" }));
+
+/** O fator do `hover:brightness-[N]` das classes: `null` sem a classe, lança com duas. */
+function hoverBrightness(classes: readonly string[]): number | null {
+  const hits = classes.flatMap((name) => {
+    const hit = /^hover:brightness-\[(\d+(?:\.\d+)?)\]$/.exec(name);
+    return hit?.[1] ? [Number(hit[1])] : [];
+  });
+  if (hits.length > 1) {
+    throw new Error(
+      `mais de um hover:brightness nas classes: ${classes.join(" ")}`,
+    );
+  }
+  return hits[0] ?? null;
+}
+
+/** `filter: brightness(f)` sobre uma cor opaca: cada canal sRGB vezes `f`, cortado em 1. */
+function brighten(rgb: Rgb, factor: number): Rgb {
+  const channel = (value: number) => Math.min(1, value * factor);
+  return [channel(rgb[0]), channel(rgb[1]), channel(rgb[2])];
+}
+
+describe("brighten e hoverBrightness — o guarda do hover em filtro", () => {
+  it("o fator 1 não muda a cor e um fator alto corta em 1 (255)", () => {
+    expect(brighten([0.2, 0.5, 0.8], 1)).toEqual([0.2, 0.5, 0.8]);
+    expect(brighten([0.5, 0.9, 1], 1.5)).toEqual([0.75, 1, 1]);
+    expect(brighten([0, 0, 0], 1.08)).toEqual([0, 0, 0]);
+  });
+
+  it("lê o fator da classe, devolve null sem ela e lança com duas", () => {
+    expect(hoverBrightness(["hover:brightness-[1.08]", "rounded-full"])).toBe(
+      1.08,
+    );
+    expect(hoverBrightness(["rounded-full", "hover:bg-accent"])).toBeNull();
+    expect(() =>
+      hoverBrightness(["hover:brightness-[1.08]", "hover:brightness-[1.1]"]),
+    ).toThrow("mais de um hover:brightness");
+  });
+});
+
+describe("botões danger-solid e accent — o guarda mede o que a variante desenha", () => {
+  it("danger-solid: fundo danger-foreground, tinta card, hover só em filtro de 1,08 e desabilitado a .45", () => {
+    expect(fillWith(DANGER_SOLID, "")).toEqual({
+      token: "danger-foreground",
+      alpha: 1,
+    });
+    expect(fillWith(DANGER_SOLID, "", "text")).toEqual({
+      token: "card",
+      alpha: 1,
+    });
+    expect(fillWith(DANGER_SOLID, "hover:")).toBeNull();
+    expect(hoverBrightness(DANGER_SOLID)).toBe(1.08);
+    expect(DANGER_SOLID).toContain("disabled:opacity-45");
+  });
+
+  it("accent: fundo accent, tinta foreground e hover só em filtro de 1,08", () => {
+    expect(fillWith(ACCENT_BUTTON, "")).toEqual({ token: "accent", alpha: 1 });
+    expect(fillWith(ACCENT_BUTTON, "", "text")).toEqual({
+      token: "foreground",
+      alpha: 1,
+    });
+    expect(fillWith(ACCENT_BUTTON, "hover:")).toBeNull();
+    expect(hoverBrightness(ACCENT_BUTTON)).toBe(1.08);
+  });
+
+  it("nenhuma das duas redefine fundo ou tinta para o tema escuro (os tokens já mudam com o tema)", () => {
+    for (const classes of [DANGER_SOLID, ACCENT_BUTTON]) {
+      expect(
+        classes.filter((name) => /^dark:(?:hover:)?(?:bg|text)-/.test(name)),
+      ).toEqual([]);
+    }
+  });
+
+  it("os pares da F continuam em SURFACE_PAIRS (o guarda das superfícies os mede nos dois temas)", () => {
+    for (const pair of [
+      ["foreground", "accent"],
+      ["foreground", "card"],
+      ["muted-foreground", "card"],
+      ["muted-foreground", "accent"],
+      ["danger-foreground", "danger"],
+      ["danger-foreground", "card"],
+      ["danger-foreground", "accent"],
+    ] as const) {
+      expect(SURFACE_PAIRS).toContainEqual([...pair]);
+    }
+  });
+});
+
+/** O contraste medido de cada botão, por tema e estado (`contraste.md` §2.1, 2 casas). */
+const SOLID_BUTTON_RATIOS = {
+  "danger-solid": {
+    ".dark": { repouso: 7.0, hover: 7.3 },
+    ":root": { repouso: 6.91, hover: 6.14 },
+  },
+  accent: {
+    ".dark": { repouso: 11.01, hover: 11.87 },
+    ":root": { repouso: 13.95, hover: 16.07 },
+  },
+} as const;
+
+for (const [theme, selector] of THEMES) {
+  describe(`contraste dos botões danger-solid e accent — tema ${theme}`, () => {
+    const token = (name: string) => solid(readToken(css, selector, name), name);
+    const measure = (
+      classes: readonly string[],
+      state: "repouso" | "hover",
+    ): number => {
+      const fill = fillIn(classes, selector, "");
+      const ink = fillIn(classes, selector, "", "text");
+      if (!fill || !ink) throw new Error("botão sem fundo ou sem tinta");
+      const factor = state === "hover" ? (hoverBrightness(classes) ?? 1) : 1;
+      const background = brighten(paint(fill, selector, token("card")), factor);
+      const text = brighten(token(ink.token), factor);
+      return contrast(text, background);
+    };
+
+    for (const [name, classes] of [
+      ["danger-solid", DANGER_SOLID],
+      ["accent", ACCENT_BUTTON],
+    ] as const) {
+      it.each([
+        "repouso",
+        "hover",
+      ] as const)(`${name}: a tinta sobre o fundo em %s (≥4,5:1)`, (state) => {
+        const ratio = measure(classes, state);
+        expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(TEXT_MIN);
+      });
+
+      it.each([
+        "repouso",
+        "hover",
+      ] as const)(`${name}: o valor medido de %s é o do contraste.md (a troca de token ou de fator aparece aqui)`, (state) => {
+        expect(measure(classes, state)).toBeCloseTo(
+          SOLID_BUTTON_RATIOS[name][selector][state],
+          1,
+        );
+      });
+    }
+  });
+}
+
+describe("caso negativo: o guarda reprova o par errado do danger-solid (texto muted sobre danger-foreground)", () => {
+  it.each(THEMES)("tema %s", (_theme, selector) => {
+    const muted = solid(readToken(css, selector, "muted-foreground"), "muted");
+    const fill = solid(readToken(css, selector, "danger-foreground"), "danger");
+    expect(contrast(muted, fill)).toBeLessThan(TEXT_MIN);
+  });
+});
 
 // ---------------------------------------------------------------- pares da D que já moram em SURFACE_PAIRS
 describe("pares da spec §4.1 que as peças da passagem refeita usam", () => {
