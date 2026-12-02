@@ -5,10 +5,11 @@ import {
   type UserAvatarSize,
 } from "@/components/app-shell/UserAvatar";
 import { buttonVariants } from "@/components/ui/button";
+import { formatDateAtTimeBR } from "@/features/handovers/saoPaulo";
 import type { RequestCommentsPage } from "@/features/requests/types";
 import { avatarTilt } from "@/lib/avatarTilt";
 import { avatarUrl } from "@/lib/avatarUrl";
-import { formatDateTimeAtBR, formatDateTimeBR } from "@/lib/dateTime";
+import { formatDateTimeBR } from "@/lib/dateTime";
 import { cn } from "@/lib/utils";
 
 import { CommentComposer } from "./CommentComposer";
@@ -133,7 +134,7 @@ export function RequestComments({
                       className={style.time}
                     >
                       {layout === "page"
-                        ? formatDateTimeAtBR(comment.createdAt)
+                        ? formatDateAtTimeBR(comment.createdAt)
                         : formatDateTimeBR(comment.createdAt)}
                     </time>
                   </p>

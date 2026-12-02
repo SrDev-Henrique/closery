@@ -1,7 +1,8 @@
 import { TimelineStep } from "@/components/app-shell/TimelineStep";
+import { formatDateAtTimeBR } from "@/features/handovers/saoPaulo";
 import { timelineSentence } from "@/features/requests/timeline";
 import type { RequestTimelineEntry } from "@/features/requests/types";
-import { formatDateTimeAtBR, formatDateTimeBR } from "@/lib/dateTime";
+import { formatDateTimeBR } from "@/lib/dateTime";
 import { cn } from "@/lib/utils";
 
 import { StatusCircle } from "./StatusCircle";
@@ -62,7 +63,7 @@ export function RequestTimeline({
               className="font-mono text-xs leading-[normal] font-medium text-muted-foreground tabular-nums"
             >
               {layout === "page"
-                ? formatDateTimeAtBR(entry.at)
+                ? formatDateAtTimeBR(entry.at)
                 : formatDateTimeBR(entry.at)}
             </time>
             {entry.reason !== null && (
