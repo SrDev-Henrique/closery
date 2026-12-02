@@ -580,6 +580,28 @@ describe("estrutura do globals.css", () => {
     );
   });
 
+  it("o @theme tem --shadow-dialog e --shadow-preview (SF-E18): os valores do protótipo, literais só aqui", () => {
+    const theme = blockOf(css, "@theme");
+    expect(theme).toMatch(
+      /--shadow-dialog:\s*0 30px 80px rgba\(0, 0, 0, 0?\.45\)\s*;/,
+    );
+    expect(theme).toMatch(
+      /--shadow-preview:\s*0 30px 80px rgba\(0, 0, 0, 0?\.4\)\s*;/,
+    );
+    // O véu continua o `--color-scrim` de .45 (SC-D9) e a sombra da folha de filtros não mudou.
+    expect(theme).toMatch(/--color-scrim:\s*rgba\(0, 0, 0, 0?\.45\)\s*;/);
+    expect(theme).toMatch(
+      /--shadow-sheet:\s*0 -20px 60px rgba\(0, 0, 0, 0?\.35\)\s*;/,
+    );
+  });
+
+  it("--shadow-dialog e --shadow-preview são as mesmas nos dois temas: o .dark não as redefine", () => {
+    expect(blockOf(css, ".dark")).not.toMatch(/--shadow-(?:dialog|preview):/);
+    expect(blockOf(css, "@theme inline")).not.toMatch(
+      /--shadow-(?:dialog|preview):/,
+    );
+  });
+
   it("--shadow-card (os cartões do Quadro): sombra sutil no claro, nenhuma no escuro, pela ponte do @theme inline", () => {
     // O valor mora em --card-shadow (um `@theme` comum seria copiado para dentro da classe e o `.dark` não o alcançaria).
     expect(blockOf(css, "@theme inline")).toMatch(
