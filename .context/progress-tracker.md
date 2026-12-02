@@ -13,7 +13,7 @@
 
 - **2026-12-02 — A E (Solicitações refeita, passo 4) está pronta na branch `feat/visual-solicitacoes-refeita`** (spec e
   plano de 2026-12-01): 20 tarefas, pixel, legibilidade, revisão final com as correções e os documentos. Fecha a P46, a
-  P50 e a P56, os itens 1 e 2 da P61 e a parte da E na P122; as pontas soltas estão na P131. Falta o portão e o merge pelo
+  P50 e a P56, os itens 1 e 2 da P61 e a parte da E na P122; as pontas soltas estão na P131. Portão verde; falta o merge pelo
   dono; depois do merge, a F (Solicitação completa) começa da `main`, pela skill `/handoff-visual`, com o desenho do
   diálogo "Nova solicitação" mostrado ao dono antes (T19).
 - **2026-12-01 — A D (Passagem de turno refeita, passo 4) mergeada no PR #18**, na branch
@@ -257,7 +257,7 @@ da P61, e a parte da E na P122.
 - ✅ Legibilidade: 86 capturas (1440, 820 e 390, nos dois temas) com um defeito real, a página rolando na horizontal no Quadro (`sr-only` absoluto sem `relative` no trilho), corrigido em `65d433c`; o resto são falsos positivos explicados
 - ✅ Revisão final em três lentes e correções: o drop confere o id do `dataTransfer`, o "Desfazer" fecha ao desmontar, `motion-reduce` nas transições do cartão e da coluna, e o E2E da sombra; o resto virou a P131
 - ✅ Documentos: pendências, registro de componentes, tokens, regras (arrastar é só atalho, filtro na hora, contêiner `relative`), library-docs, architecture (SD-D1, SD-D2, SE-E1 a SE-E23) e a spec
-- ⬜ Portão (o controlador roda e escreve os números)
+- ✅ Portão: `check-types` e `lint` limpos; Vitest 7792 testes em 469 arquivos (em seis partes; a soma bate com o `git ls-files` dos testes); E2E 134 passed com o build de produção; `build` verde; `visual:names --range=main...HEAD` limpo; nenhum arquivo do handoff no git (2026-12-02)
 - ⬜ Merge pelo dono; depois, a F
 
 ## Hotfix das regressões das telas (2026-11-30) · ✅
