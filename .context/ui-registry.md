@@ -1455,7 +1455,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** mover a solicitação no Quadro e na Lista com o cartão mudando de coluna antes da resposta.
 - **Como funciona:** `useRequestMove(groups)` devolve `{ groups, move(request, to, options?) }`. `useOptimistic(toGroupView(groups), applyMove)`; `move` roda o `setOptimistic` DENTRO de `startTransition(async …)`, antes do primeiro `await`, e chama `moveRequestAction({ id, from, to })`. `ok` → `showUndoToast` com "Desfazer" (que move de volta ao status anterior; o movimento do desfazer, `options.undo`, e o de uma solicitação fora do Quadro mostram `toast.success`); falha → `toast.error` com a prévia da descrição, e `router.refresh()` quando `isStaleScreenCode(code)` (`STATUS_CONFLICT`, `NO_CHANGES`, `NOT_FOUND`); exceção → `unstable_rethrow` e `INTERNAL`. O estado otimista volta sozinho ao fim da transição.
 - **Usa:** `moveRequestAction`, `applyMove`, `toGroupView`, `sonner`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — E (Task 15, SO-D15): o toast de sucesso passa a ter "Desfazer".
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — E (Task 15, SO-D15): o toast de sucesso passa a ter "Desfazer". 2026-12-02: o toast do Desfazer aberto é fechado na desmontagem do hook (o id do último showUndoToast vai a dismissUndoToast).
 
 ### useBoardDrag
 - **Status:** ✅ pronto (2026-12-01)

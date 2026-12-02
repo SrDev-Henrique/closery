@@ -17,7 +17,8 @@ const mocks = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
   showUndoToast:
-    vi.fn<(args: { message: string; onUndo: () => void }) => void>(),
+    vi.fn<(args: { message: string; onUndo: () => void }) => string>(),
+  dismissUndoToast: vi.fn(),
 }));
 
 vi.mock("@/app/(app)/solicitacoes/actions", () => ({
@@ -36,6 +37,7 @@ vi.mock("sonner", () => ({
 }));
 vi.mock("@/components/ui/toast-undo", () => ({
   showUndoToast: mocks.showUndoToast,
+  dismissUndoToast: mocks.dismissUndoToast,
 }));
 
 function deferred<T>() {
@@ -206,6 +208,38 @@ describe("useRequestMove", () => {
       message: `“${"a".repeat(59)}…” movida para Entregue.`,
       onUndo: expect.any(Function),
     });
+  });
+
+  it("desmontar depois de um mover com sucesso fecha o toast do Desfazer", async () => {
+    mocks.moveRequestAction.mockResolvedValue(ok());
+    mocks.showUndoToast.mockReturnValue("undo-toast-7");
+    const { unmount } = render(
+      <Harness
+        groups={requestGroups([requestListItem({ description: "Rolos" })])}
+      />,
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: "Para entregue Rolos" }),
+    );
+    expect(mocks.dismissUndoToast).not.toHaveBeenCalled();
+
+    unmount();
+
+    expect(mocks.dismissUndoToast).toHaveBeenCalledExactlyOnceWith(
+      "undo-toast-7",
+    );
+  });
+
+  it("desmontar sem nenhum Desfazer aberto não fecha toast nenhum", () => {
+    const { unmount } = render(
+      <Harness
+        groups={requestGroups([requestListItem({ description: "Rolos" })])}
+      />,
+    );
+
+    unmount();
+
+    expect(mocks.dismissUndoToast).not.toHaveBeenCalled();
   });
 
   it("o cartão movido em voo fica pending (botões desativados pelo consumidor)", async () => {

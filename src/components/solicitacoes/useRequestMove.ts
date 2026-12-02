@@ -1,11 +1,11 @@
 "use client";
 
 import { unstable_rethrow, useRouter } from "next/navigation";
-import { useOptimistic, useTransition } from "react";
+import { useEffect, useOptimistic, useRef, useTransition } from "react";
 import { toast } from "sonner";
 
 import { moveRequestAction } from "@/app/(app)/solicitacoes/actions";
-import { showUndoToast } from "@/components/ui/toast-undo";
+import { dismissUndoToast, showUndoToast } from "@/components/ui/toast-undo";
 import {
   type AdminResult,
   fail,
@@ -54,6 +54,15 @@ export function useRequestMove<K extends RequestStatus>(
     ) => applyMove(current, intent),
   );
 
+  // O "Desfazer" aberto não sobrevive à saída da tela: tocar nele rodaria o mover num hook desmontado.
+  const undoToastId = useRef<string | number | null>(null);
+  useEffect(
+    () => () => {
+      if (undoToastId.current !== null) dismissUndoToast(undoToastId.current);
+    },
+    [],
+  );
+
   function move(
     request: RequestListItem,
     to: BoardStatus,
@@ -81,7 +90,7 @@ export function useRequestMove<K extends RequestStatus>(
           toast.success(message);
           return;
         }
-        showUndoToast({
+        undoToastId.current = showUndoToast({
           message,
           onUndo: () => move({ ...request, status: to }, from, { undo: true }),
         });

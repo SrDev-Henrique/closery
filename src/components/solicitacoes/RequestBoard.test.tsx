@@ -29,6 +29,7 @@ vi.mock("sonner", () => ({
 }));
 vi.mock("@/components/ui/toast-undo", () => ({
   showUndoToast: mocks.showUndoToast,
+  dismissUndoToast: vi.fn(),
 }));
 
 const NO_MORE: Record<BoardStatus, string | null> = {
