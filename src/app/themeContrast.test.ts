@@ -29,6 +29,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardFooter } from "@/components/ui/card";
 import { FieldLabel } from "@/components/ui/field";
 import { PILL_EYEBROW_OPACITY } from "@/components/ui/select";
+import { SURFACE_FIELD_TONE } from "@/components/ui/surface-field";
 import { TableRow } from "@/components/ui/table";
 
 // O PasskeyOffer é renderizado só para ler as classes (P109): sem cliente de
@@ -979,6 +980,57 @@ for (const [theme, selector] of THEMES) {
     });
   });
 }
+
+// ---------------------------------------------------------------- contraste: campo sobre o bloco danger
+/**
+ * O motivo do cancelamento inline do preview (F, SF-E14) é um campo `surface` `--card` dentro do bloco
+ * `--danger`. No escuro os dois têm a mesma luminância (1,01:1): sem borda o campo some no bloco (a
+ * auditoria de legibilidade da F o achou). O tom `on-danger` desenha a fronteira com
+ * `dark:border-danger-foreground/N`; o alfa sai da classe do próprio tom. A borda translúcida pinta
+ * sobre o fundo do próprio campo (`background-clip: border-box`, o padrão), então ela se compõe sobre
+ * `--card` e tem de separar o campo do bloco e do próprio preenchimento (≥3:1, WCAG 1.4.11).
+ */
+function onDangerBorderAlpha() {
+  const hits = SURFACE_FIELD_TONE["on-danger"]
+    .split(/\s+/)
+    .flatMap(
+      (name) => /^dark:border-danger-foreground\/(\d+)$/.exec(name)?.[1] ?? [],
+    );
+  if (hits.length !== 1) {
+    throw new Error(
+      `esperava uma classe dark:border-danger-foreground/N no tom on-danger, achei ${hits.length}`,
+    );
+  }
+  return Number(hits[0]) / 100;
+}
+
+describe("borda do campo on-danger — tema escuro", () => {
+  const dark = ".dark";
+  const danger = solid(readToken(css, dark, "danger"), "danger");
+  const card = solid(readToken(css, dark, "card"), "card");
+  const border = over(
+    {
+      rgb: solid(
+        readToken(css, dark, "danger-foreground"),
+        "danger-foreground",
+      ),
+      alpha: onDangerBorderAlpha(),
+    },
+    card,
+  );
+
+  it("sem borda o campo some: card sobre danger fica abaixo de 1,1:1", () => {
+    expect(contrast(card, danger)).toBeLessThan(1.1);
+  });
+
+  it.each([
+    ["danger (o bloco)", danger],
+    ["card (o preenchimento)", card],
+  ] as const)("a borda composta sobre %s (≥3:1)", (_name, base) => {
+    const ratio = contrast(border, base);
+    expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(NON_TEXT_MIN);
+  });
+});
 
 // ---------------------------------------------------------------- contraste: botão destructive
 /**

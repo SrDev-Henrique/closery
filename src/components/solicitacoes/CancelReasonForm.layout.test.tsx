@@ -240,7 +240,7 @@ describe("CancelReasonForm — pele inline (o preview)", () => {
     vi.clearAllMocks();
   });
 
-  it("é um bloco danger de raio 24 com o rótulo em Satoshi 700 15, o textarea card de 84 e o placeholder", () => {
+  it("é um bloco danger de raio 24 com o rótulo em Satoshi 700 15, o textarea on-danger de 84 e o placeholder", () => {
     const { container } = setup("inline");
 
     const block = container.querySelector("form");
@@ -253,7 +253,9 @@ describe("CancelReasonForm — pele inline (o preview)", () => {
     const label = screen.getByText("Motivo do cancelamento");
     expect(label).toHaveClass("font-heading", "text-[15px]", "font-bold");
     expect(label).not.toHaveClass("uppercase");
-    expect(field()).toHaveAttribute("data-tone", "card");
+    // O campo sobre o bloco danger (C5 da F): no escuro `--card` e `--danger` têm a mesma luminância
+    // (1,01:1), então o tom on-danger desenha a fronteira com uma borda no escuro.
+    expect(field()).toHaveAttribute("data-tone", "on-danger");
     expect(field()).toHaveClass("min-h-[84px]", "rounded-[16px]");
     expect(field()).toHaveAttribute(
       "placeholder",

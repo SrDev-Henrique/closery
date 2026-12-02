@@ -73,11 +73,36 @@ describe("Textarea variant=surface (handoff #3, PD-E12)", () => {
   it.each([
     ["accent", "bg-accent", "focus-visible:ring-foreground"],
     ["card", "bg-card", "focus-visible:ring-foreground"],
+    ["on-danger", "bg-card", "focus-visible:ring-foreground"],
     ["on-pastel", "bg-on-pastel-soft", "focus-visible:ring-on-pastel"],
   ] as const)("tone=%s usa %s e %s", (tone, background, ring) => {
     render(<Textarea aria-label="Campo" variant="surface" tone={tone} />);
     expect(field()).toHaveAttribute("data-tone", tone);
     expect(field()).toHaveClass(background, ring, "focus-visible:ring-2");
+  });
+
+  it("on-danger ganha a borda danger-foreground/60 só no escuro (no claro segue sem borda, como o card)", () => {
+    render(<Textarea aria-label="Campo" variant="surface" tone="on-danger" />);
+    expect(field()).toHaveClass(
+      "border-0",
+      "dark:border",
+      "dark:border-danger-foreground/60",
+    );
+    const names = field().className.split(/\s+/);
+    expect(
+      names.filter(
+        (name) =>
+          name === "border" ||
+          (name.startsWith("border-") && name !== "border-0"),
+      ),
+      "nenhuma borda sem o dark:",
+    ).toEqual([]);
+  });
+
+  it("o card (dentro de bloco accent) não ganha a borda do on-danger", () => {
+    render(<Textarea aria-label="Campo" variant="surface" tone="card" />);
+    const names = field().className.split(/\s+/);
+    expect(names.filter((name) => name.startsWith("dark:border"))).toEqual([]);
   });
 
   it("on-pastel escreve em tinta fixa, com o placeholder do par medido sobre o amarelo", () => {

@@ -106,7 +106,7 @@ export function CancelReasonForm({
           <Textarea
             id={fieldId}
             variant="surface"
-            tone="card"
+            tone="on-danger"
             rows={3}
             maxLength={CANCEL_REASON_MAX_LENGTH}
             placeholder="Por que esta solicitação vai ser cancelada?"
