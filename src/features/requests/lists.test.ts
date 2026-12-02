@@ -1,6 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { PAGE_SIZE } from "@/features/admin/pagination";
+import { OPERATION_PAGE_SIZE } from "@/features/admin/pagination";
 import type { Authz } from "@/features/authz/authz";
 import { authzOf } from "../../../test/authz";
 import { spDate } from "../../../test/clock";
@@ -189,10 +189,12 @@ describe("getRequestGroups", () => {
       id: mine.id,
       sectorId: w.sector.id,
       sectorName: "Almoxarifado Teste",
+      sectorColor: "lilac",
       description: "Luvas para a doca",
       destinationName: "Doca 3",
       destinationIsOther: false,
       status: "requested",
+      createdById: w.ana.id,
       createdByName: "Ana Teste",
       createdAt: ago(5 * DAY),
       statusChangedAt: ago(5 * DAY),
@@ -548,7 +550,7 @@ describe("listRequestTable", () => {
     ]);
     expect(page.total).toBe(3);
     expect(page.page).toBe(1);
-    expect(page.pageSize).toBe(PAGE_SIZE);
+    expect(page.pageSize).toBe(OPERATION_PAGE_SIZE);
   });
 
   it("vazio: página 1 de 1 e nenhuma linha", async () => {
@@ -564,12 +566,12 @@ describe("listRequestTable", () => {
       total: 0,
       page: 1,
       pageCount: 1,
-      pageSize: PAGE_SIZE,
+      pageSize: OPERATION_PAGE_SIZE,
     });
   });
 
-  it("50 por página, com a página clampada ao último valor", async () => {
-    for (let i = 0; i < PAGE_SIZE + 5; i++) {
+  it("20 por página (OPERATION_PAGE_SIZE), com a página clampada ao último valor", async () => {
+    for (let i = 0; i < OPERATION_PAGE_SIZE + 5; i++) {
       await seed({
         description: `Pedido ${i}`,
         createdAt: ago(HOUR + i * 1000),
@@ -590,11 +592,72 @@ describe("listRequestTable", () => {
       NOW,
     );
 
-    expect(first.rows).toHaveLength(PAGE_SIZE);
-    expect(first.total).toBe(PAGE_SIZE + 5);
+    expect(OPERATION_PAGE_SIZE).toBe(20);
+    expect(first.pageSize).toBe(20);
+    expect(first.rows).toHaveLength(OPERATION_PAGE_SIZE);
+    expect(first.total).toBe(OPERATION_PAGE_SIZE + 5);
     expect(first.pageCount).toBe(2);
     expect(beyond.page).toBe(2);
     expect(beyond.rows).toHaveLength(5);
+  });
+
+  it("o limite exato: 20 linhas cabem em uma página e a 21ª abre a segunda", async () => {
+    for (let i = 0; i < OPERATION_PAGE_SIZE; i++) {
+      await seed({
+        description: `Pedido ${i}`,
+        createdAt: ago(HOUR + i * 1000),
+        events: false,
+      });
+    }
+    const exact = await listRequestTable(
+      db,
+      w.operator,
+      { sectorId: null, filters: filters({ page: 2 }) },
+      NOW,
+    );
+    expect(exact.total).toBe(20);
+    expect(exact.pageCount).toBe(1);
+    expect(exact.page).toBe(1);
+    expect(exact.rows).toHaveLength(20);
+
+    await seed({
+      description: "Pedido 20",
+      createdAt: ago(HOUR + 20 * 1000),
+      events: false,
+    });
+    const next = await listRequestTable(
+      db,
+      w.operator,
+      { sectorId: null, filters: filters({ page: 2 }) },
+      NOW,
+    );
+    expect(next.pageCount).toBe(2);
+    expect(next.rows.map((row) => row.description)).toEqual(["Pedido 20"]);
+  });
+
+  it("a página 2 começa onde a 1 termina: sem repetir nem pular linha", async () => {
+    for (let i = 0; i < 2 * OPERATION_PAGE_SIZE; i++) {
+      await seed({
+        description: `Pedido ${i}`,
+        createdAt: ago(HOUR + i * 1000),
+        events: false,
+      });
+    }
+    const [first, second] = await Promise.all(
+      [1, 2].map((page) =>
+        listRequestTable(
+          db,
+          w.operator,
+          { sectorId: null, filters: filters({ page }) },
+          NOW,
+        ),
+      ),
+    );
+    expect(first?.rows[0]?.description).toBe("Pedido 0");
+    expect(first?.rows.at(-1)?.description).toBe("Pedido 19");
+    expect(second?.rows[0]?.description).toBe("Pedido 20");
+    expect(second?.rows.at(-1)?.description).toBe("Pedido 39");
+    expect(second?.pageCount).toBe(2);
   });
 
   it("aplica os mesmos filtros e o escopo do operador; total e página saem do mesmo recorte", async () => {
@@ -1052,5 +1115,99 @@ describe("filtros novos: status, parada, entrega e item", () => {
       expect(all.total).toBe(3);
       expect(idsOf(notCancelled.rows)).toEqual(idsOf([s.withRede, s.both]));
     });
+  });
+});
+
+describe("createdById e sectorColor (a linha mostra o avatar de quem criou e a bolinha do setor)", () => {
+  it("o Quadro e a Tabela trazem quem criou (id) e a cor do setor de cada linha, com o admin em Todos", async () => {
+    const peach = await insertSector(db, "Setor Pêssego", { color: "peach" });
+    const diego = await insertUser(db, {
+      role: "operator",
+      sectorId: peach.id,
+      name: "Diego Teste",
+    });
+    await seed({ description: "do lilás" });
+    await insertRequest(db, {
+      sectorId: peach.id,
+      createdBy: diego.id,
+      destinationOther: "Cais 2",
+      description: "do pêssego",
+      createdAt: ago(2 * HOUR),
+    });
+
+    const board = await groups({}, w.admin);
+    const byText = Object.fromEntries(
+      board.requested.rows.map((row) => [row.description, row]),
+    );
+    expect(byText["do lilás"]).toMatchObject({
+      createdById: w.ana.id,
+      sectorColor: "lilac",
+    });
+    expect(byText["do pêssego"]).toMatchObject({
+      createdById: diego.id,
+      sectorColor: "peach",
+    });
+
+    const table = await listRequestTable(
+      db,
+      w.admin,
+      { sectorId: null, filters: filters({ view: "table" }) },
+      NOW,
+    );
+    expect(
+      table.rows.map((row) => [
+        row.description,
+        row.createdById,
+        row.sectorColor,
+      ]),
+    ).toEqual([
+      ["do lilás", w.ana.id, "lilac"],
+      ["do pêssego", diego.id, "peach"],
+    ]);
+  });
+
+  it("o operador só recebe o próprio setor, mesmo pedindo outro: nenhum createdById nem cor de fora", async () => {
+    const pink = await insertSector(db, "Setor Rosa", { color: "pink" });
+    const carla = await insertUser(db, {
+      role: "operator",
+      sectorId: pink.id,
+      name: "Carla Teste",
+    });
+    await seed({ description: "do meu setor" });
+    await insertRequest(db, {
+      sectorId: pink.id,
+      createdBy: carla.id,
+      destinationOther: "Cais 9",
+      description: "do setor alheio",
+      createdAt: ago(HOUR),
+    });
+
+    const board = await groups({}, w.operator, pink.id);
+    const table = await listRequestTable(
+      db,
+      w.operator,
+      { sectorId: pink.id, filters: filters({ view: "table" }) },
+      NOW,
+    );
+
+    for (const rows of [board.requested.rows, table.rows]) {
+      expect(rows.map((row) => row.description)).toEqual(["do meu setor"]);
+      expect(rows[0]).toMatchObject({
+        createdById: w.ana.id,
+        sectorColor: "lilac",
+      });
+    }
+  });
+
+  it("sem solicitações não há linha e nenhum campo novo quebra o vazio", async () => {
+    const board = await groups();
+    expect(board.requested.rows).toEqual([]);
+    const table = await listRequestTable(
+      db,
+      w.operator,
+      { sectorId: null, filters: filters({ view: "table" }) },
+      NOW,
+    );
+    expect(table.rows).toEqual([]);
   });
 });

@@ -69,7 +69,7 @@ describe("destinos", () => {
     await insertDestination(db, { name: "Doca 3" });
     await insertDestination(db, { name: "Almoxarifado 1" });
 
-    const result = await listFilterDestinations(db);
+    const result = await listFilterDestinations(db, null);
 
     expect(result.map((row) => [row.name, row.active])).toEqual([
       ["Almoxarifado 1", true],
@@ -86,8 +86,44 @@ describe("destinos", () => {
     }
 
     expect(await listActiveDestinations(db)).toHaveLength(CHOICE_LIST_LIMIT);
-    expect(await listFilterDestinations(db)).toHaveLength(CHOICE_LIST_LIMIT);
+    expect(await listFilterDestinations(db, null)).toHaveLength(
+      CHOICE_LIST_LIMIT,
+    );
   });
+
+  it("listFilterDestinations: o destino escolhido além do teto entra no fim, sem duplicar nem inventar (P56)", async () => {
+    for (let i = 0; i < CHOICE_LIST_LIMIT; i++) {
+      await insertDestination(db, {
+        name: `Destino ${String(i).padStart(4, "0")}`,
+      });
+    }
+    // Inativo ordena depois de todos os ativos: fica além do teto.
+    const antigo = await insertDestination(db, {
+      name: "Zona Antiga",
+      active: false,
+    });
+    const NIL = "00000000-0000-4000-8000-000000000000";
+
+    const capped = await listFilterDestinations(db, null);
+    expect(capped).toHaveLength(CHOICE_LIST_LIMIT);
+    expect(capped.some((row) => row.id === antigo.id)).toBe(false);
+
+    const selected = await listFilterDestinations(db, antigo.id);
+    expect(selected).toHaveLength(CHOICE_LIST_LIMIT + 1);
+    expect(selected.at(-1)).toEqual({
+      id: antigo.id,
+      name: "Zona Antiga",
+      active: false,
+    });
+
+    const first = capped[0]?.id ?? "";
+    expect(await listFilterDestinations(db, first)).toHaveLength(
+      CHOICE_LIST_LIMIT,
+    );
+    expect(await listFilterDestinations(db, NIL)).toHaveLength(
+      CHOICE_LIST_LIMIT,
+    );
+  }, 60_000);
 });
 
 describe("listRequestStockItems", () => {
@@ -554,7 +590,12 @@ describe("listFilterItems", () => {
     );
 
     expect(result).toEqual([
-      { id: cinta.id, name: "Cinta nova", unit: "rolo" },
+      {
+        id: cinta.id,
+        name: "Cinta nova",
+        unit: "rolo",
+        sectorName: "Almoxarifado Teste",
+      },
     ]);
   });
 
@@ -719,5 +760,78 @@ describe("listFilterItems", () => {
     );
 
     expect(all.map((row) => row.name)).toEqual(["Abelha", "Zebra"]);
+  });
+
+  it("cada item traz o nome do setor dele (sectorName), com o admin em Todos", async () => {
+    const w = await world();
+    const a = await insertItem(db, { sectorId: w.sector.id, name: "Zebra" });
+    const b = await insertItem(db, { sectorId: w.other.id, name: "Abelha" });
+    await ask(w, a.id, at(0));
+    const foreign = await insertRequest(db, {
+      sectorId: w.other.id,
+      createdBy: w.bia.id,
+      destinationOther: "Doca Alheia",
+      createdAt: at(1),
+    });
+    await insertRequestItem(db, { requestId: foreign.id, itemId: b.id });
+
+    const all = await listFilterItems(
+      db,
+      authzOf({ role: "admin" }),
+      null,
+      null,
+    );
+
+    expect(all).toEqual([
+      { id: b.id, name: "Abelha", unit: "unidade", sectorName: "Outro Setor" },
+      {
+        id: a.id,
+        name: "Zebra",
+        unit: "unidade",
+        sectorName: "Almoxarifado Teste",
+      },
+    ]);
+  });
+
+  it("o mesmo nome em dois setores sai duas vezes, cada um com o seu setor; o operador só vê o dele", async () => {
+    const w = await world();
+    const mine = await insertItem(db, { sectorId: w.sector.id, name: "Fita" });
+    const theirs = await insertItem(db, { sectorId: w.other.id, name: "Fita" });
+    await ask(w, mine.id, at(0));
+    const foreign = await insertRequest(db, {
+      sectorId: w.other.id,
+      createdBy: w.bia.id,
+      destinationOther: "Doca Alheia",
+      createdAt: at(1),
+    });
+    await insertRequestItem(db, { requestId: foreign.id, itemId: theirs.id });
+
+    const all = await listFilterItems(
+      db,
+      authzOf({ role: "admin" }),
+      null,
+      null,
+    );
+    expect(all.map((row) => row.name)).toEqual(["Fita", "Fita"]);
+    expect(all.map((row) => row.sectorName).sort()).toEqual([
+      "Almoxarifado Teste",
+      "Outro Setor",
+    ]);
+    expect(new Set(all.map((row) => row.id)).size).toBe(2);
+
+    const operator = authzOf({
+      role: "operator",
+      userId: w.ana.id,
+      sectorId: w.sector.id,
+    });
+    const own = await listFilterItems(db, operator, null, null);
+    expect(own).toEqual([
+      {
+        id: mine.id,
+        name: "Fita",
+        unit: "unidade",
+        sectorName: "Almoxarifado Teste",
+      },
+    ]);
   });
 });

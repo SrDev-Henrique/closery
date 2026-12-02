@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import type { Page } from "@/features/admin/pagination";
+import { OPERATION_PAGE_SIZE, type Page } from "@/features/admin/pagination";
 import type { RequestListItem } from "@/features/requests/types";
 import { requestListItem } from "../../../test/requestCards";
 import { RequestTable } from "./RequestTable";
@@ -15,7 +15,7 @@ function page(
     total: rows.length,
     page: 1,
     pageCount: 1,
-    pageSize: 50,
+    pageSize: OPERATION_PAGE_SIZE,
     ...overrides,
   };
 }

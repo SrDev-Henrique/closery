@@ -379,6 +379,38 @@ describe("RequestsScreen", () => {
     expect(screen.getByLabelText("Destino")).toHaveValue("outro");
   });
 
+  it("?destino= de um destino inativo além do teto de escolhas continua aplicado (P56)", async () => {
+    const { sector, ana, doca } = await seed();
+    for (let index = 0; index < CHOICE_LIST_LIMIT; index += 1) {
+      await insertDestination(db, {
+        name: `Destino ${String(index).padStart(3, "0")}`,
+      });
+    }
+    // Inativo ordena depois dos 201 ativos: fica fora das 200 opções.
+    const antigo = await insertDestination(db, {
+      name: "Zona Antiga",
+      active: false,
+    });
+    await insertRequest(db, {
+      sectorId: sector.id,
+      createdBy: ana.id,
+      destinationId: antigo.id,
+      description: "Pede a zona antiga",
+    });
+    await insertRequest(db, {
+      sectorId: sector.id,
+      createdBy: ana.id,
+      destinationId: doca.id,
+      description: "Pede a doca",
+    });
+    operator(sector.id, ana.id);
+
+    await renderScreen({ visao: "lista", destino: antigo.id });
+
+    expect(screen.getByText("Pede a zona antiga")).toBeInTheDocument();
+    expect(screen.queryByText("Pede a doca")).toBeNull();
+  }, 60_000);
+
   it("sem visao renderiza o Quadro e a Lista, dois seletores com o aria-current certo e nenhum id repetido", async () => {
     const { sector, ana } = await seed();
     await insertRequest(db, { sectorId: sector.id, createdBy: ana.id });
@@ -462,9 +494,9 @@ describe("RequestsScreen", () => {
     expect(within(row).getByText("Parada há 5 dias")).toBeInTheDocument();
   });
 
-  it("a Tabela não aplica a janela de 30 dias e pagina de 50 em 50", async () => {
+  it("a Tabela não aplica a janela de 30 dias e pagina de 20 em 20", async () => {
     const { sector, ana } = await seed();
-    for (let index = 0; index < 51; index += 1) {
+    for (let index = 0; index < 45; index += 1) {
       await insertRequest(db, {
         sectorId: sector.id,
         createdBy: ana.id,
@@ -478,13 +510,18 @@ describe("RequestsScreen", () => {
 
     await renderScreen({ visao: "tabela" });
 
-    expect(screen.getByText("51 solicitações")).toBeInTheDocument();
-    expect(screen.getAllByRole("row")).toHaveLength(51);
-    expect(screen.getByText("Página 1 de 2")).toBeInTheDocument();
+    expect(screen.getByText("45 solicitações")).toBeInTheDocument();
+    expect(screen.getAllByRole("row")).toHaveLength(21);
+    expect(screen.getByText("Página 1 de 3")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Próxima" })).toHaveAttribute(
       "href",
       "/solicitacoes?visao=tabela&pagina=2",
     );
+    cleanup();
+
+    await renderScreen({ visao: "tabela", pagina: "3" });
+    expect(screen.getAllByRole("row")).toHaveLength(6);
+    expect(screen.getByText("Página 3 de 3")).toBeInTheDocument();
   });
 
   it("no Quadro Entregue só traz os últimos 30 dias, e com período a nota some", async () => {

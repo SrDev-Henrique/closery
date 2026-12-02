@@ -12,6 +12,7 @@ export const CANCEL_REASON_MAX_LENGTH = 500;
 export const REQUEST_ITEMS_MAX = 50;
 export const REQUEST_ITEM_MIN_QUANTITY = 1; // o teto é MAX_QUANTITY (99.999) de features/handovers/limits
 export const SEARCH_MAX_LENGTH = 80;
+export const SEARCH_DEBOUNCE_MS = 300; // pausa antes de a busca digitada virar navegação (router.replace)
 export const HOME_STALE_LIMIT = 5;
 export const HANDOVER_OPEN_LIMIT = 20; // seções "Solicitações abertas" da passagem
 export const COMMENTS_PAGE_SIZE = 50;

@@ -125,9 +125,15 @@ export async function RequestsScreen({ searchParams }: RequestsScreenProps) {
 
   const { sectorId, sectorParam, sectors, cookie } = screen;
 
+  // O destino da URL (uuid) vai à consulta das escolhas: se existe e ficou além do teto de 200, entra no
+  // fim da lista e continua valendo (P56). "Outro" é opção fixa, não é uuid.
+  const selectedDestinationId =
+    parsed.destination === null || parsed.destination === DESTINATION_OTHER
+      ? null
+      : parsed.destination;
   const [creators, destinations, items] = await Promise.all([
     listRequestCreators(db, actor, sectorId),
-    listFilterDestinations(db),
+    listFilterDestinations(db, selectedDestinationId),
     listFilterItems(db, actor, sectorId, parsed.itemId),
   ]);
 

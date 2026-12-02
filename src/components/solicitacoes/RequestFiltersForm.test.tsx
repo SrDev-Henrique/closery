@@ -7,6 +7,7 @@ import {
   parseRequestFilters,
   type RequestFilters,
 } from "@/features/requests/requestFilters";
+import type { FilterItem } from "@/features/requests/types";
 import { RequestFiltersForm } from "./RequestFiltersForm";
 
 const mocks = vi.hoisted(() => ({ push: vi.fn() }));
@@ -231,15 +232,20 @@ describe("RequestFiltersForm", () => {
 
 const ITEM_REDE = "33333333-3333-4333-8333-333333333333";
 const ITEM_CINTA = "44444444-4444-4444-8444-444444444444";
-const ITEMS = [
-  { id: ITEM_REDE, name: "Rede de proteção", unit: "rede" },
-  { id: ITEM_CINTA, name: "Cinta", unit: "peça" },
+const ITEMS: FilterItem[] = [
+  {
+    id: ITEM_REDE,
+    name: "Rede de proteção",
+    unit: "rede",
+    sectorName: "Setor Teste",
+  },
+  { id: ITEM_CINTA, name: "Cinta", unit: "peça", sectorName: "Setor Teste" },
 ];
 
 function setupWithItems(
   filters: RequestFilters = defaultRequestFilters(),
   sectorParam: string | null = null,
-  items: readonly { id: string; name: string; unit: string }[] = ITEMS,
+  items: readonly FilterItem[] = ITEMS,
 ) {
   render(
     <RequestFiltersForm
