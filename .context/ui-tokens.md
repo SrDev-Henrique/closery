@@ -42,6 +42,7 @@ Restrições que valem sempre:
 | `seg` | `seg`: trilho do seletor deslizante | `#e4e0d6` | `#282724` |
 | `thumb` / `thumbInk` | `thumb` / `thumb-foreground`: o botão que desliza | `#ffffff` / `#1c1b19` | `#f2efe8` / `#1c1b19` |
 | `frame` | `frame`: moldura dos avatares | `#1c1b19` | `#0f0e0d` |
+| `col` | `column`: fundo das colunas do Quadro de Solicitações (`bg-column`; handoff #4, T10). Texto: `foreground` 13,95:1 (claro) e 14,00:1 (escuro), `muted-foreground` 4,84:1 e 6,48:1. O círculo neutro da Solicitada nela é `card`, nunca `accent` (no claro `accent` = `column`, 1,00:1: some) | `#ebe7de` | `#222120` |
 | `menu` | `menu`: fundo dos dropdowns | `#ffffff` | `#302f2b` |
 | `warn`, `info`, `succ` | `warning`, `info`, `success` e os `*-foreground` | sem mudança | sem mudança |
 | (erro) | `destructive` | `#b80000` | `#ff9393` |
@@ -95,7 +96,7 @@ Só em `:root` (o `.dark` herda e o guarda confere que não as redefine). Utilit
 (`20px 0 60px rgba(0,0,0,.35)`, só o drawer do celular), `shadow-menu`
 (`0 20px 50px rgba(0,0,0,.35), 0 0 0 1px var(--border)`, o popover dos filtros de Passagens; o `--line` do protótipo é o `--border` do app),
 `shadow-sheet` (`0 -20px 60px rgba(0,0,0,.35)`, a folha de filtros), `shadow-bar` (`0 16px 40px rgba(0,0,0,.3), 0 0 0 1px var(--border)`, a barra fixa da passagem), `shadow-toast` (`0 16px 40px rgba(0,0,0,.35)`, o toast em pílula) e `bg-scrim`
-(`rgba(0,0,0,.45)`, o véu do drawer e da folha). Fora isso nada usa sombra: os cards se separam pela cor.
+(`rgba(0,0,0,.45)`, o véu do drawer e da folha). `shadow-card` (claro `0 1px 2px rgba(28,27,25,.06)`, escuro nenhuma; os cartões do Quadro de Solicitações; o valor mora em `--card-shadow`, em `:root` e `.dark`, e a ponte `@theme inline` o expõe como `shadow-card`: um `--shadow-card` no `@theme` comum seria copiado para dentro da classe e o tema escuro não o mudaria; "nenhuma" é `0 0 #0000`, nunca `none`, para não invalidar o anel na lista de `box-shadow`). Fora isso nada usa sombra: os cards se separam pela cor.
 
 **Exceção documentada, os fundos de avatar:** `b6e3f4`, `ffdfbf`, `ffd5dc` e `d1d4f9` ficam só em
 `src/lib/avatar.ts` (`.ts`, fora do guarda de cor crua). São dados da arte do DiceBear, não tokens de interface.
@@ -203,7 +204,7 @@ Base `--radius: 0.625rem`; escala `rounded-sm` … `rounded-4xl` derivada dela (
 | card do usuário | 24px |
 | bloco interno de card colorido | 22px |
 | linha clicável de solicitação | 18px |
-| avatar 34 / 36 / 44 / 52 / 64 / 84px | moldura 11 / 12 / 15 / 17 / 21 / 26px, padding 2,5 / 2,5 / 3 / 3 / 3 / 4px, imagem interna 9 / 10 / 12 / 14 / 18 / 22px (o protótipo vence a spec nesses valores; o de 64 é o do vazio "sem itens" da passagem) |
+| avatar 26 / 34 / 36 / 44 / 52 / 64 / 84px | moldura 9 / 11 / 12 / 15 / 17 / 21 / 26px, padding 2 / 2,5 / 2,5 / 3 / 3 / 3 / 4px, imagem interna 7 / 9 / 10 / 12 / 14 / 18 / 22px (o de 26 é o do cartão do Quadro e da Tabela de Solicitações) (o protótipo vence a spec nesses valores; o de 64 é o do vazio "sem itens" da passagem) |
 
 Celular é **abaixo de 860px** no app inteiro (`md:` e `max-md:` valem em 860px; C-V3).
 

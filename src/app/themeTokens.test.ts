@@ -178,6 +178,21 @@ describe("regra (a): utilitário de cor que gera CSS", () => {
     ).toEqual([]);
   });
 
+  it("aceita os tokens do Quadro de Solicitações: a coluna e a sombra do cartão", () => {
+    expect(
+      deadColorClasses(
+        `<i className="bg-column text-foreground text-muted-foreground bg-card shadow-card" />`,
+        generatesCss,
+      ),
+    ).toEqual([]);
+  });
+
+  it("recusa o nome do protótipo da coluna (`--col`) e da sombra (`--cardSh`), que não existem no app", () => {
+    expect(
+      deadColorClasses(`<i className="bg-col shadow-cardSh" />`, generatesCss),
+    ).toEqual(["bg-col", "shadow-cardSh"]);
+  });
+
   it("ignora comentários e texto que não é classe", () => {
     expect(
       deadColorClasses(

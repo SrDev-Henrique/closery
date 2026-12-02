@@ -19,6 +19,7 @@ function parts(container: HTMLElement): {
 
 describe("UserAvatar — tamanhos, padding e raios (protótipo Inicio.dc.html)", () => {
   it.each([
+    [26, "size-[26px]", "p-[2px]", "rounded-[9px]", "rounded-[7px]", 22],
     [34, "size-[34px]", "p-[2.5px]", "rounded-[11px]", "rounded-[9px]", 29],
     [36, "size-[36px]", "p-[2.5px]", "rounded-[12px]", "rounded-[10px]", 31],
     [40, "size-[40px]", "p-[3px]", "rounded-[14px]", "rounded-[11px]", 34],
@@ -50,6 +51,40 @@ describe("UserAvatar — 64px (o vazio 'sem itens', handoff #3)", () => {
       <UserAvatar src={SRC} size={64} frame="on-pastel" />,
     );
     expect(parts(container).frame).toHaveClass("bg-on-pastel");
+  });
+});
+
+describe("UserAvatar — 26px (o cartão do Quadro e a Tabela de Solicitações, handoff #4)", () => {
+  it("a moldura de 26 tem 2px de padding e a imagem 22px: 26 = 2 + 22 + 2", () => {
+    const { container } = render(<UserAvatar src={SRC} size={26} />);
+    const { frame, img } = parts(container);
+    expect(frame).toHaveClass(
+      "size-[26px]",
+      "p-[2px]",
+      "bg-frame",
+      "flex-none",
+    );
+    expect(Number(img.getAttribute("width")) + 2 * 2).toBe(26);
+    expect(img).toHaveAttribute("height", "22");
+  });
+
+  it.each([
+    [-4, "rotate(-4deg)"],
+    [4, "rotate(4deg)"],
+  ])("a inclinação estável de %s° (o intervalo do README, de -4° a 4°) gira a moldura", (tilt, transform) => {
+    const { container } = render(
+      <UserAvatar src={SRC} size={26} tilt={tilt} />,
+    );
+    expect(parts(container).frame.style.transform).toBe(transform);
+  });
+
+  it("sem inclinação não escreve transform e a className de quem usa entra sem perder as classes fixas", () => {
+    const { container } = render(
+      <UserAvatar src={SRC} size={26} className="mt-px" />,
+    );
+    const { frame } = parts(container);
+    expect(frame.style.transform).toBe("");
+    expect(frame).toHaveClass("mt-px", "size-[26px]", "bg-frame");
   });
 });
 

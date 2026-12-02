@@ -1,6 +1,6 @@
 import { cn } from "cn";
 
-export type UserAvatarSize = 34 | 36 | 40 | 44 | 52 | 64 | 84;
+export type UserAvatarSize = 26 | 34 | 36 | 40 | 44 | 52 | 64 | 84;
 
 // Classes inteiras e estáticas (o Tailwind só gera o que aparece escrito).
 // Moldura = tamanho cheio (border-box). Padding e raios são os do protótipo
@@ -10,6 +10,13 @@ const SIZE_CLASSES: Record<
   UserAvatarSize,
   { frame: string; image: string; inner: number }
 > = {
+  // "Criada por" do cartão do Quadro e a coluna Quem criou da Tabela de Solicitações (handoff #4): moldura 26
+  // com 2px de padding e raios 9/7 (valor fino do protótipo renderizado; o README diz "padding 2, raio 9").
+  26: {
+    frame: "size-[26px] p-[2px] rounded-[9px]",
+    image: "rounded-[7px]",
+    inner: 22,
+  },
   34: {
     frame: "size-[34px] p-[2.5px] rounded-[11px]",
     image: "rounded-[9px]",
