@@ -15,9 +15,18 @@ import { useBoardDrag } from "./useBoardDrag";
 // O jsdom não tem DataTransfer nem DragEvent: o `fireEvent` recebe um objeto simples em `dataTransfer` e
 // um evento genérico (sem `relatedTarget` no init: o dragleave é montado à mão). O arrasto de verdade, com o
 // Chromium, é do E2E (Task 20).
+// Como o navegador, o dado do arrasto é um só (o que o `dragstart` gravou): `lost()` o tira, e o arrasto passa a
+// ser "de fora" (arquivo, link, texto).
+let stored: string | null = null;
 function transfer() {
   return {
-    setData: vi.fn(),
+    setData: vi.fn((_type: string, value: string) => {
+      stored = value;
+    }),
+    getData: () => stored ?? "",
+    get types() {
+      return stored === null ? ["Files"] : ["text/plain"];
+    },
     effectAllowed: "uninitialized",
     dropEffect: "none",
   };
@@ -81,6 +90,7 @@ let consoleError: ReturnType<typeof vi.spyOn>;
 let restoreMatchMedia: () => void;
 
 beforeEach(() => {
+  stored = null;
   consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
   const original = window.matchMedia;
   restoreMatchMedia = () => {
@@ -213,6 +223,38 @@ describe("useBoardDrag", () => {
     expect(accepted).toBe(true);
     expect(onDrop).not.toHaveBeenCalled();
     expect(column("requested")).not.toHaveAttribute("data-drop");
+  });
+
+  it("um arrasto de fora solto depois de um dragstart sem dragend não move a solicitação antiga", async () => {
+    const { onDrop } = setup([requestListItem({ description: "Rolos" })]);
+    fireEvent.dragStart(card("Rolos"), { dataTransfer: transfer() });
+    await tick();
+    expect(column("in_transit")).toHaveAttribute("data-drop", "valid");
+
+    // O cartão saiu do DOM e o dragend nunca veio; agora um arquivo é arrastado de fora.
+    stored = null;
+    const accepted = fireEvent.dragOver(column("in_transit"), {
+      dataTransfer: transfer(),
+    });
+    fireEvent.drop(column("in_transit"), { dataTransfer: transfer() });
+
+    expect(accepted).toBe(true);
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(column("in_transit")).not.toHaveAttribute("data-drop");
+    expect(screen.getByTestId("dragging")).toHaveTextContent("nenhum");
+  });
+
+  it("um texto de fora com outro id solto na coluna também é ignorado e limpa o realce", async () => {
+    const { onDrop } = setup([requestListItem({ description: "Rolos" })]);
+    fireEvent.dragStart(card("Rolos"), { dataTransfer: transfer() });
+    await tick();
+
+    stored = "outro-id";
+    fireEvent.drop(column("in_transit"), { dataTransfer: transfer() });
+
+    expect(onDrop).not.toHaveBeenCalled();
+    expect(column("in_transit")).not.toHaveAttribute("data-drop");
+    expect(screen.getByTestId("over")).toHaveTextContent("nenhuma");
   });
 
   it("soltar com o drop antes do tick do dragstart também vale (a lógica usa a ref, não o estado)", () => {

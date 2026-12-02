@@ -1463,7 +1463,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** o arrasto do Quadro entre colunas (nativo, só com ponteiro fino): um atalho, nunca o único caminho (o "Mover para…" fica).
 - **Como funciona:** `"use client"`; `useBoardDrag(onDrop)` devolve `{ draggingId, overStatus, cardProps(request), columnProps(status), isValidTarget(status) }`. `cardProps` vai no `<li>` do cartão (`draggable`, `onDragStart`, `onDragEnd`; o ponteiro grosso cancela o arrasto, lido só no `dragstart`); `columnProps` vai na `<section>` (`onDragEnter/Over/Leave/Drop` e `data-drop="valid" | "over"`). Coluna válida = `moveTargets(status do cartão)`; soltar na própria coluna não faz nada; o realce entra num `setTimeout(0)`; o `drop` limpa o estado (o cartão some da origem). `onDrop` é o `move` do `useRequestMove`. Ver `library-docs.md §25`.
 - **Usa:** `moveTargets`.
-- **Histórico:** 2026-12-01 — criado na E (Task 15, SE-E12).
+- **Histórico:** 2026-12-01 — criado na E (Task 15, SE-E12). 2026-12-02: o drop só aceita o arrasto com o tipo e o id que o dragstart gravou (a ref velha de um dragend perdido não move a solicitação antiga).
 
 ### RequestBoard
 - **Status:** ✅ pronto (2026-11-24)

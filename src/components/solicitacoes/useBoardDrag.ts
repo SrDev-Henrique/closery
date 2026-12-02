@@ -32,6 +32,7 @@ export type BoardDrag = {
   isValidTarget(status: BoardStatus): boolean;
 };
 
+const DRAG_TYPE = "text/plain";
 const COARSE_POINTER = "(pointer: coarse)";
 
 // Só dentro do dragstart (nunca no render: o servidor não sabe o ponteiro e a hidratação divergiria).
@@ -44,6 +45,11 @@ function pointerIsCoarse(): boolean {
 
 // Coluna válida = a de um status em `moveTargets` do status do cartão: as outras duas do Quadro (de Entregue
 // dá para voltar a Solicitada ou a Em separação); Cancelada não é coluna, então nunca é alvo.
+// O arrasto é o nosso quando carrega o tipo que o `dragstart` grava (arquivo e link de fora não o têm).
+function isOurDrag(event: DragEvent): boolean {
+  return Array.from(event.dataTransfer.types).includes(DRAG_TYPE);
+}
+
 function accepts(from: RequestStatus, to: BoardStatus): boolean {
   return moveTargets(from).includes(to);
 }
@@ -110,7 +116,7 @@ export function useBoardDrag(
           }
           // O Firefox só arrasta com um dado gravado.
           event.dataTransfer.effectAllowed = "move";
-          event.dataTransfer.setData("text/plain", request.id);
+          event.dataTransfer.setData(DRAG_TYPE, request.id);
           clearTimer();
           source.current = request;
           timer.current = setTimeout(() => {
@@ -124,16 +130,18 @@ export function useBoardDrag(
       };
     },
     columnProps(status) {
-      const accepting = () =>
-        source.current !== null && accepts(source.current.status, status);
+      const accepting = (event: DragEvent) =>
+        source.current !== null &&
+        isOurDrag(event) &&
+        accepts(source.current.status, status);
       return {
         // `preventDefault` no dragenter e no dragover é o que torna a coluna um alvo; a inválida não o chama
         // (o cursor mostra "proibido" e o drop nem é disparado).
         onDragEnter(event) {
-          if (accepting()) event.preventDefault();
+          if (accepting(event)) event.preventDefault();
         },
         onDragOver(event) {
-          if (!accepting()) return;
+          if (!accepting(event)) return;
           event.preventDefault();
           event.dataTransfer.dropEffect = "move";
           setOver(status);
@@ -147,7 +155,16 @@ export function useBoardDrag(
         },
         onDrop(event) {
           const request = source.current;
-          if (request === null || !accepts(request.status, status)) return;
+          if (request === null) return;
+          // A ref pode estar velha (o cartão saiu do DOM e o dragend não veio): só vale o drop do mesmo id.
+          if (
+            !isOurDrag(event) ||
+            event.dataTransfer.getData(DRAG_TYPE) !== request.id
+          ) {
+            finish();
+            return;
+          }
+          if (!accepts(request.status, status)) return;
           event.preventDefault();
           finish();
           onDrop(request, status);

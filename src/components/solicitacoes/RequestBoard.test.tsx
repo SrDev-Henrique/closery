@@ -233,9 +233,20 @@ describe("RequestBoard", () => {
   });
 
   describe("arrastar e soltar", () => {
+    // O dado do arrasto é um só, como no navegador: o dragstart grava e o dragover/drop leem.
+    let stored: string | null = null;
+    beforeEach(() => {
+      stored = null;
+    });
     function transfer() {
       return {
-        setData: vi.fn(),
+        setData: vi.fn((_type: string, value: string) => {
+          stored = value;
+        }),
+        getData: () => stored ?? "",
+        get types() {
+          return stored === null ? ["Files"] : ["text/plain"];
+        },
         effectAllowed: "uninitialized",
         dropEffect: "none",
       };
