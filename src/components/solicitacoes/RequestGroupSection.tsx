@@ -7,6 +7,7 @@ import type {
 } from "@/features/requests/types";
 
 import { LoadMoreButton } from "./LoadMoreButton";
+import { RequestListGroup } from "./RequestListGroup";
 import { StatusCircle } from "./StatusCircle";
 
 // O que o Quadro pendura na <section> para ela ser alvo do arrasto (vem do `useBoardDrag.columnProps`).
@@ -43,14 +44,6 @@ const PRESENTATION = {
     empty:
       "rounded-[22px] border-[1.5px] border-dashed border-border px-4 py-[22px] text-center text-sm text-muted-foreground",
   },
-  list: {
-    header: "flex items-center justify-between gap-2",
-    title: "flex items-center gap-2 text-base font-medium",
-    circle: { size: 24, neutral: "accent" },
-    total: "text-sm text-muted-foreground tabular-nums",
-    note: "text-xs text-muted-foreground",
-    empty: "text-sm text-muted-foreground",
-  },
 } as const;
 
 export function RequestGroupSection({
@@ -71,7 +64,19 @@ export function RequestGroupSection({
   renderRow: (row: RequestCardView) => ReactNode;
 }) {
   const headingId = useId();
-  const look = PRESENTATION[variant];
+  if (variant === "list") {
+    return (
+      <RequestListGroup
+        headingId={headingId}
+        group={group}
+        moreHref={moreHref}
+        note={note}
+        className={className}
+        renderRow={renderRow}
+      />
+    );
+  }
+  const look = PRESENTATION.column;
   return (
     <section
       aria-labelledby={headingId}

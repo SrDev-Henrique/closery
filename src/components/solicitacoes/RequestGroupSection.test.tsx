@@ -246,39 +246,6 @@ describe("RequestGroupSection: a pele da coluna do Quadro", () => {
   });
 });
 
-describe("RequestGroupSection: a pele da lista (não muda até a Task 16)", () => {
-  beforeEach(() => {
-    circle.mockClear();
-  });
-
-  it("o círculo continua de 24 e neutro em accent", () => {
-    setup({ variant: "list" });
-
-    expect(circle).toHaveBeenCalledWith(
-      expect.objectContaining({
-        status: "requested",
-        size: 24,
-        neutral: "accent",
-      }),
-    );
-  });
-
-  it("total em text-sm, vazio sem bloco tracejado e Carregar mais de contorno", () => {
-    setup(
-      { variant: "list", moreHref: "/solicitacoes?mais_solicitada=40" },
-      groupOf(0, 45),
-    );
-
-    expect(screen.getByText("45")).toHaveClass("text-sm");
-    expect(screen.getByText("Nenhuma solicitação.").className).not.toContain(
-      "border-dashed",
-    );
-    expect(screen.getByRole("button", { name: "Carregar mais" })).toHaveClass(
-      "border-input",
-    );
-  });
-});
-
 describe("RequestGroupSection: sectionProps (o alvo do arrasto)", () => {
   it("espalha na <section> os eventos e o data-drop que o chamador manda", () => {
     const onDragOver = vi.fn();

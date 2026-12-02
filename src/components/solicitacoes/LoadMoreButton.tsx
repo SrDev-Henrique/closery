@@ -9,11 +9,11 @@ import { Button } from "@/components/ui/button";
 type Variant = "column" | "list";
 
 // A pele de cada variante, com as classes inteiras (o Tailwind só gera o que aparece escrito). `list` é
-// a de hoje (a Task 16 a refaz); `column` é a do Quadro: botão de 44 no fundo do cartão (sem a borda
+// a da Lista (botão de contorno e contador na mesma linha, à esquerda); `column` é a do Quadro: botão de 44 no fundo do cartão (sem a borda
 // transparente, que encolheria o fundo para 42) e o contador mono de 12.
 const LOOK = {
   list: {
-    wrapper: "flex flex-col items-center gap-1",
+    wrapper: "flex flex-row items-center gap-3.5 px-1",
     variant: "outline",
     button: "",
     counter: "text-xs text-muted-foreground tabular-nums",

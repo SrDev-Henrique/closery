@@ -1484,10 +1484,10 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 ### RequestCard
 - **Status:** ✅ pronto (2026-11-24)
 - **Local:** `src/components/solicitacoes/RequestCard.tsx`
-- **Propósito:** o cartão da solicitação; também exporta `RequestHeadline` e `RequestMeta`, que a linha da Lista reaproveita.
+- **Propósito:** o cartão da solicitação;
 - **Como funciona:** a descrição (2 linhas) é um `<Link href={requestHref(id)} scroll={false}>` esticado pelo cartão (`after:absolute after:inset-0`): abre o detalhe rápido no Sheet. O ↗ é um `<a href>` comum (página completa), com `aria-label` "Abrir página completa de {prévia}" e tooltip. Mostra "Para {destino}", setor (admin em Todos os setores), itens, comentários (ícone + número, "{n} comentários" só para leitor de tela), "Criada por {nome} em {data}", o selo de parada e o botão do próximo passo (`MoveStatusButton`, acima do link esticado).
 - **Usa:** `MoveStatusButton`, `StaleBadge`, `Tooltip`, `buttonVariants`, `UserAvatar`, `SectorChip`, `m` (Motion).
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — E (Task 14, SE-E11): vira `<li>` (casco) + `<m.article>` (raio 22, `bg-card`, `shadow-card`, hover com contorno de 2px); avatar de 26 pela rota (`avatarUrl(createdById)`, `avatarTilt(id)`), chip do setor só com `showSector`, "Criada por **nome** em data", selo `lg`, botão de 40; em voo a .55 e `scale(.98)` (`CARD_PENDING`; reduzido: só a opacidade, na hora); os dois links com `draggable={false}`. `RequestHeadline` e `RequestMeta` seguem exportados para a linha da Lista. 2026-12-01 — E (Task 15): props `dragProps` (no `<li>`, com `pointer-fine:cursor-grab` também no link esticado) e `dragging` (cartão a .4, `CARD_DRAG_OPACITY`).
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — E (Task 14, SE-E11): vira `<li>` (casco) + `<m.article>` (raio 22, `bg-card`, `shadow-card`, hover com contorno de 2px); avatar de 26 pela rota (`avatarUrl(createdById)`, `avatarTilt(id)`), chip do setor só com `showSector`, "Criada por **nome** em data", selo `lg`, botão de 40; em voo a .55 e `scale(.98)` (`CARD_PENDING`; reduzido: só a opacidade, na hora); os dois links com `draggable={false}`. 2026-12-01 — Solicitações refeita (Task 16): `RequestHeadline` e `RequestMeta` saem (a linha da Lista tem o desenho próprio). 2026-12-01 — E (Task 15): props `dragProps` (no `<li>`, com `pointer-fine:cursor-grab` também no link esticado) e `dragging` (cartão a .4, `CARD_DRAG_OPACITY`).
 
 ### MoveStatusButton
 - **Status:** ✅ pronto (2026-11-24)
@@ -1503,22 +1503,31 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** "Carregar mais" de uma coluna ou grupo, com "{mostradas} de {total}".
 - **Como funciona:** `"use client"`; `useScopedTransition` (a transição do `RequestsScope`; fora dele, uma local) + `router.replace(href, { scroll: false })`; `disabled` com qualquer transição do escopo pendente e só o botão clicado diz "Carregando…" (um `useOptimistic(false)` ligado à transição do clique) (o limite cresce pela URL, `?mais_<status>=`); pendente "Carregando…"; contador em `<p aria-live="polite">`.
 - **Usa:** `Button`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — Solicitações refeita (Task 10): usa a transição do RequestsScope (a coluna fica a .6 junto com a tela); continua botão com router.replace (P50 item 2 recusado: um Link não participaria da transição). 2026-12-01 — E (Task 14): prop `variant` `"list"` (a de hoje, padrão) ou `"column"` (botão de 44 em `bg-card` sem borda, contador mono de 12).
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — Solicitações refeita (Task 10): usa a transição do RequestsScope (a coluna fica a .6 junto com a tela); continua botão com router.replace (P50 item 2 recusado: um Link não participaria da transição). 2026-12-01 — E (Task 14): prop `variant` `"list"` (a de hoje, padrão) ou `"column"` (botão de 44 em `bg-card` sem borda, contador mono de 12). 2026-12-01 — Solicitações refeita (Task 16): a pele `list` põe o botão e o contador na mesma linha, à esquerda.
 
 ### RequestList
 - **Status:** ✅ pronto (2026-11-24)
 - **Local:** `src/components/solicitacoes/RequestList.tsx`
 - **Propósito:** a Lista agrupada por status (os quatro, com Cancelada): a visão padrão no celular.
-- **Como funciona:** `"use client"`; mesmo `useRequestMove` do Quadro; uma `RequestGroupSection` por status (cada grupo com `className="flex flex-col gap-2"` e uma `RequestListRow` por linha); nota "Últimos 30 dias" em Entregue e Cancelada só sem período.
+- **Como funciona:** `"use client"`; mesmo `useRequestMove` do Quadro; uma `RequestGroupSection` por status (cada grupo com `variant="list"`, `className="flex flex-col gap-3"` e uma `RequestListRow` por linha; 28 de folga entre os grupos); nota "Últimos 30 dias" em Entregue e Cancelada só sem período.
 - **Usa:** `RequestGroupSection`, `RequestListRow`, `useRequestMove`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-11-25 — Fase 5 (Tarefa 1, P48): o `ListGroup` local passa a usar `RequestGroupSection`; mesmo HTML e mesmos testes. 2026-12-01 — Solicitações refeita (Task 2): o `ListGroup` passa `variant="list"` à seção; nada visual muda.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-11-25 — Fase 5 (Tarefa 1, P48): o `ListGroup` local passa a usar `RequestGroupSection`; mesmo HTML e mesmos testes. 2026-12-01 — Solicitações refeita (Task 2): o `ListGroup` passa `variant="list"` à seção; nada visual muda. 2026-12-01 — Solicitações refeita (Task 16): grupos com 28 de folga e o grupo em cartão (RequestListGroup).
 
 ### RequestListRow
 - **Status:** ✅ pronto (2026-11-24)
 - **Local:** `src/components/solicitacoes/RequestListRow.tsx`
-- **Propósito:** a linha da Lista: o conteúdo do cartão em linha, com o mesmo próximo passo (no celular é onde se avança).
-- **Usa:** `RequestHeadline`, `RequestMeta`, `MoveStatusButton`, `StaleBadge`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11).
+- **Propósito:** a linha da Lista: avatar de quem criou, descrição, meta e o próximo passo; no celular é onde se avança (arrastar só existe no Quadro).
+- **Como funciona:** `"use client"`; `m.li` `relative` com `data-slot="request-list-row"`; avatar `UserAvatar` 44 (`avatarUrl(createdById)`, inclinação `avatarTilt(id)`); descrição Satoshi 700/16,5 em link esticado (`after:absolute after:inset-0`, `draggable={false}`, corte de 2 linhas) e o ↗ (32; 44 no celular) com tooltip; meta 13,5 (Para {destino} em 500, `SectorChip` só com `showSector`, itens, comentários, "Criada por {nome} em {data}" sem destaque no nome); `StaleBadge size="lg"`; `MoveStatusButton` de 42 (44 no celular). Pendente: a linha vai a .55 pelo `pendingTransition` (Motion, `initial={false}`; com movimento reduzido troca na hora).
+- **Usa:** `UserAvatar`, `SectorChip`, `StaleBadge`, `MoveStatusButton`, `Tooltip`, `buttonVariants`, `avatarUrl`, `avatarTilt`.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — Solicitações refeita (Task 16): reescrita no desenho do handoff #4 (avatar, meta nova, selos `lg`, mover de 42, pendente pelo Motion); ganhou `RequestListRow.test.tsx`.
+
+### RequestListGroup
+- **Status:** ✅ pronto (2026-12-01)
+- **Local:** `src/components/solicitacoes/RequestListGroup.tsx` (client-safe: sem `"use client"` próprio)
+- **Propósito:** o ramo `variant="list"` do `RequestGroupSection`: o grupo de um status na Lista.
+- **Como funciona:** `<section data-variant="list" aria-labelledby>`; cabeçalho `gap-3 px-1` com `StatusCircle size={30} neutral="card"`, `<h2>` Satoshi 900/22 (`-0.02em`), total mono 13 com " solicitações" só para leitor de tela e a nota mono 12 à direita; as linhas num `<ul>` `bg-card` de raio 28 com padding 6; grupo vazio num `<p>` tracejado (raio 24, borda de 1,5); `LoadMoreButton variant="list"` (botão e contador na mesma linha, à esquerda). O `headingId` vem do `useId` do `RequestGroupSection`.
+- **Usa:** `StatusCircle`, `LoadMoreButton`, `REQUEST_STATUS_LABEL`.
+- **Histórico:** 2026-12-01 — criado na Solicitações refeita (Task 16).
 
 ### RequestTable
 - **Status:** ✅ pronto (2026-11-24)
@@ -1637,7 +1646,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** a seção de um status que o Quadro (`RequestColumn`) e a Lista (`RequestList`) compartilham (P48).
 - **Como funciona:** `<section aria-labelledby data-variant="column" | "list">` (o id vem de `useId()`: sem `visao` o Quadro e a Lista estão os dois no DOM) com `className` dada pelo chamador; `<header>` com o ícone do status (`REQUEST_STATUS_STYLE`, decorativo), `<h2>` com o rótulo e, ao lado dele (fora do `<h2>`), o total do servidor (`tabular-nums`, com " solicitações" só para leitor de tela); nota opcional (`text-xs`); vazio "Nenhuma solicitação."; `<ul>` com o que `renderRow(row)` devolve (o chamador devolve o `<li>` já com `key`); `LoadMoreButton` só com `moreHref`.
 - **Usa:** `LoadMoreButton`, `REQUEST_STATUS_STYLE`, `REQUEST_STATUS_LABEL`.
-- **Histórico:** 2026-11-25 — criado na Fase 5 (Tarefa 1, P48), extraído de `RequestColumn` e do `ListGroup` de `RequestList`. 2026-12-01 — Solicitações refeita (Task 1): o círculo do status do cabeçalho sai para o `StatusCircle`; mesmo HTML e mesmos testes. 2026-12-01 — Solicitações refeita (Task 2): prop `variant: "column" | "list"` (obrigatória), gravada em `data-variant` na `<section>`; o HTML e as classes não mudam (as Tasks 14 e 16 restilizam cada variante). 2026-12-01 — E (Task 14): a pele da `column` (`PRESENTATION`: cabeçalho de 28 com `StatusCircle` `neutral="card"`, total em pílula `bg-card` de 26, nota mono, vazio tracejado); a pele `list` não mudou (Task 16). 2026-12-01 — E (Task 15): prop `sectionProps` (eventos de arrasto e `data-drop`) espalhada na `<section>`.
+- **Histórico:** 2026-11-25 — criado na Fase 5 (Tarefa 1, P48), extraído de `RequestColumn` e do `ListGroup` de `RequestList`. 2026-12-01 — Solicitações refeita (Task 1): o círculo do status do cabeçalho sai para o `StatusCircle`; mesmo HTML e mesmos testes. 2026-12-01 — Solicitações refeita (Task 2): prop `variant: "column" | "list"` (obrigatória), gravada em `data-variant` na `<section>`; o HTML e as classes não mudam (as Tasks 14 e 16 restilizam cada variante). 2026-12-01 — E (Task 14): a pele da `column` (`PRESENTATION`: cabeçalho de 28 com `StatusCircle` `neutral="card"`, total em pílula `bg-card` de 26, nota mono, vazio tracejado); a pele `list` não mudou (Task 16). 2026-12-01 — E (Task 15): prop `sectionProps` (eventos de arrasto e `data-drop`) espalhada na `<section>`. 2026-12-01 — Solicitações refeita (Task 16): `variant="list"` devolve o `RequestListGroup` e a pele `list` do registro `PRESENTATION` sai; a coluna não muda.
 
 ### StatusCircle
 - **Status:** ✅ pronto (2026-12-01)
