@@ -1259,8 +1259,24 @@ test("(m) busca: um commit só depois da digitação, o X limpa na hora, o teto 
   await search.pressSequentially("x".repeat(90));
   expect((await search.inputValue()).length).toBe(80);
 
-  // "Limpar filtros" (a busca vale) zera o campo e a URL.
-  await page.getByRole("button", { name: "Limpar filtros" }).click();
+  // A busca de 80 "x" não acha nada: depois do commit, o vazio aparece com o próprio "Limpar filtros" (pílula), ao
+  // lado do da barra. Espera os dois antes de clicar: sem isso o clique corria com a resposta do servidor e o
+  // `getByRole` da página achava um ou dois botões, conforme quem chegasse primeiro.
+  await expect
+    .poll(() => new URL(page.url()).searchParams.get("busca"))
+    .toBe("x".repeat(80));
+  await expect(
+    text(page, "Nenhuma solicitação com esses filtros.", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Limpar filtros" }),
+  ).toHaveCount(2);
+
+  // "Limpar filtros" da barra (a busca vale) zera o campo e a URL.
+  await page
+    .getByRole("group", { name: "Busca e filtros" })
+    .getByRole("button", { name: "Limpar filtros" })
+    .click();
   await expect(search).toHaveValue("");
   await expect
     .poll(() => new URL(page.url()).searchParams.get("busca"))

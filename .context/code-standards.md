@@ -139,6 +139,11 @@ Tudo que é construído ganha teste que roda no terminal e reporta pass/fail.
 - **Profundidade mínima por fluxo novo:** caminho feliz **+** entrada inválida **+** limites
   (vazio, `0`, máximo, texto longo/unicode, virada de dia no fuso) **+** permissão negada
   **+** corrida quando houver trava. **Teste que só cobre o caminho feliz não conta.**
+- **Estilo se prova pelo efeito.** No jsdom não há CSS: `toHaveClass` prova a string. O teste de componente afirma papel,
+  nome, estado, texto, ordem e chamadas; foco, contraste e tamanho se provam por estilo computado (E2E, `probe`,
+  `measure`) e medida pelo pixel. A asserção de classe fica onde a classe é o contrato: cor crua e token proibido
+  (guardas), ramo de movimento reduzido, `accent` em vez de `muted` dentro de `card` e o mapa variante → classe de um
+  primitivo.
 - Ao terminar, **rode os testes e relate** o resultado real.
 
 ## 8. Estilo e ferramentas

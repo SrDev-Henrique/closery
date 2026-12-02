@@ -553,3 +553,35 @@ Rotas públicas: `/entrar`, `/convite/[token]`, `/redefinir-senha`, `/privacidad
 - **Desvios registrados na execução:** (1) `biome.json` com um override só para `src/components/solicitacoes/RequestTable.tsx` (`useSemanticElements` e `useFocusableInteractive` desligadas): os papéis de tabela em `div` (SE-E15) são o desenho, e o Biome pediria `<table>`. A regra do arquivo inteiro também esconde um papel errado no mesmo arquivo; vale um `biome-ignore` por linha se o arquivo crescer. (2) O guarda de toque (`e2e/touch-targets.spec.ts`) ganhou uma exceção para o `<input type="checkbox">` escondido (até 1×1) que o `Switch` do Base UI renderiza ao lado do botão (Task 20); a exceção vale em qualquer tela, está comentada e o alvo real é o botão de 52. (3) Os da spec §2.4: cores de status, alvos de 44 abaixo de 860, tooltip em todo controle só com ícone, "Desfazer" (o protótipo não tem), o sheet pelo `sheetMotion` e o véu pelo `--color-scrim`, seletor de visão por links, o cartão no fim da coluna truncada (SD-D1) e a ordem das colunas (SD-D2).
 - **Verificado:** o E2E fechou com 134 casos verdes depois das 20 tarefas; o pixel de Quadro, Lista, Tabela, sheet, busca e vazios fechou com os pares onde ordem e cores não entram entre 0,004% e 0,43% e os demais entre 0,6% e 17,8%, quase tudo ordem e cores (`pixel.md`, fora do git); a legibilidade (86 capturas, três larguras, dois temas) achou um defeito real, a página rolando na horizontal no Quadro, corrigido em `65d433c` e provado no E2E; a revisão final (três lentes) não deixou Critical nem Important aberto. Os números do portão entram no PR.
 - **Pendências:** P46, P50 e P56 resolvidas; P61 itens 1 e 2 resolvidos; P122 com a parte da E feita (restam F e G); P131 reúne as pontas soltas.
+
+### 2026-12-02 — Trilha enxuta do processo visual (branch `chore/processo-enxuto`)
+
+- **Contexto:** o diagnóstico do ritmo (`.git/sdd/roadmap/diagnostico-ritmo-2026-12-02.json`, fora do git) mostrou que cada
+  tela pagava de 5 a 7 h fixas (spec, plano, pixel, revisões, documentos, portão) e que só de 30 a 40% do relógio era
+  implementação (D 8h38, E 9h36). O plano escrevia o código duas vezes: 85% do plano da F era código, e 96% das linhas dos
+  arquivos novos da F estavam no plano. O pixel gastava de 2 a 4 h por tela em diferenças de 1 a 4 px, e o defeito de
+  usuário da E (rolagem horizontal) veio da legibilidade. Havia 1.186 `toHaveClass` em 142 arquivos, que no jsdom só provam
+  a string, e de 5 a 8 rodadas de E2E por tela, cerca de 35 min.
+- **Decisão (o dono aprovou as quatro, 2026-12-02):**
+  1. **Lotes por layout.** Telas que compartilham layout e peças formam um lote (`<slug>`). Etapas 0 a 3 (cópia, perguntas,
+     spec e plano) rodam uma vez por lote; as Etapas 4 a 11 seguem por PR, um PR por tela, em série, cada branch da `main`
+     depois do merge da anterior. A fila dos lotes está no `roteiro.md §2.5`.
+  2. **Piso do pixel.** No lugar da meta de 0,1 a 0,2% por par: classe 1 (corrige sempre: ordem, estrutura, elemento que
+     falta, quebra de texto, diferença acima de 4 px ou acumulada, cor, contraste, foco, alvo, rolagem horizontal) e classe
+     2 (resíduo declarado por região, que não abre rodada). Um par acima de 0,5% só fecha com as regiões explicadas. As
+     correções saem por área, uma rodada por área.
+  3. **Plano em dois níveis.** Tarefa `Contrato` (código completo, em TDD) para dados, permissão, migração, rota,
+     primitivo, Dialog, movimento, prova por estilo computado e a primeira ocorrência de um padrão; tarefa `Padrão` (de 30 a
+     80 linhas, sem corpo de código) com interfaces, molde, testes nomeados e armadilhas.
+  4. **Teste que prova o efeito.** A asserção de classe só vale onde a classe é o contrato; no resto o teste afirma papel,
+     nome, estado, texto, ordem e chamadas, e foco, contraste e tamanho se provam por estilo computado (`code-standards.md
+     §7`). O E2E durante o plano passa a ser parcial depois da fundação, completo antes dos passes visuais e inteiro no
+     portão.
+- **O que não muda:** as regras do AGENTS.md, as três lentes da revisão final, a legibilidade, os documentos por PR
+  (`ui-registry.md`, `pendencias.md`, `progress-tracker.md`), a privacidade dos nomes e o portão. A profundidade mínima de
+  teste (`code-standards.md §7`) também fica inteira.
+- **Como medir:** a seção "Medição" do ledger de cada lote (duração por etapa; minutos por tarefa, o nível dela e os
+  defeitos achados depois), comparada depois do primeiro lote para dizer se a tarefa Padrão compensa.
+- **O que ficou de fora:** empilhar PRs (abrir a próxima branch antes do merge), documentos uma vez por lote, cortar a
+  lista "Leia antes de qualquer coisa" do AGENTS.md, implementar em duas worktrees ao mesmo tempo e sessões em paralelo.
+  Nada disso foi aprovado.
