@@ -928,8 +928,16 @@ pedem o peso e o arrasto nunca é o único caminho.
 - **`dragleave` sobe dos filhos.** Só vale se `currentTarget.contains(relatedTarget)` for falso.
 - **O cartão some no drop.** O movimento otimista o tira da coluna de origem: o `dragend` pode nunca chegar a um nó removido, então o
   `drop` também limpa o estado.
+- **O drop confere o tipo e o id (revisão final, F1).** A ref `source` só é limpa no `drop` e no `dragend`; se o cartão sai do DOM no
+  meio do arrasto (uma revalidação, outro movimento terminando) e o `dragend` nunca chega, ela fica velha e qualquer arrasto de fora
+  (arquivo, link, texto) moveria a solicitação antiga. Por isso `dragenter` e `dragover` só aceitam o arrasto que carrega o tipo
+  `text/plain` gravado pelo `dragstart` (só se lê `dataTransfer.types` ali: `getData` é protegido durante o arrasto) e o `drop` exige
+  que o `getData("text/plain")` seja o id da ref; senão ele limpa o estado (`finish()`) e ignora. O servidor ainda confere o `from`.
+- **O "Desfazer" fecha ao sair da tela (revisão final, F2).** O `useRequestMove` guarda o id que o `showUndoToast` devolve e chama
+  `dismissUndoToast` na desmontagem (trocar de visão ou sair da tela): o botão não fica solto num hook que já não existe. Só o
+  último toast é dispensado; um "Desfazer" anterior ainda aberto sobrevive (P131).
 - **Testes.** O jsdom não tem `DataTransfer` nem `DragEvent`: `fireEvent.dragStart(el, { dataTransfer: { setData, effectAllowed } })`
-  com objeto simples; o `dragleave` com `relatedTarget` se monta com `createEvent` e `Object.defineProperty`; `fireEvent` devolve
+  com objeto simples que grava o `setData` e responde `types` e `getData` como o navegador (sem isso o `drop` seria ignorado pelo F1); o `dragleave` com `relatedTarget` se monta com `createEvent` e `Object.defineProperty`; `fireEvent` devolve
   `false` quando o handler chamou `preventDefault`. O arrasto de verdade (Chromium, `dragTo`) e o estilo computado do contorno ficam
   no E2E.
 
