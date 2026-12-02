@@ -214,7 +214,7 @@ export function ClearRequestFiltersButton({
       onClick={clear}
       className="inline-flex h-11 items-center gap-1.5 rounded-full px-3.5 font-heading text-sm leading-[normal] font-bold text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:outline-solid focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <X aria-hidden="true" className="size-3.5" />
+      <X aria-hidden="true" strokeWidth={2.4} className="size-3.5" />
       Limpar filtros
     </PressButton>
   );

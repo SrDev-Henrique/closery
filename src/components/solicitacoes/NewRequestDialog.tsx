@@ -76,7 +76,11 @@ export function NewRequestDialog({
               />
             }
           >
-            <Plus aria-hidden="true" className="size-[18px] max-md:size-5" />
+            <Plus
+              aria-hidden="true"
+              strokeWidth={2.4}
+              className="size-[18px] max-md:size-5"
+            />
             <span className="max-md:sr-only">Nova solicitação</span>
           </TooltipTrigger>
           {/* Com o texto visível (md+) o tooltip repetiria o rótulo: só o círculo do celular o mostra. */}

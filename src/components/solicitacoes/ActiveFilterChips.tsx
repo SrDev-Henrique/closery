@@ -42,7 +42,11 @@ export function ActiveFilterChips({
           <span className="min-w-0 truncate font-heading text-sm leading-[normal] font-bold">
             {chip.value}
           </span>
-          <X aria-hidden="true" className="size-[13px] flex-none" />
+          <X
+            aria-hidden="true"
+            strokeWidth={2.6}
+            className="size-[13px] flex-none"
+          />
         </PressButton>
       ))}
     </>

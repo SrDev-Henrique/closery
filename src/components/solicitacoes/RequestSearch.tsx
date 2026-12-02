@@ -67,6 +67,7 @@ export function RequestSearch({ className }: { className?: string }) {
       <label className="flex min-w-0 flex-1 items-center gap-2.5 self-stretch">
         <Search
           aria-hidden="true"
+          strokeWidth={2.2}
           className="size-[17px] flex-none text-muted-foreground"
         />
         <input
@@ -84,7 +85,7 @@ export function RequestSearch({ className }: { className?: string }) {
             if (dirty) flush();
             else cancel();
           }}
-          className="min-w-0 flex-1 self-stretch appearance-none border-0 bg-transparent p-0 text-[15px] text-foreground outline-none placeholder:text-muted-foreground max-md:text-base [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+          className="min-w-0 flex-1 self-stretch appearance-none border-0 bg-transparent p-0 text-[15px] leading-[normal] text-foreground outline-none placeholder:text-muted-foreground max-md:text-base [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
         />
       </label>
       {text !== "" && (
@@ -99,7 +100,7 @@ export function RequestSearch({ className }: { className?: string }) {
                 className="-mr-1.5 flex size-7 flex-none items-center justify-center rounded-full outline-none focus-visible:outline-solid focus-visible:ring-2 focus-visible:ring-ring max-md:-mr-3.5 max-md:size-11"
               >
                 <span className="flex size-7 items-center justify-center rounded-full bg-accent">
-                  <X aria-hidden="true" className="size-3" />
+                  <X aria-hidden="true" strokeWidth={2.6} className="size-3" />
                 </span>
               </PressButton>
             }

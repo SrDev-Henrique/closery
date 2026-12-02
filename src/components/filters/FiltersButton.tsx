@@ -78,7 +78,11 @@ export function FiltersButton({
             pressScale={PRESS_SCALE_ICON}
             className="relative flex size-12 flex-none items-center justify-center rounded-full bg-card outline-none transition-colors hover:bg-accent focus-visible:outline-solid focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            <SlidersHorizontal aria-hidden="true" className="size-5" />
+            <SlidersHorizontal
+              aria-hidden="true"
+              strokeWidth={2.2}
+              className="size-5"
+            />
             {count > 0 && (
               <span
                 aria-hidden="true"
