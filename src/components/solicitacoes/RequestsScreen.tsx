@@ -5,7 +5,7 @@ import { PageHero } from "@/components/app-shell/PageHero";
 import { SectorPicker } from "@/components/passagens/SectorPicker";
 import { db } from "@/db";
 import { isAdmin } from "@/features/authz/authz";
-import { addDays, todayInSaoPaulo } from "@/features/handovers/saoPaulo";
+import { todayInSaoPaulo } from "@/features/handovers/saoPaulo";
 import { resolveScreenSector } from "@/features/handovers/screenSector";
 import { resolveHandoverSector } from "@/features/handovers/sectorChoice";
 import {
@@ -14,6 +14,7 @@ import {
   listFilterItems,
   listRequestCreators,
 } from "@/features/requests/choices";
+import type { RequestFilterChoices } from "@/features/requests/filterOptions";
 import { BOARD_MAX_LIMIT, DESTINATION_OTHER } from "@/features/requests/limits";
 import { getRequestGroups, listRequestTable } from "@/features/requests/lists";
 import {
@@ -26,6 +27,7 @@ import {
   type RequestFilters,
   viewHrefs,
 } from "@/features/requests/requestFilters";
+import { BOARD_STATUSES } from "@/features/requests/status";
 import {
   boardSummary,
   cancelledSummary,
@@ -43,7 +45,11 @@ import {
 
 import { NewRequestDialog } from "./NewRequestDialog";
 import { RequestBoard } from "./RequestBoard";
-import { RequestFiltersForm } from "./RequestFiltersForm";
+import {
+  RequestFiltersBar,
+  RequestFiltersMobileButton,
+} from "./RequestFiltersBar";
+import { RequestFiltersSheet, type SeeTotal } from "./RequestFiltersSheet";
 import { RequestList } from "./RequestList";
 import { RequestsPendingArea, RequestsScope } from "./RequestsScope";
 import { RequestTable } from "./RequestTable";
@@ -106,6 +112,14 @@ function moreHrefs(
         : null;
   }
   return result;
+}
+
+// O total do "Ver N" vem dos totais do servidor (agregados no SQL), nunca de `rows.length`.
+function sumTotals(
+  groups: RequestGroups,
+  statuses: readonly RequestStatus[],
+): number {
+  return statuses.reduce((sum, status) => sum + groups[status].total, 0);
 }
 
 export async function RequestsScreen({ searchParams }: RequestsScreenProps) {
@@ -239,19 +253,30 @@ export async function RequestsScreen({ searchParams }: RequestsScreenProps) {
       : groups !== null &&
         REQUEST_STATUSES.every((status) => groups[status].total === 0);
 
-  // Os filtros do formulário nunca começam em branco: o intervalo abre com a
-  // última semana quando o período ainda é "Todo o período".
-  const formFilters: RequestFilters = {
-    ...filters,
-    from: filters.from ?? addDays(today, -6),
-    to: filters.to ?? today,
-    delivery: {
-      ...filters.delivery,
-      from: filters.delivery.from ?? addDays(today, -6),
-      to: filters.delivery.to ?? today,
-    },
-  };
   const hrefs = viewHrefs(filters, extras);
+
+  // As escolhas do sheet e das pílulas. Em "Todos os setores" o item de nome repetido leva o setor no rótulo.
+  const filterChoices: RequestFilterChoices = {
+    destinations,
+    creators,
+    items,
+    allSectors: showSector,
+  };
+  // "Ver N solicitações": o total da visão que aparece. Sem `visao` as duas visões vão no DOM, então os dois totais
+  // (Quadro: as três colunas; Lista: os quatro grupos) e a CSS escolhe (SE-E23).
+  let seeTotal: SeeTotal = 0;
+  if (table !== null) {
+    seeTotal = table.total;
+  } else if (groups !== null) {
+    const board = sumTotals(groups, BOARD_STATUSES);
+    const list = sumTotals(groups, REQUEST_STATUSES);
+    seeTotal =
+      shownView === null
+        ? { board, list }
+        : shownView === "board"
+          ? board
+          : list;
+  }
 
   let body: ReactNode;
   if (empty) {
@@ -346,13 +371,16 @@ export async function RequestsScreen({ searchParams }: RequestsScreenProps) {
       <Shell
         subtitle={subtitle}
         action={
-          <NewRequestDialog
-            trigger="hero"
-            sectors={formSectors}
-            initialSectorId={initialSectorId}
-            choices={choices}
-            originRef={null}
-          />
+          <div className="flex items-center gap-2">
+            <RequestFiltersMobileButton />
+            <NewRequestDialog
+              trigger="hero"
+              sectors={formSectors}
+              initialSectorId={initialSectorId}
+              choices={choices}
+              originRef={null}
+            />
+          </div>
         }
       >
         {picker && (
@@ -361,14 +389,7 @@ export async function RequestsScreen({ searchParams }: RequestsScreenProps) {
           </div>
         )}
         <div data-slot="requests-filters" className={BEFORE_FILTERS}>
-          <RequestFiltersForm
-            key={buildRequestsHref(filters, extras)}
-            filters={formFilters}
-            destinations={destinations}
-            creators={creators}
-            items={items}
-            sectorParam={sectorParam}
-          />
+          <RequestFiltersBar choices={filterChoices} />
         </div>
         <div data-slot="requests-view" className="mt-4">
           {switchers}
@@ -376,6 +397,11 @@ export async function RequestsScreen({ searchParams }: RequestsScreenProps) {
         <div data-slot="requests-body" className="mt-5">
           <RequestsPendingArea>{body}</RequestsPendingArea>
         </div>
+        <RequestFiltersSheet
+          choices={filterChoices}
+          seeTotal={seeTotal}
+          today={today}
+        />
       </Shell>
     </RequestsScope>
   );
