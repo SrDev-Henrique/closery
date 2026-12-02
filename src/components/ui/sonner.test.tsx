@@ -73,6 +73,13 @@ describe("Toaster", () => {
     expect(document.querySelector('[aria-label^="Notifications"]')).toBeNull();
   });
 
+  it("a lista declara z-100: fica acima do véu e do painel do Dialog (z-50), que preso embaixo cobriria o toast", async () => {
+    render(<Toaster />);
+    await show(() => toast.success("Turno entregue."));
+
+    expect(toaster()).toHaveClass("z-100!");
+  });
+
   it("o sucesso é a pílula: texto e um círculo de 24 com o check de 13", async () => {
     render(<Toaster />);
     await show(() => toast.success("Turno entregue."));

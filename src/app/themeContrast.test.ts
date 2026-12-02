@@ -27,7 +27,6 @@ import { STATUS_TONE } from "@/components/passagens/HandoverStatusBlock";
 import { badgeVariants } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardFooter } from "@/components/ui/card";
-import { DialogFooter } from "@/components/ui/dialog";
 import { FieldLabel } from "@/components/ui/field";
 import { PILL_EYEBROW_OPACITY } from "@/components/ui/select";
 import { TableRow } from "@/components/ui/table";
@@ -278,7 +277,6 @@ const OUTLINE = classesOfVariant(buttonVariants({ variant: "outline" }));
 const GHOST = classesOfVariant(buttonVariants({ variant: "ghost" }));
 const BADGE_GHOST = classesOfVariant(badgeVariants({ variant: "ghost" }));
 const CARD_FOOTER = slotClasses(createElement(CardFooter), "card-footer");
-const DIALOG_FOOTER = slotClasses(createElement(DialogFooter), "dialog-footer");
 const TABLE_ROW = slotClasses(
   createElement(
     "table",
@@ -387,9 +385,9 @@ const [passkeySkip = []] = classesWhere(
 );
 
 /**
- * Onde a peça fica: o nome que vai no título e o fundo opaco embaixo dela. Os rodapés são o fundo
- * do `CardFooter` (sobre o card) e do `DialogFooter` (sobre o popover), com o token e o alfa lidos
- * da classe de cada um.
+ * Onde a peça fica: o nome que vai no título e o fundo opaco embaixo dela. O rodapé é o fundo
+ * do `CardFooter` (sobre o card), com o token e o alfa lidos da classe dele; o `DialogFooter` não tem
+ * fundo desde o Dialog global (SF-E15).
  */
 const UNDER = {
   "--background": (selector: string) =>
@@ -403,12 +401,6 @@ const UNDER = {
       fillIn(CARD_FOOTER, selector, ""),
       selector,
       solid(readToken(css, selector, "card"), "card"),
-    ),
-  "rodapé do DialogFooter": (selector: string) =>
-    paint(
-      fillIn(DIALOG_FOOTER, selector, ""),
-      selector,
-      solid(readToken(css, selector, "popover"), "popover"),
     ),
 } satisfies Record<string, (selector: string) => Rgb>;
 
@@ -993,8 +985,8 @@ for (const [theme, selector] of THEMES) {
  * N%). Os percentuais vêm da classe da própria variante (`buttonVariants`), em repouso e no hover,
  * nos dois temas: mudar o botão sem passar aqui não é possível. O botão aparece sobre o fundo da
  * página (`/solicitacoes/[id]`, "Cancelar solicitação" direto no `SidebarInset`) e sobre o card ou o
- * diálogo (`popover` tem o valor do card) e, no `DialogFooter` e no `CardFooter`, sobre o fundo do
- * rodapé composto no popover e no card (o alfa do rodapé sai da classe dele).
+ * diálogo (`popover` tem o valor do card) e, no `CardFooter`, sobre o fundo do rodapé composto no
+ * card (o alfa do rodapé sai da classe dele).
  */
 function destructiveButtonAlphas() {
   const names = buttonVariants({ variant: "destructive" }).split(/\s+/);
@@ -1019,7 +1011,6 @@ const DESTRUCTIVE_BUTTON_SURFACES = [
   "--background",
   "--card",
   "rodapé do CardFooter",
-  "rodapé do DialogFooter",
 ] as const satisfies readonly (keyof typeof UNDER)[];
 type ButtonState = "repouso" | "hover";
 
@@ -1633,13 +1624,6 @@ const STATE_CASES: StateCase[] = [
     belowFloor: BOTH_THEMES,
   },
   {
-    name: "Button outline no hover, sobre o rodapé do DialogFooter (o Cancelar dos diálogos)",
-    classes: OUTLINE,
-    state: "hover:",
-    under: "rodapé do DialogFooter",
-    belowFloor: [":root"],
-  },
-  {
     name: "Button ghost no hover, dentro de cartão",
     classes: GHOST,
     state: "hover:",
@@ -1679,13 +1663,6 @@ const STATE_CASES: StateCase[] = [
     classes: CARD_FOOTER,
     state: null,
     under: "--card",
-    belowFloor: [".dark"],
-  },
-  {
-    name: "rodapé do DialogFooter, dentro do diálogo",
-    classes: DIALOG_FOOTER,
-    state: null,
-    under: "--popover",
     belowFloor: [".dark"],
   },
   {

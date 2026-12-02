@@ -13,7 +13,9 @@ import { useTheme } from "@/lib/useTheme";
 
 // Toast em pílula (D, PD-E5). A entrada, a saída e o arrasto continuam os do sonner; aqui só o visual.
 // O CSS do sonner tem especificidade maior que a de uma classe (`[data-sonner-toast][data-styled=true]`),
-// por isso as propriedades que ele também declara levam `!`. As cores vêm das variáveis `--normal-*` do
+// por isso as propriedades que ele também declara levam `!`. O `z-100!` da lista é o que põe o toast acima do
+// véu e do painel do Dialog (`z-50`, SF-E15): o diálogo preso embaixo a 12px cobriria o toast a 24px do fundo.
+// As cores vêm das variáveis `--normal-*` do
 // próprio sonner, gravadas no `style` do Toaster (o `style` inline vence as regras por tema dele).
 const BOTTOM_OFFSET = "var(--toast-offset, 24px)";
 const TOAST_DURATION = 2600;
@@ -30,7 +32,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={theme}
-      className="toaster group"
+      className="toaster group z-100!"
       position="bottom-center"
       offset={{ bottom: BOTTOM_OFFSET }}
       mobileOffset={{ bottom: BOTTOM_OFFSET }}

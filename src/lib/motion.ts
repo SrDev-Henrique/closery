@@ -202,6 +202,26 @@ export function overlayMotion(reduce: boolean): PopupMotion {
   };
 }
 
+const DIALOG_RISE_PX = 8;
+
+/**
+ * Entrada e saída do painel do Dialog global (SF-E15): sobe 8px com fade, pela mola `panel` (a opacidade
+ * num fade curto); a saída leva a opacidade a 0 (é por ela que o Base UI espera antes de desmontar). Com
+ * movimento reduzido, só o fade curto: nada sobe. O véu é o `overlayMotion`.
+ */
+export function dialogMotion(reduce: boolean): PopupMotion {
+  if (reduce) return FADE_ONLY;
+  return {
+    initial: { opacity: 0, y: DIALOG_RISE_PX },
+    open: {
+      opacity: 1,
+      y: 0,
+      transition: { default: MOTION_SPRING.panel, opacity: ENTER_FADE },
+    },
+    closed: { opacity: 0, y: DIALOG_RISE_PX, transition: EXIT },
+  };
+}
+
 const POPUP_FROM_SCALE = 0.96;
 
 /**
