@@ -422,17 +422,34 @@ describe("RequestsScreen", () => {
     expect(navs).toHaveLength(2);
     const [listNav, boardNav] = navs;
     if (!listNav || !boardNav) throw new Error("faltou um seletor de visão");
-    expect(listNav).toHaveClass("md:hidden");
+    // A classe de largura mora no invólucro (o seletor e a nota), não no <nav>.
+    const listBox = listNav.closest<HTMLElement>(
+      '[data-slot="request-view-switcher"]',
+    );
+    const boardBox = boardNav.closest<HTMLElement>(
+      '[data-slot="request-view-switcher"]',
+    );
+    if (!listBox || !boardBox) throw new Error("faltou o invólucro do seletor");
+    expect(listBox).toHaveClass("md:hidden");
     expect(
       within(listNav).getByRole("link", { name: "Lista" }),
     ).toHaveAttribute("aria-current", "page");
     expect(
       within(listNav).getByRole("link", { name: "Quadro" }),
     ).not.toHaveAttribute("aria-current");
-    expect(boardNav).toHaveClass("hidden", "md:flex");
+    expect(boardBox).toHaveClass("hidden", "md:flex");
     expect(
       within(boardNav).getByRole("link", { name: "Quadro" }),
     ).toHaveAttribute("aria-current", "page");
+    // Cada largura leva a nota da própria visão.
+    expect(
+      within(boardBox).getByText(
+        "Arraste um cartão para outra coluna para mudar o status",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(listBox).getByText("Abertas + encerradas nos últimos 30 dias"),
+    ).toBeInTheDocument();
     expect(screen.getAllByRole("region", { name: "Solicitada" })).toHaveLength(
       2,
     );
@@ -441,6 +458,160 @@ describe("RequestsScreen", () => {
       (element) => element.id,
     );
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("'Nova solicitação' é um botão só e mora na ação do PageHero, na linha do título", async () => {
+    const { sector, ana } = await seed();
+    operator(sector.id, ana.id);
+
+    await renderScreen({ visao: "quadro" });
+
+    expect(
+      screen.getAllByRole("button", { name: "Nova solicitação" }),
+    ).toHaveLength(1);
+    const action = document.querySelector<HTMLElement>(
+      '[data-slot="page-hero-action"]',
+    );
+    if (!action) throw new Error("faltou a ação do PageHero");
+    expect(
+      within(action).getByRole("button", { name: "Nova solicitação" }),
+    ).toBeInTheDocument();
+    expect(
+      document.querySelector('[data-slot="page-hero-heading-row"]'),
+    ).toContainElement(screen.getByRole("heading", { level: 1 }));
+  });
+
+  it("admin vê o seletor de setor no layout `fit`; o operador não vê seletor nenhum", async () => {
+    const { sector, ana } = await seed();
+    admin();
+    await renderScreen({ visao: "quadro", setor: "todos" });
+
+    expect(screen.getByRole("radiogroup", { name: "Setor" })).toHaveAttribute(
+      "data-layout",
+      "fit",
+    );
+    cleanup();
+
+    operator(sector.id, ana.id);
+    await renderScreen({ visao: "quadro" });
+
+    expect(screen.queryByRole("radiogroup", { name: "Setor" })).toBeNull();
+  });
+
+  it.each([
+    [
+      "Quadro",
+      { visao: "quadro" },
+      "Arraste um cartão para outra coluna para mudar o status",
+    ],
+    ["Lista", { visao: "lista" }, "Abertas + encerradas nos últimos 30 dias"],
+    [
+      "Tabela",
+      { visao: "tabela" },
+      "Todas as datas, da mais recente à mais antiga",
+    ],
+  ])("a nota do %s aparece à direita do seletor de visão", async (_name, params, note) => {
+    const { sector, ana } = await seed();
+    await insertRequest(db, { sectorId: sector.id, createdBy: ana.id });
+    operator(sector.id, ana.id);
+
+    await renderScreen(params);
+
+    expect(screen.getByText(note)).toBeInTheDocument();
+  });
+
+  it("o Quadro vazio mantém a nota do arrasto (como o protótipo)", async () => {
+    const { sector, ana } = await seed();
+    operator(sector.id, ana.id);
+
+    await renderScreen({ visao: "quadro" });
+
+    expect(
+      screen.getByText("Nenhuma solicitação para mostrar."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Arraste um cartão para outra coluna para mudar o status",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("a Lista com período escolhido não tem a nota da janela de 30 dias", async () => {
+    const { sector, ana } = await seed();
+    await insertRequest(db, { sectorId: sector.id, createdBy: ana.id });
+    operator(sector.id, ana.id);
+
+    await renderScreen({ visao: "lista", periodo: "30" });
+
+    expect(screen.queryByText(/Abertas \+ encerradas/)).toBeNull();
+  });
+
+  it("o Quadro que virou Lista (Status = Cancelada) não tem a nota do arrasto", async () => {
+    const { sector, ana } = await seed();
+    await insertRequest(db, { sectorId: sector.id, createdBy: ana.id });
+    operator(sector.id, ana.id);
+
+    await renderScreen({ visao: "quadro", status: "cancelada" });
+
+    expect(screen.queryByText(/Arraste um cartão/)).toBeNull();
+  });
+
+  it.each([
+    [0, "0 canceladas nos últimos 30 dias"],
+    [1, "1 cancelada nos últimos 30 dias"],
+    [2, "2 canceladas nos últimos 30 dias"],
+  ])("Status = Cancelada fora da Tabela: o subtítulo conta as canceladas (%i) e diz a janela", async (count, subtitle) => {
+    const { sector, ana } = await seed();
+    for (let index = 0; index < count; index += 1) {
+      await insertRequest(db, {
+        sectorId: sector.id,
+        createdBy: ana.id,
+        description: `Desistida ${index}`,
+        status: "cancelled",
+        createdAt: new Date(NOW.getTime() - 3 * DAY),
+        statusChangedAt: new Date(NOW.getTime() - DAY),
+      });
+    }
+    operator(sector.id, ana.id);
+
+    await renderScreen({ visao: "quadro", status: "cancelada" });
+
+    expect(screen.getByText(subtitle)).toBeInTheDocument();
+    expect(screen.queryByText(/solicitadas? ·/)).toBeNull();
+  });
+
+  it("Status = Cancelada com período escolhido: o subtítulo sai sem a janela de 30 dias", async () => {
+    const { sector, ana } = await seed();
+    await insertRequest(db, {
+      sectorId: sector.id,
+      createdBy: ana.id,
+      status: "cancelled",
+      createdAt: new Date(NOW.getTime() - 3 * DAY),
+      statusChangedAt: new Date(NOW.getTime() - DAY),
+    });
+    operator(sector.id, ana.id);
+
+    await renderScreen({ visao: "lista", status: "cancelada", periodo: "30" });
+
+    expect(screen.getByText("1 cancelada")).toBeInTheDocument();
+    expect(screen.queryByText(/nos últimos 30 dias/)).toBeNull();
+  });
+
+  it("Status = Cancelada na Tabela continua com o subtítulo da Tabela", async () => {
+    const { sector, ana } = await seed();
+    await insertRequest(db, {
+      sectorId: sector.id,
+      createdBy: ana.id,
+      status: "cancelled",
+      createdAt: new Date(NOW.getTime() - 3 * DAY),
+      statusChangedAt: new Date(NOW.getTime() - DAY),
+    });
+    operator(sector.id, ana.id);
+
+    await renderScreen({ visao: "tabela", status: "cancelada" });
+
+    expect(screen.getByText("1 solicitação")).toBeInTheDocument();
+    expect(screen.queryByText(/^\d+ canceladas?/)).toBeNull();
   });
 
   it("com visao=lista só a Lista, com os quatro grupos", async () => {

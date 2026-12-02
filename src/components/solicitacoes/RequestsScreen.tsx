@@ -26,8 +26,13 @@ import {
   type RequestFilters,
   viewHrefs,
 } from "@/features/requests/requestFilters";
-import { boardSummary, tableSummary } from "@/features/requests/text";
+import {
+  boardSummary,
+  cancelledSummary,
+  tableSummary,
+} from "@/features/requests/text";
 import type { RequestGroups, RequestStatus } from "@/features/requests/types";
+import { viewNote } from "@/features/requests/viewNote";
 import { requireUser } from "@/lib/auth/session";
 import { REQUEST_STATUSES } from "@/lib/requestStatuses";
 import {
@@ -50,17 +55,34 @@ type RequestsScreenProps = {
 
 const TITLE = "Solicitações";
 
-function Header({
+// Distâncias do protótipo (medidas.md §1; as mesmas de Passagens). A tela é uma coluna sem `gap`: cada bloco leva a
+// margem de topo, e um bloco ausente (operador sem seletor) não deixa gap fantasma. O topo (28; 12 no celular) é o
+// `pt-7` do hero.
+const AFTER_HERO = "mt-7 max-md:mt-5"; // descrição → seletor de setor (28; 20 no celular)
+const BEFORE_FILTERS = "mt-8 max-md:mt-6"; // seletor (ou descrição) → busca (32; 24 no celular)
+
+/**
+ * O invólucro de todos os estados da tela (com lista, sem setor, setor inativo, nenhum setor): o mesmo hero com o mesmo
+ * padding, para a tela não pular ao trocar de estado. A ação (Nova solicitação) fica à direita do título.
+ */
+function Shell({
   subtitle,
   action,
+  children,
 }: {
   subtitle?: string;
   action?: ReactNode;
+  children: ReactNode;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-3">
-      <PageHero title={TITLE} subtitle={subtitle} />
-      {action}
+    <div className="flex flex-col">
+      <PageHero
+        title={TITLE}
+        subtitle={subtitle}
+        action={action}
+        className="pt-7"
+      />
+      {children}
     </div>
   );
 }
@@ -102,39 +124,38 @@ export async function RequestsScreen({ searchParams }: RequestsScreenProps) {
   });
   if (screen.kind === "none") {
     return (
-      <div className="flex flex-col gap-6">
-        <Header />
-        <EmptyState
-          title="Nenhum setor ativo."
-          description="Cadastre ou reative um setor para usar as solicitações."
-          action={{ label: "Ir para Setores", href: "/admin/setores" }}
-        />
-      </div>
+      <Shell>
+        <div data-slot="requests-empty" className={AFTER_HERO}>
+          <EmptyState
+            title="Nenhum setor ativo."
+            description="Cadastre ou reative um setor para usar as solicitações."
+            action={{ label: "Ir para Setores", href: "/admin/setores" }}
+          />
+        </div>
+      </Shell>
     );
   }
   if (screen.kind === "missing" || screen.kind === "inactive") {
     return (
-      <div className="flex flex-col gap-6">
-        <Header />
-        <EmptyState
-          title="Seu setor está inativo."
-          description="Peça a um administrador para reativá-lo."
-        />
-      </div>
+      <Shell>
+        <div data-slot="requests-empty" className={AFTER_HERO}>
+          <EmptyState
+            title="Seu setor está inativo."
+            description="Peça a um administrador para reativá-lo."
+          />
+        </div>
+      </Shell>
     );
   }
 
   const { sectorId, sectorParam, sectors, cookie } = screen;
 
-  // O destino da URL (uuid) vai à consulta das escolhas: se existe e ficou além do teto de 200, entra no
-  // fim da lista e continua valendo (P56). "Outro" é opção fixa, não é uuid.
-  const selectedDestinationId =
-    parsed.destination === null || parsed.destination === DESTINATION_OTHER
-      ? null
-      : parsed.destination;
+  // O destino escolhido entra na lista mesmo além do teto de escolhas (P56); "outro" não é um destino da lista.
+  const selectedDestination =
+    parsed.destination === DESTINATION_OTHER ? null : parsed.destination;
   const [creators, destinations, items] = await Promise.all([
     listRequestCreators(db, actor, sectorId),
-    listFilterDestinations(db, selectedDestinationId),
+    listFilterDestinations(db, selectedDestination),
     listFilterItems(db, actor, sectorId, parsed.itemId),
   ]);
 
@@ -166,6 +187,7 @@ export async function RequestsScreen({ searchParams }: RequestsScreenProps) {
         path="/solicitacoes"
         allowAll
         query={hrefQuery(buildRequestsHref(filters))}
+        layout="fit"
       />
     );
   const showSector = admin && sectorId === null;
@@ -195,19 +217,22 @@ export async function RequestsScreen({ searchParams }: RequestsScreenProps) {
   // Status = Cancelada a Lista ocupa o lugar dele (corpo e seletor concordam).
   const shownView =
     table === null && filters.status === "cancelled" ? "list" : filters.view;
+  // Com Status = Cancelada fora da Tabela os três primeiros totais são zero: o subtítulo conta só as canceladas.
   const subtitle =
     table !== null
       ? tableSummary(table.total)
-      : groups !== null
-        ? boardSummary(
-            {
-              requested: groups.requested.total,
-              in_transit: groups.in_transit.total,
-              delivered: groups.delivered.total,
-            },
-            closedWindow,
-          )
-        : undefined;
+      : groups === null
+        ? undefined
+        : filters.status === "cancelled"
+          ? cancelledSummary(groups.cancelled.total, closedWindow)
+          : boardSummary(
+              {
+                requested: groups.requested.total,
+                in_transit: groups.in_transit.total,
+                delivered: groups.delivered.total,
+              },
+              closedWindow,
+            );
   const empty =
     table !== null
       ? table.total === 0
@@ -290,47 +315,68 @@ export async function RequestsScreen({ searchParams }: RequestsScreenProps) {
       );
   }
 
+  // Sem `visao` o servidor não sabe a largura: dois seletores, um por largura (só CSS, pela classe do invólucro), cada
+  // um com a nota da própria visão.
+  const switchers =
+    shownView === null ? (
+      <>
+        <RequestViewSwitcher
+          current="list"
+          hrefs={hrefs}
+          note={viewNote("list", closedWindow)}
+          className="md:hidden"
+        />
+        <RequestViewSwitcher
+          current="board"
+          hrefs={hrefs}
+          note={viewNote("board", closedWindow)}
+          className="hidden md:flex"
+        />
+      </>
+    ) : (
+      <RequestViewSwitcher
+        current={shownView}
+        hrefs={hrefs}
+        note={viewNote(shownView, closedWindow)}
+      />
+    );
+
   return (
     <RequestsScope filters={filters} extras={extras}>
-      <div className="flex flex-col gap-6">
-        <Header
-          subtitle={subtitle}
-          action={
-            <NewRequestDialog
-              sectors={formSectors}
-              initialSectorId={initialSectorId}
-              choices={choices}
-              originRef={null}
-            />
-          }
-        />
-        {picker}
-        <RequestFiltersForm
-          key={buildRequestsHref(filters, extras)}
-          filters={formFilters}
-          destinations={destinations}
-          creators={creators}
-          items={items}
-          sectorParam={sectorParam}
-        />
-        {shownView === null ? (
-          <>
-            <RequestViewSwitcher
-              current="list"
-              hrefs={hrefs}
-              className="md:hidden"
-            />
-            <RequestViewSwitcher
-              current="board"
-              hrefs={hrefs}
-              className="hidden md:flex"
-            />
-          </>
-        ) : (
-          <RequestViewSwitcher current={shownView} hrefs={hrefs} />
+      <Shell
+        subtitle={subtitle}
+        action={
+          <NewRequestDialog
+            trigger="hero"
+            sectors={formSectors}
+            initialSectorId={initialSectorId}
+            choices={choices}
+            originRef={null}
+          />
+        }
+      >
+        {picker && (
+          <div data-slot="requests-picker" className={AFTER_HERO}>
+            {picker}
+          </div>
         )}
-        <RequestsPendingArea>{body}</RequestsPendingArea>
-      </div>
+        <div data-slot="requests-filters" className={BEFORE_FILTERS}>
+          <RequestFiltersForm
+            key={buildRequestsHref(filters, extras)}
+            filters={formFilters}
+            destinations={destinations}
+            creators={creators}
+            items={items}
+            sectorParam={sectorParam}
+          />
+        </div>
+        <div data-slot="requests-view" className="mt-4">
+          {switchers}
+        </div>
+        <div data-slot="requests-body" className="mt-5">
+          <RequestsPendingArea>{body}</RequestsPendingArea>
+        </div>
+      </Shell>
     </RequestsScope>
   );
 }
