@@ -43,7 +43,7 @@ const EXPANDED_EQUIVALENCE =
 const OPEN_CANCEL = [button("Cancelar solicitação"), wait(900)];
 // O botão de dentro do diálogo: o da página se chama igual e vem antes no DOM.
 const CONFIRM_CANCEL = [
-  click({ css: '[role="dialog"] button:text-is("Cancelar solicitação")' }),
+  click({ css: '[role="dialog"] button:last-child' }),
   wait(700),
 ];
 // O "Apagar" do último comentário (Ana, 26/11/2026 11:48). O rótulo muda a vírgula do app pelo "às" do protótipo.
