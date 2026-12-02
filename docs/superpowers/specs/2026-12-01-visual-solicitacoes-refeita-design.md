@@ -40,6 +40,7 @@ vale o protótipo, e a divergência entra no `pixel.md`.
 |---|---|---|
 | Lote 0 | T1 a T20 e SO-D1 a SO-D15, como recomendado | ver §2.3 |
 | SD-D1 (2026-12-01) | O cartão arrastado para uma coluna aberta e truncada aparece **no fim dela** na hora; a resposta do servidor reordena | fecha a P46 (`applyMove`) |
+| SD-D2 (execução, 2026-12-02) | A **ordem dos cartões nas colunas abertas continua a do app**: a parada há mais tempo no status primeiro, como o Início e a Passagem de turno; o protótipo ordena pela criação, a mais recente primeiro | o desvio entra no `pixel.md`; com a ordem do protótipo, o `quadro-varias-escuro` cairia de cerca de 7% para 0,63% (medido no passe do Quadro, depois revertido) |
 
 ### 2.2 De engenharia (ciência do dono)
 
@@ -50,7 +51,7 @@ vale o protótipo, e a divergência entra no `pixel.md`.
 | SE-E3 | O `FilterSheet` ganha a prop `width="wide"`: continua **ancorado embaixo**, entrando pela base com o `sheetMotion` de hoje, e com área útil de desktop (`md:`) fica centrado **na horizontal da janela** (`left: 0; right: 0; margin-inline: auto`), com 640 de largura e `max-height: calc(100% - 48px)`; abaixo de 860, largura total e `max-height` 88%. O padrão (`width` ausente) é o de hoje, e Passagens não muda | uma casca só (roteiro §3.1); o README desenha um bottom sheet em todas as larguras, nunca um modal no meio da tela |
 | SE-E4 | O `Segmented` ganha o modo link (`href` por opção, `aria-current="page"`, sem `radiogroup`) e `icon` por opção; o seletor de visão o usa com 390×48 no desktop e largura total no celular. Sem `visao` continuam as duas instâncias por CSS (C2) | as visões são links (`viewHrefs`) e o E2E abre por URL |
 | SE-E5 | `SwitchRow` novo em `components/filters/` ("Só as paradas"): `role="switch"`, 52 de altura, trilho 46×28, botão de 22 pela mola `MOTION_SPRING.knob` | PF-E2: nasce na primeira consumidora |
-| SE-E6 | O `DateRangeField` ganha `clamp` e `labels` por prop: Solicitações não corta em 93 dias (o `rangeFrom` do servidor já troca e corta o futuro) e usa "De/Até" e "Entregue de/Entregue até" | o corte de 93 dias é regra do histórico de Passagens |
+| SE-E6 | O `DateRangeField` ganha `clamp` e `labels` por prop (execução, 2026-12-02: o teto se chama `maxDays`, número de dias ou `null` sem teto): Solicitações não corta em 93 dias (o `rangeFrom` do servidor já troca e corta o futuro) e usa "De/Até" e "Entregue de/Entregue até" | o corte de 93 dias é regra do histórico de Passagens |
 | SE-E7 | Chips do sheet com 40 no desktop e 44 abaixo de 860 (`ChipGroup size`) | T7 |
 | SE-E8 | Busca em pílula própria (`RequestSearch`): 300×44 no desktop e 100%×48 no celular, `Search` 17, X de limpar de 28 (área de 44 no celular), 15/16px; debounce de 300 ms (`SEARCH_DEBOUNCE_MS`) com `router.replace`; a busca **não** conta no contador (SO-D2) mas faz aparecer "Limpar filtros" | README §2 |
 | SE-E9 | Pílulas de filtro ativo (`ActiveFilterChips`), só no desktop: uma por filtro diferente do padrão, na ordem das pílulas do protótipo (Status, Paradas, Destino, Período, Entregue em, Quem criou, Item); rótulo mono e valor; remover leva à URL sem aquele filtro (função pura `activeRequestFilters` em `features/requests/activeFilters.ts`, que também dá a contagem) | README §2 |
@@ -90,6 +91,8 @@ vale o protótipo, e a divergência entra no `pixel.md`.
 | O sheet entra pelo `sheetMotion` e o véu pelo `--color-scrim` do projeto (o README pede .42s, `visibility: hidden` sempre montado e scrim .45) | sheet de filtros | tokens de `lib/motion.ts` e do tema |
 | "Mover para…" e o link da descrição da Tabela também com área de 44 abaixo de 860 | celular | T7 |
 | O cartão arrastado para coluna truncada aparece no fim | Quadro | SD-D1 |
+| Ordem das colunas abertas (SD-D2) (execução, 2026-12-02) | Quadro e Lista | o app mostra primeiro a parada há mais tempo; o protótipo, a criada mais recentemente; é o maior resíduo de pixel junto das cores de status |
+| Largura do conteúdo com a sidebar recolhida (1240, §6.1) (execução, 2026-12-02) | todas as larguras com sidebar recolhida | o app segue a §6.1 (1240 centrado, o Quadro até 1480 por margem negativa); o protótipo usa de 40 a 1400 com a sidebar recolhida; o par `sidebar-recolhida-quadro` fica em 4,3% por isso e pela ordem e as cores |
 | Seletor de visão por links (o protótipo usa botões) | todos | SE-E4 |
 | Padding inferior `pb-12` do layout (o README também pede 48: igual) | — | — |
 
@@ -160,7 +163,7 @@ escolhas continua filtrando; um item de mesmo nome em dois setores sai com o set
 
 - Linha `flex-wrap`, gap 10, 16 abaixo: `RequestSearch` (SE-E8); no desktop, a pílula "Filtros" (44; com filtros, `--primary`
   e o contador de 20), as pílulas ativas (SE-E9) e "Limpar filtros" (como em Passagens, com filtro ou busca).
-- **Sheet** (`FilterSheet`, SE-E3): título "Filtros", seções com eyebrow mono: Status (chips) e "Só as paradas"
+- **Sheet** (`FilterSheet`, SE-E3): título "Filtros", seções com eyebrow mono: Status (chips de 40 no desktop e de 44 visuais abaixo de 860, T7 e SE-E7; execução, 2026-12-02, sem área de toque por `::after`) e "Só as paradas"
   (`SwitchRow`); Período (Segmented de 4: "Todo", "7 dias", "30 dias", "Intervalo"; no Intervalo, os cartões "De/Até");
   Entregue em ("Qualquer", "7 dias", "30 dias", "Intervalo"; cartões "Entregue de/Entregue até"); Destino (`CheckList`:
   "Todos os destinos", os destinos com " (inativo)", "Outro"); Quem criou (chips: "Todas as pessoas" e os nomes); Item
@@ -202,9 +205,9 @@ bloco tracejado (raio 24, padding 18/20); a linha com o avatar 44, a descrição
 ### 6.6 Tabela (README §7)
 
 Grade (SE-E15) com `min-width` 980 (1080 com Setor) dentro de um contêiner `--card` raio 28 que rola na horizontal sozinho;
-colunas do README; cabeçalho mono 11 maiúsculo; linhas de 64 (raio 18, hover `--accent`, separador `inset 0 1px 0`);
-Setor com a bolinha de 7 (`SECTOR_COLOR_BG`); Quem criou com o avatar 26; Status com o selo de 26 e o de parada; a
-paginação numerada (SE-E16).
+colunas do README; cabeçalho mono 11 maiúsculo; linhas de **84** (raio 18, hover `--accent`, separador `inset 0 1px 0`; o README diz 64, vale o protótipo renderizado; execução, 2026-12-02);
+Setor com a bolinha de 7 (`SECTOR_COLOR_BG`); Quem criou com o avatar 26; Status com o selo de 26 (padding de 8, medido no protótipo; execução, 2026-12-02) e o de parada; a
+paginação numerada (SE-E16) a 24 da tabela (execução, 2026-12-02).
 
 ### 6.7 Vazios e esqueleto (README §9)
 
