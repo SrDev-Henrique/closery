@@ -64,7 +64,7 @@ export function RequestSearch({ className }: { className?: string }) {
         className,
       )}
     >
-      <label className="flex min-w-0 flex-1 items-center gap-2.5">
+      <label className="flex min-w-0 flex-1 items-center gap-2.5 self-stretch">
         <Search
           aria-hidden="true"
           className="size-[17px] flex-none text-muted-foreground"
@@ -84,7 +84,7 @@ export function RequestSearch({ className }: { className?: string }) {
             if (dirty) flush();
             else cancel();
           }}
-          className="min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-[15px] text-foreground outline-none placeholder:text-muted-foreground max-md:text-base [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
+          className="min-w-0 flex-1 self-stretch appearance-none border-0 bg-transparent p-0 text-[15px] text-foreground outline-none placeholder:text-muted-foreground max-md:text-base [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
         />
       </label>
       {text !== "" && (

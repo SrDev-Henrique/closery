@@ -117,6 +117,12 @@ describe("RequestSearch — estrutura", () => {
     expect(icon).toHaveClass("size-[17px]", "text-muted-foreground");
   });
 
+  it("o rótulo e o campo esticam na vertical: o alvo de toque é a altura toda da pílula", () => {
+    renderSearch();
+    expect(input().closest("label")).toHaveClass("self-stretch");
+    expect(input()).toHaveClass("self-stretch");
+  });
+
   it("className do pai se soma à pílula", () => {
     const hold = createNavigationHold();
     mocks.replace.mockImplementation(() => hold.arm());
