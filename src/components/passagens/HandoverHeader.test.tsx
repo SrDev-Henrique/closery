@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -27,22 +28,45 @@ async function chooseShift(name: string) {
   );
 }
 
-function setup(props: Partial<Parameters<typeof HandoverHeader>[0]> = {}) {
-  render(
-    <HandoverHeader
-      sectorId={SECTOR_ID}
-      sectorName="ULD"
-      sectorColor="lilac"
-      shifts={SHIFTS}
-      shiftId={MANHA}
-      operationalDate="2026-11-20"
-      today="2026-11-20"
-      minDate="2026-10-20"
-      sectorParam={null}
-      beforeNavigate={vi.fn().mockResolvedValue(true)}
-      {...props}
-    />,
+function headerProps(
+  props: Partial<Parameters<typeof HandoverHeader>[0]> = {},
+): Parameters<typeof HandoverHeader>[0] {
+  return {
+    sectorId: SECTOR_ID,
+    sectorName: "ULD",
+    sectorColor: "lilac",
+    shifts: SHIFTS,
+    shiftId: MANHA,
+    operationalDate: "2026-11-20",
+    today: "2026-11-20",
+    minDate: "2026-10-20",
+    sectorParam: null,
+    beforeNavigate: vi.fn().mockResolvedValue(true),
+    ...props,
+  };
+}
+
+function setup(
+  props: Partial<Parameters<typeof HandoverHeader>[0]> = {},
+  sibling?: ReactNode,
+) {
+  return render(
+    <>
+      <HandoverHeader {...headerProps(props)} />
+      {sibling}
+    </>,
   );
+}
+
+// Uma troca que fica "salvando" até o teste decidir (o `beforeNavigate` pendente).
+function pendingSave() {
+  let finish: (value: boolean) => void = () => {};
+  const beforeNavigate = vi.fn().mockReturnValue(
+    new Promise<boolean>((resolve) => {
+      finish = resolve;
+    }),
+  );
+  return { beforeNavigate, finish: (value: boolean) => finish(value) };
 }
 
 describe("HandoverHeader", () => {
@@ -276,5 +300,116 @@ describe("HandoverHeader", () => {
 
       expect(onPendingChange).toHaveBeenLastCalledWith(true);
     });
+  });
+});
+
+describe("HandoverHeader: turno e data lado a lado", () => {
+  beforeEach(() => {
+    mocks.push.mockReset();
+    mocks.toastError.mockReset();
+  });
+
+  it("o turno cresce (1 1 240px) e a data é de 220px (0 1 220px) na mesma linha que quebra", () => {
+    setup();
+
+    const shiftField = screen.getByRole("combobox", { name: "Turno" })
+      .parentElement as HTMLElement;
+    const dateField = screen.getByLabelText("Data").closest("label");
+    expect(shiftField).toHaveClass("min-w-0", "flex-[1_1_240px]");
+    expect(dateField).toHaveClass("flex-[0_1_220px]");
+    expect(shiftField.parentElement).toBe(dateField?.parentElement);
+    expect(shiftField.parentElement).toHaveClass(
+      "flex",
+      "flex-wrap",
+      "gap-2.5",
+    );
+  });
+});
+
+describe("HandoverHeader: o foco volta ao gatilho do turno (P121)", () => {
+  beforeEach(() => {
+    mocks.push.mockReset();
+    mocks.toastError.mockReset();
+  });
+
+  it("a troca falhou: com o turno reabilitado, o gatilho recupera o foco", async () => {
+    const save = pendingSave();
+    setup({ beforeNavigate: save.beforeNavigate });
+    const trigger = screen.getByRole("combobox", { name: "Turno" });
+
+    await chooseShift("Turno Tarde");
+    await waitFor(() => expect(trigger).toBeDisabled());
+    await act(async () => save.finish(false));
+
+    await waitFor(() => expect(trigger).toBeEnabled());
+    expect(trigger).toHaveFocus();
+  });
+
+  it("a troca deu certo: quando a navegação termina, o gatilho recupera o foco", async () => {
+    setup();
+    const trigger = screen.getByRole("combobox", { name: "Turno" });
+
+    await chooseShift("Turno Tarde");
+
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(trigger).toBeEnabled());
+    expect(trigger).toHaveFocus();
+  });
+
+  it("o formulário remonta ao trocar de turno: o gatilho novo recebe o foco", async () => {
+    const save = pendingSave();
+    const first = setup({ beforeNavigate: save.beforeNavigate });
+
+    await chooseShift("Turno Tarde");
+    await waitFor(() =>
+      expect(screen.getByRole("combobox", { name: "Turno" })).toBeDisabled(),
+    );
+    first.unmount();
+
+    setup({ shiftId: TARDE });
+
+    expect(screen.getByRole("combobox", { name: "Turno" })).toHaveFocus();
+  });
+
+  it("quem foi para outro campo durante o salvamento não perde o foco", async () => {
+    const save = pendingSave();
+    setup(
+      { beforeNavigate: save.beforeNavigate },
+      <input aria-label="Outro campo" />,
+    );
+    const trigger = screen.getByRole("combobox", { name: "Turno" });
+    const other = screen.getByRole("textbox", { name: "Outro campo" });
+
+    await chooseShift("Turno Tarde");
+    await waitFor(() => expect(trigger).toBeDisabled());
+    act(() => other.focus());
+    await act(async () => save.finish(false));
+
+    await waitFor(() => expect(trigger).toBeEnabled());
+    expect(other).toHaveFocus();
+    expect(trigger).not.toHaveFocus();
+  });
+
+  it("a troca de data não puxa o foco para o turno", async () => {
+    const save = pendingSave();
+    setup({ beforeNavigate: save.beforeNavigate });
+    const trigger = screen.getByRole("combobox", { name: "Turno" });
+    const date = screen.getByLabelText("Data");
+
+    act(() => date.focus());
+    fireEvent.change(date, { target: { value: "2026-11-19" } });
+    fireEvent.blur(date);
+    await waitFor(() => expect(trigger).toBeDisabled());
+    await act(async () => save.finish(false));
+
+    await waitFor(() => expect(trigger).toBeEnabled());
+    expect(trigger).not.toHaveFocus();
+  });
+
+  it("um cabeçalho montado sem troca nenhuma não toma o foco", () => {
+    setup();
+
+    expect(screen.getByRole("combobox", { name: "Turno" })).not.toHaveFocus();
+    expect(document.body).toHaveFocus();
   });
 });

@@ -114,4 +114,80 @@ describe("OpenRequestsNowSection", () => {
       screen.queryByRole("button", { name: "Nova solicitação" }),
     ).not.toBeInTheDocument();
   });
+
+  it("é um cartão (região nomeada pelo título) com o botão de nova antes do link de todas", () => {
+    renderSection({
+      newRequest: <button type="button">Nova solicitação</button>,
+    });
+
+    const card = screen.getByRole("region", { name: "Solicitações abertas" });
+    expect(card).toHaveClass("rounded-[32px]", "bg-card");
+    const button = within(card).getByRole("button", {
+      name: "Nova solicitação",
+    });
+    const link = within(card).getByRole("link", {
+      name: "Ver todas as solicitações",
+    });
+    expect(
+      button.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("o título é Satoshi 700 de 20px e a descrição, 14px em --muted-foreground", () => {
+    renderSection();
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Solicitações abertas" }),
+    ).toHaveClass("font-heading", "text-[20px]", "font-bold");
+    expect(
+      screen.getByText(
+        "Do setor, agora. As paradas há mais tempo aparecem primeiro.",
+      ),
+    ).toHaveClass("text-[14px]", "text-muted-foreground");
+  });
+
+  it("'Ver todas as solicitações' é texto de 44px em --muted-foreground, sem fundo, e ganha a tinta no hover", () => {
+    renderSection();
+
+    const link = screen.getByRole("link", {
+      name: "Ver todas as solicitações",
+    });
+    expect(link).toHaveClass(
+      "h-11",
+      "border-0",
+      "font-heading",
+      "text-[15px]",
+      "font-bold",
+      "text-muted-foreground",
+      "hover:text-foreground",
+      "hover:bg-transparent",
+      "dark:hover:bg-transparent",
+    );
+  });
+
+  it("o 'Mostrando N de M.' continua dentro do cartão, em números tabulares", () => {
+    const rows = Array.from({ length: 20 }, () => openRequest());
+    renderSection({ data: data({ rows, total: 21 }) });
+
+    const card = screen.getByRole("region", { name: "Solicitações abertas" });
+    expect(within(card).getByText("Mostrando 20 de 21.")).toHaveClass(
+      "tabular-nums",
+    );
+  });
+
+  it("sem abertas o cartão mostra o vazio e o pé, sem lista", () => {
+    renderSection({
+      data: data({ rows: [], total: 0 }),
+      newRequest: <button type="button">Nova solicitação</button>,
+    });
+
+    const card = screen.getByRole("region", { name: "Solicitações abertas" });
+    expect(within(card).getByText("Nenhuma solicitação aberta.")).toHaveClass(
+      "text-muted-foreground",
+    );
+    expect(within(card).queryByRole("list")).not.toBeInTheDocument();
+    expect(
+      within(card).getByRole("button", { name: "Nova solicitação" }),
+    ).toBeInTheDocument();
+  });
 });

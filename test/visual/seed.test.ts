@@ -18,7 +18,9 @@ import {
   type HistoryFilters,
   parseHistoryFilters,
 } from "@/features/handovers/historyFilters";
+import { getHandoverSummary } from "@/features/handovers/summary";
 import { STALE_AFTER_MS } from "@/features/requests/limits";
+import { listOpenRequestsAtDelivery } from "@/features/requests/open";
 import { isStale } from "@/features/requests/stale";
 import { STATES, seedState } from "../../scripts/visual/seed/states/index";
 import {
@@ -30,6 +32,7 @@ import {
   saoPauloAt,
   saoPauloDate,
   seedBase,
+  userIdByEmail,
   type WorldFile,
 } from "../../scripts/visual/seed/world";
 import {
@@ -150,7 +153,18 @@ describe("seedState", () => {
       "inicio:entregue",
       "inicio:primeiro",
       "inicio:sem-turnos",
+      "passagem-de-turno:corrigir",
+      "passagem-de-turno:corrigir-motivo",
       "passagem-de-turno:preenchendo",
+      "passagem-de-turno:preenchendo-cheio",
+      "passagem-de-turno:resumo-aguardando",
+      "passagem-de-turno:resumo-confirmada",
+      "passagem-de-turno:resumo-corrigida",
+      "passagem-de-turno:resumo-inativo",
+      "passagem-de-turno:resumo-nao-confirmada",
+      "passagem-de-turno:resumo-voce-entregou",
+      "passagem-de-turno:sem-itens",
+      "passagem-de-turno:sem-turnos",
       "passagens:filtros-admin-escuro",
       "passagens:paginas-admin-escuro",
       "passagens:poucas-admin-claro",
@@ -622,29 +636,411 @@ describe("dashboard:vazio — não depende da ordem dos estados", () => {
   });
 });
 
-describe("passagem-de-turno:preenchendo — faz o que o comentário promete", () => {
-  it("o rascunho tem a ocorrência salva e a observação de um item", async () => {
-    await seedState(db, "passagem-de-turno:preenchendo", { now: NOW });
-    const drafts = await db
-      .select({ id: handover.id, occurrences: handover.occurrencesText })
-      .from(handover)
-      .where(eq(handover.status, "draft"))
-      .orderBy(handover.id);
-    expect(drafts).toHaveLength(1);
-    expect(drafts[0]?.occurrences).toBe(VISUAL_TEXTS.history.occurrences);
-    const lines = await db
-      .select({ note: handoverItem.note })
-      .from(handoverItem)
-      .where(eq(handoverItem.handoverId, drafts[0]?.id ?? ""))
-      .orderBy(handoverItem.itemId);
-    expect(lines.map((l) => l.note)).toContain(VISUAL_TEXTS.history.note);
+describe("resetVariable — itens e setores desligados por um estado voltam", () => {
+  it("reativa todos os itens e todos os setores (sem-itens e resumo-inativo não vazam para o estado seguinte)", async () => {
+    await db.update(item).set({ active: false });
+    await db.update(sector).set({ active: false });
+    expect(await db.$count(item, eq(item.active, true))).toBe(0);
+    expect(await db.$count(sector, eq(sector.active, true))).toBe(0);
+
+    await seedState(db, "inicio:primeiro", { now: NOW });
+
+    expect(await db.$count(item, eq(item.active, false))).toBe(0);
+    expect(await db.$count(sector, eq(sector.active, false))).toBe(0);
+    expect(await db.$count(item)).toBe(9);
+    expect(await db.$count(sector)).toBe(4);
+  });
+});
+
+// Passagem de turno (handoff #3, spec §10.1). 18:05 de uma sexta em São Paulo: o relógio visual sai das 18:00 e o turno
+// sugerido é o Turno 2. Às 18:00 em ponto o Turno 1 (que já terminou) empata a distância com o Turno 2 e vence; o seed
+// roda minutos depois da subida do app visual, então o instante do teste fica fora do empate.
+const D_NOW = new Date("2026-11-27T21:05:00Z");
+const ADMIN = authzOf({ role: "admin" });
+const idOf = (key: PersonKey) => userIdByEmail(db, VISUAL_PEOPLE[key].email);
+
+async function itemsOf(handoverId: string) {
+  return db
+    .select({
+      name: item.name,
+      quantity: handoverItem.quantity,
+      note: handoverItem.note,
+    })
+    .from(handoverItem)
+    .innerJoin(item, eq(item.id, handoverItem.itemId))
+    .where(eq(handoverItem.handoverId, handoverId))
+    .orderBy(item.sortOrder);
+}
+
+async function handoverById(id: string | undefined) {
+  if (id === undefined)
+    throw new Error("teste: o estado não devolveu a passagem");
+  const [row] = await db.select().from(handover).where(eq(handover.id, id));
+  if (!row) throw new Error("teste: a passagem do estado não existe");
+  return row;
+}
+
+async function summaryOf(id: string | undefined) {
+  const row = await handoverById(id);
+  const result = await getHandoverSummary(db, ADMIN, row.id);
+  if (!result.ok) throw new Error(`teste: ${result.message}`);
+  return result.summary;
+}
+
+describe("passagem-de-turno — Preenchendo (os estados da spec §10.1)", () => {
+  it("preenchendo: o rascunho de hoje no Turno 2 (Rede 3, Stretch 12, Cinta 1), sem textos, salvo às 17:58 pela Ana", async () => {
+    const file = await seedState(db, "passagem-de-turno:preenchendo", {
+      now: D_NOW,
+    });
+    expect(file.handover).toBeUndefined();
+    const rows = await db.select().from(handover);
+    expect(rows).toHaveLength(1);
+    const [draft] = rows;
+    if (!draft) throw new Error("teste: sem rascunho");
+    expect(draft).toMatchObject({
+      status: "draft",
+      operationalDate: "2026-11-27",
+      occurrencesText: "",
+      nextShiftText: "",
+      updatedBy: await idOf("ana"),
+    });
+    expect(draft.updatedAt.toISOString()).toBe("2026-11-27T20:58:00.000Z");
+    const [turn] = await db
+      .select({ name: shift.name })
+      .from(shift)
+      .where(eq(shift.id, draft.shiftId));
+    expect(turn?.name).toBe("Turno 2");
+    expect(await itemsOf(draft.id)).toEqual([
+      { name: "Rede de proteção", quantity: 3, note: null },
+      { name: "Stretch", quantity: 12, note: null },
+      { name: "Cinta azul", quantity: 1, note: null },
+    ]);
+    // O Stretch é estoque em rolo em todo estado (como no `geral:rico`).
+    const [stretch] = await db
+      .select({ kind: item.kind, unit: item.unit })
+      .from(item)
+      .where(eq(item.name, "Stretch"));
+    expect(stretch).toEqual({ kind: "stock", unit: "rolo" });
   });
 
-  it("o estado seguinte herda todos os turnos ativos", async () => {
-    await seedState(db, "passagem-de-turno:preenchendo", { now: NOW });
-    await seedState(db, "inicio:admin", { now: NOW });
-    expect(await db.$count(shift, eq(shift.active, false))).toBe(0);
-    expect(await db.$count(handoverItem)).toBe(0);
+  it("preenchendo: as duas solicitações abertas (a 1ª solicitada desde 22/11 21:00, a 2ª em separação desde 23/11 21:00), as duas paradas", async () => {
+    await seedState(db, "passagem-de-turno:preenchendo", { now: D_NOW });
+    const rows = await db
+      .select({
+        status: request.status,
+        description: request.description,
+        statusChangedAt: request.statusChangedAt,
+      })
+      .from(request)
+      .orderBy(request.statusChangedAt);
+    expect(rows.map((r) => [r.status, r.description])).toEqual([
+      ["requested", VISUAL_TEXTS.staleRequests[0]?.description],
+      ["in_transit", VISUAL_TEXTS.staleRequests[1]?.description],
+    ]);
+    expect(rows.map((r) => r.statusChangedAt.toISOString())).toEqual([
+      "2026-11-23T00:00:00.000Z",
+      "2026-11-24T00:00:00.000Z",
+    ]);
+    for (const row of rows) {
+      expect(isStale(row.status, row.statusChangedAt, D_NOW)).toBe(true);
+    }
+  });
+
+  it("preenchendo-cheio: o mesmo rascunho, com a observação na Rede e os dois textos", async () => {
+    await seedState(db, "passagem-de-turno:preenchendo-cheio", {
+      now: D_NOW,
+    });
+    const [draft] = await db.select().from(handover);
+    if (!draft) throw new Error("teste: sem rascunho");
+    expect(draft.occurrencesText).toBe(VISUAL_TEXTS.history.occurrences);
+    expect(draft.nextShiftText).toBe(VISUAL_TEXTS.history.nextShift);
+    expect(await itemsOf(draft.id)).toEqual([
+      {
+        name: "Rede de proteção",
+        quantity: 3,
+        note: VISUAL_TEXTS.history.note,
+      },
+      { name: "Stretch", quantity: 12, note: null },
+      { name: "Cinta azul", quantity: 1, note: null },
+    ]);
+  });
+
+  it("sem-itens: os três itens do ULD desligados (os dos outros setores não), com o rascunho salvo", async () => {
+    await seedState(db, "passagem-de-turno:sem-itens", { now: D_NOW });
+    const uld = sectorOf("ULD");
+    expect(
+      await db.$count(
+        item,
+        and(eq(item.sectorId, uld), eq(item.active, false)),
+      ),
+    ).toBe(3);
+    expect(await db.$count(item, eq(item.active, true))).toBe(6);
+    expect(await db.$count(handover, eq(handover.status, "draft"))).toBe(1);
+  });
+
+  it("sem-turnos: os três turnos do ULD desligados (os dos outros setores não) e nenhum rascunho", async () => {
+    await seedState(db, "passagem-de-turno:sem-turnos", { now: D_NOW });
+    const uld = sectorOf("ULD");
+    expect(
+      await db.$count(
+        shift,
+        and(eq(shift.sectorId, uld), eq(shift.active, false)),
+      ),
+    ).toBe(3);
+    expect(await db.$count(shift, eq(shift.active, true))).toBe(9);
+    expect(await db.$count(handover)).toBe(0);
+  });
+
+  it("funciona em outro setor (--setor=Carga, só dois itens) e o rascunho é desse setor", async () => {
+    const file = await seedState(db, "passagem-de-turno:preenchendo", {
+      sector: "Carga",
+      now: D_NOW,
+    });
+    expect(file.sector).toBe("Carga");
+    const [draft] = await db.select().from(handover);
+    expect(draft?.sectorId).toBe(sectorOf("Carga"));
+    expect(
+      (await itemsOf(draft?.id ?? "")).map((line) => line.quantity),
+    ).toEqual([3, 12]);
+  });
+
+  it("setor desconhecido lança antes de apagar qualquer coisa", async () => {
+    await seedState(db, "passagem-de-turno:preenchendo", { now: D_NOW });
+    await expect(
+      seedState(db, "passagem-de-turno:sem-itens", {
+        sector: "Nada",
+        now: D_NOW,
+      }),
+    ).rejects.toThrow("setor Nada não existe");
+    expect(await db.$count(handover)).toBe(1);
+  });
+
+  it("o estado seguinte herda turnos, itens e setores ativos (sem-turnos, sem-itens e resumo-inativo não vazam)", async () => {
+    for (const name of ["sem-turnos", "sem-itens", "resumo-inativo"]) {
+      await seedState(db, `passagem-de-turno:${name}`, { now: D_NOW });
+      await seedState(db, "inicio:admin", { now: D_NOW });
+      expect(await db.$count(shift, eq(shift.active, false)), name).toBe(0);
+      expect(await db.$count(item, eq(item.active, false)), name).toBe(0);
+      expect(await db.$count(sector, eq(sector.active, false)), name).toBe(0);
+      expect(await db.$count(handoverItem), name).toBe(0);
+    }
+  });
+});
+
+describe("passagem-de-turno — Resumo e Corrigir (os estados da spec §10.1)", () => {
+  const DETAIL_STATES = [
+    "resumo-aguardando",
+    "resumo-voce-entregou",
+    "resumo-confirmada",
+    "resumo-corrigida",
+    "resumo-inativo",
+    "resumo-nao-confirmada",
+    "corrigir",
+    "corrigir-motivo",
+  ] as const;
+
+  it.each(
+    DETAIL_STATES,
+  )("%s devolve o id da entrega de 26/11 do Turno 2 (Rede 20 com observação, Stretch 15, Cinta 0, entregue às 21:52)", async (name) => {
+    const file = await seedState(db, `passagem-de-turno:${name}`, {
+      now: D_NOW,
+    });
+    const row = await handoverById(file.handover);
+    expect(row).toMatchObject({
+      operationalDate: "2026-11-26",
+      shiftNameSnapshot: "Turno 2",
+      occurrencesText: VISUAL_TEXTS.history.occurrences,
+      nextShiftText: VISUAL_TEXTS.history.nextShift,
+    });
+    expect(row.deliveredAt?.toISOString()).toBe("2026-11-27T00:52:00.000Z");
+    expect(await itemsOf(row.id)).toEqual([
+      {
+        name: "Rede de proteção",
+        quantity: 20,
+        note: VISUAL_TEXTS.history.note,
+      },
+      { name: "Stretch", quantity: 15, note: null },
+      { name: "Cinta azul", quantity: 0, note: null },
+    ]);
+    // O snapshot da entrega leva o Stretch em rolo.
+    const [stretch] = await db
+      .select({
+        kind: handoverItem.itemKindSnapshot,
+        unit: handoverItem.itemUnitSnapshot,
+      })
+      .from(handoverItem)
+      .innerJoin(item, eq(item.id, handoverItem.itemId))
+      .where(
+        and(eq(handoverItem.handoverId, row.id), eq(item.name, "Stretch")),
+      );
+    expect(stretch).toEqual({ kind: "stock", unit: "rolo" });
+  });
+
+  it("resumo-aguardando: entregue pelo Bruno, sem confirmação, situação 'awaiting', o admin pode confirmar", async () => {
+    const file = await seedState(db, "passagem-de-turno:resumo-aguardando", {
+      now: D_NOW,
+    });
+    const row = await handoverById(file.handover);
+    expect(row).toMatchObject({
+      status: "delivered",
+      deliveredBy: await idOf("bruno"),
+      confirmedBy: null,
+    });
+    const summary = await summaryOf(file.handover);
+    expect(summary.situation).toBe("awaiting");
+    expect(summary.corrected).toBe(false);
+    expect(summary.capabilities.canConfirm).toBe(true);
+  });
+
+  it("resumo-voce-entregou: a mesma entrega, entregue pelo Diego (quem olha)", async () => {
+    const file = await seedState(db, "passagem-de-turno:resumo-voce-entregou", {
+      now: D_NOW,
+    });
+    const row = await handoverById(file.handover);
+    expect(row.status).toBe("delivered");
+    expect(row.deliveredBy).toBe(await idOf("diego"));
+  });
+
+  it("resumo-confirmada: confirmada pela Carla às 22:06 com a observação do recebimento, sem correção", async () => {
+    const file = await seedState(db, "passagem-de-turno:resumo-confirmada", {
+      now: D_NOW,
+    });
+    const row = await handoverById(file.handover);
+    expect(row).toMatchObject({
+      status: "confirmed",
+      deliveredBy: await idOf("bruno"),
+      confirmedBy: await idOf("carla"),
+      confirmationNote: VISUAL_TEXTS.history.receiptNote,
+    });
+    expect(row.confirmedAt?.toISOString()).toBe("2026-11-27T01:06:00.000Z");
+    expect(await db.$count(handoverCorrection)).toBe(0);
+    const summary = await summaryOf(file.handover);
+    expect(summary.situation).toBe("confirmed");
+    expect(summary.corrected).toBe(false);
+  });
+
+  it("resumo-corrigida: a confirmada com as duas correções da Ana em 27/11 às 09:10, na ordem do protótipo", async () => {
+    const file = await seedState(db, "passagem-de-turno:resumo-corrigida", {
+      now: D_NOW,
+    });
+    const corrections = await db
+      .select({
+        field: handoverCorrection.field,
+        oldValue: handoverCorrection.oldValue,
+        newValue: handoverCorrection.newValue,
+        reason: handoverCorrection.reason,
+        correctedBy: handoverCorrection.correctedBy,
+        correctedAt: handoverCorrection.correctedAt,
+      })
+      .from(handoverCorrection)
+      .orderBy(handoverCorrection.correctedAt);
+    expect(
+      corrections.map((c) => [c.field, c.oldValue, c.newValue, c.reason]),
+    ).toEqual([
+      ["item_quantity", "18", "20", VISUAL_TEXTS.history.countReason],
+      [
+        "occurrences_text",
+        VISUAL_TEXTS.history.correctionOld,
+        VISUAL_TEXTS.history.occurrences,
+        VISUAL_TEXTS.history.correctionReason,
+      ],
+    ]);
+    const ana = await idOf("ana");
+    for (const c of corrections) expect(c.correctedBy).toBe(ana);
+    expect(corrections[0]?.correctedAt.toISOString()).toBe(
+      "2026-11-27T12:10:00.000Z",
+    );
+    const summary = await summaryOf(file.handover);
+    expect(summary.corrected).toBe(true);
+    expect(summary.situation).toBe("confirmed");
+  });
+
+  it("resumo-inativo: só o ULD fica inativo, a entrega continua legível", async () => {
+    const file = await seedState(db, "passagem-de-turno:resumo-inativo", {
+      now: D_NOW,
+    });
+    expect(await db.$count(sector, eq(sector.active, false))).toBe(1);
+    expect(
+      await db.$count(
+        sector,
+        and(eq(sector.id, sectorOf("ULD")), eq(sector.active, false)),
+      ),
+    ).toBe(1);
+    const summary = await summaryOf(file.handover);
+    expect(summary.sectorActive).toBe(false);
+    expect(summary.situation).toBe("awaiting");
+  });
+
+  it("resumo-nao-confirmada: a de 26/11 aguardando e uma mais nova do ULD (27/11, Turno 1), então 'unconfirmed'", async () => {
+    const file = await seedState(
+      db,
+      "passagem-de-turno:resumo-nao-confirmada",
+      { now: D_NOW },
+    );
+    const summary = await summaryOf(file.handover);
+    expect(summary.situation).toBe("unconfirmed");
+    expect(await db.$count(handover)).toBe(2);
+    const [newer] = await db
+      .select()
+      .from(handover)
+      .where(eq(handover.operationalDate, "2026-11-27"));
+    expect(newer).toMatchObject({
+      status: "delivered",
+      shiftNameSnapshot: "Turno 1",
+      deliveredBy: await idOf("carla"),
+    });
+    expect(newer?.deliveredAt?.toISOString()).toBe("2026-11-27T16:52:00.000Z");
+    expect(file.handover).not.toBe(newer?.id);
+  });
+
+  it("corrigir: entregue e sem confirmação, o admin edita direto; corrigir-motivo: confirmada, o admin corrige com motivo", async () => {
+    const edit = await seedState(db, "passagem-de-turno:corrigir", {
+      now: D_NOW,
+    });
+    expect((await handoverById(edit.handover)).status).toBe("delivered");
+    expect((await summaryOf(edit.handover)).capabilities.canEditDirectly).toBe(
+      true,
+    );
+    const reason = await seedState(db, "passagem-de-turno:corrigir-motivo", {
+      now: D_NOW,
+    });
+    expect((await handoverById(reason.handover)).status).toBe("confirmed");
+    expect(await db.$count(handoverCorrection)).toBe(0);
+    expect(
+      (await summaryOf(reason.handover)).capabilities.canCorrectWithReason,
+    ).toBe(true);
+  });
+
+  it("o retrato das abertas na entrega tem as duas solicitações; hoje a 1ª continua solicitada e a 2ª está entregue", async () => {
+    const file = await seedState(db, "passagem-de-turno:resumo-aguardando", {
+      now: D_NOW,
+    });
+    const row = await handoverById(file.handover);
+    const snapshot = await listOpenRequestsAtDelivery(db, ADMIN, {
+      sectorId: row.sectorId,
+      deliveredAt: row.deliveredAt ?? D_NOW,
+    });
+    expect(snapshot.total).toBe(2);
+    expect(snapshot.staleCount).toBe(2);
+    expect(
+      snapshot.rows.map((r) => [r.status, r.statusNow, r.daysInStatus]),
+    ).toEqual([
+      ["requested", "requested", 4],
+      ["in_transit", "delivered", 3],
+    ]);
+    const [moved] = await db
+      .select({ at: request.statusChangedAt })
+      .from(request)
+      .where(eq(request.status, "delivered"));
+    expect(moved?.at.toISOString()).toBe("2026-11-27T11:00:00.000Z");
+  });
+
+  it("o estado seguinte desfaz o anterior (passagens, correções e solicitações somem)", async () => {
+    await seedState(db, "passagem-de-turno:resumo-corrigida", { now: D_NOW });
+    await seedState(db, "inicio:primeiro", { now: D_NOW });
+    expect(await db.$count(handover)).toBe(0);
+    expect(await db.$count(handoverCorrection)).toBe(0);
+    expect(await db.$count(request)).toBe(0);
   });
 });
 

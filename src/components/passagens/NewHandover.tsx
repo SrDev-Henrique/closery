@@ -1,5 +1,11 @@
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { EmptyState } from "@/components/admin/EmptyState";
+import {
+  EMPTY_CARD_ACTION_CLASS,
+  EMPTY_CARD_ACTION_ON_PASTEL_CLASS,
+  EmptyCard,
+} from "@/components/app-shell/EmptyCard";
 import { PageHero } from "@/components/app-shell/PageHero";
 import { NewRequestDialog } from "@/components/solicitacoes/NewRequestDialog";
 import { OpenRequestsNowSection } from "@/components/solicitacoes/OpenRequestsNowSection";
@@ -16,6 +22,7 @@ import { getRequestFormChoices } from "@/features/requests/choices";
 import { listOpenRequests } from "@/features/requests/open";
 import { requestsHref } from "@/features/requests/urls";
 import { requireUser } from "@/lib/auth/session";
+import { avatarUrl } from "@/lib/avatarUrl";
 import type { SearchParams } from "@/lib/searchParams";
 
 import { HandoverForm } from "./HandoverForm";
@@ -25,12 +32,26 @@ type NewHandoverProps = {
   searchParams: Promise<SearchParams>;
 };
 
-function PageTitle() {
+// "+ Nova solicitação" do cartão "Solicitações abertas": pílula de 44px em `--accent` (o `ghost` é a base
+// sem fundo). `h-11` e `font-bold` vencem o tamanho padrão (twMerge); o hover repete o `dark:` do `ghost`.
+const NEW_REQUEST_TRIGGER_CLASS =
+  "h-11 gap-2 border-0 bg-accent pr-[18px] pl-3.5 font-heading text-[15px] leading-[normal] font-bold text-foreground hover:bg-accent hover:brightness-95 dark:hover:bg-accent dark:hover:brightness-110";
+
+function PageTitle({
+  children,
+  className,
+}: {
+  children?: React.ReactNode;
+  className?: string;
+}) {
   return (
     <PageHero
       title="Passagem de turno"
       subtitle="Registre o que aconteceu no turno. Tudo é salvo sozinho."
-    />
+      className={className}
+    >
+      {children}
+    </PageHero>
   );
 }
 
@@ -53,9 +74,11 @@ export async function NewHandover({ searchParams }: NewHandoverProps) {
     return (
       <div className="flex flex-col gap-6">
         <PageTitle />
-        <EmptyState
+        <EmptyCard
+          tone="card"
           title="Seu setor está inativo."
           description="Peça a um administrador para reativá-lo."
+          avatarSrc={avatarUrl("vazio-lilac")}
         />
       </div>
     );
@@ -64,10 +87,16 @@ export async function NewHandover({ searchParams }: NewHandoverProps) {
     return (
       <div className="flex flex-col gap-6">
         <PageTitle />
-        <EmptyState
+        <EmptyCard
+          tone="card"
           title="Nenhum setor ativo."
           description="Cadastre ou reative um setor para usar a passagem de turno."
-          action={{ label: "Ir para Setores", href: "/admin/setores" }}
+          avatarSrc={avatarUrl("vazio-lilac")}
+          action={
+            <Link href="/admin/setores" className={EMPTY_CARD_ACTION_CLASS}>
+              Ir para Setores
+            </Link>
+          }
         />
       </div>
     );
@@ -79,6 +108,7 @@ export async function NewHandover({ searchParams }: NewHandoverProps) {
         sectors={screen.sectors}
         selectedId={screen.sectorParam}
         path="/passagens/nova"
+        layout="fit"
       />
     );
 
@@ -92,23 +122,31 @@ export async function NewHandover({ searchParams }: NewHandoverProps) {
   });
   if (!target) {
     return (
-      <div className="flex flex-col gap-6">
-        <PageTitle />
-        {picker}
-        <EmptyState
+      <div className="flex flex-col">
+        <PageTitle className="gap-7 pb-8 max-md:gap-5 max-md:pb-6">
+          {picker}
+        </PageTitle>
+        <EmptyCard
+          tone="sector"
+          color={sector.color}
           title="Nenhum turno neste setor."
           description={
             isAdmin
               ? "Cadastre os turnos do setor para começar a passagem."
               : "Peça a um administrador para cadastrar os turnos do setor."
           }
+          avatarSrc={avatarUrl("vazio-turnos")}
+          avatarSize={84}
           action={
-            isAdmin
-              ? {
-                  label: "Ir para Turnos",
-                  href: `/admin/turnos?setor=${sector.id}`,
-                }
-              : undefined
+            isAdmin ? (
+              <Link
+                href={`/admin/turnos?setor=${sector.id}`}
+                className={EMPTY_CARD_ACTION_ON_PASTEL_CLASS}
+              >
+                Ir para Turnos
+                <ArrowRight aria-hidden className="size-[18px]" />
+              </Link>
+            ) : undefined
           }
         />
       </div>
@@ -128,7 +166,9 @@ export async function NewHandover({ searchParams }: NewHandoverProps) {
   if (state.handoverId && state.status && state.status !== "draft") {
     redirect(handoverHref(state.handoverId));
   }
-  if (state.mode === null) notFound();
+  // Aqui só chega rascunho: a entregue e a confirmada foram para o resumo logo acima, e o tipo do
+  // `HandoverForm` separa o rascunho (com `sectorColor`) da edição.
+  if (state.mode !== "draft") notFound();
 
   // Só o rascunho mostra as abertas de agora (a entregue já tem o retrato da
   // entrega no resumo). "Nova solicitação" leva a tripla da passagem: o servidor
@@ -149,7 +189,8 @@ export async function NewHandover({ searchParams }: NewHandoverProps) {
             initialSectorId={sector.id}
             choices={choices}
             originRef={ref}
-            triggerVariant="outline"
+            triggerVariant="ghost"
+            triggerClassName={NEW_REQUEST_TRIGGER_CLASS}
           />
         }
       />
@@ -157,10 +198,12 @@ export async function NewHandover({ searchParams }: NewHandoverProps) {
   }
 
   const today = todayInSaoPaulo(now);
+  // O seletor mora dentro do hero (protótipo: 28 do subtítulo e 32 até o cartão do setor).
   return (
-    <div className="flex flex-col gap-6">
-      <PageTitle />
-      {picker}
+    <div className="flex flex-col">
+      <PageTitle className="gap-7 pb-8 max-md:gap-5 max-md:pb-6">
+        {picker}
+      </PageTitle>
       <HandoverForm
         // Remonta ao trocar turno ou data: cada combinação tem o seu rascunho.
         key={`${ref.shiftId}:${ref.operationalDate}`}

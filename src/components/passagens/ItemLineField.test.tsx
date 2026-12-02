@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -15,20 +15,33 @@ const LINE: ItemLine = {
   note: "",
 };
 
-function setup(props: { quantity?: number; note?: string } = {}) {
+function setup(
+  props: {
+    line?: ItemLine;
+    quantity?: number;
+    note?: string;
+    noteDraft?: string;
+    disabled?: boolean;
+  } = {},
+) {
   const handlers = {
     onQuantityChange: vi.fn(),
     onQuantityCommit: vi.fn(),
-    onNoteChange: vi.fn(),
-    onNoteCommit: vi.fn(),
+    onNoteOpen: vi.fn(),
+    onNoteDraftChange: vi.fn(),
+    onNoteCancel: vi.fn(),
+    onNoteConfirm: vi.fn(),
+    onNoteDelete: vi.fn(),
   };
   render(
     <TooltipProvider>
       <ul>
         <ItemLineField
-          line={LINE}
+          line={props.line ?? LINE}
           quantity={props.quantity ?? 0}
           note={props.note ?? ""}
+          noteDraft={props.noteDraft}
+          disabled={props.disabled}
           {...handlers}
         />
       </ul>
@@ -37,60 +50,52 @@ function setup(props: { quantity?: number; note?: string } = {}) {
   return handlers;
 }
 
-describe("ItemLineField — estados da observação", () => {
-  it("o botão de abrir é discreto (32px, sem fundo) como no protótipo", () => {
-    setup();
-    expect(
-      screen.getByRole("button", {
-        name: "Adicionar observação em Rede de proteção",
-      }),
-    ).toHaveClass("h-8", "bg-transparent", "text-muted-foreground", "-ml-2");
-  });
-
-  it("ao editar, cancelar e salvar são pílulas redondas de 44px", async () => {
-    const handlers = setup({ note: "box 4" });
-    const user = userEvent.setup();
-
-    expect(
-      screen.getByRole("button", {
-        name: "Cancelar observação de Rede de proteção",
-      }),
-    ).toHaveClass("size-11", "rounded-full", "bg-accent");
-    const save = screen.getByRole("button", {
-      name: "Salvar observação de Rede de proteção",
-    });
-    expect(save).toHaveClass("size-11", "rounded-full", "bg-primary");
-    expect(save).toBeEnabled();
-
-    const field = screen.getByLabelText("Observação de Rede de proteção");
-    expect(field).toHaveClass("h-11", "rounded-[16px]", "bg-accent");
-    await user.clear(field);
-    await user.type(field, "nova");
-    expect(save).toBeEnabled();
-    await user.click(save);
-    expect(handlers.onNoteCommit).toHaveBeenCalledWith("nova");
-  });
-});
-
 describe("ItemLineField", () => {
-  it("mostra o nome, o contador e a unidade", () => {
+  it("mostra o nome em Satoshi 700, o contador e a unidade", () => {
     setup({ quantity: 3 });
 
-    expect(
-      screen.getByText("Rede de proteção", { selector: "span" }),
-    ).toBeInTheDocument();
+    const name = screen.getByText("Rede de proteção", { selector: "span" });
+    expect(name).toHaveClass("font-heading", "text-[16px]", "font-bold");
     expect(
       screen.getByRole("textbox", { name: "Quantidade de Rede de proteção" }),
     ).toHaveValue("3");
     expect(screen.getByText("rolo")).toBeInTheDocument();
   });
 
-  it("a observação começa recolhida atrás de 'Adicionar observação'", async () => {
+  it("a linha tem borda em cima e padding de 16 (border-top + py-4 do protótipo)", () => {
     setup();
 
-    expect(
-      screen.queryByLabelText("Observação de Rede de proteção"),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole("listitem")).toHaveClass(
+      "border-t",
+      "py-4",
+      "gap-2.5",
+    );
+  });
+
+  it("nome de item longo quebra linha dentro do próprio bloco, sem empurrar o contador", () => {
+    const longName = "Rede de proteção reforçada para carga paletizada ".repeat(
+      3,
+    );
+    setup({ line: { ...LINE, name: longName.trim() } });
+
+    const name = screen.getByText(longName.trim(), { selector: "span" });
+    expect(name).toHaveClass("break-words");
+    expect(name.parentElement).toHaveClass("min-w-0", "flex-wrap");
+  });
+
+  it("+ do contador chama onQuantityChange e onQuantityCommit com o item", async () => {
+    const { onQuantityChange, onQuantityCommit } = setup({ quantity: 1 });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Aumentar Rede de proteção" }),
+    );
+
+    expect(onQuantityChange).toHaveBeenCalledWith(2);
+    expect(onQuantityCommit).toHaveBeenCalledWith(2);
+  });
+
+  it("sem observação e sem rascunho: o botão de adicionar abre pelo onNoteOpen", async () => {
+    const { onNoteOpen } = setup();
 
     await userEvent.click(
       screen.getByRole("button", {
@@ -98,55 +103,85 @@ describe("ItemLineField", () => {
       }),
     );
 
-    expect(
-      screen.getByLabelText("Observação de Rede de proteção"),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /Adicionar observação/ }),
-    ).not.toBeInTheDocument();
+    expect(onNoteOpen).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("textbox", { name: /Observação de/ })).toBeNull();
   });
 
-  it("observação já existente abre sozinha", () => {
+  it("com observação salva e sem rascunho: mostra o bloco, nunca o campo", () => {
     setup({ note: "box 4" });
 
-    expect(screen.getByLabelText("Observação de Rede de proteção")).toHaveValue(
-      "box 4",
-    );
     expect(
-      screen.queryByRole("button", { name: /Adicionar observação/ }),
-    ).not.toBeInTheDocument();
+      screen.getByRole("button", {
+        name: "Editar observação de Rede de proteção",
+      }),
+    ).toHaveTextContent("box 4");
+    expect(screen.queryByRole("textbox", { name: /Observação de/ })).toBeNull();
   });
 
-  it("a observação aceita 200 caracteres, com fonte de 16px", () => {
-    setup({ note: "x" });
+  it("com rascunho aberto: o campo mostra o texto do rascunho, não o salvo", () => {
+    setup({ note: "box 4", noteDraft: "box 5" });
 
-    const field = screen.getByLabelText("Observação de Rede de proteção");
-    expect(field).toHaveAttribute("maxlength", "200");
-    expect(field).toHaveClass("text-base", "md:text-base");
-    expect(field).not.toHaveClass("text-[15px]");
+    expect(
+      screen.getByRole("textbox", { name: "Observação de Rede de proteção" }),
+    ).toHaveValue("box 5");
   });
 
-  it("o autosave continua a cada tecla; salvar/cancelar comitam explicitamente", async () => {
-    const { onNoteChange, onNoteCommit } = setup({ note: "a" });
+  it("digitar chama onNoteDraftChange e nada mais (o autosave não vê o rascunho)", () => {
+    const { onNoteDraftChange, onQuantityChange, onQuantityCommit } = setup({
+      noteDraft: "",
+    });
+
+    fireEvent.change(
+      screen.getByRole("textbox", { name: "Observação de Rede de proteção" }),
+      { target: { value: "abc" } },
+    );
+
+    expect(onNoteDraftChange).toHaveBeenCalledWith("abc");
+    expect(onQuantityChange).not.toHaveBeenCalled();
+    expect(onQuantityCommit).not.toHaveBeenCalled();
+  });
+
+  it("Enter confirma, Esc cancela e excluir apaga pelos callbacks próprios", async () => {
+    const { onNoteConfirm, onNoteCancel, onNoteDelete } = setup({
+      note: "box 4",
+      noteDraft: "box 5",
+    });
     const user = userEvent.setup();
-    const field = screen.getByLabelText("Observação de Rede de proteção");
+    const input = screen.getByRole("textbox", {
+      name: "Observação de Rede de proteção",
+    });
 
-    await user.type(field, "b");
-    expect(onNoteChange).toHaveBeenLastCalledWith("ab");
+    await user.click(input);
+    await user.keyboard("{Enter}");
+    expect(onNoteConfirm).toHaveBeenCalledTimes(1);
 
-    await user.click(
+    await user.keyboard("{Escape}");
+    expect(onNoteCancel).toHaveBeenCalledTimes(1);
+    expect(onNoteDelete).not.toHaveBeenCalled();
+  });
+
+  it("excluir (observação salva) chama onNoteDelete", async () => {
+    const { onNoteDelete } = setup({ note: "box 4" });
+
+    await userEvent.click(
       screen.getByRole("button", {
-        name: "Cancelar observação de Rede de proteção",
+        name: "Excluir observação de Rede de proteção",
       }),
     );
-    expect(onNoteChange).toHaveBeenLastCalledWith("a");
 
-    await user.type(field, "c");
-    await user.click(
+    expect(onNoteDelete).toHaveBeenCalledTimes(1);
+  });
+
+  it("desabilitado trava o contador e a observação", () => {
+    setup({ disabled: true });
+
+    expect(
+      screen.getByRole("button", { name: "Aumentar Rede de proteção" }),
+    ).toBeDisabled();
+    expect(
       screen.getByRole("button", {
-        name: "Salvar observação de Rede de proteção",
+        name: "Adicionar observação em Rede de proteção",
       }),
-    );
-    expect(onNoteCommit).toHaveBeenCalledWith("ac");
+    ).toBeDisabled();
   });
 });

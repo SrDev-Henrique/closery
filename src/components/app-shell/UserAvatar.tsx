@@ -1,11 +1,11 @@
 import { cn } from "cn";
 
-export type UserAvatarSize = 34 | 36 | 40 | 44 | 52 | 84;
+export type UserAvatarSize = 34 | 36 | 40 | 44 | 52 | 64 | 84;
 
 // Classes inteiras e estáticas (o Tailwind só gera o que aparece escrito).
 // Moldura = tamanho cheio (border-box). Padding e raios são os do protótipo
 // (Inicio.dc.html), que vence a spec nesses valores finos: 2,5px nos de 34 e
-// 36, 3px nos de 44 e 52, 4px no de 84; a imagem acompanha a curva da moldura.
+// 36, 3px nos de 44, 52 e 64, 4px no de 84; a imagem acompanha a curva da moldura.
 const SIZE_CLASSES: Record<
   UserAvatarSize,
   { frame: string; image: string; inner: number }
@@ -36,6 +36,13 @@ const SIZE_CLASSES: Record<
     frame: "size-[52px] p-[3px] rounded-[17px]",
     image: "rounded-[14px]",
     inner: 46,
+  },
+  // O vazio "sem itens" da passagem de turno (handoff #3): moldura 64px com 3px de padding e
+  // raios 21/18 (valor fino do protótipo renderizado, não da spec).
+  64: {
+    frame: "size-[64px] p-[3px] rounded-[21px]",
+    image: "rounded-[18px]",
+    inner: 58,
   },
   84: {
     frame: "size-[84px] p-1 rounded-[26px]",

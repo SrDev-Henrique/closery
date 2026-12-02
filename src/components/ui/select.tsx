@@ -5,7 +5,7 @@ import { cn } from "cn";
 import { Check, ChevronDown } from "lucide-react";
 import type { HTMLMotionProps } from "motion/react";
 import * as m from "motion/react-m";
-import { useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import { chevronMotion, popupMotion } from "@/lib/motion";
 import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 
@@ -22,6 +22,111 @@ export const PILL_EYEBROW_OPACITY = 0.7;
 const DEFAULT_POPUP_MIN_WIDTH = 220;
 // O padding de 6px de cada lado do popup, em border-box.
 const POPUP_PADDING_X = 12;
+// Distância do popup ao gatilho: com um gatilho de 44, o popup fica 52px abaixo do topo dele.
+const DEFAULT_SIDE_OFFSET = 8;
+
+/**
+ * O painel do `Select`: portal, posicionador, popup e lista do Base UI, com o visual do menu
+ * (`bg-menu`, `shadow-menu`, raio 22, padding 6) e a entrada e a saída do Motion (`popupMotion`: escala
+ * e opacidade; com movimento reduzido, só o fade). Vive dentro de um `BaseSelect.Root`, e `open` é o
+ * estado dele (escolhe a animação). `width` numérico é a largura do CONTEÚDO (o painel soma o padding
+ * de 6+6 e a usa como largura mínima); `"anchor"` é a largura do gatilho. Quem monta o gatilho (a pílula
+ * de filtro do `Select` ou o campo escuro do turno) usa esta parte e o `SelectItem` em vez de repetir
+ * o painel.
+ */
+export function SelectPopup({
+  open,
+  children,
+  sideOffset = DEFAULT_SIDE_OFFSET,
+  width = DEFAULT_POPUP_MIN_WIDTH,
+  align = "start",
+  className,
+}: {
+  open: boolean;
+  children: ReactNode;
+  sideOffset?: number;
+  width?: number | "anchor";
+  align?: "start" | "center" | "end";
+  className?: string;
+}) {
+  const reduce = usePrefersReducedMotion();
+  const popup = popupMotion(reduce);
+  const style: CSSProperties | undefined =
+    width === "anchor" ? undefined : { minWidth: width + POPUP_PADDING_X };
+
+  return (
+    <BaseSelect.Portal>
+      <BaseSelect.Positioner
+        side="bottom"
+        align={align}
+        alignItemWithTrigger={false}
+        sideOffset={sideOffset}
+        className="z-50"
+      >
+        <BaseSelect.Popup
+          data-slot="select-popup"
+          className={cn(
+            "origin-[var(--transform-origin)] rounded-[22px] bg-menu p-1.5 shadow-menu outline-none select-none",
+            width === "anchor" && "w-(--anchor-width)",
+            className,
+          )}
+          style={style}
+          render={(popupProps) => (
+            <m.div
+              {...(popupProps as HTMLMotionProps<"div">)}
+              initial={popup.initial}
+              animate={open ? popup.open : popup.closed}
+            />
+          )}
+        >
+          <BaseSelect.List className="flex max-h-[var(--available-height)] scroll-py-2 flex-col gap-px overflow-y-auto">
+            {children}
+          </BaseSelect.List>
+        </BaseSelect.Popup>
+      </BaseSelect.Positioner>
+    </BaseSelect.Portal>
+  );
+}
+
+/**
+ * Uma opção do painel: 42px, raio 14, hover e teclado em `accent`, o `Check` de 16px reservado em todas
+ * (`opacity-0` nas não marcadas, nunca `hidden`, para o texto não pular) e a marcada em 600. `children`
+ * é o que vem depois do `Check` (o `Select` passa o `BaseSelect.ItemText` com o rótulo; a opção do turno
+ * passa o nome e o horário e uma `className` com `min-h-[46px]`).
+ */
+export function SelectItem({
+  value,
+  disabled,
+  className,
+  children,
+}: {
+  value: string;
+  disabled?: boolean;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <BaseSelect.Item
+      value={value}
+      disabled={disabled}
+      className={cn(
+        "group/option flex min-h-[42px] cursor-default items-center gap-2.5 rounded-[14px] pr-3.5 pl-2.5",
+        "text-[14.5px] leading-[normal] font-normal text-foreground outline-none select-none",
+        "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+        "data-[selected]:font-semibold data-highlighted:bg-accent",
+        className,
+      )}
+    >
+      <BaseSelect.ItemIndicator
+        keepMounted
+        className="flex size-4 flex-none items-center justify-center opacity-0 group-data-[selected]/option:opacity-100"
+      >
+        <Check aria-hidden="true" className="size-4" strokeWidth={2.4} />
+      </BaseSelect.ItemIndicator>
+      {children}
+    </BaseSelect.Item>
+  );
+}
 
 /**
  * Escolha de um valor em popover, usada pelos filtros do histórico (PA-D3/T6). A semântica é de
@@ -29,7 +134,8 @@ const POPUP_PADDING_X = 12;
  * (`medidas-fechamento.md` §2): pílula de 44px com a largura do conteúdo (teto de 320), popup 52px abaixo
  * do topo do gatilho (44 + 8) em `bg-menu`/`shadow-menu` com raio 22, opções de 42px com 1px entre
  * elas e o `Check` reservado. Entrada e saída do popup e o giro do chevron são do Motion (presets de
- * `src/lib/motion.ts`); nenhuma classe de transição de CSS corre atrás deles.
+ * `src/lib/motion.ts`); nenhuma classe de transição de CSS corre atrás deles. O painel e as opções são
+ * as partes `SelectPopup` e `SelectItem`, que o campo de turno também usa.
  */
 export function Select({
   value,
@@ -54,10 +160,7 @@ export function Select({
 }) {
   const reduce = usePrefersReducedMotion();
   const [open, setOpen] = useState(false);
-  const popup = popupMotion(reduce);
   const chevron = chevronMotion(open, reduce);
-  const popupWidth =
-    (popupMinWidth ?? DEFAULT_POPUP_MIN_WIDTH) + POPUP_PADDING_X;
 
   return (
     <BaseSelect.Root
@@ -103,56 +206,17 @@ export function Select({
           </m.span>
         </BaseSelect.Icon>
       </BaseSelect.Trigger>
-      <BaseSelect.Portal>
-        <BaseSelect.Positioner
-          side="bottom"
-          align="start"
-          alignItemWithTrigger={false}
-          sideOffset={8}
-          className="z-50"
-        >
-          <BaseSelect.Popup
-            data-slot="select-popup"
-            className="origin-[var(--transform-origin)] rounded-[22px] bg-menu p-1.5 shadow-menu outline-none select-none"
-            style={{ minWidth: popupWidth }}
-            render={(popupProps, state) => (
-              <m.div
-                {...(popupProps as HTMLMotionProps<"div">)}
-                initial={popup.initial}
-                animate={state.open ? popup.open : popup.closed}
-              />
-            )}
+      <SelectPopup open={open} width={popupMinWidth}>
+        {options.map((option) => (
+          <SelectItem
+            key={option.value}
+            value={option.value}
+            disabled={option.disabled}
           >
-            <BaseSelect.List className="flex max-h-[var(--available-height)] scroll-py-2 flex-col gap-px overflow-y-auto">
-              {options.map((option) => (
-                <BaseSelect.Item
-                  key={option.value}
-                  value={option.value}
-                  disabled={option.disabled}
-                  className={cn(
-                    "group/option flex min-h-[42px] cursor-default items-center gap-2.5 rounded-[14px] pr-3.5 pl-2.5",
-                    "text-[14.5px] leading-[normal] font-normal text-foreground outline-none select-none",
-                    "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
-                    "data-[selected]:font-semibold data-highlighted:bg-accent",
-                  )}
-                >
-                  <BaseSelect.ItemIndicator
-                    keepMounted
-                    className="flex size-4 flex-none items-center justify-center opacity-0 group-data-[selected]/option:opacity-100"
-                  >
-                    <Check
-                      aria-hidden="true"
-                      className="size-4"
-                      strokeWidth={2.4}
-                    />
-                  </BaseSelect.ItemIndicator>
-                  <BaseSelect.ItemText>{option.label}</BaseSelect.ItemText>
-                </BaseSelect.Item>
-              ))}
-            </BaseSelect.List>
-          </BaseSelect.Popup>
-        </BaseSelect.Positioner>
-      </BaseSelect.Portal>
+            <BaseSelect.ItemText>{option.label}</BaseSelect.ItemText>
+          </SelectItem>
+        ))}
+      </SelectPopup>
     </BaseSelect.Root>
   );
 }

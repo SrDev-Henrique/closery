@@ -20,7 +20,7 @@
 
 **Severidade:** 🔴 Crítico · 🟠 Alto · 🟡 Médio · ⚪ Baixo (o emoji do título é só severidade).
 
-**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P128.**
+**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P131.**
 
 ```markdown
 #### P999 — Título que nomeia o defeito, não a área 🟠
@@ -157,13 +157,16 @@
 | P118 | A skill handoff-visual, os modelos e o library-docs §23 divergem das regras em pontos de texto | ⚪ | Resolvido |
 | P119 | O guarda de hidratação reprova o /dashboard às vezes, com um id do gráfico de estoque gerado no cliente | 🟡 | Resolvido |
 | P120 | Passagens (C) mergeada sem fechar: divergências do handoff e testes perdidos | 🟠 | Resolvido |
-| P121 | Passagem de turno (D) pela metade: Resumo, Corrigir e Corrigir com motivo do handoff não foram feitos | 🟠 | Aberto, não triado |
+| P121 | Passagem de turno (D) pela metade: Resumo, Corrigir e Corrigir com motivo do handoff não foram feitos | 🟠 | Resolvido |
 | P122 | Solicitações, Solicitação completa e Dashboard (E, F e G) não foram redesenhados | 🟠 | Aberto, não triado |
 | P123 | Ambiente de medição visual quebrado: relógio no código de produção, seeds trocados e configurações erradas | 🟡 | Resolvido |
 | P124 | A lista de nomes proibidos foi enfraquecida e não cobre os textos dos protótipos #4 a #6 | 🟠 | Resolvido |
 | P125 | Abaixo de 860px o shell hidrata com o erro #418 e refaz a árvore no cliente | 🟠 | Resolvido |
 | P126 | O avatar de quem está logado vai embutido em toda página do shell | 🟡 | Aberto, não triado |
 | P127 | Pontas soltas do fechamento de Passagens | 🟡 | Aberto, não triado |
+| P128 | Corrigir com motivo: a saída pelo shell e pelo voltar do navegador descarta a correção sem confirmação | 🟡 | Aberto, não triado |
+| P129 | Pontas soltas da Passagem de turno refeita | 🟡 | Aberto, não triado |
+| P130 | Observação do recebimento: sair da tela descarta o texto digitado sem confirmação | 🟡 | Aberto, não triado |
 
 ---
 
@@ -256,6 +259,7 @@
 **Registrado em:** 2026-11-21
 **Atualização (2026-11-25):** o dashboard da Fase 5 herdou a definição de propósito: "Esperadas" e "Sem passagem" saem da mesma `historySource` da lista (`/passagens`) e do CSV, então os três concordam, mas todos usam os horários e o estado atuais do turno. Quando a P34 for corrigida, a correção vale para os três de uma vez.
 **Atualização (2026-11-28):** o visual de Passagens passou a exibir na linha o horário do turno (`shiftStartsAt`/`shiftEndsAt` em `HistoryRow`), lido das colunas atuais de `shift`. É o horário **de agora**, não o da época da passagem: a pendência continua aberta, e a correção futura vale também para o dashboard e o CSV.
+**Atualização (2026-12-01):** o resumo da passagem (T17) mostra o horário atual do turno ao lado do nome do snapshot (`shiftStartsAt` em `src/features/handovers/summary.ts`: "não há snapshot de horário"). A pendência continua aberta, e a correção futura vale também para o resumo.
 
 #### P35 — Cartão "Passagem para confirmar" não tem teto de idade 🟡
 **Estado:** Aberto, não triado
@@ -271,6 +275,7 @@
 **Correção:** - (opção: só se o piloto mostrar perda: versão por campo com aviso "{nome} alterou este campo", ou tempo real)
 **Registrado em:** 2026-11-21
 **Atualização (2026-11-28):** o histórico agora mostra "Rascunho salvo às HH:MM por {nome}" na linha (com o avatar de quem salvou), lendo `updated_at`/`updated_by` só das 20 linhas da página. O conflito entre dois operadores continua sem aviso: a pendência segue aberta, agora com o "quem mexeu por último" visível.
+**Atualização (2026-12-01):** a Passagem de turno refeita (D) não muda o caso: o "Último salvamento às HH:MM por {nome}" continua visível no `AutosaveIndicator`, e dois operadores no mesmo campo seguem sem aviso de conflito.
 
 #### P38 — Rascunho com mais de 31 dias é editável no domínio, mas inalcançável pela interface ⚪
 **Estado:** Aberto, não triado
@@ -470,6 +475,7 @@
 **Correção:** — (opção: avisar ao sair com salvamento pendente e mostrar o estado "Salvando…" por mais tempo; observar no piloto)
 **Registrado em:** 2026-11-26
 **Atualização (2026-11-27):** o "não há guarda `beforeunload`" do Impacto está vencido. O aviso ao sair já existe: `useHandoverAutosave.ts:198-207` liga o `beforeunload` enquanto há algo não salvo (`hasUnsaved`). O resto continua valendo: se a pessoa confirma a saída com o sinal fraco, o que ainda não chegou ao servidor se perde, porque nada fica guardado no aparelho. Guardar no aparelho é a decisão T15 do lote 0 do roteiro (`.git/sdd/roadmap/roteiro.md` §4.1, fora do git), que recomenda não prometer isso no texto da tela.
+**Atualização (2026-12-01):** a Passagem de turno refeita manteve o `beforeunload` e a mensagem do erro é a real, sem prometer guarda no aparelho (T15). O rascunho aberto da observação entra no aviso de saída (`hasLocalDraft`) e vai ao autosave ao desmontar (correção 11b); um campo aberto e apagado não grava (não exclui a observação). O que ainda não chegou ao servidor, se a pessoa confirma a saída, continua perdido.
 
 #### P68 — Sentry sem source maps e com +67 KB gzip de JS no cliente ⚪
 **Estado:** Aberto, não triado
@@ -506,6 +512,7 @@
 **Impacto:** o critério "mais rápida que a planilha" (spec §17) é medido no piloto com cronômetro e observador (C6-6); medir sozinho exigiria gravar o tempo de preenchimento (`fill_ms`), o que pede uma migração.
 **Correção:** — (opção: gravar o tempo na entrega, numa fase com migração)
 **Registrado em:** 2026-11-26
+**Atualização (2026-12-01):** o E2E da passagem padrão (PT-D15, `e2e/passagem-padrao.spec.ts`) conta as ações do fluxo: 11 na `main` (`012e5e8`) e 11 na branch da Passagem de turno refeita, a 1440; o critério é "não maior que na `main`". O tempo oscila nesta máquina (847 ms na `main`, 1223 ms na branch) e não é a medida principal. A medição automática do tempo (`fill_ms`, opção b) continua aberta.
 
 #### P73 — Suíte do Vitest lenta e teste de migração com timeout sob carga ⚪
 **Estado:** Aberto, não triado
@@ -814,14 +821,6 @@
 **Registrado em:** 2026-11-28
 **Atualização (2026-11-28):** continua aberta. A revisão adversarial do fechamento do PR B (`064908c..57c2f0a`) achou mais seis casos da mesma família, todos sem defeito novo no app. (1) O `fillIn` do `src/app/themeContrast.test.ts` modela errado a cascata do escuro: supõe que uma classe de estado sem `dark:` vence o fundo de repouso, mas o `.dark\:bg-input\/30:is(.dark *)` tem a mesma especificidade (0,2,0) que o `.aria-expanded\:bg-accent[aria-expanded=true]` e vem depois no CSS. No `outline` aberto no escuro, o repouso vence: o botão aberto pinta exatamente o fundo de repouso, 1,00:1 no Chromium, e não o 1,03:1 que o guarda calcula (o `ui-tokens.md` e a Atualização da P109 passaram a dizer 1,00). O teste "o estado muda a cor de repouso" passa nesse caso, e a tela não muda. O risco: um conserto só no `aria-expanded:bg-*`, sem o `dark:aria-expanded:`, passaria no guarda e tiraria o caso do `belowFloor` sem mudar nada no escuro. Correção: no escuro e sem `dark:<estado>`, o `dark:` de repouso vence o estado do claro. (2) O passo 3 do caso (b) do `e2e/prefetch.spec.ts` ("link novo depois da carga") não detecta nada sozinho. No controle com o catch-all, os 937 e 987 pedidos atribuídos ao link novo eram da URL atual (o laço da troca de setor, que continuava), e a URL nova teve 0; na rodada vermelha, os 343 e 334 também eram da URL atual. O `library-docs.md §10` ("nos três usos que entravam no laço") e o comentário do spec ("um link novo depois da carga (cerca de 950)") dizem mais do que o passo prova. Correção: reescrever os dois textos, ou rodar o passo numa carga nova, antes da troca, medindo também o controle. (3) O `expectNoLoop` do `trackPrefetches` confere só os pedidos de segmento, não o mapa `trees`: um laço de pedidos `/_tree` passaria. Todos os laços medidos eram de segmento ou `pf=3`, então o resultado não muda. (4) O `fillWith` ignora sem avisar o modificador de importância (`hover:bg-accent!`) e a ordem invertida de variantes (`hover:dark:bg-…`). Nenhum dos dois existe hoje; com um deles, o guarda deixaria o fundo passar sem medir. Correção: lançar nos dois, como já lança no fundo arbitrário. (5) A linha e o trilho do `BarList` usam `transition-colors` de 150 ms e trocam de cor ao mesmo tempo. Perto de 50 ms, a razão entre o trilho e a linha cai a 1,018 no claro e 1,027 no escuro, abaixo do piso por uns dois quadros (de 33 a 65 ms), e volta a 1,234 e 1,181. Mal se vê; o guarda mede só o estado final. (6) Os textos de fixture do `src/app/themeContrast.test.ts` vazam para o CSS de produção: o Tailwind 4 varre o arquivo de teste e gera classes como `.group-hover\/x\:bg-input\/30` e `.hover\:bg-\[color-mix\(in_oklch\,red\,blue\)\]:hover`, esta com uma cor crua (`#b600bd`) no bundle. É CSS morto, mas fura a regra "só tokens" no artefato. Correção: tirar os testes da varredura com o `@source not` do Tailwind 4 no `src/app/globals.css` (por exemplo `@source not "../**/*.test.*";`, conferindo o caminho relativo ao CSS e que nenhuma classe de produção some do bundle), ou montar esses textos por concatenação no teste. Os itens (1) e (4) mudam o guarda; com o (1), ele passa a calcular o 1,00 que a tabela do `ui-tokens.md` já mostra, e a nota sob a tabela sai.
 
-#### P121 — Passagem de turno (D) pela metade: Resumo, Corrigir e Corrigir com motivo do handoff não foram feitos 🟠
-**Estado:** Aberto, não triado
-**Arquivos:** `src/components/passagens/HandoverForm.tsx` · `src/components/passagens/HandoverFields.tsx` · `src/components/passagens/ItemLineField.tsx` · `src/components/passagens/HandoverDetail.tsx` · `src/components/passagens/CorrectionForm.tsx` · `src/features/handovers/summary.ts`
-**Impacto:** o PR #11 fez parte do Preenchendo. Faltam: a barra fixa do celular (o checklist empurra o "Entregar turno" para fora da tela, contra a regra de ouro); a observação em três estados (a salva, com editar, e excluir com "Desfazer"); o Resumo e o item 5 do pack de correção; o Corrigir e o Corrigir com motivo; a regra "texto digitado nunca se perde" no `ui-rules.md` e o rascunho da observação no aviso de saída (PT-D1); o E2E da passagem padrão (PT-D15); devolver o foco ao gatilho do turno quando ele volta a ficar habilitado depois de salvar. As regressões (tokens, 16px, foco, trava do turno, X/Esc da observação, "Cancelar" da correção) saíram no hotfix de 2026-11-30.
-**Correção:** — (passo 4: refazer pela skill `handoff-visual` a partir da `main`, com as peças compartilhadas em `refactor` antes; o detalhe está em `.git/sdd/auditoria/passagem-de-turno.md`, fora do git)
-**Registrado em:** 2026-11-30
-**Atualização (2026-12-01):** continua aberta. O fechamento de Passagens deixou prontas, para a D: o `DashedTile` (a D troca as cópias dela por ele), o `ShiftSelect` sobre `ui/select` e o `tone` do `EmptyCard` (PF-E2); a escala do `Button` (`pill` 48, `pill-md` 52, `pill-lg` 56, `icon-pill` 44; PF-E3) e o popup de escolha do `ui/select`.
-
 #### P122 — Solicitações, Solicitação completa e Dashboard (E, F e G) não foram redesenhados 🟠
 **Estado:** Aberto, não triado
 **Arquivos:** `src/components/solicitacoes/` · `src/components/dashboard/` · `src/components/app-shell/PageHero.tsx`
@@ -845,6 +844,28 @@
 **Correção:** — (B-2: o `SectorPicker` dentro do escopo lê `useHistoryScope().filters` para montar o query, ou o setor fica desabilitado enquanto `isPending`; os demais, triar um a um: a maioria cabe num commit de limpeza)
 **Registrado em:** 2026-12-01
 **Atualização (2026-12-01):** o item (7) saiu no portão do fechamento: o caso do chevron em `select.test.tsx` espera a mola assentar (`waitFor`) em vez de cronometrar 700 ms; a suíte de componentes inteira passou (2010 de 2010). Os outros itens seguem abertos.
+**Atualização (2026-12-01):** a Passagem de turno refeita (D) fechou o item (10): as cópias do protótipo do Início foram regeneradas com `processo/proto.config.mjs` e as regressões de Início e Passagens saíram limpas no pixel. O item (11) vale também para o menu do turno do Preenchendo (a opção marcada vem destacada; resíduo de 0,06% a 1440 e 0,36% a 390 no `pixel.md`). Os itens (5) e (9) seguem como estavam: a D não mudou o `useDebouncedCommit` nem o `DateRangeField` (o `HandoverHeader` continua chamando `commitDate()` direto). Os demais seguem abertos.
+
+#### P128 — Corrigir com motivo: a saída pelo shell e pelo voltar do navegador descarta a correção sem confirmação 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/passagens/CorrectionForm.tsx`
+**Impacto:** a correção com motivo não tem autosave. Com alteração ou motivo digitados, a navegação pelos links do shell e o voltar do navegador descartam a alteração e o motivo sem confirmação. O `beforeunload` cobre recarregar e fechar a aba, e o voltar "Resumo" e o "Cancelar" pedem confirmação (PD-E14). O Next não tem bloqueio de navegação do cliente para o shell inteiro; é a exceção à regra "texto digitado nunca se perde" no `ui-rules.md`.
+**Correção:** —
+**Registrado em:** 2026-12-01
+
+#### P129 — Pontas soltas da Passagem de turno refeita 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/ui/input.tsx` · `src/components/ui/textarea.tsx` · `src/components/ui/toast-undo.tsx` · `src/components/passagens/HandoverForm.tsx` · `src/components/passagens/HandoverHeader.tsx` · `src/components/passagens/NewHandover.tsx` · `src/components/passagens/HandoverDetail.tsx` · `src/components/passagens/QuantityCounter.tsx` · `src/components/ui/select.tsx` · `src/components/passagens/CorrectionsTimeline.tsx` · `src/components/passagens/CorrectionChangesCard.tsx` · `src/components/app-shell/RailLayout.tsx` · `src/components/passagens/HandoverDetailSkeleton.tsx` · `src/app/themeContrast.test.ts`
+**Impacto:** sem defeito de dados nem de regra de negócio; o que a revisão final deixou de fora do PR. (1) O par do placeholder e do anel no tom `on-pastel` do `surface` (`Input` e `Textarea`) só foi medido sobre o amarelo; falta no `themeContrast.test.ts`. (2) O `surface` não tem estilo de `aria-invalid`: nenhum formulário da D mostra erro no campo, mas a E, a F e a G vão precisar. (3) O foco depois do "Desfazer" (`showUndoToast`, `onUndo` do `HandoverForm`): por teclado, o foco vai ao `body`, e falta o E2E que prova no navegador que o reemit do toast com o mesmo `id` mantém o foco no botão por mais de 7 s (WCAG 2.2.1). (4) A marca de módulo do foco do turno (`focusShiftOnMount` em `HandoverHeader.tsx`): se o cabeçalho desmonta enquanto salva, o foco é puxado ao turno numa passagem que não trocou. (5) Os pares de hover por filtro (`brightness`) da pílula (`NewHandover.tsx`), do link (`HandoverDetail.tsx`) e do "+" (`hover:bg-primary/80` em `QuantityCounter.tsx`) não estão no `themeContrast.test.ts`; a folga é grande, falta a medida. (6) O `SelectItem` de 42px (`min-h-[42px]` em `ui/select.tsx`) fica abaixo de 44px abaixo de 860px nos filtros de Passagens. (7) A troca antigo → novo das correções sem texto (`<del>` e `<ins>` em `CorrectionsTimeline.tsx`) não tem texto para o leitor de tela (a troca fica só nas marcas visuais); falta o texto só-leitor ("de" e "para"). (8) O rail (`RailLayout.tsx`) e o `CorrectionChangesCard.tsx` não têm Motion: a lista de alterações cresce e encolhe sem transição (decisão do dono). (9) O esqueleto do resumo (`HandoverDetailSkeleton.tsx`, usado em `[id]/page.tsx`) também cobre `?editar=1`, onde a tela é outra. (10) O campo numérico do contador (`QuantityCounter.tsx`) usa o anel do `Input` base (`ring-ring/50`), sem o contorno de 2px do restante da peça.
+**Correção:** — (triar item a item; (1), (5) e (6) cabem num commit de testes e de ajuste de classe, (3) pede um E2E, (8) pede a decisão do dono)
+**Registrado em:** 2026-12-01
+
+#### P130 — Observação do recebimento: sair da tela descarta o texto digitado sem confirmação 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/passagens/ConfirmReceiptForm.tsx`
+**Impacto:** a observação do recebimento (opcional, até 500 caracteres) é texto livre de uma tela nova, sem autosave nem rascunho local (PD-E14). Quem digita e sai da tela sem confirmar o recebimento (link do shell, voltar, recarregar ou fechar a aba) perde o texto sem aviso. É a outra exceção à regra "texto digitado nunca se perde" do `ui-rules.md` §2.7, além da P128.
+**Correção:** — (opções: `beforeunload` com texto digitado e confirmação na saída, como no "Corrigir com motivo"; ou um rascunho local)
+**Registrado em:** 2026-12-01
 
 ## 2. Triado, plano pronto
 
@@ -925,6 +946,15 @@ usuário sem conta (deve voltar com "Conta não encontrada. Peça um convite.").
 *(nenhuma)*
 
 ## 5. Resolvido
+
+#### P121 — Passagem de turno (D) pela metade: Resumo, Corrigir e Corrigir com motivo do handoff não foram feitos 🟠
+**Estado:** Resolvido
+**Arquivos:** `src/components/passagens/HandoverForm.tsx` · `src/components/passagens/HandoverFields.tsx` · `src/components/passagens/ItemLineField.tsx` · `src/components/passagens/HandoverDetail.tsx` · `src/components/passagens/CorrectionForm.tsx` · `src/features/handovers/summary.ts`
+**Impacto:** o PR #11 fez parte do Preenchendo. Faltam: a barra fixa do celular (o checklist empurra o "Entregar turno" para fora da tela, contra a regra de ouro); a observação em três estados (a salva, com editar, e excluir com "Desfazer"); o Resumo e o item 5 do pack de correção; o Corrigir e o Corrigir com motivo; a regra "texto digitado nunca se perde" no `ui-rules.md` e o rascunho da observação no aviso de saída (PT-D1); o E2E da passagem padrão (PT-D15); devolver o foco ao gatilho do turno quando ele volta a ficar habilitado depois de salvar. As regressões (tokens, 16px, foco, trava do turno, X/Esc da observação, "Cancelar" da correção) saíram no hotfix de 2026-11-30.
+**Correção:** — (passo 4: refazer pela skill `handoff-visual` a partir da `main`, com as peças compartilhadas em `refactor` antes; o detalhe está em `.git/sdd/auditoria/passagem-de-turno.md`, fora do git)
+**Registrado em:** 2026-11-30
+**Atualização (2026-12-01):** continua aberta. O fechamento de Passagens deixou prontas, para a D: o `DashedTile` (a D troca as cópias dela por ele), o `ShiftSelect` sobre `ui/select` e o `tone` do `EmptyCard` (PF-E2); a escala do `Button` (`pill` 48, `pill-md` 52, `pill-lg` 56, `icon-pill` 44; PF-E3) e o popup de escolha do `ui/select`.
+**Atualização (2026-12-01):** resolvida na branch `feat/visual-passagem-de-turno-refeita` (aguarda o merge do dono). Os quatro estados (Preenchendo, Resumo, Corrigir e Corrigir com motivo) foram refeitos pelo handoff. Entraram as peças para E, F e G: os tokens `--danger*`, `--on-pastel-warning*`, `--shadow-bar` e `--shadow-toast`, a escala do `Badge` (`sm` 22 e `xl` 28, variante `on-pastel`), `Input` e `Textarea` `surface`, `Button` `danger-soft`, `UserAvatar` 64, `RailLayout` (rail e barra por container query), `ToastOffsetMarker`, `TimelineStep` e o toast em pílula com `showUndoToast`. A barra fixa mantém o "Entregar turno" à vista no celular; a observação tem três estados (a salva, com editar, e excluir com "Desfazer", que fecha ao sair do formulário); o Resumo ganhou o cartão do setor, o status, as seções em cartão, o rail "Entrega" e o item 5 do pack; as correções saem com os selos "Era X" e a lista de alterações (a comparação usa a normalização do servidor). A regra "texto digitado nunca se perde" está no `ui-rules.md` e vale para a observação aberta, que vai ao autosave ao sair da tela (correção 11b) e entra no aviso de saída; o campo apagado ao sair não exclui a observação (F5). O E2E da passagem padrão (PT-D15) mede 11 ações, as mesmas da `main`. Pixel: o maior par ficou em 0,727% (`motivo-erro-claro-1440`), 1440 e 1280 entre 0,000% e 0,07% fora dos estados de erro e 390 entre 0,07% e 0,41% com a simulação dos alvos de 44px; as regressões de Passagens e Início ficaram limpas (`pixel.md`). Legibilidade: nenhum defeito novo, só falsos positivos explicados (`legibilidade.md`). As pontas soltas estão na P128 e na P129.
 
 #### P1 — Banco Neon não provisionado 🟠
 **Estado:** Resolvido

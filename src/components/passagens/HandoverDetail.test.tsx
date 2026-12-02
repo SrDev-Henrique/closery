@@ -1,5 +1,5 @@
 import type { PGlite } from "@electric-sql/pglite";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
@@ -831,8 +831,15 @@ describe("HandoverDetail", () => {
       expect(
         screen.getByText("Rede de proteção: quantidade"),
       ).toBeInTheDocument();
-      expect(screen.getByText("1 → 2")).toBeInTheDocument();
-      expect(screen.getByText("(vazio) → Chuva")).toBeInTheDocument();
+      const corrections = within(
+        screen
+          .getByRole("heading", { name: "Correções" })
+          .closest("section") as HTMLElement,
+      );
+      expect(corrections.getByText("1").tagName).toBe("DEL");
+      expect(corrections.getByText("2").tagName).toBe("INS");
+      expect(corrections.getByText("(vazio)").tagName).toBe("DEL");
+      expect(corrections.getByText("Chuva").tagName).toBe("INS");
       expect(screen.getByText("Motivo: Contagem errada")).toBeInTheDocument();
       expect(
         screen.getAllByText("Admin Teste · 20/11/2026, 08:00"),
@@ -1020,6 +1027,416 @@ describe("HandoverDetail", () => {
       expect(screen.queryByText(NOTICE)).not.toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: "Confirmar recebimento" }),
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe("cartão do setor, aviso e seções em cartão (Task 15)", () => {
+    const cardOf = () => {
+      const found = screen
+        .getByText("ULD")
+        .closest<HTMLElement>('[data-slot="card"]');
+      if (!found) throw new Error("sem cartão do setor");
+      return found;
+    };
+
+    it("o cartão do setor traz setor, turno, horário atual, data e o bloco de status", async () => {
+      const world = await seed();
+      const id = await deliveredHandover(world);
+      mocks.requireUser.mockResolvedValue(world.asBia);
+
+      await renderDetail(id);
+
+      const card = within(cardOf());
+      expect(card.getByText("Manhã")).toBeInTheDocument();
+      expect(card.getByText("06:00–14:00")).toBeInTheDocument();
+      expect(card.getByText("20/11/2026")).toBeInTheDocument();
+      expect(card.getByText("Aguardando recebimento")).toHaveClass(
+        "bg-on-pastel/10",
+      );
+    });
+
+    it("confirmada e corrigida: 'Confirmada por {nome}' e o selo Corrigida dentro do cartão", async () => {
+      const world = await seed();
+      const id = await confirmedHandover(world);
+      await insertHandoverCorrection(db, {
+        handoverId: id,
+        field: "item_quantity",
+        itemId: world.nets.id,
+        oldValue: "1",
+        newValue: "2",
+        reason: "Contagem refeita com a doca",
+        correctedBy: world.admin.id,
+        correctedAt: spDate("2026-11-20", "08:00"),
+      });
+      mocks.requireUser.mockResolvedValue(world.asAdmin);
+
+      await renderDetail(id);
+
+      const card = within(cardOf());
+      expect(card.getByText(/^Confirmada por /)).toHaveClass(
+        "bg-on-pastel-success-soft",
+      );
+      expect(card.getByText("Corrigida")).toBeInTheDocument();
+    });
+
+    it("não confirmada: o bloco de aviso fixo, dentro do cartão", async () => {
+      const world = await seed();
+      const old = await deliveredHandover(world);
+      await insertHandover(db, {
+        sectorId: world.sector.id,
+        shiftId: world.shift.id,
+        operationalDate: "2026-11-21",
+        status: "delivered",
+        deliveredBy: world.ana.id,
+        deliveredAt: spDate("2026-11-21", "14:05"),
+      });
+      mocks.requireUser.mockResolvedValue(world.asBia);
+
+      await renderDetail(old);
+
+      expect(within(cardOf()).getByText("Não confirmada")).toHaveClass(
+        "bg-on-pastel-warning-soft",
+        "text-on-pastel-warning",
+      );
+    });
+
+    it("setor inativo: o aviso é um cartão logo abaixo do cartão do setor", async () => {
+      const world = await seed();
+      const id = await deliveredHandover(world);
+      await db
+        .update(sector)
+        .set({ active: false })
+        .where(eq(sector.id, world.sector.id));
+      mocks.requireUser.mockResolvedValue(world.asBia);
+
+      await renderDetail(id);
+
+      expect(cardOf().nextElementSibling).toBe(screen.getByRole("alert"));
+    });
+
+    it("o rail 'Entrega' fica no slot do rail, depois da coluna principal; as seções, fora dele", async () => {
+      const world = await seed();
+      const id = await deliveredHandover(world);
+      mocks.requireUser.mockResolvedValue(world.asBia);
+
+      await renderDetail(id);
+
+      const rail = document.querySelector<HTMLElement>('[data-slot="rail"]');
+      if (!rail) throw new Error("sem rail");
+      expect(
+        within(rail).getByRole("heading", { name: "Entrega" }),
+      ).toBeInTheDocument();
+      expect(
+        within(rail).queryByRole("heading", { name: "Controles" }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(rail).queryByRole("heading", {
+          name: "Fica para o próximo turno",
+        }),
+      ).not.toBeInTheDocument();
+      const occurrences = screen.getByRole("heading", {
+        name: "Ocorrências do turno",
+      });
+      expect(
+        occurrences.compareDocumentPosition(rail) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it("'Fica para o próximo turno': o texto vai num bloco de raio 22, com as quebras de linha", async () => {
+      const world = await seed();
+      const created = await insertHandover(db, {
+        sectorId: world.sector.id,
+        shiftId: world.shift.id,
+        status: "delivered",
+        deliveredBy: world.ana.id,
+        nextShiftText:
+          "Conferir as capas da posição 6.\nRepor stretch no box 2.",
+      });
+      mocks.requireUser.mockResolvedValue(world.asBia);
+
+      await renderDetail(created.id);
+
+      const block = screen.getByText(/Conferir as capas da posição 6\./);
+      expect(block).toHaveClass(
+        "rounded-[22px]",
+        "bg-on-pastel-soft",
+        "whitespace-pre-wrap",
+        "leading-[1.55]",
+      );
+      expect(block.textContent).toBe(
+        "Conferir as capas da posição 6.\nRepor stretch no box 2.",
+      );
+    });
+
+    it("próximo turno vazio: a frase de vazio na tinta suave do amarelo, sem pre-wrap", async () => {
+      const world = await seed();
+      const created = await insertHandover(db, {
+        sectorId: world.sector.id,
+        shiftId: world.shift.id,
+        status: "delivered",
+        deliveredBy: world.ana.id,
+      });
+      mocks.requireUser.mockResolvedValue(world.asBia);
+
+      await renderDetail(created.id);
+
+      const empty = screen.getByText("Nada registrado para o próximo turno.");
+      expect(empty).toHaveClass("text-on-highlight-soft", "bg-on-pastel-soft");
+      expect(empty).not.toHaveClass("whitespace-pre-wrap");
+    });
+
+    it("ocorrências: cartão de raio 32 com o texto em pre-wrap; vazio em muted-foreground", async () => {
+      const world = await seed();
+      const id = await deliveredHandover(world);
+      mocks.requireUser.mockResolvedValue(world.asBia);
+
+      await renderDetail(id);
+
+      const section = screen
+        .getByRole("heading", { name: "Ocorrências do turno" })
+        .closest("section");
+      expect(section).toHaveClass("rounded-[32px]", "bg-card");
+      expect(
+        within(section as HTMLElement).getByText("Chuva forte no pátio."),
+      ).toHaveClass("whitespace-pre-wrap");
+    });
+
+    it("sem nada registrado: 'Nenhuma ocorrência registrada.' em muted-foreground", async () => {
+      const world = await seed();
+      const created = await insertHandover(db, {
+        sectorId: world.sector.id,
+        shiftId: world.shift.id,
+        status: "delivered",
+        deliveredBy: world.ana.id,
+      });
+      mocks.requireUser.mockResolvedValue(world.asBia);
+
+      await renderDetail(created.id);
+
+      expect(screen.getByText("Nenhuma ocorrência registrada.")).toHaveClass(
+        "text-muted-foreground",
+      );
+    });
+
+    it("os itens zerados ficam num acordeão que abre ao clicar no rótulo", async () => {
+      const world = await seed();
+      const id = await deliveredHandover(world);
+      mocks.requireUser.mockResolvedValue(world.asBia);
+
+      await renderDetail(id);
+
+      const details = screen
+        .getByText("Demais itens: 0 (1)")
+        .closest("details") as HTMLDetailsElement;
+      expect(details).toHaveClass("rounded-[24px]", "bg-card");
+      fireEvent.click(screen.getByText("Demais itens: 0 (1)"));
+      expect(details).toHaveAttribute("open");
+    });
+
+    it("sem destaque: a frase solta vem com 4px de respiro e o acordeão continua", async () => {
+      const world = await seed();
+      const created = await insertHandover(db, {
+        sectorId: world.sector.id,
+        shiftId: world.shift.id,
+        status: "delivered",
+        deliveredBy: world.ana.id,
+      });
+      await insertHandoverItem(db, {
+        handoverId: created.id,
+        itemId: world.nets.id,
+        snapshot: true,
+      });
+      mocks.requireUser.mockResolvedValue(world.asBia);
+
+      await renderDetail(created.id);
+
+      expect(
+        screen.getByText("Nenhum item com valor ou observação."),
+      ).toHaveClass("px-1", "text-muted-foreground");
+      expect(screen.getByText("Demais itens: 0 (1)")).toBeInTheDocument();
+    });
+
+    it("operador de outro setor continua sem ver nada (404)", async () => {
+      const world = await seed();
+      const id = await deliveredHandover(world);
+      const other = await insertSector(db, "Rampa");
+      const stranger = await insertUser(db, {
+        role: "operator",
+        sectorId: other.id,
+        name: "Diego Teste",
+      });
+      mocks.requireUser.mockResolvedValue(
+        authzOf({ role: "operator", userId: stranger.id, sectorId: other.id }),
+      );
+
+      await expect(
+        HandoverDetail({ id, searchParams: Promise.resolve({}) }),
+      ).rejects.toBe(NOT_FOUND);
+    });
+  });
+
+  describe("rail 'Entrega' e correções (Task 16)", () => {
+    const railOf = () => {
+      const found = document.querySelector<HTMLElement>('[data-slot="rail"]');
+      if (!found) throw new Error("sem rail");
+      return found;
+    };
+    const avatarSources = (root: ParentNode) =>
+      Array.from(
+        root.querySelectorAll<HTMLImageElement>(
+          '[data-slot="user-avatar"] img',
+        ),
+      ).map((img) => img.getAttribute("src"));
+
+    it("entregue: o avatar de quem entregou vem da rota, e o recebimento espera no tile tracejado", async () => {
+      const world = await seed();
+      const id = await deliveredHandover(world);
+      mocks.requireUser.mockResolvedValue(world.asBia);
+
+      await renderDetail(id);
+
+      expect(avatarSources(railOf())).toEqual([
+        `/api/avatar/v1/${world.ana.id}`,
+      ]);
+      expect(
+        within(railOf()).getByText("Aguardando recebimento."),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/Recebido por/)).not.toBeInTheDocument();
+    });
+
+    it("confirmada: os dois avatares, quem entregou e depois quem recebeu, e a observação no bloco", async () => {
+      const world = await seed();
+      const id = await confirmedHandover(world);
+      mocks.requireUser.mockResolvedValue(world.asAdmin);
+
+      await renderDetail(id);
+
+      expect(avatarSources(railOf())).toEqual([
+        `/api/avatar/v1/${world.ana.id}`,
+        `/api/avatar/v1/${world.bia.id}`,
+      ]);
+      expect(
+        within(railOf()).getByText("Observação do recebimento: Tudo conferido"),
+      ).toHaveClass("rounded-[16px]", "bg-accent");
+    });
+
+    it("as correções vão num cartão de raio 32 e cada uma traz o avatar de quem corrigiu", async () => {
+      const world = await seed();
+      const id = await confirmedHandover(world);
+      await insertHandoverCorrection(db, {
+        handoverId: id,
+        field: "item_quantity",
+        itemId: world.nets.id,
+        oldValue: "1",
+        newValue: "2",
+        reason: "Contagem refeita com a doca",
+        correctedBy: world.admin.id,
+        correctedAt: spDate("2026-11-20", "08:00"),
+      });
+      mocks.requireUser.mockResolvedValue(world.asBia);
+
+      await renderDetail(id);
+
+      const section = screen
+        .getByRole("heading", { name: "Correções" })
+        .closest("section") as HTMLElement;
+      expect(section).toHaveClass("rounded-[32px]", "bg-card");
+      expect(avatarSources(section)).toEqual([
+        `/api/avatar/v1/${world.admin.id}`,
+      ]);
+      expect(within(section).getByText("1")).toHaveClass("line-through");
+      expect(within(section).getByText("2")).toBeInTheDocument();
+      expect(avatarSources(railOf())).not.toContain(
+        `/api/avatar/v1/${world.admin.id}`,
+      );
+    });
+
+    it("quem entregou lê o aviso em bloco info, e o rail não tem o formulário de confirmar", async () => {
+      const world = await seed();
+      const id = await deliveredHandover(world);
+      mocks.requireUser.mockResolvedValue(world.asAna);
+
+      await renderDetail(id);
+
+      expect(
+        within(railOf()).getByText(
+          "Você entregou este turno. Outra pessoa do setor confirma o recebimento.",
+        ),
+      ).toHaveClass("rounded-[16px]", "bg-info", "text-info-foreground");
+      expect(within(railOf()).queryByRole("textbox")).not.toBeInTheDocument();
+    });
+
+    it("o formulário de confirmar fica dentro do rail, depois da linha do tempo", async () => {
+      const world = await seed();
+      const id = await deliveredHandover(world);
+      mocks.requireUser.mockResolvedValue(world.asBia);
+
+      await renderDetail(id);
+
+      const field = within(railOf()).getByRole("textbox", {
+        name: "Observação do recebimento (opcional)",
+      });
+      const timeline = within(railOf()).getByRole("list");
+      expect(
+        timeline.compareDocumentPosition(field) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it("as ações são pílulas de 44 no rail e 'Ver todas as passagens' é o texto de baixo", async () => {
+      const world = await seed();
+      const id = await confirmedHandover(world);
+      mocks.requireUser.mockResolvedValue(world.asAdmin);
+
+      await renderDetail(id);
+
+      const correct = within(railOf()).getByRole("link", {
+        name: "Corrigir com motivo",
+      });
+      expect(correct).toHaveClass("h-11", "rounded-full", "bg-accent");
+      expect(correct).toHaveAttribute("href", `/passagens/${id}?editar=1`);
+      const all = within(railOf()).getByRole("link", {
+        name: "Ver todas as passagens",
+      });
+      expect(all).toHaveClass("h-11", "text-muted-foreground");
+      expect(all).not.toHaveClass("bg-accent");
+      expect(
+        correct.compareDocumentPosition(all) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it("entregue, quem entregou: 'Corrigir' é uma pílula do rail; operador de outro turno não a vê", async () => {
+      const world = await seed();
+      const id = await deliveredHandover(world);
+
+      mocks.requireUser.mockResolvedValue(world.asAna);
+      await renderDetail(id);
+      expect(
+        within(railOf()).getByRole("link", { name: "Corrigir" }),
+      ).toHaveClass("bg-accent");
+    });
+
+    it("setor inativo: o rail só tem a linha do tempo e 'Ver todas as passagens' (nada de escrita)", async () => {
+      const world = await seed();
+      const id = await deliveredHandover(world);
+      await db
+        .update(sector)
+        .set({ active: false })
+        .where(eq(sector.id, world.sector.id));
+      mocks.requireUser.mockResolvedValue(world.asAdmin);
+
+      await renderDetail(id);
+
+      const links = within(railOf())
+        .getAllByRole("link")
+        .map((link) => link.textContent);
+      expect(links).toEqual(["Ver todas as passagens"]);
+      expect(within(railOf()).queryByRole("textbox")).not.toBeInTheDocument();
+      expect(within(railOf()).queryByRole("button")).not.toBeInTheDocument();
+      expect(
+        within(railOf()).getByText("Aguardando recebimento."),
       ).toBeInTheDocument();
     });
   });

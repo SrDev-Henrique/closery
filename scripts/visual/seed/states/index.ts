@@ -18,7 +18,14 @@ import { SOLICITACAO_COMPLETA_STATES } from "./solicitacao-completa";
 import { SOLICITACOES_STATES } from "./solicitacoes";
 
 export type StateContext = { sector: string; now: Date };
-export type StateSeeder = (db: SeedDb, ctx: StateContext) => Promise<void>;
+// Os seeders de lista não devolvem nada; os de detalhe (resumo e correção da Passagem de turno) devolvem o id da passagem
+// que o par abre, e o `seedState` o grava no `state.json` como `handover` (o `{handover}` do caminho da tela).
+// biome-ignore lint/suspicious/noConfusingVoidType: o seeder sem retorno e o que devolve o id são o mesmo tipo
+type StateResult = void | { handover?: string };
+export type StateSeeder = (
+  db: SeedDb,
+  ctx: StateContext,
+) => Promise<StateResult>;
 export type StateFile = {
   state: string;
   sector: string;
@@ -28,6 +35,8 @@ export type StateFile = {
   at: string;
   // Id da primeira solicitação semeada (estados de detalhe).
   request?: string;
+  // Id da passagem que o estado de resumo ou de correção abre (a Passagem de turno).
+  handover?: string;
 };
 
 function prefixed(
@@ -77,9 +86,11 @@ export async function seedState(
     users[key] = await userIdByEmail(db, VISUAL_PEOPLE[key].email);
   }
 
+  let produced: { handover?: string } = {};
   await db.transaction(async (tx) => {
     await resetVariable(tx);
-    await seeder(tx, { sector, now });
+    const result = await seeder(tx, { sector, now });
+    if (typeof result === "object") produced = result;
   });
   const firstRequest = await db.query.request.findFirst({
     orderBy: (r, { asc }) => [asc(r.createdAt), asc(r.id)],
@@ -92,5 +103,6 @@ export async function seedState(
     users,
     at: now.toISOString(),
     request: firstRequest?.id,
+    ...produced,
   };
 }

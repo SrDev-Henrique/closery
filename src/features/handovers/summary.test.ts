@@ -2,9 +2,10 @@ import type { PGlite } from "@electric-sql/pglite";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
-import { item } from "@/db/schema/catalog";
+import { item, shift } from "@/db/schema/catalog";
 import { sector } from "@/db/schema/sectors";
 import type { Authz } from "@/features/authz/authz";
+import { SECTOR_COLORS, type SectorColor } from "@/features/sectors/colors";
 import { spDate } from "../../../test/clock";
 import { createTestDb, resetDb, type TestDb } from "../../../test/db";
 import {
@@ -508,5 +509,238 @@ describe("getHandoverSummary", () => {
       message: "Passagem não encontrada. Atualize a página.",
     });
     expect(missing).toEqual(foreign);
+  });
+});
+
+describe("getHandoverSummary: dados da passagem refeita (spec §5)", () => {
+  async function build(
+    options: { color?: SectorColor; startsAt?: string; endsAt?: string } = {},
+  ) {
+    const uld = await insertSector(db, "ULD", {
+      color: options.color ?? "peach",
+    });
+    const rampa = await insertSector(db, "Rampa");
+    const ana = await insertUser(db, {
+      role: "operator",
+      sectorId: uld.id,
+      name: "Ana Teste",
+    });
+    const bruno = await insertUser(db, {
+      role: "operator",
+      sectorId: uld.id,
+      name: "Bruno Teste",
+    });
+    const carla = await insertUser(db, {
+      role: "admin",
+      sectorId: null,
+      name: "Carla Teste",
+    });
+    const diego = await insertUser(db, {
+      role: "operator",
+      sectorId: rampa.id,
+      name: "Diego Teste",
+    });
+    const turno = await insertShift(db, {
+      sectorId: uld.id,
+      name: "Turno 2",
+      startsAt: options.startsAt ?? "14:00",
+      endsAt: options.endsAt ?? "22:00",
+    });
+    const carlaAuthz: Authz = {
+      ...operator(carla.id, "Carla Teste", uld.id),
+      role: "admin",
+      sectorId: null,
+    };
+    return {
+      uld,
+      ana,
+      bruno,
+      carla,
+      turno,
+      brunoAuthz: operator(bruno.id, "Bruno Teste", uld.id),
+      carlaAuthz,
+      diegoAuthz: operator(diego.id, "Diego Teste", rampa.id),
+    };
+  }
+
+  it.each(SECTOR_COLORS)("devolve a cor %s do setor", async (color) => {
+    const { uld, ana, turno, brunoAuthz } = await build({ color });
+    const passagem = await insertHandover(db, {
+      sectorId: uld.id,
+      shiftId: turno.id,
+      status: "delivered",
+      deliveredBy: ana.id,
+    });
+
+    expect((await mustSummary(brunoAuthz, passagem.id)).sectorColor).toBe(
+      color,
+    );
+  });
+
+  it("devolve o horário do turno em HH:mm, sem os segundos do banco", async () => {
+    const { uld, ana, turno, brunoAuthz } = await build();
+    const passagem = await insertHandover(db, {
+      sectorId: uld.id,
+      shiftId: turno.id,
+      status: "delivered",
+      deliveredBy: ana.id,
+    });
+
+    const summary = await mustSummary(brunoAuthz, passagem.id);
+
+    expect(summary.shiftStartsAt).toBe("14:00");
+    expect(summary.shiftEndsAt).toBe("22:00");
+  });
+
+  it("turno que vira a noite mantém início depois do fim (22:00 a 06:00)", async () => {
+    const { uld, ana, turno, brunoAuthz } = await build({
+      startsAt: "22:00",
+      endsAt: "06:00",
+    });
+    const passagem = await insertHandover(db, {
+      sectorId: uld.id,
+      shiftId: turno.id,
+      status: "delivered",
+      deliveredBy: ana.id,
+    });
+
+    const summary = await mustSummary(brunoAuthz, passagem.id);
+
+    expect(summary.shiftStartsAt).toBe("22:00");
+    expect(summary.shiftEndsAt).toBe("06:00");
+  });
+
+  it("o horário é o do turno de hoje, o nome continua o do snapshot (T17, P34)", async () => {
+    const { uld, ana, turno, brunoAuthz } = await build();
+    const passagem = await insertHandover(db, {
+      sectorId: uld.id,
+      shiftId: turno.id,
+      status: "delivered",
+      deliveredBy: ana.id,
+      shiftNameSnapshot: "Turno antigo",
+    });
+    await db
+      .update(shift)
+      .set({ startsAt: "15:00", endsAt: "23:00" })
+      .where(eq(shift.id, turno.id));
+
+    const summary = await mustSummary(brunoAuthz, passagem.id);
+
+    expect(summary.shiftName).toBe("Turno antigo");
+    expect(summary.shiftStartsAt).toBe("15:00");
+    expect(summary.shiftEndsAt).toBe("23:00");
+  });
+
+  it("confirmada: devolve quem entregou e quem confirmou pelo id", async () => {
+    const { uld, ana, carla, turno, brunoAuthz } = await build();
+    const passagem = await insertHandover(db, {
+      sectorId: uld.id,
+      shiftId: turno.id,
+      status: "confirmed",
+      deliveredBy: ana.id,
+      confirmedBy: carla.id,
+    });
+
+    const summary = await mustSummary(brunoAuthz, passagem.id);
+
+    expect(summary.deliveredById).toBe(ana.id);
+    expect(summary.confirmedById).toBe(carla.id);
+    expect(summary.deliveredByName).toBe("Ana Teste");
+    expect(summary.confirmedByName).toBe("Carla Teste");
+  });
+
+  it("entregue e ainda sem confirmação: confirmedById é null", async () => {
+    const { uld, ana, turno, brunoAuthz } = await build();
+    const passagem = await insertHandover(db, {
+      sectorId: uld.id,
+      shiftId: turno.id,
+      status: "delivered",
+      deliveredBy: ana.id,
+    });
+
+    const summary = await mustSummary(brunoAuthz, passagem.id);
+
+    expect(summary.deliveredById).toBe(ana.id);
+    expect(summary.confirmedById).toBeNull();
+  });
+
+  it("rascunho: os dois ids são null (nunca uma semente de avatar vazia)", async () => {
+    const { uld, turno, carlaAuthz } = await build();
+    const passagem = await insertHandover(db, {
+      sectorId: uld.id,
+      shiftId: turno.id,
+    });
+
+    const summary = await mustSummary(carlaAuthz, passagem.id);
+
+    expect(summary.deliveredById).toBeNull();
+    expect(summary.confirmedById).toBeNull();
+    expect(summary.sectorColor).toBe("peach");
+  });
+
+  it("cada correção devolve o id de quem corrigiu, inclusive de quem foi desativado", async () => {
+    const { uld, ana, carla, turno, brunoAuthz } = await build();
+    const desativado = await insertUser(db, {
+      role: "admin",
+      sectorId: null,
+      name: "Diego Teste",
+      deactivatedAt: new Date(),
+    });
+    const passagem = await insertHandover(db, {
+      sectorId: uld.id,
+      shiftId: turno.id,
+      status: "confirmed",
+      deliveredBy: ana.id,
+      confirmedBy: carla.id,
+    });
+    const primeira = await insertHandoverCorrection(db, {
+      handoverId: passagem.id,
+      field: "occurrences_text",
+      oldValue: "a",
+      newValue: "b",
+      reason: "Primeira",
+      correctedBy: desativado.id,
+      correctedAt: spDate("2026-11-21", "09:00"),
+    });
+    const segunda = await insertHandoverCorrection(db, {
+      handoverId: passagem.id,
+      field: "next_shift_text",
+      oldValue: "c",
+      newValue: "d",
+      reason: "Segunda",
+      correctedBy: carla.id,
+      correctedAt: spDate("2026-11-21", "10:00"),
+    });
+
+    const summary = await mustSummary(brunoAuthz, passagem.id);
+
+    expect(summary.corrections.map((c) => c.id)).toEqual([
+      primeira.id,
+      segunda.id,
+    ]);
+    expect(summary.corrections.map((c) => c.correctedById)).toEqual([
+      desativado.id,
+      carla.id,
+    ]);
+    expect(summary.corrections[0]?.correctedByName).toBe("Diego Teste");
+  });
+
+  it("outro setor continua NOT_FOUND e não vaza nenhum dos campos novos", async () => {
+    const { uld, ana, turno, diegoAuthz } = await build();
+    const passagem = await insertHandover(db, {
+      sectorId: uld.id,
+      shiftId: turno.id,
+      status: "delivered",
+      deliveredBy: ana.id,
+    });
+
+    const result = await getHandoverSummary(db, diegoAuthz, passagem.id);
+
+    expect(result).toEqual({
+      ok: false,
+      code: "NOT_FOUND",
+      message: "Passagem não encontrada. Atualize a página.",
+    });
+    expect(result).not.toHaveProperty("summary");
   });
 });

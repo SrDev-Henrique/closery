@@ -1,5 +1,8 @@
 import type { PGlite } from "@electric-sql/pglite";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+import { item } from "@/db/schema";
 
 import { createTestDb, resetDb, type TestDb } from "../../../test/db";
 import { insertItem, insertSector } from "../../../test/fixtures";
@@ -473,13 +476,27 @@ describe("itens (domínio)", () => {
 
     it("com sortOrder duplicado renumera 1..n e move", async () => {
       const uld = await insertSector(db, "ULD");
-      await insertItem(db, { sectorId: uld.id, name: "A", sortOrder: 1 });
+      const a = await insertItem(db, {
+        sectorId: uld.id,
+        name: "A",
+        sortOrder: 1,
+      });
       const b = await insertItem(db, {
         sectorId: uld.id,
         name: "B",
         sortOrder: 1,
       });
       await insertItem(db, { sectorId: uld.id, name: "C", sortOrder: 2 });
+      // O empate do sortOrder cai no createdAt e depois no id. Inseridos no mesmo milissegundo (o CI é rápido),
+      // o desempate ficaria no id aleatório; o A nasce antes do B de propósito, como a ordem estável pressupõe.
+      await db
+        .update(item)
+        .set({ createdAt: new Date("2026-01-01T00:00:00.000Z") })
+        .where(eq(item.id, a.id));
+      await db
+        .update(item)
+        .set({ createdAt: new Date("2026-01-01T00:00:01.000Z") })
+        .where(eq(item.id, b.id));
 
       await moveItem(db, { id: b.id, direction: "up" });
 

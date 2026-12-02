@@ -1,5 +1,9 @@
 # Visual Passagem de turno — spec de design
 
+> **Substituída em 2026-12-01** por `2026-12-01-visual-passagem-de-turno-refeita-design.md` (passo 4 do plano de
+> 2026-11-30: a D refeita pela skill `handoff-visual`). Esta spec é da outra IA (PR #11) e fica como histórico; a
+> auditoria de 2026-11-30 (`P121`) diz o que ela deixou de fora.
+
 Data: 2026-11-29 · Branch: `feat/visual-passagem-de-turno` (base `bb902b7`) · Handoff #3
 (`design_handoff_passagem_de_turno/`). Processo: `/handoff-visual` Etapa 2.
 

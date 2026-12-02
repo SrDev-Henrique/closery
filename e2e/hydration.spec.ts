@@ -304,3 +304,108 @@ test("(e) celular: entrar com a janela larga, estreitar e recarregar não dá er
       .toEqual([]);
   }
 });
+
+// A Passagem de turno refeita (D): o formulário, o resumo e as duas correções. O rail e a barra existem no DOM nas duas larguras
+// (PD-E3), então a hidratação não pode depender da largura, e o ToastOffsetMarker só age depois dela.
+async function seedPassagemPages() {
+  const world = await seedSector(db, { shiftCreatedAt: ago(10 * DAY_MS) });
+  const author = await insertUser(db, {
+    role: "operator",
+    sectorId: world.sector.id,
+    name: "Bruno Teste",
+  });
+  const reviewer = await insertUser(db, {
+    role: "operator",
+    sectorId: world.sector.id,
+    name: "Carla Teste",
+  });
+  async function lines(handoverId: string) {
+    await insertHandoverItem(db, {
+      handoverId,
+      itemId: world.net.id,
+      quantity: 2,
+      note: "Rasgada",
+      snapshot: true,
+    });
+    await insertHandoverItem(db, {
+      handoverId,
+      itemId: world.stretch.id,
+      quantity: 12,
+      snapshot: true,
+    });
+  }
+  const awaiting = await insertHandover(db, {
+    sectorId: world.sector.id,
+    shiftId: world.shift.id,
+    operationalDate: addDays(world.today, -1),
+    status: "delivered",
+    deliveredBy: author.id,
+    deliveredAt: ago(DAY_MS),
+    shiftNameSnapshot: "Turno Dia",
+    nextShiftText: "Conferir o lacre do ULD 12",
+  });
+  await lines(awaiting.id);
+  const confirmed = await insertHandover(db, {
+    sectorId: world.sector.id,
+    shiftId: world.shift.id,
+    operationalDate: addDays(world.today, -2),
+    status: "confirmed",
+    deliveredBy: author.id,
+    deliveredAt: ago(2 * DAY_MS),
+    confirmedBy: reviewer.id,
+    shiftNameSnapshot: "Turno Dia",
+    occurrencesText: "Carga atrasada no portão 3",
+  });
+  await lines(confirmed.id);
+  const checks: PageCheck[] = [
+    {
+      label: "/passagens/nova?setor=<id>",
+      url: `/passagens/nova?setor=${world.sector.id}`,
+      h1: 1,
+    },
+    {
+      label: "/passagens/<aguardando>",
+      url: `/passagens/${awaiting.id}`,
+      h1: 1,
+    },
+    {
+      label: "/passagens/<confirmada>",
+      url: `/passagens/${confirmed.id}`,
+      h1: 1,
+    },
+    {
+      label: "/passagens/<aguardando>?editar=1",
+      url: `/passagens/${awaiting.id}?editar=1`,
+      h1: 1,
+    },
+    {
+      label: "/passagens/<confirmada>?editar=1",
+      url: `/passagens/${confirmed.id}?editar=1`,
+      h1: 1,
+    },
+  ];
+  return checks;
+}
+
+test("(f) admin: Passagem de turno, resumo e as duas correções", async ({
+  page,
+}) => {
+  test.slow();
+  const checks = await seedPassagemPages();
+  await signUpAdmin(page, db, "Ana Teste");
+  await expectHydrated(page, checks);
+});
+
+test("(g) celular: a Passagem de turno com a barra fixa, o resumo e as correções, com a sessão aberta na janela larga", async ({
+  page,
+}) => {
+  test.slow();
+  const checks = await seedPassagemPages();
+  await signUpAdmin(page, db, "Ana Teste");
+  // O caminho da reprodução da P125: a sessão nasce larga e a janela estreita depois.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectHydrated(page, checks);
+});

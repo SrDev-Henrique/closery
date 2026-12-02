@@ -28,18 +28,30 @@ export function NewRequestDialog({
   choices,
   originRef,
   triggerVariant = "default",
+  triggerClassName,
 }: {
   sectors: readonly SectorChoice[] | null;
   initialSectorId: string;
   choices: RequestFormChoices;
   originRef: HandoverRef | null;
-  triggerVariant?: "default" | "outline";
+  // `ghost` é a base sem fundo sobre a qual o chamador desenha o gatilho (a pílula de 44 em `bg-accent`
+  // do cartão "Solicitações abertas" da passagem).
+  triggerVariant?: "default" | "outline" | "ghost";
+  triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button type="button" variant={triggerVariant} />}>
+      <DialogTrigger
+        render={
+          <Button
+            type="button"
+            variant={triggerVariant}
+            className={triggerClassName}
+          />
+        }
+      >
         <Plus aria-hidden="true" />
         Nova solicitação
       </DialogTrigger>

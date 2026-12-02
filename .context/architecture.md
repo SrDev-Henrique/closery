@@ -411,7 +411,7 @@ Rotas públicas: `/entrar`, `/convite/[token]`, `/redefinir-senha`, `/privacidad
   - (a) **Tema próprio no lugar do `next-themes`** (a spec previa o `next-themes`; a C-V4 foi reescrita). O `<script>` que o `next-themes` 0.4.6 renderiza dentro de um componente client, acima dos `<Suspense>`, fazia o React 19 com Cache Components refazer no cliente os trechos dinâmicos; a cópia do servidor sobrava, e o conteúdo aparecia duplicado (8 cenários do E2E vermelhos; a causa foi provada num build de produção, com e sem o provider). O tema próprio tem o mesmo comportamento.
   - (b) **Sem `disableTransitionOnChange`** (dono): o knob do switch desliza, e as cores com transição também mudam devagar na troca de tema.
   - (c) **D-V4, "Todos" no seletor:** o rótulo visível da última opção do admin é "Todos", porque com 5 opções cada segmento tem 104px e "Todos os setores" truncava. O `aria-label` continua "Todos os setores", que contém o texto visível (WCAG 2.5.3). Com mais de 4 opções, o trilho rola só na horizontal até a opção marcada, sem tocar a rolagem da janela.
-  - (d) **D-V5, selos sem ícone só no cartão de Solicitações do Início**, como no protótipo (`showIcon={false}` e `badgeIcons={false}`). As outras telas e as seções da passagem mantêm o ícone, e o status continua sempre com texto.
+  - (d) **D-V5, selos sem ícone no cartão de Solicitações do Início**, como no protótipo (`showIcon={false}` e `badgeIcons={false}`). A PD-E19 (2026-12-01) estendeu a exceção às duas seções de solicitações da passagem (a do formulário e a do resumo). As outras telas mantêm o ícone, e o status continua sempre com texto.
   - (e) **D-V6, hover da linha como no protótipo:** no hover da linha de solicitação, o selo neutro ("Solicitada") se funde ao fundo da linha. Fica assim.
   - (f) **`--destructive` ajustado para AA** (dono). A spec mantinha o valor, mas o fundo novo derrubou o texto de erro e o botão destrutivo para 3,55 a 4,23:1, e o primeiro ajuste (`#d60000` e `#ff8a8a`) ainda deixava o botão sobre a página e os hovers entre 3,36 e 4,18:1. Ficou `#b80000` no claro e `#ff9393` no escuro, com o fundo do botão em `/10` e hover `/15` (claro) e `/15` e hover `/20` (escuro); o menor par medido é 4,63:1. (No PR B o hover escuro passou a `/18`: ver a entrada "Processo visual (PR B)", "Desvios registrados".) O guarda lê os percentuais da própria classe da variante e mede repouso e hover sobre `--background` e `--card`, nos dois temas.
   - (g) **Foco sobre os cartões coloridos:** o anel `ring/50` some sobre o pastel (1,06 a 1,9:1). As variantes `on-pastel` e `on-pastel-secondary` usam contorno sólido de 2px na tinta `--on-pastel`, 2px para fora (`focus-visible:outline-solid outline-2 outline-offset-2 outline-on-pastel` e `ring-0!`). A primeira correção (F1) passou nos testes de classe e não desenhava nada, porque o `outline-none` da base zera o `--tw-outline-style`. A segunda (G1) foi provada por estilo calculado, num E2E com Tab de verdade (`e2e/inicio.spec.ts`).
@@ -475,3 +475,40 @@ Rotas públicas: `/entrar`, `/convite/[token]`, `/redefinir-senha`, `/privacidad
   - **PF-E9:** chips da folha e setas da paginação com 44px no celular, contra 40 do protótipo, desvio declarado.
 - **Também entrou:** o escopo otimista dos filtros (`HistoryScope` sobre o `TransitionScope`) e a correção do erro #418 abaixo de 860px (P125: o snapshot de servidor do `useSyncExternalStore`).
 - **Pendências:** P120 resolvida; P127 reúne as pontas soltas.
+
+### 2026-12-01 — Passagem de turno refeita (D) (branch `feat/visual-passagem-de-turno-refeita`)
+
+- **Decisão:** refazer os quatro estados do fluxo de passagem (Preenchendo, Resumo, Corrigir e Corrigir com motivo) pelo
+  handoff, sem mudar regra de negócio nem schema (nenhuma migração), e deixar as peças que a E, a F e a G consomem. Fonte:
+  spec `docs/superpowers/specs/2026-12-01-visual-passagem-de-turno-refeita-design.md` e plano de mesma data. O Lote 0 do
+  roteiro (T1 a T20, PT-D1 a PT-D15) vale como recomendado. A decisão do dono e as de engenharia (ciência):
+  - **PD-D1 (dono):** o termo nº 30 saiu da lista de nomes proibidos; o selo do README §4 é texto de interface, não dado operacional (a lista ficou com 135 linhas, com cópia da anterior fora do git).
+  - **PD-E1:** os avatares da D vêm da rota `/api/avatar/v1/<semente>` (`avatarUrl`), não de data URI; a P126 segue só para o avatar do shell.
+  - **PD-E2:** o `ShiftSelect` usa as partes do `ui/select` (`SelectPopup`, `SelectItem`); o gatilho escuro de 64px é dele.
+  - **PD-E3:** o `RailLayout` decide rail e barra por container query (`@min-[1080px]/main`), só CSS, sem largura em JS; as duas regiões existem no DOM e uma fica com `display: none`.
+  - **PD-E4:** o `Toaster` lê `--toast-offset`; a barra grava 96px no `<html>` depois da hidratação e o apaga ao sumir.
+  - **PD-E5:** toast em pílula global (sucesso em `--primary`, erro em `--danger` com `CircleAlert`), pelas `classNames` do sonner.
+  - **PD-E6:** a observação do item guarda rascunho local; vai ao formulário no ✓, no Enter e no blur com texto fora do grupo do editor; X e Esc descartam; o rascunho aberto entra no aviso de saída e no autosave ao sair.
+  - **PD-E7:** "com valor" = quantidade > 0 ou observação com texto depois do `trim`; o checklist fica feito com N ≥ 1.
+  - **PD-E8:** os selos "Era X" e a lista de alterações saem de uma função pura com a mesma normalização do servidor; mudança só de observação conta.
+  - **PD-E9:** a situação "Não confirmada" tem bloco próprio (`--on-pastel-warning*`, `TriangleAlert`); a regra `canConfirm` não muda.
+  - **PD-E10:** o erro do motivo usa a mensagem do código ("Informe o motivo da correção.").
+  - **PD-E11:** a escala do `Badge` (`default` 20 · `sm` 22 · `md` 24 · `lg` 26 · `xl` 28) e a variante `on-pastel`.
+  - **PD-E12:** `Input` e `Textarea` ganham `variant="surface"` com `tone` (`accent`, `card`, `on-pastel`), 16px em toda largura e foco por anel de 2px.
+  - **PD-E13:** o seletor de setor do admin em `/passagens/nova` passa a `layout="fit"`.
+  - **PD-E14:** o motivo e a observação do recebimento seguem sem autosave; o Corrigir com motivo ganha `beforeunload` e o diálogo "Descartar a correção?" no voltar "Resumo" e no "Cancelar". A navegação pelo shell e o voltar do navegador não são interceptados: P128.
+  - **PD-E15:** terceira largura do pixel, 1280 (a barra aparece no desktop e o rail do resumo desce).
+  - **PD-E16:** o contador mantém a pílula de 48 e os botões de 40 em toda largura; abaixo de 860 só a área de toque cresce a 44 (pseudo-elemento).
+  - **PD-E17:** o "Registrar correção" fica sempre habilitado; motivo vazio primeiro (cliente), depois o `NO_CHANGES` do servidor.
+  - **PD-E18:** o rótulo da observação é "Adicionar observação em {item}" e "… de {item}" nos outros cinco.
+  - **PD-E19 (controlador, passe de pixel):** os selos das duas seções de solicitações da passagem (a do formulário e a do resumo) saem sem ícone, como o protótipo e o README §1.3. Amplia a exceção D-V5, que era só do cartão do Início; o texto do status continua, então o sentido não depende de cor. Vai ao dono como ciência.
+- **Decisões da montagem do plano:** a Task 3 tem duas partes (3a `refactor`, 3b `fix`); rolar ao topo é o `router.push` instantâneo, sem a rolagem suave do protótipo (desvio no `pixel.md` e na spec §2.4); o "Desfazer" fecha quando o formulário desmonta (`dismissUndoToast`, com o conjunto de ids de cada formulário); o foco devolvido ao gatilho do turno atravessa a remontagem do formulário por uma marca de módulo lida só em efeito.
+- **Por quê:** a D saiu pela metade no PR #11 (P121): o checklist empurrava o "Entregar turno" para fora da tela no celular, a observação não tinha rascunho e o Resumo e as correções não foram feitos. As peças ficam prontas para as três telas seguintes.
+- **Trade-offs aceitos:**
+  1. A correção com motivo não tem autosave e a navegação pelo shell descarta o que foi digitado sem confirmação (P128).
+  2. O rail e o `CorrectionChangesCard` não têm Motion (a lista cresce e encolhe sem transição); o dono decide (P129).
+  3. Os pares de 390 do pixel usam a simulação da medida dos alvos de 44px, e o app fica 16px mais alto que o protótipo pelo `pb-12` (PT-D14).
+  4. O menu do turno abre com a opção marcada destacada (foco do teclado do Base UI), resíduo aceito em Passagens (P127 item 11).
+- **Desvios registrados:** os da spec §2.4 (alvos de 44px, mudança só de observação na contagem, o "Salvo às…" da barra do Corrigir com motivo, `pb-12`, o bloco "Confirmada" em `#123b27`, entre outros).
+- **Verificado:** o E2E da passagem padrão (PT-D15) mede 11 ações na `main` (`012e5e8`) e na branch, a 1440; o pixel fechou com o maior par em 0,727% e a legibilidade sem defeito novo (`pixel.md` e `legibilidade.md`, fora do git). Os números do portão entram no PR.
+- **Pendências:** P121 resolvida; P128 (saída da correção pelo shell) e P129 (pontas soltas); P34, P36, P67, P72 e P127 com `Atualização`.

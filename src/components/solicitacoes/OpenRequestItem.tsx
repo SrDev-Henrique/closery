@@ -16,7 +16,7 @@ import { StaleBadge } from "./StaleBadge";
 // rápido (Sheet interceptado, scroll={false}); `statusNow` só vem no resumo da
 // entrega e diz onde a solicitação está hoje. `badgeIcons={false}` tira o
 // ícone dos dois selos (status e parada): só o cartão do Início usa, como no
-// protótipo; as seções da passagem mantêm os ícones.
+// protótipo, e as duas seções da passagem (a do formulário e a do resumo).
 export function OpenRequestItem({
   request,
   statusNow,
@@ -49,7 +49,7 @@ export function OpenRequestItem({
               <StaleBadge days={request.daysInStatus} showIcon={badgeIcons} />
             )}
             {statusNow !== undefined && statusNow !== request.status && (
-              <span className="text-[13px] text-muted-foreground">
+              <span className="text-[13px] leading-[normal] text-muted-foreground">
                 Agora: {REQUEST_STATUS_LABEL[statusNow]}
               </span>
             )}

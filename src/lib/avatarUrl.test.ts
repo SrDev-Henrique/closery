@@ -23,11 +23,23 @@ describe("avatarUrl", () => {
     );
   });
 
-  it("a semente fixa de arte do vazio existe e casa com o padrão da rota", () => {
-    expect(AVATAR_ART_SEEDS).toContain("vazio-lilac");
+  it("as sementes fixas de arte dos vazios existem, sem repetição, e casam com o padrão da rota", () => {
+    expect(AVATAR_ART_SEEDS).toEqual([
+      "vazio-lilac",
+      "vazio-itens",
+      "vazio-turnos",
+    ]);
+    expect(new Set(AVATAR_ART_SEEDS).size).toBe(AVATAR_ART_SEEDS.length);
     for (const seed of AVATAR_ART_SEEDS) {
       expect(AVATAR_SEED_PATTERN.test(seed)).toBe(true);
     }
+  });
+
+  it.each([
+    "vazio-itens",
+    "vazio-turnos",
+  ])("avatarUrl monta o caminho da arte %s", (seed) => {
+    expect(avatarUrl(seed)).toBe(`/api/avatar/v1/${seed}`);
   });
 });
 

@@ -1,114 +1,193 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 
 import {
   deliverHandoverAction,
   saveHandoverFieldAction,
 } from "@/app/(app)/passagens/actions";
 import { useAdminAction } from "@/components/admin/useAdminAction";
+import { RailLayout } from "@/components/app-shell/RailLayout";
 import { Button } from "@/components/ui/button";
-import { FieldError } from "@/components/ui/field";
+import { dismissUndoToast, showUndoToast } from "@/components/ui/toast-undo";
 import type { HandoverFormState } from "@/features/handovers/formState";
+import { handoverProgress } from "@/features/handovers/handoverProgress";
+import {
+  applyChange,
+  initialValues,
+} from "@/features/handovers/handoverValues";
 import {
   UNSAVED_DELIVER_MESSAGE,
   UNSAVED_SUMMARY_MESSAGE,
 } from "@/features/handovers/messages";
-import type {
-  FieldChange,
-  FieldValues,
-  FormMode,
-  ShiftChoice,
-} from "@/features/handovers/types";
+import type { FieldChange, ShiftChoice } from "@/features/handovers/types";
 import { handoverHref } from "@/features/handovers/urls";
 import type { SectorColor } from "@/features/sectors/colors";
 
-import { AutosaveIndicator } from "./AutosaveIndicator";
+import { HandoverActionCard } from "./HandoverActionCard";
+import { HandoverChecklist } from "./HandoverChecklist";
 import { HandoverFields } from "./HandoverFields";
 import { HandoverHeader } from "./HandoverHeader";
+import { HandoverStickyBar } from "./HandoverStickyBar";
 import { useHandoverAutosave } from "./useHandoverAutosave";
+import { useNoteDrafts } from "./useNoteDrafts";
 
-function initialValues(state: HandoverFormState): FieldValues {
-  const lines = [...state.controls, ...state.stock];
-  return {
-    occurrencesText: state.occurrencesText,
-    nextShiftText: state.nextShiftText,
-    quantities: Object.fromEntries(
-      lines.map((line) => [line.itemId, line.quantity]),
-    ),
-    notes: Object.fromEntries(lines.map((line) => [line.itemId, line.note])),
-  };
-}
-
-function applyChange(values: FieldValues, change: FieldChange): FieldValues {
-  switch (change.field) {
-    case "occurrences":
-      return { ...values, occurrencesText: change.value };
-    case "nextShift":
-      return { ...values, nextShiftText: change.value };
-    case "quantity":
-      return {
-        ...values,
-        quantities: { ...values.quantities, [change.itemId]: change.value },
-      };
-    case "note":
-      return {
-        ...values,
-        notes: { ...values.notes, [change.itemId]: change.value },
-      };
-  }
-}
-
-// Formulário da passagem com salvamento automático por campo. O chamador põe
-// `key={`${shiftId}:${operationalDate}`}` para remontar ao trocar turno/data.
-export function HandoverForm({
-  state,
-  shifts,
-  sectorColor = "lilac",
-  today,
-  minDate,
-  sectorParam,
-  canManageCatalog,
-  requestsSection,
-}: {
-  state: HandoverFormState & { mode: FormMode };
+type HandoverFormCommon = {
   shifts: readonly ShiftChoice[];
-  sectorColor?: SectorColor;
   today: string;
   minDate: string;
   sectorParam: string | null;
   canManageCatalog: boolean;
   // Seção "Solicitações abertas" (só no rascunho): vai para o slot do HandoverFields.
   requestsSection?: ReactNode;
-}) {
+};
+
+// O rascunho tem o cartão do setor e por isso exige a cor (sem padrão silencioso: PT-20); a edição da
+// entregue (`/passagens/[id]?editar=1`) não tem cartão do setor e não a recebe.
+export type HandoverFormProps =
+  | (HandoverFormCommon & {
+      state: HandoverFormState & { mode: "draft" };
+      sectorColor: SectorColor;
+    })
+  | (HandoverFormCommon & {
+      state: HandoverFormState & { mode: "edit" };
+      sectorColor?: undefined;
+    });
+
+// Formulário da passagem com salvamento automático por campo. O chamador põe
+// `key={`${shiftId}:${operationalDate}`}` para remontar ao trocar turno/data.
+// Rail (a partir de 1080 de área útil) e barra fixa (abaixo) existem no DOM nas duas larguras; o CSS do
+// `RailLayout` esconde um deles. Os dois botões chamam o MESMO `deliver()` / `openSummary()`.
+export function HandoverForm({
+  state,
+  shifts,
+  sectorColor,
+  today,
+  minDate,
+  sectorParam,
+  canManageCatalog,
+  requestsSection,
+}: HandoverFormProps) {
   const router = useRouter();
   const { pending, run } = useAdminAction();
   const [values, setValues] = useState(() => initialValues(state));
   const [delivering, setDelivering] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [switching, setSwitching] = useState(false);
+  const noteDrafts = useNoteDrafts();
+  // Só texto digitado conta para o aviso de saída: o editor recém-aberto e vazio não perde nada.
+  const hasTypedNote = Object.values(noteDrafts.drafts).some(
+    (text) => text.trim() !== "",
+  );
   const autosave = useHandoverAutosave({
     ref: state.ref,
     save: saveHandoverFieldAction,
     initial: state.saved,
+    hasLocalDraft: hasTypedNote,
   });
   const drafting = state.mode === "draft";
 
+  // Os valores mais novos, lidos no mesmo evento em que mudam (confirmar uma observação decide se o
+  // texto mudou olhando aqui, não o render anterior).
+  const valuesRef = useRef(values);
+  // O "Desfazer" do toast sobrevive à navegação: depois de sair da tela ele não regrava nada, e o toast
+  // some junto com o formulário (um "Desfazer" de outra tela não fica inerte na tela).
+  const mountedRef = useRef(true);
+  const undoToastIds = useRef(new Set<string | number>());
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      for (const id of undoToastIds.current) dismissUndoToast(id);
+      undoToastIds.current.clear();
+    };
+  }, []);
+
+  // Sair da tela por outro caminho (link do shell, voltar do navegador) não perde a observação aberta
+  // (PD-E6). A limpeza do layout effect roda antes da do `useEffect` do autosave, que faz o `flush`: o
+  // pendente sai junto. Sem `setState` aqui. Trocar turno ou data já confirmou antes (`beforeNavigate`),
+  // então os rascunhos fechados não estão mais no ref e nada é salvo em dobro.
+  const draftsRef = useRef(noteDrafts.drafts);
+  draftsRef.current = noteDrafts.drafts;
+  const commitRef = useRef(autosave.commit);
+  commitRef.current = autosave.commit;
+  useLayoutEffect(() => {
+    return () => {
+      for (const [itemId, text] of Object.entries(draftsRef.current)) {
+        const value = text.trim();
+        // Campo aberto e apagado não vira exclusão em silêncio: excluir é pela lixeira, com "Desfazer".
+        if (value === "") continue;
+        if ((valuesRef.current.notes[itemId] ?? "") === value) continue;
+        commitRef.current({ field: "note", itemId, value });
+      }
+    };
+  }, []);
+
+  function apply(change: FieldChange) {
+    valuesRef.current = applyChange(valuesRef.current, change);
+    setValues(valuesRef.current);
+  }
+
   function handleChange(change: FieldChange) {
-    setValues((current) => applyChange(current, change));
+    apply(change);
     autosave.change(change);
   }
 
   function handleCommit(change: FieldChange) {
-    setValues((current) => applyChange(current, change));
+    apply(change);
     autosave.commit(change);
+  }
+
+  // Grava a observação só se o texto mudou: confirmar sem mexer não gera salvamento.
+  function commitNote(itemId: string, text: string) {
+    if ((valuesRef.current.notes[itemId] ?? "") === text) return;
+    handleCommit({ field: "note", itemId, value: text });
+  }
+
+  function handleNoteConfirm(itemId: string) {
+    const text = noteDrafts.confirm(itemId);
+    if (text === undefined) return;
+    commitNote(itemId, text);
+  }
+
+  // Entregar, ver o resumo e trocar turno ou data nunca deixam texto digitado para trás (PD-E6).
+  function confirmOpenNotes() {
+    for (const { itemId, value } of noteDrafts.confirmAll()) {
+      commitNote(itemId, value);
+    }
+  }
+
+  function handleNoteDelete(itemId: string) {
+    const previous = valuesRef.current.notes[itemId] ?? "";
+    if (previous === "") return;
+    handleCommit({ field: "note", itemId, value: "" });
+    const toastId = showUndoToast({
+      message: "Observação excluída.",
+      onUndo: () => {
+        if (!mountedRef.current) return;
+        handleCommit({ field: "note", itemId, value: previous });
+      },
+    });
+    undoToastIds.current.add(toastId);
+  }
+
+  async function flushAll(): Promise<boolean> {
+    confirmOpenNotes();
+    return autosave.flush();
   }
 
   // Devolve a mensagem de falha, ou null quando entregou (e já navegou).
   async function submit(): Promise<string | null> {
     // Nada pendente fica para trás: entrega só depois de salvar tudo.
-    if (!(await autosave.flush())) return UNSAVED_DELIVER_MESSAGE;
+    if (!(await flushAll())) return UNSAVED_DELIVER_MESSAGE;
     const result = await run(() => deliverHandoverAction(state.ref), {
       showError: false,
       success: "Turno entregue.",
@@ -125,7 +204,7 @@ export function HandoverForm({
     if (delivering || !handoverId) return;
     setError(null);
     setDelivering(true);
-    if (!(await autosave.flush())) {
+    if (!(await flushAll())) {
       setError(UNSAVED_SUMMARY_MESSAGE);
       setDelivering(false);
       return;
@@ -145,131 +224,113 @@ export function HandoverForm({
     }
   }
 
-  const filledCount = (lines: readonly { itemId: string }[]) =>
-    lines.filter(
-      (line) =>
-        (values.quantities[line.itemId] ?? 0) !== 0 ||
-        (values.notes[line.itemId] ?? "") !== "",
-    ).length;
-  const hasText = (text: string) => text.trim() !== "";
-  const checklist = [
-    {
-      label: "Controles",
-      value: `${filledCount(state.controls)} de ${state.controls.length}`,
-      done: filledCount(state.controls) > 0,
-    },
-    {
-      label: "Estoque",
-      value: `${filledCount(state.stock)} de ${state.stock.length}`,
-      done: filledCount(state.stock) > 0,
-    },
-    {
-      label: "Ocorrências",
-      value: hasText(values.occurrencesText) ? "Preenchido" : "Vazio",
-      done: hasText(values.occurrencesText),
-    },
-    {
-      label: "Próximo turno",
-      value: hasText(values.nextShiftText) ? "Preenchido" : "Vazio",
-      done: hasText(values.nextShiftText),
-    },
-  ];
+  const rows = handoverProgress(
+    { controls: state.controls, stock: state.stock },
+    values,
+  );
+  const busy = delivering || pending || switching;
+
+  // O mesmo botão nas duas regiões: no rail é a pílula de 56 (ou 52) de largura inteira; na barra, a de
+  // 48 com o texto de 15px.
+  function actionButton(placement: "rail" | "bar"): ReactNode {
+    const inBar = placement === "bar";
+    if (drafting) {
+      return (
+        <Button
+          type="button"
+          size={inBar ? "pill" : "pill-lg"}
+          className={
+            inBar
+              ? "shrink-0 gap-2 px-5 text-[15px] disabled:opacity-60"
+              : "w-full text-[17px] disabled:opacity-60"
+          }
+          disabled={busy}
+          onClick={deliver}
+        >
+          {delivering || pending ? "Entregando…" : "Entregar turno"}
+          <ArrowRight
+            aria-hidden="true"
+            className={inBar ? "size-4" : undefined}
+          />
+        </Button>
+      );
+    }
+    if (!state.handoverId) return null;
+    return (
+      <Button
+        type="button"
+        size={inBar ? "pill" : "pill-md"}
+        className={inBar ? "shrink-0 px-5 text-[15px]" : "w-full"}
+        disabled={delivering}
+        onClick={openSummary}
+      >
+        Ver resumo
+      </Button>
+    );
+  }
 
   return (
-    <div className="grid gap-6 @min-[1080px]/main:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="flex min-w-0 flex-col gap-6">
-        {drafting && (
-          <HandoverHeader
-            sectorId={state.ref.sectorId}
-            sectorName={state.sectorName}
-            sectorColor={sectorColor}
-            shifts={shifts}
-            shiftId={state.ref.shiftId}
-            operationalDate={state.ref.operationalDate}
-            today={today}
-            minDate={minDate}
-            sectorParam={sectorParam}
-            beforeNavigate={autosave.flush}
-            onPendingChange={setSwitching}
-          />
-        )}
-
-        <HandoverFields
-          controls={state.controls}
-          stock={state.stock}
-          values={values}
-          onChange={handleChange}
-          onCommit={handleCommit}
-          disabled={switching}
-          canManageCatalog={canManageCatalog}
-          itemsHref={`/admin/itens?setor=${state.ref.sectorId}`}
-          afterItems={requestsSection}
-        />
-      </div>
-
-      <aside className="flex w-full flex-col gap-4 @min-[1080px]/main:sticky @min-[1080px]/main:top-5 @min-[1080px]/main:w-[340px] @min-[1080px]/main:self-start">
-        <section className="flex flex-col gap-4 rounded-[28px] bg-card p-6">
-          <h2 className="font-heading text-[20px] leading-none font-bold">
-            Antes de entregar
-          </h2>
-          <ul className="flex flex-col">
-            {checklist.map((entry) => (
-              <li
-                key={entry.label}
-                className="flex items-center justify-between gap-3 border-t py-3.5 first:border-0 first:pt-0"
-              >
-                <span className="flex items-center gap-2.5">
-                  <span
-                    className={`size-[18px] rounded-full border-2 border-dashed border-muted-foreground ${entry.done ? "border-solid border-primary" : ""}`}
-                  />
-                  <span className="font-heading text-[15px] leading-none font-bold">
-                    {entry.label}
-                  </span>
-                </span>
-                <span className="font-mono text-[13px] text-muted-foreground">
-                  {entry.value}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="flex flex-col gap-4 rounded-[28px] bg-card p-6">
-          <AutosaveIndicator
+    <RailLayout
+      railBelow="hide"
+      rail={
+        <>
+          {drafting && <HandoverChecklist rows={rows} />}
+          <HandoverActionCard
             status={autosave.status}
             lastSaved={autosave.lastSaved}
             onRetry={autosave.retry}
-          />
-          {error && <FieldError>{error}</FieldError>}
-          {drafting ? (
-            <div className="flex flex-col items-start gap-2">
-              <Button
-                type="button"
-                size="pill-lg"
-                className="text-[17px]"
-                disabled={delivering || pending || switching}
-                onClick={deliver}
-              >
-                {delivering || pending ? "Entregando…" : "Entregar turno"}
-              </Button>
-              <p className="text-[13px] text-muted-foreground">
-                Você ainda pode corrigir até alguém confirmar o recebimento.
-              </p>
-            </div>
-          ) : (
-            state.handoverId && (
-              <Button
-                type="button"
-                size="pill-md"
-                disabled={delivering}
-                onClick={openSummary}
-              >
-                Ver resumo
-              </Button>
-            )
-          )}
-        </section>
-      </aside>
-    </div>
+            error={error}
+            hint={
+              drafting
+                ? "Você ainda pode corrigir até alguém confirmar o recebimento."
+                : undefined
+            }
+          >
+            {actionButton("rail")}
+          </HandoverActionCard>
+        </>
+      }
+      bar={
+        <HandoverStickyBar
+          status={autosave.status}
+          lastSaved={autosave.lastSaved}
+          onRetry={autosave.retry}
+          error={error}
+        >
+          {actionButton("bar")}
+        </HandoverStickyBar>
+      }
+    >
+      {drafting && sectorColor && (
+        <HandoverHeader
+          sectorId={state.ref.sectorId}
+          sectorName={state.sectorName}
+          sectorColor={sectorColor}
+          shifts={shifts}
+          shiftId={state.ref.shiftId}
+          operationalDate={state.ref.operationalDate}
+          today={today}
+          minDate={minDate}
+          sectorParam={sectorParam}
+          beforeNavigate={flushAll}
+          onPendingChange={setSwitching}
+        />
+      )}
+
+      <HandoverFields
+        controls={state.controls}
+        stock={state.stock}
+        values={values}
+        onChange={handleChange}
+        onCommit={handleCommit}
+        noteDrafts={noteDrafts}
+        onNoteConfirm={handleNoteConfirm}
+        onNoteDelete={handleNoteDelete}
+        disabled={switching}
+        canManageCatalog={canManageCatalog}
+        itemsHref={`/admin/itens?setor=${state.ref.sectorId}`}
+        beforeItems={requestsSection}
+      />
+    </RailLayout>
   );
 }

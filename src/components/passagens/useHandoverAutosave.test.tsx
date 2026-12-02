@@ -359,6 +359,47 @@ describe("useHandoverAutosave", () => {
     expect(event.defaultPrevented).toBe(true);
   });
 
+  it("hasLocalDraft liga o beforeunload mesmo sem nada na fila, e desligar apaga o aviso", () => {
+    const view = renderHook(
+      ({ draft }: { draft: boolean }) =>
+        useHandoverAutosave({
+          ref: REF,
+          save: vi.fn(),
+          initial: null,
+          hasLocalDraft: draft,
+        }),
+      { initialProps: { draft: false } },
+    );
+    const unload = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+
+    expect(unload()).toBe(false);
+
+    view.rerender({ draft: true });
+    expect(unload()).toBe(true);
+    // O rascunho local não é "não salvo" do motor: o status e o hasUnsaved dele não mudam.
+    expect(view.result.current.hasUnsaved).toBe(false);
+    expect(view.result.current.status).toEqual({ kind: "idle" });
+
+    view.rerender({ draft: false });
+    expect(unload()).toBe(false);
+  });
+
+  it("sem a opção hasLocalDraft nada muda (padrão false)", () => {
+    const view = renderHook(() =>
+      useHandoverAutosave({ ref: REF, save: vi.fn(), initial: null }),
+    );
+    const event = new Event("beforeunload", { cancelable: true });
+
+    window.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(false);
+    view.unmount();
+  });
+
   it("ao desmontar, envia o pendente sem esperar o debounce", async () => {
     const { result, save, calls, unmount } = setup();
 

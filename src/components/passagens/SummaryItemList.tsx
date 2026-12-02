@@ -16,11 +16,11 @@ export function SummaryItemList({
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-1.5 rounded-[32px] bg-card px-8 pt-7 pb-3 max-md:px-5.5 max-md:pt-5.5 max-md:pb-2"
+      className="flex flex-col gap-3 rounded-[32px] bg-card px-8 pt-7 pb-3 max-md:px-5.5 max-md:pt-5.5 max-md:pb-2"
     >
       <h2
         id={headingId}
-        className="font-heading text-[20px] leading-none font-bold"
+        className="font-heading text-[20px] leading-[normal] font-bold"
       >
         {title}
       </h2>
@@ -41,7 +41,7 @@ export function SummaryItemList({
               )}
             </div>
             <span className="flex flex-none items-baseline gap-1.5 text-right tabular-nums">
-              <span className="font-heading text-[24px] leading-none font-black tabular-nums">
+              <span className="font-heading text-[24px] leading-[normal] font-black tabular-nums">
                 {formatQuantity(line.quantity)}
               </span>{" "}
               <span className="text-[14px] text-muted-foreground">

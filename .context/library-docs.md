@@ -86,6 +86,7 @@
   e `sideOffset={8}` (52px abaixo do gatilho de 44); `Select.ItemIndicator` com `keepMounted`, para o check não entrar nem sair do
   layout; o popup é um `m.div` (`popupMotion`) e a saída termina na opacidade 0, que é o que o Base UI espera antes de desmontar;
   o chevron gira pelo `chevronMotion`. Os dois com o ramo reduzido (`ui-tokens.md §8`).
+  O painel e a opção são partes exportadas (Passagem de turno refeita, Task 4): `SelectPopup` (portal, posicionador, popup e lista; `width` numérico ou `"anchor"`) e `SelectItem` (42px, `Check` reservado; a `className` vence a base). Um gatilho que não é a pílula de filtro (o campo escuro de turno do `ShiftSelect`) monta o `Select.Root` e o `Select.Trigger` do Base UI e usa as duas partes, em vez de copiar o painel.
 - **`table` (Fase 4).** A Tabela de `/solicitacoes` é a primeira tabela do projeto e vem pelo CLI:
   `bunx shadcn@latest add table --yes`, depois `git status` e `git checkout -- src/components/ui/<arquivo>.tsx`
   para qualquer outro primitivo que o CLI tenha tocado, e `bun run format`. O primitivo traz o contêiner com
@@ -611,7 +612,7 @@
   redireciona. Semente fora de `[A-Za-z0-9_-]{1,64}` é 400; semente que não é id de usuário existente nem uma de
   `AVATAR_ART_SEEDS` é 404 (o cache de SVGs do processo não cresce com semente arbitrária). 200 com
   `image/svg+xml; charset=utf-8` e `Cache-Control: private, max-age=31536000, immutable` (o `v1` do caminho muda se o estilo mudar).
-  `avatarUrl(seed)` (`src/lib/avatarUrl.ts`, sem `server-only`) monta o caminho; a lista de Passagens e os vazios dela usam a URL,
+  `avatarUrl(seed)` (`src/lib/avatarUrl.ts`, sem `server-only`) monta o caminho; as sementes de arte são `vazio-lilac` (as listas de Passagens), `vazio-itens` e `vazio-turnos` (os vazios da passagem de turno, 2026-12-01); a lista de Passagens e os vazios dela usam a URL,
   o resto do app segue com `avatarDataUri`. O guarda `routeHandlersAuth.test.ts` aceita `getAuthz()` + `return … 401` como
   primeira instrução.
 - **Cores:** os 4 fundos (`AVATAR_BACKGROUNDS`) são dados da arte, a única exceção de cor crua do projeto (`ui-tokens.md`);
@@ -864,6 +865,43 @@ valores: `ui-tokens.md §8` (a fonte é `src/lib/motion.ts`).
   - Toast: entra subindo e crescendo; sai descendo com fade; arrasto para dispensar; reduzido, fades e sem arrasto.
   - Switch e Segmented control: o knob e a pílula numa mola rápida; reduzido, na hora. Gatilho de popup não encolhe ao
     apertar (responde com a cor).
+
+## 24. Sonner (`sonner` 2.0.8) · toast da Passagem de turno (D)
+
+Decisão: `architecture.md` (PD-E4 e PD-E5, 2026-12-01) e a spec de 2026-12-01 §4.3. Um `<Toaster />` só, no `RootLayout`
+(`src/components/ui/sonner.tsx`). Quem dispara usa `toast.success(...)` ou `toast.error(...)` de `sonner`, ou
+`showUndoToast` (`src/components/ui/toast-undo.tsx`) quando há "Desfazer". A verdade da API é o
+`node_modules/sonner/dist/index.d.ts` e o `index.mjs` instalados (a doc do site pode estar à frente).
+
+- **Estilo.** A pílula é do projeto (48px, `--primary`, `--shadow-toast`); a entrada, a saída, o arrasto e o empilhamento
+  continuam os do sonner (o CSS dele, `styles.css`, já desliga transição e animação com `prefers-reduced-motion`). O
+  CSS do sonner tem especificidade maior que a de uma classe (`[data-sonner-toast][data-styled=true]`): as
+  `classNames` do `toastOptions` levam `!` nas propriedades que ele também declara (`h-auto!`, `rounded-[24px]!`,
+  `py-2!`, `shadow-toast!`, `text-[15px]!`). As cores vão pelas variáveis `--normal-bg`, `--normal-text`,
+  `--normal-border` e `--border-radius` no `style` do `Toaster`: o `style` inline vence as regras por tema do sonner.
+  O erro troca para `bg-danger! text-danger-foreground!` pela `classNames.error`.
+- **Deslocamento por variável.** `offset` e `mobileOffset` aceitam string por lado: `{ bottom: "var(--toast-offset, 24px)" }`
+  (o sonner a copia para `--offset-bottom` e `--mobile-offset-bottom`; lado omitido cai em 24, ou 16 no celular). A
+  barra fixa da Passagem de turno grava `--toast-offset: 96px` no `<html>` depois da hidratação e o apaga ao sumir
+  (`ToastOffsetMarker`, `ui-registry.md`): o `Toaster` é global e fica fora do `@container/main`, então a variável é o
+  único elo. O sonner corta para o layout de celular em 600px; entre 601 e 859 o deslocamento é o do desktop, o
+  mesmo.
+- **Ação.** `action` aceita um `ReactNode` (`isValidElement(toast.action)`): o "Desfazer" é um botão nosso, e o sonner
+  não fecha o toast no clique de um nó (o `undo` chama `toast.dismiss(id)`). O objeto `{ label, onClick }` do sonner
+  fecha sozinho, mas não aceita as nossas classes de foco e de alvo de toque (44px no celular).
+- **Duração e pausa.** `duration` do toast vence a do `Toaster` (2600ms; com ação, 7000). `Infinity` desliga o relógio.
+  O sonner pausa o relógio com o ponteiro sobre o toast e com a aba escondida; o foco não pausa: por isso o
+  `showUndoToast` reemite o toast com o mesmo `id` e `duration: Infinity` no foco do botão e com 7000 no blur
+  (WCAG 2.2.1). Reemitir com o `id` de um toast ativo o atualiza; depois de `toast.dismiss(id)` um novo `toast(...)` com
+  o mesmo `id` cria outro: confira `toast.getToasts()` (só os ativos) antes de reemitir de um evento tardio. O `onUndo` que lança não deixa o toast preso: o `undo` fecha o toast num `finally`.
+- **Fechar por fora.** `showUndoToast` devolve o id do toast; quem o dispara de um formulário guarda os ids e chama `dismissUndoToast(id)` (um `toast.dismiss` fino) ao desmontar, para um "Desfazer" inerte não ficar na tela depois de entregar, registrar ou descartar.
+- **Texto.** `containerAriaLabel="Notificações"` (o padrão é inglês); nenhum botão de fechar. O ícone de sucesso é o
+  círculo de 24 com o check de 13; o de erro é o `CircleAlert`.
+- **Testes.** O `<ol data-sonner-toaster>` só existe com toast na tela. O sonner entrega o toast ao `Toaster` num
+  `setTimeout(0)` (com `vi.useFakeTimers()`, ande 1ms) e a saída tem duas etapas (um quadro de `requestAnimationFrame`,
+  o efeito do React e 200ms): dois `advance`, cada um dentro de `act`. Teste de tela que dispara toast mocka
+  `sonner` (`vi.mock("sonner", ...)`) ou, se usa `showUndoToast`, `@/components/ui/toast-undo`. Fundo, cor, sombra, altura
+  de 48 e o 24 ou 96 de distância da borda se provam por estilo calculado no E2E.
 
 ## Como adicionar uma biblioteca nova
 

@@ -169,6 +169,15 @@ describe("regra (a): utilitário de cor que gera CSS", () => {
     ).toEqual([]);
   });
 
+  it("aceita os tokens novos da passagem refeita: danger, aviso fixo e as sombras da barra e do toast", () => {
+    expect(
+      deadColorClasses(
+        `<i className="bg-danger hover:bg-danger-hover text-danger-foreground bg-on-pastel-warning-soft text-on-pastel-warning shadow-bar shadow-toast" />`,
+        generatesCss,
+      ),
+    ).toEqual([]);
+  });
+
   it("ignora comentários e texto que não é classe", () => {
     expect(
       deadColorClasses(

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { DATE_DEBOUNCE_MS } from "@/features/handovers/limits";
@@ -13,6 +13,22 @@ import type { SectorColor } from "@/features/sectors/colors";
 import { useDebouncedCommit } from "@/hooks/useDebouncedCommit";
 import { HandoverSectorCard } from "./HandoverSectorCard";
 import { DarkField, ShiftSelect } from "./ShiftSelect";
+
+// Trocar o turno ou a data remonta o formulário (a `key` do `NewHandover`): o
+// gatilho velho some e o novo nasce. A marca "a troca veio do gatilho do turno"
+// precisa atravessar essa remontagem para o foco voltar ao gatilho novo. Só um
+// efeito a lê (nunca o render), então a hidratação não muda.
+let focusShiftOnMount = false;
+
+// Devolve o foco ao gatilho do turno, salvo se a pessoa já foi para outro
+// campo enquanto a troca salvava.
+function focusShiftTrigger(field: HTMLElement | null) {
+  const trigger = field?.querySelector<HTMLElement>('[role="combobox"]');
+  if (!field || !trigger) return;
+  const active = document.activeElement;
+  if (active && active !== document.body && !field.contains(active)) return;
+  trigger.focus();
+}
 
 // Cabeçalho do formulário: setor (texto), turno e data. Trocar turno ou data
 // abre o rascunho DAQUELE turno e dia (D-F3-2): salva o que está pendente e
@@ -54,7 +70,19 @@ export function HandoverHeader({
   // do "1", que já é uma data válida: a pausa dá tempo de terminar.
   const [draftDate, setDraftDate] = useState<string | null>(null);
 
-  async function go(next: { shiftId: string; operationalDate: string }) {
+  const shiftField = useRef<HTMLDivElement>(null);
+  // A troca em andamento saiu do gatilho do turno: ao terminar, o foco volta a ele (P121).
+  const restoreShiftFocus = useRef(false);
+  const wasBusy = useRef(false);
+
+  async function go(
+    next: { shiftId: string; operationalDate: string },
+    fromShift = false,
+  ) {
+    if (fromShift) {
+      restoreShiftFocus.current = true;
+      focusShiftOnMount = true;
+    }
     setSaving(true);
     const canLeave = beforeNavigate ? await beforeNavigate() : true;
     setSaving(false);
@@ -76,6 +104,24 @@ export function HandoverHeader({
     onPendingChange?.(pending);
   }, [pending, onPendingChange]);
 
+  // Formulário novo depois de uma troca de turno: o gatilho novo recebe o foco.
+  useEffect(() => {
+    if (!focusShiftOnMount) return;
+    focusShiftOnMount = false;
+    focusShiftTrigger(shiftField.current);
+  }, []);
+
+  // O gatilho fica desabilitado enquanto salva e perde o foco: quando o
+  // `busy` termina (a troca falhou ou a navegação acabou), ele volta.
+  useEffect(() => {
+    const ended = wasBusy.current && !busy;
+    wasBusy.current = busy;
+    if (!ended || !restoreShiftFocus.current) return;
+    restoreShiftFocus.current = false;
+    focusShiftOnMount = false;
+    focusShiftTrigger(shiftField.current);
+  }, [busy]);
+
   // A pausa sempre chama a versão mais recente (sem reiniciar a cada render).
   useDebouncedCommit(
     draftDate,
@@ -94,20 +140,28 @@ export function HandoverHeader({
   }
 
   return (
-    <HandoverSectorCard color={sectorColor} sectorName={sectorName}>
+    <HandoverSectorCard
+      color={sectorColor}
+      sectorName={sectorName}
+      className="md:py-7"
+    >
       <div className="flex flex-wrap gap-2.5">
-        <ShiftSelect
-          value={shiftId}
-          options={shifts.map((shift) => ({
-            value: shift.id,
-            name: shift.name,
-            hours: `${shift.startsAt}–${shift.endsAt}`,
-          }))}
-          disabled={busy}
-          onValueChange={(value) => {
-            if (value !== shiftId) void go({ shiftId: value, operationalDate });
-          }}
-        />
+        <div ref={shiftField} className="min-w-0 flex-[1_1_240px]">
+          <ShiftSelect
+            value={shiftId}
+            options={shifts.map((shift) => ({
+              value: shift.id,
+              name: shift.name,
+              hours: `${shift.startsAt}–${shift.endsAt}`,
+            }))}
+            disabled={busy}
+            onValueChange={(value) => {
+              if (value !== shiftId) {
+                void go({ shiftId: value, operationalDate }, true);
+              }
+            }}
+          />
+        </div>
         <DarkField
           id={`${uid}-date`}
           label="Data"

@@ -23,7 +23,7 @@ import { describe, expect, it, vi } from "vitest";
 import { PasskeyOffer } from "@/components/auth/PasskeyOffer";
 import { BarList } from "@/components/dashboard/BarList";
 import { StatLink } from "@/components/dashboard/StatLink";
-import { STATUS_TONE } from "@/components/passagens/MyShiftCard";
+import { STATUS_TONE } from "@/components/passagens/HandoverStatusBlock";
 import { badgeVariants } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardFooter } from "@/components/ui/card";
@@ -449,9 +449,20 @@ const FIXED_TOKENS = [
   ...SECTOR_TOKENS,
   "on-pastel-success",
   "on-pastel-success-soft",
+  "on-pastel-warning",
+  "on-pastel-warning-soft",
 ];
 /** Novos tokens que mudam com o tema (existem em `:root` e em `.dark`). */
-const THEMED_TOKENS = ["seg", "thumb", "thumb-foreground", "frame", "menu"];
+const THEMED_TOKENS = [
+  "seg",
+  "thumb",
+  "thumb-foreground",
+  "frame",
+  "menu",
+  "danger",
+  "danger-hover",
+  "danger-foreground",
+];
 
 // ---------------------------------------------------------------- testes da matemática
 describe("parseColor", () => {
@@ -560,6 +571,12 @@ describe("estrutura do globals.css", () => {
     expect(theme).toMatch(/--color-scrim:\s*rgba\(0, 0, 0, 0?\.45\)\s*;/);
     expect(theme).toMatch(/--shadow-menu:\s*0 20px 50px/);
     expect(theme).toMatch(/--shadow-sheet:\s*0 -20px 60px/);
+    expect(theme).toMatch(
+      /--shadow-bar:\s*0 16px 40px rgba\(0, 0, 0, 0?\.3\), 0 0 0 1px var\(--border\)\s*;/,
+    );
+    expect(theme).toMatch(
+      /--shadow-toast:\s*0 16px 40px rgba\(0, 0, 0, 0?\.35\)\s*;/,
+    );
   });
 });
 
@@ -618,6 +635,9 @@ const SPEC: Record<string, Record<string, string>> = {
     thumb: "#ffffff",
     "thumb-foreground": "#1c1b19",
     frame: "#1c1b19",
+    danger: "#fbe3df",
+    "danger-hover": "#f7d3cd",
+    "danger-foreground": "#b80000",
   },
   ".dark": {
     background: "#1c1b19",
@@ -634,6 +654,9 @@ const SPEC: Record<string, Record<string, string>> = {
     thumb: "#f2efe8",
     "thumb-foreground": "#1c1b19",
     frame: "#0f0e0d",
+    danger: "#3a1f1b",
+    "danger-hover": "#4a2621",
+    "danger-foreground": "#ff9393",
   },
 };
 
@@ -662,6 +685,9 @@ const SPEC_FIXED: Record<string, string> = {
   // (#14402a) dava 4,41:1 no lilás; o token é ela escurecida até passar.
   "on-pastel-success": "#123b27",
   "on-pastel-success-soft": "rgba(46, 125, 79, 0.22)",
+  // Bloco "Não confirmada" do resumo (PD-E9): fixo, medido nos cinco pastéis.
+  "on-pastel-warning-soft": "rgba(196, 120, 0, 0.24)",
+  "on-pastel-warning": "#452b00",
 };
 
 /** Valores do contrato que não são os do handoff: o título do teste diz qual é e por quê. */
@@ -670,6 +696,14 @@ const NOT_FROM_HANDOFF: Record<string, (value: string) => string> = {
     `valor ajustado para AA (${value}; decisão do dono, 2026-11-27)`,
   "on-pastel-success": (value) =>
     `valor corrigido (${value}; o do handoff, #14402a, dá 4,41:1 no lilás)`,
+  danger: (value) => `valor da spec §4.1 (${value}; 2026-12-01)`,
+  "danger-hover": (value) => `valor da spec §4.1 (${value}; 2026-12-01)`,
+  "danger-foreground": (value) =>
+    `valor do --destructive do tema (${value}; spec §4.1, 2026-12-01)`,
+  "on-pastel-warning-soft": (value) =>
+    `valor novo (${value}; PD-E9, o README não desenha "Não confirmada")`,
+  "on-pastel-warning": (value) =>
+    `valor novo (${value}; PD-E9, medido nos cinco pastéis)`,
 };
 
 /** `[título, token, valor]` para o `it.each` da tabela do §4.1. */
@@ -760,6 +794,10 @@ const SURFACE_PAIRS: [string, string][] = [
   ["destructive", "background"],
   ["destructive", "card"],
   ["destructive", "popover"],
+  // Ação perigosa suave e toast de erro (handoff #3, T9): a tinta sobre o fundo `danger`, em
+  // repouso e no hover (7,08 e 6,19 no escuro; 5,65 e 4,99 no claro).
+  ["danger-foreground", "danger"],
+  ["danger-foreground", "danger-hover"],
 ];
 
 for (const [theme, selector] of THEMES) {
@@ -831,6 +869,31 @@ for (const [theme, selector] of THEMES) {
         token("background"),
       );
       const ratio = label("primary-foreground", hover);
+      expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(TEXT_MIN);
+    });
+  });
+}
+
+// ---------------------------------------------------------------- contraste: Desfazer do toast
+/**
+ * O botão "Desfazer" do toast (`showUndoToast`) é `primary-foreground` sobre a pílula `primary`; no hover
+ * leva `hover:bg-primary-foreground/10` composto sobre o `primary`. Mede o repouso e o hover nos dois temas.
+ */
+for (const [theme, selector] of THEMES) {
+  describe(`Desfazer do toast — tema ${theme}`, () => {
+    const token = (name: string) => solid(readToken(css, selector, name), name);
+
+    it("primary-foreground sobre primary (repouso; ≥4,5:1)", () => {
+      const ratio = contrast(token("primary-foreground"), token("primary"));
+      expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(TEXT_MIN);
+    });
+
+    it("primary-foreground sobre o hover (10% sobre primary; ≥4,5:1)", () => {
+      const hover = over(
+        { rgb: token("primary-foreground"), alpha: 0.1 },
+        token("primary"),
+      );
+      const ratio = contrast(token("primary-foreground"), hover);
       expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(TEXT_MIN);
     });
   });
@@ -958,6 +1021,105 @@ for (const [theme, selector] of THEMES) {
   });
 }
 
+// ---------------------------------------------------------------- contraste: botão danger-soft
+/**
+ * `danger-soft` (handoff #3, T9): fundo `--danger` opaco, hover `--danger-hover` e tinta
+ * `--danger-foreground`, lidos das classes da variante (nenhum token escrito à mão aqui). Serve ao
+ * excluir da observação e ao "Tentar de novo"; o fundo é opaco, então não há o que compor.
+ */
+const DANGER_SOFT = classesOfVariant(
+  buttonVariants({ variant: "danger-soft" }),
+);
+
+describe("botão danger-soft — o guarda mede o que a variante desenha", () => {
+  it("repouso em bg-danger, hover em bg-danger-hover e tinta text-danger-foreground, sem alfa", () => {
+    expect(fillWith(DANGER_SOFT, "")).toEqual({ token: "danger", alpha: 1 });
+    expect(fillWith(DANGER_SOFT, "hover:")).toEqual({
+      token: "danger-hover",
+      alpha: 1,
+    });
+    expect(fillWith(DANGER_SOFT, "", "text")).toEqual({
+      token: "danger-foreground",
+      alpha: 1,
+    });
+  });
+
+  it("não redefine fundo nem tinta para o tema escuro (os tokens já mudam com o tema)", () => {
+    expect(
+      DANGER_SOFT.filter((name) => /^dark:(?:hover:)?(?:bg|text)-/.test(name)),
+    ).toEqual([]);
+  });
+});
+
+for (const [theme, selector] of THEMES) {
+  describe(`contraste do botão danger-soft — tema ${theme}`, () => {
+    it.each([
+      ["repouso", ""],
+      ["hover", "hover:"],
+    ] as const)("a tinta sobre o fundo do botão em %s (≥4,5:1)", (_state, prefix) => {
+      const fill = fillIn(DANGER_SOFT, selector, prefix);
+      const ink = fillIn(DANGER_SOFT, selector, "", "text");
+      if (!fill || !ink) throw new Error("danger-soft sem fundo ou sem tinta");
+      const card = solid(readToken(css, selector, "card"), "card");
+      const ratio = contrast(
+        solid(readToken(css, selector, ink.token), ink.token),
+        paint(fill, selector, card),
+      );
+      expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(TEXT_MIN);
+    });
+  });
+}
+
+// ---------------------------------------------------------------- pares da D que já moram em SURFACE_PAIRS
+describe("pares da spec §4.1 que as peças da passagem refeita usam", () => {
+  // O guarda das superfícies (acima) mede cada um nos dois temas; este teste só impede que um deles
+  // saia da lista sem ninguém ver: toast de sucesso, selo "Era X" (o `info` é opaco, não há o que
+  // compor), status curto da barra e ajudas, unidade e observação salva.
+  it.each([
+    ["primary-foreground", "primary"],
+    ["info-foreground", "info"],
+    ["muted-foreground", "menu"],
+    ["muted-foreground", "card"],
+    ["muted-foreground", "accent"],
+    ["danger-foreground", "danger"],
+    ["danger-foreground", "danger-hover"],
+  ] as const)("%s sobre %s está em SURFACE_PAIRS", (fg, bg) => {
+    expect(SURFACE_PAIRS).toContainEqual([fg, bg]);
+  });
+});
+
+// ---------------------------------------------------------------- bloco "Não confirmada": por que o par é fixo
+describe("bloco 'Não confirmada' (PD-E9): o par fixo", () => {
+  it("o --warning-foreground do tema reprovaria no bloco, nos dois temas e nos cinco pastéis: por isso o par fixo", () => {
+    for (const [theme, selector] of THEMES) {
+      const ink = solid(
+        readToken(css, selector, "warning-foreground"),
+        "warning-foreground",
+      );
+      for (const base of SECTOR_TOKENS) {
+        const block = over(
+          fixed("on-pastel-warning-soft"),
+          solid(fixed(base), base),
+        );
+        expect(contrast(ink, block), `${theme} sobre ${base}`).toBeLessThan(
+          TEXT_MIN,
+        );
+      }
+    }
+  });
+
+  it("a tinta fixa passa nos cinco pastéis com folga (menor razão ≥ 5:1)", () => {
+    const ink = solid(fixed("on-pastel-warning"), "on-pastel-warning");
+    const ratios = SECTOR_TOKENS.map((base) =>
+      contrast(
+        ink,
+        over(fixed("on-pastel-warning-soft"), solid(fixed(base), base)),
+      ),
+    );
+    expect(Math.min(...ratios)).toBeGreaterThanOrEqual(5);
+  });
+});
+
 // ---------------------------------------------------------------- contraste: cards pastel (iguais nos dois temas)
 /** `[texto, fundo]` sobre fundo opaco. */
 const PASTEL_PAIRS: [string, string][] = [
@@ -998,6 +1160,12 @@ const OVERLAY_CASES: [string, string, string][] = [
   ...SECTOR_TOKENS.map((base): [string, string, string] => [
     "on-pastel-success",
     "on-pastel-success-soft",
+    base,
+  ]),
+  // Bloco "Não confirmada" do resumo (PD-E9), sobre a cor de cada setor.
+  ...SECTOR_TOKENS.map((base): [string, string, string] => [
+    "on-pastel-warning",
+    "on-pastel-warning-soft",
     base,
   ]),
 ];
@@ -1086,7 +1254,7 @@ describe("o validador reprova o que deve reprovar", () => {
 /**
  * O bloco "Aguardando recebimento" do cartão de turno (spec §6.4.1) é `bg-on-pastel/N`: o token
  * `on-pastel` com N% de opacidade, sem token próprio. O N vem da classe do próprio componente
- * (`STATUS_TONE` do `MyShiftCard`), uma fonte só. O guarda compõe essa mistura sobre a cor de cada
+ * (`STATUS_TONE` do `HandoverStatusBlock`, o que o `MyShiftCard` desenha), uma fonte só. O guarda compõe essa mistura sobre a cor de cada
  * setor e mede a tinta `on-pastel`. O "Confirmada" está em OVERLAY_CASES, com os tokens dele; um
  * teste abaixo confere que o componente usa esses tokens.
  */
@@ -1117,6 +1285,19 @@ describe("blocos de status do cartão de turno: o guarda mede o que o componente
       "bg-on-pastel-success-soft",
       "text-on-pastel-success",
     ]);
+  });
+
+  it("o 'Não confirmada' usa on-pastel-warning-soft e on-pastel-warning, e o guarda mede esse par nos cinco setores", () => {
+    expect(STATUS_TONE.unconfirmed.className.split(/\s+/).sort()).toEqual([
+      "bg-on-pastel-warning-soft",
+      "text-on-pastel-warning",
+    ]);
+    for (const base of SECTOR_TOKENS) {
+      expect(
+        OVERLAY_CASES,
+        `falta medir on-pastel-warning sobre o bloco em ${base}`,
+      ).toContainEqual(["on-pastel-warning", "on-pastel-warning-soft", base]);
+    }
   });
 });
 

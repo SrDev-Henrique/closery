@@ -11,7 +11,11 @@
 
 ## ▸ Próximo passo
 
-- **2026-12-01 — Passo 3 (fechamento de Passagens, P120) pronto na branch `feat/visual-passagens-fechamento`, aguardando o merge do dono.** Depois do merge, o passo 4: refazer D, E, F e G pela skill `/handoff-visual`, **uma por vez**, cada uma a partir da `main` depois do merge da anterior (P121, P122), começando pela D (Passagem de turno), que já tem as peças prontas (`DashedTile`, `ShiftSelect`, `tone` do `EmptyCard`, a escala do `Button`). As pontas soltas do fechamento estão na P127.
+- **2026-12-01 — A D (Passagem de turno refeita, passo 4) está pronta para o portão e o PR**, na branch
+  `feat/visual-passagem-de-turno-refeita` (spec e plano de 2026-12-01). Fecha a P121; as pontas soltas são a P128, a
+  P129 e a P130. Falta o portão e o merge pelo dono; depois do merge, a E (Solicitações) começa da `main`, pela skill
+  `/handoff-visual` (P122).
+- **2026-12-01 — Passo 3 (fechamento de Passagens, P120) mergeado no PR #17.** Depois do merge, o passo 4: refazer D, E, F e G pela skill `/handoff-visual`, **uma por vez**, cada uma a partir da `main` depois do merge da anterior (P121, P122), começando pela D (Passagem de turno), que já tem as peças prontas (`DashedTile`, `ShiftSelect`, `tone` do `EmptyCard`, a escala do `Button`). As pontas soltas do fechamento estão na P127.
 - **2026-12-01 — Passo 2 (ambiente de medição e lista de nomes, branch `chore/ambiente-medicao`) a caminho do PR; o
   hotfix (passo 1) foi mergeado no PR #15.** Depois do merge, o passo 3: fechar Passagens (P120) pela skill
   `/handoff-visual`, com o app visual subindo por `bun run visual:app`.
@@ -195,20 +199,39 @@ Spec `docs/superpowers/specs/2026-12-01-visual-passagens-fechamento-design.md`, 
 - ✅ Pixel: desktop 0,02 a 0,05% e celular simulado 0 a 0,04%; resíduos declarados (PF-E8, PF-E9, item-longo); legibilidade sem defeito novo
 - ✅ Revisão final em três lentes: nenhum Critical nem Important sobreviveu; as correções entraram nesta rodada e as pontas soltas viraram a P127
 - ✅ Portão: `check-types` e `lint` limpos; Vitest 6569 testes em 420 arquivos (em seis partes; a soma bate com o `git ls-files` dos testes), com o caso instável do chevron do `Select` corrigido; E2E 96 passed com o build de produção; `build` verde; `visual:names --range=main...HEAD` limpo; nenhum arquivo do handoff no git (2026-12-01)
-- ⬜ Merge pelo dono; depois, o passo 4
+- ✅ PR #17 mergeado pelo dono (2026-12-01); o passo 4 começou pela D
 
 ## Visual D, E, F e G (PRs #11 a #14) · ⬜
 
 Feitos por outra ferramenta e mergeados com o título "Visual novo", sem spec, plano, pixel, revisão final nem portão
 (auditoria de 2026-11-30, fora do git em `.git/sdd/auditoria/`).
 
-- 🟡 D Passagem de turno (PR #11, spec `docs/superpowers/specs/2026-11-29-visual-passagem-de-turno-design.md`): o
+- ✅ D Passagem de turno, refeita (seção abaixo; PR #11 original, spec `docs/superpowers/specs/2026-11-29-visual-passagem-de-turno-design.md`): o
   Preenchendo pela metade; o Resumo, o Corrigir e o Corrigir com motivo do handoff não foram feitos. As regressões
-  foram corrigidas no hotfix de 2026-11-30; o resto é a P121
+  foram corrigidas no hotfix de 2026-11-30; o resto é a P121, que a D refeita fecha (branch
+  `feat/visual-passagem-de-turno-refeita`, spec de 2026-12-01)
 - ⬜ E Solicitações (PR #12): não redesenhada, só o `h1` pelo `PageHero`; o colapso dos filtros (regressão) foi
   desfeito no hotfix. Refazer pela skill (P122)
 - ⬜ F Solicitação completa (PR #13): não redesenhada; entraram só o seed e a configuração de medição (P122, P123)
 - ⬜ G Dashboard (PR #14): não redesenhado; entraram só o seed, a configuração e o `VISUAL_NOW` no `src/` (P122, P123)
+
+### Passagem de turno refeita (passo 4, branch `feat/visual-passagem-de-turno-refeita`, 2026-12-01) · 🟡
+
+Spec `docs/superpowers/specs/2026-12-01-visual-passagem-de-turno-refeita-design.md`, plano
+`docs/superpowers/plans/2026-12-01-visual-passagem-de-turno-refeita.md`; fecha a P121.
+
+- ✅ Peças compartilhadas: tokens `--danger*`, `--on-pastel-warning*`, `--shadow-bar` e `--shadow-toast`; `Badge` `sm`/`xl`/`on-pastel`; `Button` `danger-soft`; `Input` e `Textarea` `surface`; `UserAvatar` 64; `EmptyCard` por tom; `RailLayout`, `ToastOffsetMarker`, `TimelineStep`; toast em pílula e `showUndoToast`; partes do `ui/select` exportadas
+- ✅ Preenchendo: cartão do setor com turno e data lado a lado, observação em três estados com rascunho local e "Desfazer", contador com área de 44px, seções com "N de M com valor", rail e barra fixa por container query, vazios em `EmptyCard`
+- ✅ Resumo: cartão do setor com horário e status (inclui "Não confirmada"), seções em cartão, acordeão "Demais itens", rail "Entrega" com avatares e correções em linha do tempo
+- ✅ Corrigir e Corrigir com motivo: hero de contexto, selos "Era X" e lista de alterações, erro do motivo, saída protegida (a navegação pelo shell sem confirmação é a P128)
+- ✅ Dados, seed e configuração visual: dados do resumo (sem migração), artes dos vazios, o mundo visual e as cópias do protótipo
+- ✅ E2E: passagem padrão (PT-D15) com 11 ações na `main` e na branch, toque, hidratação e provas de estilo
+- ✅ Pixel: o maior par em 0,727% (`motivo-erro-claro-1440`); 1440 e 1280 entre 0,000% e 0,07% fora dos estados de erro; 390 (com a simulação dos alvos de 44px) entre 0,07% e 0,41%; regressões de Passagens e Início limpas
+- ✅ Legibilidade: nenhum defeito novo (P109, link esticado, área de toque por pseudo-elemento, campos pelo contêiner)
+- ✅ Revisão final em três lentes e rodada de correções (o "Desfazer" fecha ao sair, foco por contorno no acordeão e no contador, E2E da saída pelo shell, saída com campo apagado não exclui, guardas de toque e da passagem padrão); o resto virou a P128, a P129 e a P130
+- ✅ Documentos: pendências, registro de componentes, tokens, regras (2.7), library-docs, architecture (PD-D1, PD-E1 a PD-E19) e a spec
+- ✅ Portão: `check-types` e `lint` limpos; Vitest 7238 testes em 448 arquivos (em seis partes; a soma bate com o `git ls-files` dos testes); E2E 115 passed com o build de produção; `build` verde; `visual:names --range=main...HEAD` limpo; nenhum arquivo do handoff no git (2026-12-01)
+- ⬜ Merge pelo dono; depois, a E
 
 ## Hotfix das regressões das telas (2026-11-30) · ✅
 
@@ -239,7 +262,7 @@ Plano em `docs/superpowers/plans/2026-11-30-hotfix-regressoes-telas.md`; os ids 
 - ✅ Testes: Vitest 6077 testes em 394 arquivos; E2E com 75 cenários (os 57 de antes e 18 de `e2e/regressoes.spec.ts`), com o build de produção. Verificado: `check-types`, `lint`, `test`, `test:e2e` (75 passed) e `visual:names --range=main...HEAD` limpos (2026-11-30)
 - ✅ PR #15 (`fix/regressoes-telas`) mergeado pelo dono (2026-12-01)
 
-## Ambiente de medição e lista de nomes (passo 2, 2026-12-01) · 🟡
+## Ambiente de medição e lista de nomes (passo 2, 2026-12-01) · ✅
 
 Plano em `docs/superpowers/plans/2026-12-01-ambiente-medicao.md`; os ids (PA-11, R-06, T06…) são da auditoria.
 
@@ -262,7 +285,7 @@ Plano em `docs/superpowers/plans/2026-12-01-ambiente-medicao.md`; os ids (PA-11,
 - ✅ Testes: Vitest 6142 testes em 397 arquivos; E2E com 77 cenários (os 75 de antes e 2 de toque com a folha aberta),
   com o build de produção. Verificado: `check-types`, `lint`, `test`, `test:e2e` (77 passed) e
   `visual:names --range=main...HEAD` limpos (2026-12-01)
-- ⬜ PR da `chore/ambiente-medicao` e o merge pelo dono
+- ✅ PR #16 (`chore/ambiente-medicao`) mergeado pelo dono (2026-12-01)
 
 ## Histórico
 
@@ -281,3 +304,5 @@ Plano em `docs/superpowers/plans/2026-12-01-ambiente-medicao.md`; os ids (PA-11,
 - **2026-11-30** — Auditoria dos PRs #10 a #14 (fora do git, `.git/sdd/auditoria/relatorio.md`) e as decisões do dono: (1) um termo da lista de nomes ficou na mensagem do commit `16a4212`, na `main` pública; aceito e registrado na P113, sem reescrever a história (o `refs/pull/10/head` aponta para ele e não sairia com um force-push); (2) 40 commits desses PRs levam um `Co-Authored-By` que atribui ao Claude um trabalho feito por outra ferramenta; registrado aqui, sem reescrever a história; (3) as senhas das contas fictícias do banco de dev foram trocadas e as sessões, encerradas; (4) a ordem das correções: hotfix, ambiente de medição e lista de nomes, fechar Passagens, refazer D a G pela skill. Hotfix das regressões em `fix/regressoes-telas`; P120 a P124 registradas, P61 e P113 com `Atualização`. Plano em `docs/superpowers/plans/2026-11-30-hotfix-regressoes-telas.md`.
 - **2026-12-01** — PR #15 (hotfix das regressões) mergeado. Passo 2, ambiente de medição e lista de nomes, em `chore/ambiente-medicao`: relógio visual fora do `src/`, seeds, configuração de Passagens, guarda de 44px com a folha aberta, lista de nomes de volta à regra e hook `commit-msg`; P123 e P124 resolvidas, P122 com `Atualização`. Plano em `docs/superpowers/plans/2026-12-01-ambiente-medicao.md`.
 - **2026-12-01** — Passo 3, fechamento de Passagens (branch `feat/visual-passagens-fechamento`, P120): peças compartilhadas, escopo otimista dos filtros, rota de avatar, paginação numerada, correção do #418 (P125), pixel em 0,02 a 0,05% (desktop), revisão final em três lentes e documentos. Aguarda o merge do dono; o passo 4 refaz D, E, F e G, uma por vez. Pontas soltas na P127.
+- **2026-12-01** — PRs #16 (ambiente de medição) e #17 (fechamento de Passagens) mergeados. Passo 4 aberto pela D: a Passagem de turno refeita pela skill `handoff-visual` (`feat/visual-passagem-de-turno-refeita`), com a spec de 2026-12-01 no lugar da de 2026-11-29; o dono tirou da lista de nomes o termo do selo "Era outra obs." (texto de interface do README).
+- **2026-12-01** — Passagem de turno refeita (D, passo 4, `feat/visual-passagem-de-turno-refeita`): os quatro estados pelo handoff, as peças para E, F e G, o pixel (maior par em 0,727%) e a legibilidade sem defeito novo, a revisão final com as correções e os documentos. P121 resolvida; P128, P129 e P130 abertas. Falta o portão e o merge pelo dono; a E começa da `main` depois dele.

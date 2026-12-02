@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { HandoverDetail } from "@/components/passagens/HandoverDetail";
-import { Skeleton } from "@/components/ui/skeleton";
+import { HandoverDetailSkeleton } from "@/components/passagens/HandoverDetailSkeleton";
 
 export const metadata: Metadata = { title: "Passagem" };
 
@@ -19,7 +19,7 @@ export default function HandoverPage({
   searchParams,
 }: HandoverPageProps) {
   return (
-    <Suspense fallback={<PageSkeleton />}>
+    <Suspense fallback={<HandoverDetailSkeleton />}>
       <HandoverContent params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -28,15 +28,4 @@ export default function HandoverPage({
 async function HandoverContent({ params, searchParams }: HandoverPageProps) {
   const { id } = await params;
   return <HandoverDetail id={id} searchParams={searchParams} />;
-}
-
-function PageSkeleton() {
-  return (
-    <div className="flex flex-col gap-6 pt-6 max-md:pt-3">
-      <Skeleton className="h-[72px] w-80 max-md:h-11" />
-      <Skeleton className="h-5 w-96 max-w-full" />
-      <Skeleton className="h-32 w-full rounded-[32px]" />
-      <Skeleton className="h-48 w-full rounded-[32px]" />
-    </div>
-  );
 }

@@ -16,6 +16,8 @@
   --shadow-drawer: 20px 0 60px rgba(0, 0, 0, 0.35);
   --shadow-menu: 0 20px 50px rgba(0, 0, 0, 0.35), 0 0 0 1px var(--border);
   --shadow-sheet: 0 -20px 60px rgba(0, 0, 0, 0.35);
+  --shadow-bar: 0 16px 40px rgba(0, 0, 0, 0.3), 0 0 0 1px var(--border);
+  --shadow-toast: 0 16px 40px rgba(0, 0, 0, 0.35);
   --color-scrim: rgba(0, 0, 0, 0.45);
 }
 
@@ -69,6 +71,11 @@
   --color-sector-pink: var(--sector-pink);
   --color-on-pastel-success: var(--on-pastel-success);
   --color-on-pastel-success-soft: var(--on-pastel-success-soft);
+  --color-on-pastel-warning: var(--on-pastel-warning);
+  --color-on-pastel-warning-soft: var(--on-pastel-warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-foreground: var(--danger-foreground);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -128,6 +135,13 @@
   --warning-foreground: #6a451b;
   --info: #cbe4f6;
   --info-foreground: #1d4a72;
+  /*
+   * Ação perigosa suave (handoff #3, T9): o excluir da observação, o "Tentar de novo" e o toast de
+   * erro. A tinta tem o valor do `--destructive` do tema; o par é medido em repouso e no hover.
+   */
+  --danger: #fbe3df;
+  --danger-hover: #f7d3cd;
+  --danger-foreground: #b80000;
   --radius: 0.625rem;
   --sidebar: #f4f1ea;
   --sidebar-foreground: #1c1b19;
@@ -172,6 +186,13 @@
    */
   --on-pastel-success-soft: rgba(46, 125, 79, 0.22);
   --on-pastel-success: #123b27;
+  /*
+   * Bloco "Não confirmada" do resumo (PD-E9): âmbar translúcido por cima da cor do setor e a tinta
+   * marrom-escura, fixos nos dois temas e medidos nos cinco pastéis (o `--warning` muda com o tema
+   * e não serve sobre o pastel).
+   */
+  --on-pastel-warning-soft: rgba(196, 120, 0, 0.24);
+  --on-pastel-warning: #452b00;
 }
 
 .dark {
@@ -205,6 +226,9 @@
   --warning-foreground: #e4bb67;
   --info: #1b2a37;
   --info-foreground: #74b1e7;
+  --danger: #3a1f1b;
+  --danger-hover: #4a2621;
+  --danger-foreground: #ff9393;
   --sidebar: #1c1b19;
   --sidebar-foreground: #f2efe8;
   --sidebar-primary: #f2efe8;

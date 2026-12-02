@@ -143,6 +143,22 @@ describe("textos", () => {
     );
   });
 
+  it("a observação do recebimento e o motivo da contagem (Passagem de turno) são textos próprios, sem repetir os outros", () => {
+    const { history } = VISUAL_TEXTS;
+    expect(history.receiptNote).toBe("Conferido com a doca norte.");
+    expect(history.countReason).toBe("Contagem refeita com a doca");
+    const others = [
+      history.occurrences,
+      history.nextShift,
+      history.note,
+      history.correctionOld,
+      history.correctionReason,
+    ];
+    expect(others).not.toContain(history.receiptNote);
+    expect(others).not.toContain(history.countReason);
+    expect(history.receiptNote).not.toBe(history.countReason);
+  });
+
   it("nenhum texto vazio nem só de espaços", () => {
     const strings = allStrings(VOCABULARY);
     expect(strings.length).toBeGreaterThan(40);

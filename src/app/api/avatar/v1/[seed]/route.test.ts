@@ -33,6 +33,7 @@ vi.mock("@/db", () => ({
 }));
 
 import { avatarSvg } from "@/lib/avatar";
+import { AVATAR_ART_SEEDS } from "@/lib/avatarUrl";
 import * as routeModule from "./route";
 
 const { GET } = routeModule;
@@ -102,6 +103,37 @@ describe("GET /api/avatar/v1/[seed]", () => {
     expect(response.status).toBe(200);
     expect(await response.text()).toBe(avatarSvg("vazio-lilac"));
     expect(mocks.touched).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "vazio-lilac",
+    "vazio-itens",
+    "vazio-turnos",
+  ])("200 para a arte %s, sem consultar o banco e com o cache imutável", async (seed) => {
+    const response = await call(seed);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe(
+      "private, max-age=31536000, immutable",
+    );
+    expect(await response.text()).toBe(avatarSvg(seed));
+    expect(mocks.touched).not.toHaveBeenCalled();
+  });
+
+  it("cada arte de vazio tem a sua figura (as três respostas são diferentes)", async () => {
+    const bodies = await Promise.all(
+      AVATAR_ART_SEEDS.map(async (seed) => (await call(seed)).text()),
+    );
+    expect(new Set(bodies).size).toBe(AVATAR_ART_SEEDS.length);
+  });
+
+  it.each([
+    "vazio-outro",
+    "Vazio-Itens",
+    "vazio-itens-",
+  ])("404 para %s: parecido com uma arte, mas fora da lista", async (seed) => {
+    const response = await call(seed);
+    expect(response.status).toBe(404);
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
   });
 
   it("401 sem cookie: sem Location, sem cache e sem tocar o banco", async () => {

@@ -52,7 +52,17 @@ Restrições que valem sempre:
 | `warning` / `-foreground` | `#f5e0bc` / `#6a451b` | `#372d1b` / `#e4bb67` |
 | `info` / `-foreground` | `#cbe4f6` / `#1d4a72` | `#1b2a37` / `#74b1e7` |
 
-Uso do status: estados de solicitação e de passagem, sempre com texto; o ícone acompanha o selo em todas as telas, menos no cartão de Solicitações do Início (`showIcon`/`badgeIcons` desligados, decisão do dono de 2026-11-27).
+Uso do status: estados de solicitação e de passagem, sempre com texto; o ícone acompanha o selo em todas as telas, menos no cartão de Solicitações do Início (`showIcon`/`badgeIcons` desligados, decisão do dono de 2026-11-27) e nas duas seções "Solicitações abertas" da passagem, o formulário e o resumo (PD-E19, 2026-12-01).
+
+**Ação perigosa suave** (Passagem de turno refeita, T9, 2026-12-01): o excluir da observação, o "Tentar de novo" e o toast de erro usam `--danger` (fundo), `--danger-hover` (hover do `Button` `danger-soft`) e `--danger-foreground` (texto e ícone, com o valor do `--destructive` do tema). Nunca `bg-destructive/10`, que fica abaixo do AA no hover.
+
+| Token | Claro | Escuro |
+|---|---|---|
+| `danger` | `#fbe3df` | `#3a1f1b` |
+| `danger-hover` | `#f7d3cd` | `#4a2621` |
+| `danger-foreground` | `#b80000` | `#ff9393` |
+
+**Campos `surface`** (`Input` e `Textarea` com `variant="surface"`, PD-E12): 44px e 16px em toda largura, raio 16, sem borda, foco por anel de 2px na tinta do tom (`ring-2`, sem `outline-offset`). O `tone` escolhe o fundo: `accent` (padrão; sobre cartão: observação, ocorrências, recebimento, motivo), `card` (dentro de bloco `accent` ou `danger`) e `on-pastel` (no cartão amarelo: `bg-on-pastel-soft`, texto `on-pastel`, placeholder `on-highlight-muted`, anel `on-pastel`). Valores em `src/components/ui/surface-field.ts`.
 
 `destructive` foi ajustado para AA (decisão do dono, 2026-11-27): o `oklch` antigo dava menos de 4,5:1 para `text-destructive`, e o primeiro ajuste (`#d60000` / `#ff8a8a`) ainda reprovava o botão sobre o fundo da página no claro (4,04:1, o "Cancelar solicitação" de `/solicitacoes/[id]`) e os hovers (3,36–4,18:1). Os hex acima, com o fundo do botão `destructive` em `/10` → hover `/15` no claro e `/15` → hover `/18` no escuro (era `/20`; sobre o rodapé `accent/50` o `/20` dava 4,38:1), passam 4,5:1 em `text-destructive` sobre `background`, `card` e `popover` e sobre o fundo do botão em repouso **e** no hover, composto sobre `background`, sobre `card` e sobre o rodapé (`accent/50` sobre `popover`), nos dois temas. O guarda lê os percentuais da própria classe da variante (`buttonVariants`) e mede todos esses pares (tabela abaixo).
 
@@ -76,6 +86,7 @@ Só em `:root` (o `.dark` herda e o guarda confere que não as redefine). Utilit
 | `on-invite-muted` / `on-invite-soft` | `#3a2730` / `#4a2c3a` | texto e eyebrow sobre o rosa |
 | `sector-lilac` `sector-peach` `sector-sky` `sector-green` `sector-pink` | `#b3a6e6` `#f6b48f` `#8ecae6` `#a7d49b` `#f2a7c6` | cor do setor (coluna `sector.color`, `src/features/sectors/colors.ts`); **nunca ciclada** |
 | `on-pastel-success-soft` / `on-pastel-success` | `rgba(46,125,79,.22)` / `#123b27` | bloco "Confirmada" do cartão de turno (spec §6.4.1). O `#14402a` do handoff dava 4,41:1 no lilás e foi escurecido até passar |
+| `on-pastel-warning-soft` / `on-pastel-warning` | `rgba(196,120,0,.24)` / `#452b00` | bloco "Não confirmada" do resumo da passagem (PD-E9, 2026-12-01), no mesmo padrão do bloco "Confirmada" (fundo com `-soft`, tinta sem sufixo) |
 
 **Bloco "Aguardando recebimento"** (spec §6.4.1): `bg-on-pastel/10`, o `on-pastel` com 10% de opacidade (= `rgba(28,27,25,.10)`), sem token próprio; o texto é `text-on-pastel`.
 
@@ -83,7 +94,7 @@ Só em `:root` (o `.dark` herda e o guarda confere que não as redefine). Utilit
 (`0 2px 8px rgba(0,0,0,.18), 0 0 0 .5px rgba(0,0,0,.06)`, só o thumb do seletor), `shadow-drawer`
 (`20px 0 60px rgba(0,0,0,.35)`, só o drawer do celular), `shadow-menu`
 (`0 20px 50px rgba(0,0,0,.35), 0 0 0 1px var(--border)`, o popover dos filtros de Passagens; o `--line` do protótipo é o `--border` do app),
-`shadow-sheet` (`0 -20px 60px rgba(0,0,0,.35)`, a folha de filtros) e `bg-scrim`
+`shadow-sheet` (`0 -20px 60px rgba(0,0,0,.35)`, a folha de filtros), `shadow-bar` (`0 16px 40px rgba(0,0,0,.3), 0 0 0 1px var(--border)`, a barra fixa da passagem), `shadow-toast` (`0 16px 40px rgba(0,0,0,.35)`, o toast em pílula) e `bg-scrim`
 (`rgba(0,0,0,.45)`, o véu do drawer e da folha). Fora isso nada usa sombra: os cards se separam pela cor.
 
 **Exceção documentada, os fundos de avatar:** `b6e3f4`, `ffdfbf`, `ffd5dc` e `d1d4f9` ficam só em
@@ -106,6 +117,7 @@ para reimprimir). Piso nunca se afrouxa: reprovou, ajuste o token.
 | `destructive` / `background` · `card` · `popover` | 6,13 · 6,91 · 6,91 | 8,07 · 7,00 · 7,00 |
 | `destructive` sobre o fundo do botão em repouso (`/10` claro, `/15` escuro), composto em `background` · `card` · rodapé | 5,10 · 5,72 · 5,18 | 6,09 · 5,24 · 4,85 |
 | `destructive` sobre o fundo do botão no hover (`/15` claro, `/18` escuro), composto em `background` · `card` · rodapé | 4,63 · 5,19 · 4,71 | 5,71 · 4,92 · 4,56 |
+| `danger-foreground` sobre `danger` (repouso) · sobre `danger-hover` (hover) | 5,65 · 4,99 | 7,08 · 6,19 |
 
 Rodapé = `bg-accent/50` do `DialogFooter` (composto no popover) e do `CardFooter` (no card), com o alfa lido da classe de cada um (P109, 2026-11-28); o hover escuro do botão `destructive` caiu de `/20` para `/18` porque sobre o rodapé o `/20` media 4,38:1 (T3 do processo visual, 2026-11-27).
 
@@ -141,6 +153,7 @@ porque o `fillIn` supõe que o estado vence (P117).
 | `on-pastel-ink` sobre `on-pastel` | 14,99 |
 | `on-pastel` sobre `on-pastel/10` (bloco "Aguardando recebimento") em lilás · pêssego · azul · verde · rosa | 6,56 · 8,08 · 8,02 · 8,54 · 7,61 |
 | `on-pastel-success` sobre `on-pastel-success-soft` (bloco "Confirmada") em lilás · pêssego · azul · verde · rosa | 4,71 · 5,61 · 5,69 · 6,01 · 5,29 |
+| `on-pastel-warning` sobre `on-pastel-warning-soft` (bloco "Não confirmada") em lilás · pêssego · azul · verde · rosa | 5,21 · 6,36 · 6,07 · 6,52 · 6,00 |
 | o menor par sobre bloco translúcido (`on-pastel-success` sobre `on-pastel-success-soft` em lilás) | 4,71 |
 
 ## 4. Gráficos (D16, valores do klauve, inalterados no visual novo)
@@ -184,13 +197,13 @@ Base `--radius: 0.625rem`; escala `rounded-sm` … `rounded-4xl` derivada dela (
 | Elemento | Raio |
 |---|---|
 | botão, badge, seletor, thumb, switch de tema | pílula (`rounded-full`), **no app inteiro** (C-V2) |
-| `Badge size="lg"` | 26px de altura, padding horizontal 11, 12,5px/600, gap 6, ícone de 13px, sem borda (`md` é 24px; `default`, 20px) |
+| `Badge` | escala de altura: `default` 20 · `sm` 22 (padding 9, 11,5px/600, gap 5, ícone de 11px) · `md` 24 · `lg` 26 (padding 11, 12,5px/600, gap 6, ícone de 13px) · `xl` 28 (padding 12, 13px/600, gap 6, ícone de 14px); todos menos o `default` sem borda. Variante `on-pastel` (`bg-on-pastel-secondary text-on-pastel`): selo dentro de cartão colorido |
 | card `feature` | 32px (padding 32px, 22px abaixo de 860px) |
 | grupo da nav | 28px |
 | card do usuário | 24px |
 | bloco interno de card colorido | 22px |
 | linha clicável de solicitação | 18px |
-| avatar 34 / 36 / 44 / 52 / 84px | moldura 11 / 12 / 15 / 17 / 26px, padding 2,5 / 2,5 / 3 / 3 / 4px, imagem interna 9 / 10 / 12 / 14 / 22px (o protótipo vence a spec nesses valores) |
+| avatar 34 / 36 / 44 / 52 / 64 / 84px | moldura 11 / 12 / 15 / 17 / 21 / 26px, padding 2,5 / 2,5 / 3 / 3 / 3 / 4px, imagem interna 9 / 10 / 12 / 14 / 18 / 22px (o protótipo vence a spec nesses valores; o de 64 é o do vazio "sem itens" da passagem) |
 
 Celular é **abaixo de 860px** no app inteiro (`md:` e `max-md:` valem em 860px; C-V3).
 
@@ -229,6 +242,7 @@ A fonte única é `src/lib/motion.ts` (o guarda `src/app/motionUsage.test.ts` re
 | `MOTION_SPRING.press` · `knob` · `thumb` · `panel` | mola com tempo visual de 0,15 s sem sobra · 0,3 s, sobra 0,15 · 0,35 s, sobra 0,2 · 0,3 s sem sobra | aperto · knob do `ThemeSwitch` · thumb do `SectorPicker` · Sheet e gaveta |
 | `PRESS_SCALE` | 0,97 | aperto do `Button` |
 | `PRESS_SCALE_ICON` | 0,94 | aperto do botão só de ícone (o de filtros do celular, 48px): mais fundo, porque o alvo é pequeno |
+| `PRESS_SCALE_COUNTER` | 0,9 | aperto dos botões − e + do contador de quantidade (o mais fundo dos três: o alvo é só o número) |
 | `popupMotion(reduce)` | entra de escala 0,96 a partir de `--transform-origin`, com fade, pela mola `panel` (opacidade em `ENTER_FADE`); sai levando a opacidade a 0 em `EXIT` (0,18 s), que é por onde o Base UI espera antes de desmontar. Reduzido: só o fade curto, sem escala nem mola | popup do `Select` (`ui/select`) |
 | `chevronMotion(open, reduce)` | gira 180° com o popup aberto, pela mola `panel`. Reduzido: troca na hora (`duration: 0`) | chevron do `Select` |
 | deslocamentos dos presets | painel 40px · gaveta 105% · tooltip 4px e escala 0,96 | `sheetMotion`, `tooltipMotion` |

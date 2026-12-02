@@ -67,6 +67,9 @@ export function useHandoverAutosave(options: {
   save: (input: SaveFieldInput) => Promise<AdminResult<SavedField>>;
   initial: SavedMark | null;
   debounceMs?: number;
+  // Texto digitado que ainda não chegou ao motor (a observação aberta, PD-E6): só entra no aviso de
+  // saída. O status e o `hasUnsaved` continuam sendo só os da fila.
+  hasLocalDraft?: boolean;
 }): HandoverAutosave {
   const [core] = useState(() => createCore(options.initial));
   const [view, setView] = useState<View>({
@@ -195,16 +198,17 @@ export function useHandoverAutosave(options: {
     return () => window.removeEventListener("online", api.retry);
   }, [api]);
 
-  // Só avisa ao sair da página enquanto houver algo não salvo.
+  // Só avisa ao sair da página enquanto houver algo não salvo (na fila ou digitado e ainda local).
+  const warnOnLeave = view.hasUnsaved || options.hasLocalDraft === true;
   useEffect(() => {
-    if (!view.hasUnsaved) return;
+    if (!warnOnLeave) return;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = "";
     };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
-  }, [view.hasUnsaved]);
+  }, [warnOnLeave]);
 
   // Ao desmontar (trocar de turno, navegar) envia o pendente sem esperar.
   useEffect(() => {
