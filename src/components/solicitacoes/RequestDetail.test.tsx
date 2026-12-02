@@ -131,10 +131,10 @@ describe("RequestDetail", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/Rolos para a doca/)).toBeInTheDocument();
     expect(screen.getByText("Solicitada")).toBeInTheDocument();
-    expect(screen.getByText("Doca 3")).toBeInTheDocument();
-    expect(
-      screen.getByText("Ana Teste em 20/11/2026 às 09:00"),
-    ).toBeInTheDocument();
+    const data = screen.getByRole("region", { name: "Dados" });
+    expect(within(data).getByText("Ana Teste")).toBeInTheDocument();
+    expect(within(data).getByText("20/11/2026 às 09:00")).toBeInTheDocument();
+    expect(within(data).getByText("Doca 3")).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Ver todas as solicitações" }),
     ).toHaveAttribute("href", "/solicitacoes");
@@ -217,6 +217,7 @@ describe("RequestDetail", () => {
 
     await page(created.id);
     for (const name of [
+      "Dados",
       "Itens",
       "Mudar status",
       "Linha do tempo",
@@ -248,6 +249,91 @@ describe("RequestDetail", () => {
         screen.getByRole("heading", { level: 3, name }),
       ).toBeInTheDocument();
     }
+  });
+
+  it("página: a coluna principal vem antes da lateral no DOM (SC-D11) e cada seção é uma região com nome", async () => {
+    const { sector, ana } = await seed();
+    const created = await insertRequest(db, {
+      sectorId: sector.id,
+      createdBy: ana.id,
+    });
+    as("operator", sector.id, ana.id);
+
+    await page(created.id);
+
+    const regions = ["Itens", "Mudar status", "Dados", "Linha do tempo"].map(
+      (name) => screen.getByRole("region", { name }),
+    );
+    for (const [index, region] of regions.entries()) {
+      const next = regions[index + 1];
+      if (!next) continue;
+      expect(
+        region.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING,
+        `${region.getAttribute("aria-labelledby")} antes de ${next.getAttribute("aria-labelledby")}`,
+      ).toBeTruthy();
+    }
+    const ids = Array.from(document.querySelectorAll("[id]")).map(
+      (element) => element.id,
+    );
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it("página: o avatar de 'Criada por' vem da rota, pelo id de quem criou", async () => {
+    const { sector, ana } = await seed();
+    const created = await insertRequest(db, {
+      sectorId: sector.id,
+      createdBy: ana.id,
+    });
+    as("operator", sector.id, ana.id);
+
+    await page(created.id);
+
+    const data = screen.getByRole("region", { name: "Dados" });
+    expect(data.querySelector("img")).toHaveAttribute(
+      "src",
+      `/api/avatar/v1/${ana.id}`,
+    );
+  });
+
+  it("página do admin: o setor vem com a bolinha na cor do setor", async () => {
+    const sector = await insertSector(db, "Setor Cor", { color: "green" });
+    const ana = await insertUser(db, {
+      role: "operator",
+      sectorId: sector.id,
+      name: "Ana Teste",
+    });
+    const created = await insertRequest(db, {
+      sectorId: sector.id,
+      createdBy: ana.id,
+    });
+    as("admin", sector.id, "admin-1");
+
+    await page(created.id);
+
+    const data = screen.getByRole("region", { name: "Dados" });
+    expect(within(data).getByText("Setor Cor")).toBeInTheDocument();
+    expect(data.querySelector("dd > span[aria-hidden]")).toHaveClass(
+      "bg-sector-green",
+    );
+  });
+
+  it("Sheet: Dados em bloco (sem região nem h2), '{nome} em {data}' num nó e o setor só para o admin", async () => {
+    const { sector, ana } = await seed();
+    const created = await insertRequest(db, {
+      sectorId: sector.id,
+      createdBy: ana.id,
+    });
+    as("operator", sector.id, ana.id);
+
+    await sheet(created.id);
+
+    const dialog = screen.getByRole("dialog");
+    expect(
+      within(dialog).getByText("Ana Teste em 20/11/2026 às 09:00"),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByRole("region", { name: "Dados" })).toBeNull();
+    expect(within(dialog).queryByRole("heading", { name: "Dados" })).toBeNull();
+    expect(within(dialog).queryByText("Setor")).toBeNull();
   });
 
   it("destino digitado ('Outro') mostra o rótulo de outro destino", async () => {

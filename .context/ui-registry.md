@@ -1551,7 +1551,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** o detalhe da solicitação: a página completa `/solicitacoes/[id]` e o conteúdo do Sheet do detalhe rápido.
 - **Como funciona:** server component async, `variant="page" | "sheet"`. `page`: título `<h1>` "Solicitação para {destino}", seções `h2`, o cabeçalho `RequestPageHeader` (o link "Ver todas as solicitações" em pílula de 44, os selos de 30, o texto de dias no status, a descrição e o aviso de setor inativo), `notFound()` para id malformado, inexistente ou de outro setor. `sheet`: título pelo `SheetTitle`, seções `h3`, link `<a href>` "Abrir página completa" (navegação de documento: uma navegação no cliente para a mesma URL seria interceptada de novo), e o estado "Solicitação não encontrada." dentro do Sheet (um `notFound()` no slot derrubaria a tela). Mostra o aviso `ReadOnlySectorNotice` em setor inativo, propriedades (`<dl>`: status e selo de parada, setor só para o admin, destino, quem criou, origem com link para a passagem), itens com quantidade e unidade, "Mudar status" (só com `canMove`), linha do tempo e comentários; "Ver comentários anteriores" é sempre `<a href>` e some no teto de 500.
 - **Usa:** `getRequestDetail`, `RequestStatusBadge`, `StaleBadge`, `RequestStatusActions`, `RequestTimeline`, `RequestComments`, `ReadOnlySectorNotice`, `formatDateAtTimeBR`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 12). 2026-11-25 — Fase 5 (Tarefa 1, P48): "Criada por {nome} em {data} às {hora}" vem de `formatDateAtTimeBR` (a cópia local `dateAndTime` saiu; o texto é o mesmo). 2026-11-26 — Fase 6 (Tarefa 7, P12): "Ver todas as solicitações" ganha `max-md:inline-flex max-md:min-h-11 max-md:items-center` (era 159x20 no celular). 2026-12-02 — Solicitação completa refeita (Task 10, SF-E2): a página monta o `RequestPageHeader`; a linha "Status" da `<dl>` e o aviso de setor inativo saem do corpo da página (o selo e o aviso subiram para o cabeçalho). O preview segue como antes até a Task 17; o corpo vira a constante `content`, que a Task 11 troca pelo `RequestDetailBody`.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 12). 2026-11-25 — Fase 5 (Tarefa 1, P48): "Criada por {nome} em {data} às {hora}" vem de `formatDateAtTimeBR` (a cópia local `dateAndTime` saiu; o texto é o mesmo). 2026-11-26 — Fase 6 (Tarefa 7, P12): "Ver todas as solicitações" ganha `max-md:inline-flex max-md:min-h-11 max-md:items-center` (era 159x20 no celular). 2026-12-02 — Solicitação completa refeita (Task 10, SF-E2): a página monta o `RequestPageHeader`; a linha "Status" da `<dl>` e o aviso de setor inativo saem do corpo da página (o selo e o aviso subiram para o cabeçalho). O preview segue como antes até a Task 17; o corpo vira a constante `content`, que a Task 11 troca pelo `RequestDetailBody`. 2026-12-02 — F (Task 11): a página monta o RequestPageHeader e o RequestDetailBody (duas colunas, cartões panel); Dados, Itens e a linha do tempo da lateral vêm de RequestData, RequestItems e PanelSection; o Sheet usa RequestData e RequestItems com layout sheet (o status do Sheet fica provisório até a Task 17).
 
 ### RequestPageHeader
 - **Status:** ✅ pronto (2026-12-02)
@@ -1560,6 +1560,30 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Como funciona:** `{ backHref, status, stale, daysInStatus, title, description, readOnly }`. `<header data-slot="request-page-header">` com padding `20 0 36` (`8 0 24` no celular) e gap 18: (1) "Ver todas as solicitações", pílula de 44 (`buttonVariants` `surface` + `pill-sm`, padding `0 18 0 12`, `ArrowLeft` 16 `aria-hidden`); (2) o bloco de `max-w-[880px]` e gap 14, com a linha de status (`flex-wrap`, gap 6: `RequestStatusBadge size="2xl"`, `StaleBadge size="2xl"` só com `stale` e `statusAgeLabel(daysInStatus)` em Geist Mono 13 `--muted-foreground` com `ml-1`), o `h1` (Satoshi 900, 60 com a área útil de 900 ou mais, 48 abaixo, 36 abaixo de 860 de viewport: `@container/main` e `max-md:`, nunca largura lida em JS; line-height 1, `-0.035em`, `text-balance`, `break-words`) e a descrição (18, 16,5 no celular, line-height 1,55, `pre-wrap`, `break-words`, `text-pretty`); (3) com `readOnly`, o `ReadOnlySectorNotice` da D dentro de um `div` de `max-w-[880px]` (SF-D2: a peça compartilhada com a passagem não muda).
 - **Usa:** `buttonVariants`, `RequestStatusBadge`, `StaleBadge`, `ReadOnlySectorNotice`, `statusAgeLabel`.
 - **Histórico:** 2026-12-02 — criado na Solicitação completa refeita (Task 10, SF-E2, SF-E3, SF-D2).
+
+### RequestDetailBody
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/solicitacoes/RequestDetailBody.tsx`
+- **Propósito:** o corpo da página da solicitação: a grade de duas colunas e a ordem do celular (SF-E4).
+- **Como funciona:** servidor, sem estado. Recebe cinco fatias (`actions` nulo sem permissão de mover, `data`, `items`, `timeline`, `comments`) e as põe em cartões `Card variant="panel"`. Com 940 de área útil (`@min-[940px]/main:`, o `@container/main` do layout do app; nenhuma largura lida em JS) vira `minmax(0,1fr) 380` com gap 16, `items-start`: a principal (Itens, Comentários) e a lateral sticky (`top-6`, `max-height: calc(100dvh - 48px)`, rolagem interna: Mudar status, Dados, Linha do tempo). Abaixo, uma coluna com gap 12 (16 de 860 em diante): os dois wrappers são `display: contents` e o `order` 1 a 5 de cada cartão põe a ordem Mudar status, Dados, Itens, Linha do tempo, Comentários; no DOM e no foco a principal vem primeiro (SC-D11). Exporta também `PanelSection`: a região com nome pelo `h2` (24 `main` ou 22 `side`, Satoshi 900 `-0.02em`), com um `aside` opcional à direita pela linha de base.
+- **Usa:** `Card` (`panel`).
+- **Histórico:** 2026-12-02 — criado na F (Task 11).
+
+### RequestData
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/solicitacoes/RequestData.tsx`
+- **Propósito:** os Dados da solicitação (setor, destino, quem criou, origem) nas duas peles.
+- **Como funciona:** servidor. `layout="page"`: região "Dados" (`h2` `sr-only`) com um `dl` em coluna (gap 16): `dt` Geist Mono 11 maiúsculo, `dd` 15,5; Setor só com `showSector` (o admin), com a bolinha de 9 na cor do setor (`SECTOR_COLOR_BG[sectorColor]`); Criada por com o `UserAvatar` 40 a −3° (`avatarUrl(createdById)`), o nome (Satoshi 700) e a data (Geist Mono 12,5) em nós separados; Origem em bloco `accent` raio 18 com `Clipboard` (alvo de 44 no celular). `layout="sheet"`: um `dl` em bloco `accent` raio 24, grade `auto minmax(0,1fr)`, bolinha de 8, `UserAvatar` 30 com `avatarTilt(detail.id)` e "{nome} em {data}" num nó só, Origem como link sublinhado. O status não está aqui (vive no cabeçalho da página e na barra do preview).
+- **Usa:** `UserAvatar`, `avatarUrl`, `avatarTilt`, `SECTOR_COLOR_BG`, `destinationLabel`, `formatDateAtTimeBR`, `handoverHref`.
+- **Histórico:** 2026-12-02 — criado na F (Task 11).
+
+### RequestItems
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/solicitacoes/RequestItems.tsx`
+- **Propósito:** os itens da solicitação nas duas peles.
+- **Como funciona:** servidor. `layout="page"`: `PanelSection` com `h2` 24 e "N itens" (`itemCountLabel`, Geist Mono 13) à direita; lista `accent` raio 22 com linhas de margem 18 e padding 14 (separador `border` a partir da 2ª); nome 15,5, quantidade Satoshi 900 20 `tabular-nums` e unidade Geist Mono 12 num `span` só (o texto "12 rolo" é um nó acessível). `layout="sheet"`: `h3` Satoshi 700 19 e linhas de margem 16 e padding 12 com "{qtd} {unidade}" Satoshi 700. Vazio: "Nenhum item." nas duas.
+- **Usa:** `PanelSection`, `formatQuantity`, `itemCountLabel`.
+- **Histórico:** 2026-12-02 — criado na F (Task 11).
 
 ### RequestSheet
 - **Status:** ✅ pronto (2026-11-24)
