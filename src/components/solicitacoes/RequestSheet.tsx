@@ -1,7 +1,7 @@
 "use client";
 
 import { useParams, useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent } from "@/components/ui/sheet";
@@ -32,7 +32,6 @@ const PANEL_CLASS = cn(
 // antes de a navegação terminar, que tirariam a pessoa da tela de baixo.
 export function RequestSheet({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const { id } = useParams<{ id?: string }>();
   const isMobile = useIsMobile();
   const closing = useRef(false);
   const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
@@ -86,17 +85,31 @@ export function RequestSheet({ children }: { children: ReactNode }) {
               Fechar
             </SheetClose>
           </div>
-          {/* `key` por id: abrir outra solicitação volta o corpo ao topo; o mesmo id (o
-              router.refresh depois de mover) mantém a rolagem e o rascunho (SF-E24). */}
-          <div
-            key={id ?? ""}
-            data-slot="request-sheet-body"
-            className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto px-5 pt-1 pb-7"
-          >
-            {children}
-          </div>
+          {/* `useParams` lê dado de runtime: fora de um Suspense travaria o prerender da rota. O
+              fallback é o mesmo corpo, sem a `key`. */}
+          <Suspense fallback={<SheetBody>{children}</SheetBody>}>
+            <KeyedSheetBody>{children}</KeyedSheetBody>
+          </Suspense>
         </StatusSlotContext.Provider>
       </SheetContent>
     </Sheet>
   );
+}
+
+const BODY_CLASS =
+  "flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto px-5 pt-1 pb-7";
+
+function SheetBody({ children, id }: { children: ReactNode; id?: string }) {
+  return (
+    <div key={id ?? ""} data-slot="request-sheet-body" className={BODY_CLASS}>
+      {children}
+    </div>
+  );
+}
+
+// `key` por id: abrir outra solicitação volta o corpo ao topo; o mesmo id (o router.refresh depois
+// de mover) mantém a rolagem e o rascunho (SF-E24).
+function KeyedSheetBody({ children }: { children: ReactNode }) {
+  const { id } = useParams<{ id?: string }>();
+  return <SheetBody id={id}>{children}</SheetBody>;
 }
