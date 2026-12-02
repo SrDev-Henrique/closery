@@ -425,7 +425,9 @@
   `env` do `playwright.config.ts`. Nunca adicione `DATABASE_URL` real como secret do CI para
   testes.
 - **Cache:** `~/.bun/install/cache` e `~/.cache/ms-playwright` pela hash do `bun.lock`;
-  `.next/cache` pela hash de `bun.lock` + `src/**` + `next.config.ts`.
+  `.next/cache` pela hash de `bun.lock` + `src/**` + `next.config.ts`, **só pela chave exata** (sem `restore-keys`).
+  O `.next/cache` guarda o cache do Turbopack do `next build` (`.next/cache/turbopack`); restaurado de outra versão do
+  `src`, ele gerou um build com o CSS sem o token novo `--column`, e o E2E de estilo computado quebrou (PR #20).
 - **Linux pega o que o Windows esconde:** caminho de import com caixa errada passa no Windows e
   quebra no CI. Se o CI falhar e local passar, desconfie primeiro disso.
 
