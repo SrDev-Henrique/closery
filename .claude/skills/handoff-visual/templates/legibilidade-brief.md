@@ -1,8 +1,9 @@
-# Legibilidade do visual de `<slug>` (`feat/visual-<slug>`, <data>)
+# Legibilidade do PR de `<tela>` do lote `<slug>` (`feat/visual-<slug>-<tela>`, <data>)
 
-Você conduz o passe de legibilidade: as telas da branch e as vizinhas que uma mudança global tocou (toast, Dialog,
+Você conduz o passe de legibilidade de um PR: as telas dele e as vizinhas que uma mudança global tocou (toast, Dialog,
 tokens, primitivos) precisam continuar legíveis, nos dois temas e nas três larguras. Layout antigo não é defeito: ele
-vai para a lista "Só layout antigo".
+vai para a lista "Só layout antigo". Num lote de uma tela só, `<tela>` é o próprio `<slug>` e a branch é
+`feat/visual-<slug>`.
 
 ## Ambiente
 
@@ -15,7 +16,7 @@ O mesmo do pixel (`templates/pixel-brief.md`, "Ambiente"), com o estado rico: `b
 bun run visual:audit --screen=legibilidade --out=visual-<slug> --only=<telas> --themes=dark,light --sizes=1440x900,390x844
 ```
 
-- `<telas>`: as da branch e as vizinhas (`<lista>`); tela nova entra em `scripts/visual/screens/legibilidade.mjs`, com
+- `<telas>`: as do PR e as vizinhas (`<lista>`); tela nova entra em `scripts/visual/screens/legibilidade.mjs`, com
   `extraWidths: [820]` onde há tabela ou lista (a 820 vem de lá; repetida no `--sizes`, a captura sairia duas vezes).
 - O `audit` não semeia: o estado é o que estiver no banco (o `geral:rico` acima).
 - O `audit.json` aponta: texto abaixo de 4,5:1 (3:1 no texto grande) contra o fundo efetivo, alvo menor que 44px abaixo
@@ -32,7 +33,8 @@ bun run visual:audit --screen=legibilidade --out=visual-<slug> --only=<telas> --
 
 ## Saída
 
-`.git/sdd/visual-<slug>/legibilidade.md`:
+`.git/sdd/visual-<slug>/legibilidade-<tela>.md` (num PR de duas telas P juntas, `legibilidade-<tela>.md` da primeira, com
+as duas dentro):
 
 | Tela | Defeito | Commit |
 |---|---|---|

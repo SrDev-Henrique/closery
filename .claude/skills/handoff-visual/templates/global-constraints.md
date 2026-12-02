@@ -1,6 +1,8 @@
-# Global Constraints: visual de `<slug>` (branch `feat/visual-<slug>`, base `<base>`, <data>)
+# Global Constraints: visual do lote `<slug>` (branches `feat/visual-<slug>-<tela>`, base `<base>`, <data>)
 
-Vão no cabeçalho do plano e em todo brief. Adapte as linhas marcadas com `<...>` e apague o que não vale para a tela.
+Vão no cabeçalho do plano; os briefs apontam este arquivo (`.git/sdd/visual-<slug>/global-constraints.md`) em vez de
+colar o bloco. A branch é por tela (`feat/visual-<slug>-<tela>`; num lote de uma tela, `feat/visual-<slug>`). Adapte as
+linhas marcadas com `<...>` e apague o que não vale para o lote.
 
 ## Global Constraints
 
@@ -19,7 +21,7 @@ Vão no cabeçalho do plano e em todo brief. Adapte as linhas marcadas com `<...
   (`test/motion.tsx`), com o primeiro quadro, um valor no meio e o fim. O comportamento vem da variante da ArcUI listada
   no §23, nunca o estilo nem os valores dela.
 - Os cortes de layout são de **área útil** (`@container/main`, invólucro sem padding; a área útil inclui o padding de
-  40px). Cortes desta tela: `<cortes>`.
+  40px). Cortes de cada tela: `<tela>`: `<cortes>`.
 - A Satoshi mora fora do git (`bun run fonts` no `predev`/`prebuild`).
 - Avatar gerado no servidor (semente = id do usuário), por mapa deduplicado; id anulável nunca vira semente vazia.
 - Pessoas e textos: só Ana Teste, Bruno Teste, Carla Teste e Diego Teste e o vocabulário de `scripts/visual/vocabulary.mjs`, em teste,
@@ -39,7 +41,14 @@ Vão no cabeçalho do plano e em todo brief. Adapte as linhas marcadas com `<...
 - Pílula e selo vão sem borda transparente (`border-0` no tamanho).
 - Fundo de estado dentro de `card` é `accent` (`muted` = `card` na paleta; `src/app/mutedBackground.test.ts`).
 - Foco por contorno, com `outline-none` na base, leva `focus-visible:outline-solid`. Foco, contraste e tamanho se
-  provam por estilo computado (E2E, `measure` ou `probe`).
+  provam por estilo computado (E2E, `measure` ou `probe`); a classe só vale como prova onde ela é o contrato (a lista
+  da constraint seguinte).
+- Teste que prova o efeito: o teste de componente afirma papel, nome acessível, estado (`aria-*`, `data-state`), texto,
+  ordem no DOM, chamada de callback ou de action, navegação e erro mostrado. A asserção de classe (`toHaveClass`,
+  `className` contém, `class=`) só vale onde a classe é o contrato: token proibido e cor crua (os guardas), o ramo de
+  movimento reduzido, `accent` no lugar de `muted` dentro de `card` e o mapa variante → classe de um primitivo de
+  `src/components/ui`, uma vez por variante. Medida e espaçamento ficam com o pixel. Nada se corta da profundidade
+  mínima (`code-standards.md §7`).
 - Contraste medido sobre cada fundo real da peça e nos estados hover, active e disabled.
 - Página nova em `src/app/(app)` ganha a página nula do slot `@detalhe` no mesmo caminho, com os mesmos nomes de parâmetro; nenhum catch-all no slot (`library-docs.md §1` e `§14`). Se for linkada com buscas diferentes, entra no `PATHS` do `e2e/prefetch.spec.ts`.
 
