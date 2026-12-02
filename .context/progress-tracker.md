@@ -11,8 +11,11 @@
 
 ## ▸ Próximo passo
 
-- **2026-12-01 — Passo 4 segue pela E (Solicitações), na branch `feat/visual-solicitacoes-refeita`, depois do merge do
-  PR #18 (a D refeita).** Etapa 0 da skill `/handoff-visual` em andamento; fecha a parte da E na P122.
+- **2026-12-02 — A E (Solicitações refeita, passo 4) está pronta na branch `feat/visual-solicitacoes-refeita`** (spec e
+  plano de 2026-12-01): 20 tarefas, pixel, legibilidade, revisão final com as correções e os documentos. Fecha a P46, a
+  P50 e a P56, os itens 1 e 2 da P61 e a parte da E na P122; as pontas soltas estão na P131. Falta o portão e o merge pelo
+  dono; depois do merge, a F (Solicitação completa) começa da `main`, pela skill `/handoff-visual`, com o desenho do
+  diálogo "Nova solicitação" mostrado ao dono antes (T19).
 - **2026-12-01 — A D (Passagem de turno refeita, passo 4) mergeada no PR #18**, na branch
   `feat/visual-passagem-de-turno-refeita` (spec e plano de 2026-12-01). Fecha a P121; as pontas soltas são a P128, a
   P129 e a P130. Falta o portão e o merge pelo dono; depois do merge, a E (Solicitações) começa da `main`, pela skill
@@ -212,12 +215,12 @@ Feitos por outra ferramenta e mergeados com o título "Visual novo", sem spec, p
   Preenchendo pela metade; o Resumo, o Corrigir e o Corrigir com motivo do handoff não foram feitos. As regressões
   foram corrigidas no hotfix de 2026-11-30; o resto é a P121, que a D refeita fecha (branch
   `feat/visual-passagem-de-turno-refeita`, spec de 2026-12-01)
-- 🟡 E Solicitações (PR #12; refeita na branch `feat/visual-solicitacoes-refeita` desde 2026-12-01): não redesenhada, só o `h1` pelo `PageHero`; o colapso dos filtros (regressão) foi
-  desfeito no hotfix. Refazer pela skill (P122)
+- ✅ E Solicitações, refeita (seção abaixo; PR #12 original, que só trocou o `h1` pelo `PageHero`): branch
+  `feat/visual-solicitacoes-refeita`, spec de 2026-12-01; falta o portão e o merge pelo dono (P122 segue aberta por F e G)
 - ⬜ F Solicitação completa (PR #13): não redesenhada; entraram só o seed e a configuração de medição (P122, P123)
 - ⬜ G Dashboard (PR #14): não redesenhado; entraram só o seed, a configuração e o `VISUAL_NOW` no `src/` (P122, P123)
 
-### Passagem de turno refeita (passo 4, branch `feat/visual-passagem-de-turno-refeita`, 2026-12-01) · 🟡
+### Passagem de turno refeita (passo 4, branch `feat/visual-passagem-de-turno-refeita`, 2026-12-01) · ✅
 
 Spec `docs/superpowers/specs/2026-12-01-visual-passagem-de-turno-refeita-design.md`, plano
 `docs/superpowers/plans/2026-12-01-visual-passagem-de-turno-refeita.md`; fecha a P121.
@@ -234,6 +237,28 @@ Spec `docs/superpowers/specs/2026-12-01-visual-passagem-de-turno-refeita-design.
 - ✅ Documentos: pendências, registro de componentes, tokens, regras (2.7), library-docs, architecture (PD-D1, PD-E1 a PD-E19) e a spec
 - ✅ Portão: `check-types` e `lint` limpos; Vitest 7238 testes em 448 arquivos (em seis partes; a soma bate com o `git ls-files` dos testes); E2E 115 passed com o build de produção; `build` verde; `visual:names --range=main...HEAD` limpo; nenhum arquivo do handoff no git (2026-12-01)
 - ✅ PR #18 mergeado pelo dono (2026-12-01); a E começou
+
+### Solicitações refeita (passo 4, branch `feat/visual-solicitacoes-refeita`, 2026-12-01 a 2026-12-02) · 🟡
+
+Spec `docs/superpowers/specs/2026-12-01-visual-solicitacoes-refeita-design.md`, plano
+`docs/superpowers/plans/2026-12-01-visual-solicitacoes-refeita.md` (20 tarefas); fecha a P46, a P50, a P56 e os itens 1 e 2
+da P61, e a parte da E na P122.
+
+- ✅ Refactors e fundação: `StatusCircle`, `RequestGroupSection variant` e `DateRangeField maxDays` extraídos sem mudar o desenho; tokens `--column` e `--shadow-card` (com a ponte `--card-shadow`), `UserAvatar` 26, `Segmented` em modo link com ícone, `ChipGroup size`, `SwitchRow`, `FilterSheet width="wide"` e `FiltersButton variant="pill"`
+- ✅ Dados e funções puras: `createdById`, `sectorColor`, Tabela com 20 por página, destino por existência (P56) e `sectorName` do item; `filterOptions`, `activeFilters`, `applyMove` no fim da coluna truncada (SD-D1, P46) e `cancelledSummary`
+- ✅ Escopo e busca: `RequestsScope` otimista (filtro na hora por `router.replace`, lista a .6), `RequestSearch` com pausa de 300 ms e `ActiveFilterChips`
+- ✅ Cabeçalho e sheet: `PageHero` com "Nova solicitação" (`trigger="hero"`), seletor de setor `fit`, seletor de visão por links com as notas, `RequestFiltersSheet` e `RequestFiltersBar` (sai o `RequestFiltersForm`)
+- ✅ Quadro com arrasto e "Desfazer": trilho de CSS com snap, coluna `--column`, cartão novo, `useBoardDrag` (só atalho; o drop confere o id) e o toast com "Desfazer"
+- ✅ Lista (grupos em cartão com `RequestListGroup`, avatar 44, "Mover para…" de 42) e Tabela (grade de `div` com papéis de tabela, 20 por página, numerada)
+- ✅ Vazios e esqueleto no layout novo (`EmptyCard`, `vazio-lilac`)
+- ✅ Seed e configuração visual (as 76 solicitações do protótipo no mundo do seed, o Box 7 inativo, a reativação dos destinos) e as cópias do protótipo
+- ✅ E2E: 134 casos verdes depois das 20 tarefas, com o toque a 390, a hidratação, o foco e o contorno do arrasto por estilo computado e a página sem rolagem horizontal em quatro larguras
+- ✅ Pixel: os pares onde ordem e cores de status não entram ficaram entre 0,004% e 0,43%; os demais entre 0,6% e 17,8%, quase tudo a ordem das colunas (SD-D2) e as cores de status (T10); Passagens e Início sem piora (o maior aumento, de 0,023% para 0,040%)
+- ✅ Legibilidade: 86 capturas (1440, 820 e 390, nos dois temas) com um defeito real, a página rolando na horizontal no Quadro (`sr-only` absoluto sem `relative` no trilho), corrigido em `65d433c`; o resto são falsos positivos explicados
+- ✅ Revisão final em três lentes e correções: o drop confere o id do `dataTransfer`, o "Desfazer" fecha ao desmontar, `motion-reduce` nas transições do cartão e da coluna, e o E2E da sombra; o resto virou a P131
+- ✅ Documentos: pendências, registro de componentes, tokens, regras (arrastar é só atalho, filtro na hora, contêiner `relative`), library-docs, architecture (SD-D1, SD-D2, SE-E1 a SE-E23) e a spec
+- ⬜ Portão (o controlador roda e escreve os números)
+- ⬜ Merge pelo dono; depois, a F
 
 ## Hotfix das regressões das telas (2026-11-30) · ✅
 
@@ -308,3 +333,4 @@ Plano em `docs/superpowers/plans/2026-12-01-ambiente-medicao.md`; os ids (PA-11,
 - **2026-12-01** — Passo 3, fechamento de Passagens (branch `feat/visual-passagens-fechamento`, P120): peças compartilhadas, escopo otimista dos filtros, rota de avatar, paginação numerada, correção do #418 (P125), pixel em 0,02 a 0,05% (desktop), revisão final em três lentes e documentos. Aguarda o merge do dono; o passo 4 refaz D, E, F e G, uma por vez. Pontas soltas na P127.
 - **2026-12-01** — PRs #16 (ambiente de medição) e #17 (fechamento de Passagens) mergeados. Passo 4 aberto pela D: a Passagem de turno refeita pela skill `handoff-visual` (`feat/visual-passagem-de-turno-refeita`), com a spec de 2026-12-01 no lugar da de 2026-11-29; o dono tirou da lista de nomes o termo do selo "Era outra obs." (texto de interface do README).
 - **2026-12-01** — Passagem de turno refeita (D, passo 4, `feat/visual-passagem-de-turno-refeita`): os quatro estados pelo handoff, as peças para E, F e G, o pixel (maior par em 0,727%) e a legibilidade sem defeito novo, a revisão final com as correções e os documentos. P121 resolvida; P128, P129 e P130 abertas. Falta o portão e o merge pelo dono; a E começa da `main` depois dele.
+- **2026-12-02** — Solicitações refeita (E, passo 4, `feat/visual-solicitacoes-refeita`): `/solicitacoes` pelo handoff #4 (busca sempre visível e filtros num sheet que aplica na hora, Quadro com arrastar e "Desfazer", Lista em grupos, Tabela numerada), as peças para F e G, o pixel, a legibilidade (um defeito real corrigido), a revisão final com as correções e os documentos. P46, P50 e P56 resolvidas; P131 aberta. Falta o portão e o merge pelo dono; a F começa da `main` depois dele.
