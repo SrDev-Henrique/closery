@@ -1927,3 +1927,56 @@ describe("leitura das classes do HTML estático (P109)", () => {
     expect(() => groupName(["group/a", "group/b"])).toThrow("achei 2");
   });
 });
+
+// ---------------------------------------------------------------- contraste: SwitchRow
+/**
+ * `SwitchRow` ("Só as paradas", Solicitações refeita, Task 6): o rótulo, a descrição e o ícone são texto
+ * sobre a linha `accent` (4,5:1); o botão e o trilho ligado são componente de interface (3:1, WCAG
+ * 1.4.11). O trilho desligado (`seg` sobre `accent`, 1,07 claro / 1,18 escuro) é decorativo: o estado
+ * é carregado pelo botão desligado sobre a linha e sobre o trilho.
+ */
+const SWITCH_ROW_PAIRS: readonly (readonly [string, string, number, string])[] =
+  [
+    ["foreground", "accent", TEXT_MIN, "o rótulo sobre a linha"],
+    ["muted-foreground", "accent", TEXT_MIN, "a descrição sobre a linha"],
+    ["warning-foreground", "accent", TEXT_MIN, "o ícone sobre a linha"],
+    [
+      "muted-foreground",
+      "accent",
+      NON_TEXT_MIN,
+      "o botão desligado sobre a linha",
+    ],
+    [
+      "muted-foreground",
+      "seg",
+      NON_TEXT_MIN,
+      "o botão desligado sobre o trilho desligado",
+    ],
+    [
+      "warning-foreground",
+      "accent",
+      NON_TEXT_MIN,
+      "o trilho ligado sobre a linha",
+    ],
+    [
+      "card",
+      "warning-foreground",
+      NON_TEXT_MIN,
+      "o botão ligado sobre o trilho ligado",
+    ],
+  ];
+
+for (const [theme, selector] of THEMES) {
+  describe(`contraste do SwitchRow — tema ${theme}`, () => {
+    it.each(SWITCH_ROW_PAIRS)("%s sobre %s (≥%s): %s", (fg, bg, min) => {
+      const ratio = contrast(
+        solid(readToken(css, selector, fg), fg),
+        solid(readToken(css, selector, bg), bg),
+      );
+      expect(
+        ratio,
+        `${fg} sobre ${bg}: ${ratio.toFixed(2)}:1`,
+      ).toBeGreaterThanOrEqual(min);
+    });
+  });
+}

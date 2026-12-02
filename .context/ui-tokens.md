@@ -246,4 +246,5 @@ A fonte única é `src/lib/motion.ts` (o guarda `src/app/motionUsage.test.ts` re
 | `PRESS_SCALE_COUNTER` | 0,9 | aperto dos botões − e + do contador de quantidade (o mais fundo dos três: o alvo é só o número) |
 | `popupMotion(reduce)` | entra de escala 0,96 a partir de `--transform-origin`, com fade, pela mola `panel` (opacidade em `ENTER_FADE`); sai levando a opacidade a 0 em `EXIT` (0,18 s), que é por onde o Base UI espera antes de desmontar. Reduzido: só o fade curto, sem escala nem mola | popup do `Select` (`ui/select`) |
 | `chevronMotion(open, reduce)` | gira 180° com o popup aberto, pela mola `panel`. Reduzido: troca na hora (`duration: 0`) | chevron do `Select` |
+| `knobTransition(reduce)` | a mola `knob`; reduzido: troca na hora (`duration: 0`) | botão do `SwitchRow` |
 | deslocamentos dos presets | painel 40px · gaveta 105% · tooltip 4px e escala 0,96 | `sheetMotion`, `tooltipMotion` |

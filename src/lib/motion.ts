@@ -95,6 +95,15 @@ export function pendingTransition(reduce: boolean): Transition {
     : { duration: MOTION_DURATION.fast, ease: MOTION_EASE.out };
 }
 
+/**
+ * A troca do botão do `SwitchRow`: a mola `knob` (a do `ThemeSwitch`); com movimento reduzido o botão
+ * chega na hora, sem mola. O componente não escreve `duration` nem mola: os números moram aqui
+ * (guarda `src/app/motionUsage.test.ts`).
+ */
+export function knobTransition(reduce: boolean): Transition {
+  return reduce ? { duration: 0 } : MOTION_SPRING.knob;
+}
+
 /** Os valores que um `m.*` recebe em `initial` e nos alvos (só transformação e opacidade). */
 export type MotionValues = {
   x?: string | number;

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   COLOR_FADE,
   chevronMotion,
+  knobTransition,
   MOTION_DEFAULT_TRANSITION,
   MOTION_DURATION,
   MOTION_EASE,
@@ -275,5 +276,18 @@ describe("a área pendente (lista e paginação esperando o servidor)", () => {
 
   it("com movimento reduzido a opacidade troca na hora, sem tween", () => {
     expect(pendingTransition(true)).toEqual({ duration: 0 });
+  });
+});
+
+describe("knobTransition (o botão do SwitchRow)", () => {
+  it("é a mola knob, dentro do teto de movimento", () => {
+    expect(knobTransition(false)).toBe(MOTION_SPRING.knob);
+    expect(MOTION_SPRING.knob.visualDuration).toBeLessThanOrEqual(
+      MOTION_MAX_SECONDS,
+    );
+  });
+
+  it("com movimento reduzido o botão chega na hora, sem mola", () => {
+    expect(knobTransition(true)).toEqual({ duration: 0 });
   });
 });
