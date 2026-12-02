@@ -6,8 +6,8 @@ revisão do código, `git show` e `git diff`).
 ## Entrada
 
 - O texto da tarefa: `docs/superpowers/plans/<data>-visual-<slug>.md`, `### Task <N>`.
-- A spec: `docs/superpowers/specs/<data>-visual-<slug>-design.md`; as Global Constraints:
-  `.git/sdd/visual-<slug>/global-constraints.md`.
+- A spec: `docs/superpowers/specs/<data>-visual-<slug>-design.md`. As Global Constraints ficam em
+  `.git/sdd/visual-<slug>/global-constraints.md`: leia o arquivo; o bloco não vem colado aqui.
 - O diff: `.git/sdd/visual-<slug>/review-task-<N>.diff` (commits, stat e diff de `<antes>..<depois>`).
 - O relatório do implementador: `.git/sdd/visual-<slug>/task-<N>-report.md`.
 
@@ -35,6 +35,14 @@ revisão do código, `git show` e `git diff`).
 - Nenhuma cor literal em `.tsx`.
 - Foco, contraste e tamanho provados por estilo computado (`probe`, `measure` ou E2E); teste que só confere a string da
   classe não basta.
+- Asserção de classe (`toHaveClass`, `className`, `class=`) só onde a classe é o contrato: token proibido e cor crua,
+  o ramo de movimento reduzido, `accent` no lugar de `muted` dentro de `card` e o mapa variante → classe de um primitivo
+  de `src/components/ui`. Em outro lugar, peça a prova do efeito (papel, nome, estado, texto, ordem, chamada,
+  navegação, erro mostrado).
+- Numa tarefa de nível **Padrão**: todos os testes da lista do plano estão lá e provam o efeito (não só a string de uma
+  classe); o código segue a tarefa molde citada em "Como a Task <X>"; as decisões do relatório que o plano não fixou
+  são aceitáveis.
+- A revisão roda só os testes tocados pela tarefa (e os guardas acima), nunca a suíte inteira.
 - Contraste de cada peça nova ou mudada medido sobre cada fundo real (`background`, `card`, `accent`, pastel) e nos
   estados hover, active e disabled.
 - As armadilhas do Tailwind 4 e do twMerge:
