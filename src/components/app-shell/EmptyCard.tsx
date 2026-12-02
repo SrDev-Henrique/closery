@@ -26,6 +26,14 @@ const LAYOUT = {
     title: "text-[28px] leading-[1.1]",
     description: "leading-[normal]",
   },
+  // O vazio de Solicitações (README §9, medido no protótipo): o mesmo cartão, com a coluna de texto de
+  // 560 no máximo e a descrição em 1,5 (22,5px), não em `normal`.
+  relaxed: {
+    outer: "gap-4 p-8 max-md:p-5.5",
+    text: "max-w-[560px] gap-1.5",
+    title: "text-[28px] leading-[1.1]",
+    description: "leading-[1.5] text-pretty",
+  },
   compact: {
     outer: "gap-3.5 px-8 py-7 max-md:p-5.5",
     text: "gap-2.5",
@@ -45,6 +53,11 @@ type EmptyCardProps = {
   description?: string;
   avatarSrc: string;
   avatarSize?: UserAvatarSize;
+  /**
+   * `relaxed` é o texto do vazio de Solicitações (coluna de 560, descrição em 1,5). Só vale no cartão de
+   * avatar 84: o `tone="sector"` e o avatar de 64 têm a medida deles e o ignoram.
+   */
+  copy?: "default" | "relaxed";
   action?: ReactNode;
 } & ({ tone?: "card"; color?: never } | { tone: "sector"; color: SectorColor });
 
@@ -53,18 +66,29 @@ type EmptyCardProps = {
  * (sem "use client"): o `avatarSrc` é gerado por quem chama. O vazio simples
  * das listas de cadastro continua sendo o `EmptyState` do admin.
  *
+ * `copy="relaxed"` (só no cartão de avatar 84) é o texto do vazio de Solicitações: coluna de 560 no máximo e descrição em leading 1,5.
+ *
  * `tone="sector"` pinta o cartão na cor do setor (`color`, obrigatória com ele) e põe o texto em
  * `--on-pastel`/`--on-pastel-muted`; a ação, aí, usa `EMPTY_CARD_ACTION_ON_PASTEL_CLASS`.
  */
 export function EmptyCard(props: EmptyCardProps) {
-  const { title, description, avatarSrc, avatarSize = 84, action } = props;
+  const {
+    title,
+    description,
+    avatarSrc,
+    avatarSize = 84,
+    copy = "default",
+    action,
+  } = props;
   const sectorColor = props.tone === "sector" ? props.color : null;
   const layout =
     sectorColor !== null
       ? LAYOUT.sector
       : avatarSize === 64
         ? LAYOUT.compact
-        : LAYOUT.card;
+        : copy === "relaxed"
+          ? LAYOUT.relaxed
+          : LAYOUT.card;
   return (
     <div
       data-slot="empty-card"

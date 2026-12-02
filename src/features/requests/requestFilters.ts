@@ -286,14 +286,6 @@ export function closedWindowApplies(filters: RequestFilters): boolean {
   return filters.period === "all" && filters.delivery.period === "all";
 }
 
-/** "Limpar filtros" mantém a visão e o setor. */
-export function clearFiltersHref(
-  view: RequestView | null,
-  extras: Extras = {},
-): string {
-  return buildRequestsHref({ ...defaultRequestFilters(), view }, extras);
-}
-
 /** "Carregar mais" de uma coluna/grupo: mais 20, até 200, mantendo o resto. */
 export function moreHref(
   filters: RequestFilters,

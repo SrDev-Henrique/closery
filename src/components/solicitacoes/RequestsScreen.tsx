@@ -1,6 +1,10 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { EmptyState } from "@/components/admin/EmptyState";
+import {
+  EMPTY_CARD_ACTION_CLASS,
+  EmptyCard,
+} from "@/components/app-shell/EmptyCard";
 import { PageHero } from "@/components/app-shell/PageHero";
 import { SectorPicker } from "@/components/passagens/SectorPicker";
 import { db } from "@/db";
@@ -19,7 +23,6 @@ import { BOARD_MAX_LIMIT, DESTINATION_OTHER } from "@/features/requests/limits";
 import { getRequestGroups, listRequestTable } from "@/features/requests/lists";
 import {
   buildRequestsHref,
-  clearFiltersHref,
   closedWindowApplies,
   filtersActive,
   moreHref,
@@ -36,6 +39,7 @@ import {
 import type { RequestGroups, RequestStatus } from "@/features/requests/types";
 import { viewNote } from "@/features/requests/viewNote";
 import { requireUser } from "@/lib/auth/session";
+import { avatarUrl } from "@/lib/avatarUrl";
 import { REQUEST_STATUSES } from "@/lib/requestStatuses";
 import {
   hrefQuery,
@@ -51,7 +55,11 @@ import {
 } from "./RequestFiltersBar";
 import { RequestFiltersSheet, type SeeTotal } from "./RequestFiltersSheet";
 import { RequestList } from "./RequestList";
-import { RequestsPendingArea, RequestsScope } from "./RequestsScope";
+import {
+  ClearRequestFiltersButton,
+  RequestsPendingArea,
+  RequestsScope,
+} from "./RequestsScope";
 import { RequestTable } from "./RequestTable";
 import { RequestViewSwitcher } from "./RequestViewSwitcher";
 
@@ -140,10 +148,16 @@ export async function RequestsScreen({ searchParams }: RequestsScreenProps) {
     return (
       <Shell>
         <div data-slot="requests-empty" className={AFTER_HERO}>
-          <EmptyState
+          <EmptyCard
             title="Nenhum setor ativo."
             description="Cadastre ou reative um setor para usar as solicitações."
-            action={{ label: "Ir para Setores", href: "/admin/setores" }}
+            avatarSrc={avatarUrl("vazio-lilac")}
+            copy="relaxed"
+            action={
+              <Link href="/admin/setores" className={EMPTY_CARD_ACTION_CLASS}>
+                Ir para Setores
+              </Link>
+            }
           />
         </div>
       </Shell>
@@ -153,9 +167,11 @@ export async function RequestsScreen({ searchParams }: RequestsScreenProps) {
     return (
       <Shell>
         <div data-slot="requests-empty" className={AFTER_HERO}>
-          <EmptyState
+          <EmptyCard
             title="Seu setor está inativo."
             description="Peça a um administrador para reativá-lo."
+            avatarSrc={avatarUrl("vazio-lilac")}
+            copy="relaxed"
           />
         </div>
       </Shell>
@@ -281,22 +297,23 @@ export async function RequestsScreen({ searchParams }: RequestsScreenProps) {
   let body: ReactNode;
   if (empty) {
     body = filtersActive(filters) ? (
-      <EmptyState
+      <EmptyCard
         title="Nenhuma solicitação com esses filtros."
         description="Mude ou limpe os filtros para ver mais."
-        action={{
-          label: "Limpar filtros",
-          href: clearFiltersHref(filters.view, extras),
-        }}
+        avatarSrc={avatarUrl("vazio-lilac")}
+        copy="relaxed"
+        action={<ClearRequestFiltersButton variant="pill" />}
       />
     ) : (
-      <EmptyState
+      <EmptyCard
         title="Nenhuma solicitação para mostrar."
         description={
           table !== null
             ? "Use “Nova solicitação” para criar uma."
             : "Aparecem aqui as abertas e as entregues ou canceladas nos últimos 30 dias. Use “Nova solicitação” para criar uma."
         }
+        avatarSrc={avatarUrl("vazio-lilac")}
+        copy="relaxed"
       />
     );
   } else if (table !== null) {

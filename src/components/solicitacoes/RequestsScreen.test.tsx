@@ -314,7 +314,7 @@ describe("RequestsScreen", () => {
     ).toBeInTheDocument();
   });
 
-  it("vazio com filtro: texto de filtro e link para limpar", async () => {
+  it("vazio com filtro: texto de filtro e botão para limpar (não link)", async () => {
     const { sector, ana } = await seed();
     await insertRequest(db, { sectorId: sector.id, createdBy: ana.id });
     operator(sector.id, ana.id);
@@ -327,11 +327,14 @@ describe("RequestsScreen", () => {
     expect(
       screen.getByText("Mude ou limpe os filtros para ver mais."),
     ).toBeInTheDocument();
-    const links = screen.getAllByRole("link", { name: "Limpar filtros" });
-    expect(links.length).toBeGreaterThanOrEqual(1);
-    for (const link of links) {
-      expect(link).toHaveAttribute("href", "/solicitacoes?visao=lista");
-    }
+    const card = document.querySelector<HTMLElement>(
+      '[data-slot="empty-card"]',
+    );
+    if (!card) throw new Error("o cartão do vazio não está na tela");
+    expect(
+      within(card).getByRole("button", { name: "Limpar filtros" }),
+    ).toHaveAttribute("type", "button");
+    expect(screen.queryByRole("link", { name: "Limpar filtros" })).toBeNull();
   });
 
   it("a busca ignora acento e caixa", async () => {
@@ -882,9 +885,13 @@ describe("RequestsScreen: busca, pílulas e sheet de filtros", () => {
     await renderScreen({ visao: "lista", busca: "rede" });
 
     expect(screen.getAllByRole("button", { name: "Filtros" })).toHaveLength(2);
-    await userEvent.click(
-      screen.getByRole("button", { name: "Limpar filtros" }),
-    );
+    // A tela está vazia (nenhuma solicitação com a busca): o vazio também tem o seu "Limpar filtros".
+    // A barra vem antes no DOM; é o botão dela que este caso prova.
+    const [barClear] = screen.getAllByRole("button", {
+      name: "Limpar filtros",
+    });
+    expect(barClear.closest('[data-slot="empty-card"]')).toBeNull();
+    await userEvent.click(barClear);
     expect(nav.replace).toHaveBeenCalledExactlyOnceWith(
       "/solicitacoes?visao=lista",
       { scroll: false },
@@ -1491,7 +1498,7 @@ describe("RequestsScreen: filtros novos", () => {
     ).toBeInTheDocument();
   }, 60_000);
 
-  it("vazio com os filtros novos: texto de filtro e link para limpar que mantém a visão", async () => {
+  it("vazio com os filtros novos: texto de filtro e botão para limpar, sem link", async () => {
     const { sector, ana } = await seed();
     await insertRequest(db, {
       sectorId: sector.id,
@@ -1505,11 +1512,14 @@ describe("RequestsScreen: filtros novos", () => {
     expect(
       screen.getByText("Nenhuma solicitação com esses filtros."),
     ).toBeInTheDocument();
-    for (const link of screen.getAllByRole("link", {
-      name: "Limpar filtros",
-    })) {
-      expect(link).toHaveAttribute("href", "/solicitacoes?visao=lista");
-    }
+    const card = document.querySelector<HTMLElement>(
+      '[data-slot="empty-card"]',
+    );
+    if (!card) throw new Error("o cartão do vazio não está na tela");
+    expect(
+      within(card).getByRole("button", { name: "Limpar filtros" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Limpar filtros" })).toBeNull();
   });
 
   it("admin: o item vale no escopo escolhido (setor ou todos)", async () => {
