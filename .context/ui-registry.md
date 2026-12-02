@@ -1471,7 +1471,7 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** o Quadro: três colunas (Solicitada, Em separação / Trânsito, Entregue).
 - **Como funciona:** `"use client"`. Um trilho de CSS puro (`data-slot="request-board"`: `grid-flow-col`, `snap-x snap-mandatory`, sem barra): colunas de 340, `minmax(0,1fr)` com área útil de 1020 ou mais (`@min-[1020px]/main`) e 86% no celular; gap 14 (10 no celular); a sangria até a borda e o crescimento até 1480 vêm de `--pad` e `100cqw` por margem negativa local. As três colunas ficam sempre lado a lado e montadas; nada de `matchMedia` e nenhum botão "Coluna". Entregue mostra "Últimos 30 dias" só sem período.
 - **Usa:** `useRequestMove`, `RequestColumn`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — E (Task 14, SE-E11): trilho com snap no lugar dos botões "Coluna" e do empilhamento entre `md` e `lg`. 2026-12-01 — E (Task 15): liga o `useBoardDrag` (as colunas válidas realçam e aceitam o drop; soltar chama o `move`).
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 11). 2026-12-01 — E (Task 14, SE-E11): trilho com snap no lugar dos botões "Coluna" e do empilhamento entre `md` e `lg`. 2026-12-01 — E (Task 15): liga o `useBoardDrag` (as colunas válidas realçam e aceitam o drop; soltar chama o `move`). 2026-12-02: o trilho ganha relative (bloco de contenção dos filhos absolutos, como o sr-only do total); a página deixa de rolar na horizontal no Quadro, só o trilho rola; nenhum valor visual mudou
 
 ### RequestColumn
 - **Status:** ✅ pronto (2026-11-24)

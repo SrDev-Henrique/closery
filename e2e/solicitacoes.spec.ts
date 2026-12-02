@@ -1768,6 +1768,17 @@ test("(w) o trilho do Quadro: colunas iguais e sem rolagem no 1440, 340 com rola
   test.slow();
   await openBoardAsOperator(page, DESKTOP);
 
+  async function expectPageNotScrollingX(label: string) {
+    const doc = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(
+      doc.scrollWidth,
+      `a página rola na horizontal (${label})`,
+    ).toBeLessThanOrEqual(doc.clientWidth);
+  }
+
   async function measure() {
     const rail = await columnOf(page, "Solicitada")
       .first()
@@ -1802,6 +1813,7 @@ test("(w) o trilho do Quadro: colunas iguais e sem rolagem no 1440, 340 com rola
   ).toBeVisible();
   await page.waitForLoadState("networkidle");
   const wide = await measure();
+  await expectPageNotScrollingX("1440");
   near(wide.second.width, wide.first.width, "coluna 2 = coluna 1 (1440)");
   near(wide.third.width, wide.first.width, "coluna 3 = coluna 1 (1440)");
   expect(wide.rail.scrollWidth).toBeLessThanOrEqual(wide.rail.clientWidth + 1);
@@ -1818,6 +1830,14 @@ test("(w) o trilho do Quadro: colunas iguais e sem rolagem no 1440, 340 com rola
   near(mid.second.width, 340, "coluna 2 (1280)");
   near(mid.third.width, 340, "coluna 3 (1280)");
   expect(mid.rail.scrollWidth).toBeGreaterThan(mid.rail.clientWidth);
+  await expectPageNotScrollingX("1280");
+
+  // 820: a rolagem é só do trilho, nunca da página (os filhos absolutos, como o sr-only, ficam contidos nele).
+  await page.setViewportSize({ width: 820, height: 1000 });
+  await expect
+    .poll(async () => (await measure()).first.width)
+    .toBeGreaterThan(340);
+  await expectPageNotScrollingX("820");
 
   // 390: uma coluna quase inteira, a seguinte espiando pela direita, a terceira fora da tela.
   await page.setViewportSize(PHONE);
@@ -1829,6 +1849,7 @@ test("(w) o trilho do Quadro: colunas iguais e sem rolagem no 1440, 340 com rola
   expect(phone.second.x).toBeLessThan(PHONE.width);
   expect(phone.third.x).toBeGreaterThanOrEqual(PHONE.width);
   expect(phone.rail.snapType).toMatch(/^x mandatory/);
+  await expectPageNotScrollingX("390");
 });
 
 test("(x) o seletor de visão por links (390 no desktop, largura toda no celular), as notas, o botão de criar e o Quadro que vira Lista na Cancelada", async ({
