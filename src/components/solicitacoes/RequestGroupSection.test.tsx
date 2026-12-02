@@ -59,6 +59,23 @@ describe("RequestGroupSection", () => {
     );
   });
 
+  it("o círculo do cabeçalho é o de 24 com o desenho de hoje (StatusCircle)", () => {
+    setup({}, groupOf(1));
+
+    const heading = screen.getByRole("heading", { level: 2 });
+    const circle = heading.querySelector("span");
+    expect(circle).toHaveClass(
+      "flex",
+      "size-6",
+      "items-center",
+      "justify-center",
+      "rounded-full",
+      "bg-accent",
+    );
+    expect(circle?.querySelector("svg")).toHaveClass("size-3.5");
+    expect(heading).toHaveAccessibleName("Solicitada");
+  });
+
   it("chama renderRow uma vez por linha, na ordem, e põe o resultado numa lista", () => {
     const { renderRow, group } = setup({}, groupOf(3));
 

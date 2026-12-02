@@ -5,10 +5,9 @@ import type {
   RequestCardView,
   RequestGroupView,
 } from "@/features/requests/types";
-import { cn } from "@/lib/utils";
 
 import { LoadMoreButton } from "./LoadMoreButton";
-import { REQUEST_STATUS_STYLE } from "./statusStyle";
+import { StatusCircle } from "./StatusCircle";
 
 // Seção de um status: cabeçalho (ícone, nome, total do servidor), nota, linhas
 // e "Carregar mais". É o miolo que o Quadro (RequestColumn) e a Lista
@@ -30,7 +29,6 @@ export function RequestGroupSection({
   renderRow: (row: RequestCardView) => ReactNode;
 }) {
   const headingId = useId();
-  const { icon: Icon, badgeClass } = REQUEST_STATUS_STYLE[group.status];
   return (
     <section aria-labelledby={headingId} className={className}>
       <header className="flex items-center justify-between gap-2">
@@ -38,14 +36,7 @@ export function RequestGroupSection({
           id={headingId}
           className="flex items-center gap-2 text-base font-medium"
         >
-          <span
-            className={cn(
-              "flex size-6 items-center justify-center rounded-full",
-              badgeClass,
-            )}
-          >
-            <Icon className="size-3.5" aria-hidden="true" />
-          </span>
+          <StatusCircle status={group.status} />
           {REQUEST_STATUS_LABEL[group.status]}
         </h2>
         <span className="text-sm text-muted-foreground tabular-nums">

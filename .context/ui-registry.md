@@ -1505,8 +1505,8 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Local:** `src/components/solicitacoes/RequestTimeline.tsx`
 - **Propósito:** a linha do tempo dos status (mais antigo primeiro): "Criada por X", "X moveu para Y", "X cancelou" com "Motivo: …", "X reabriu como Y".
 - **Como funciona:** server-safe; `<ol>` com o ícone do status de destino (nunca só cor), a frase de `timelineSentence`, a data e hora de São Paulo em `<time>`.
-- **Usa:** `REQUEST_STATUS_STYLE`, `timelineSentence`.
-- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 12).
+- **Usa:** `StatusCircle`, `timelineSentence`.
+- **Histórico:** 2026-11-24 — criado na Fase 4 (Tarefa 12). 2026-12-01 — Solicitações refeita (Task 1): o círculo do ícone é o `StatusCircle` (com `mt-0.5 shrink-0`); mesmo HTML.
 
 ### RequestComments
 - **Status:** ✅ pronto (2026-11-24)
@@ -1570,7 +1570,15 @@ Selos, formulário de criação, quadro, lista, tabela e detalhe das solicitaç�
 - **Propósito:** a seção de um status que o Quadro (`RequestColumn`) e a Lista (`RequestList`) compartilham (P48).
 - **Como funciona:** `<section aria-labelledby>` (o id vem de `useId()`: sem `visao` o Quadro e a Lista estão os dois no DOM) com `className` dada pelo chamador; `<header>` com o ícone do status (`REQUEST_STATUS_STYLE`, decorativo), `<h2>` com o rótulo e, ao lado dele (fora do `<h2>`), o total do servidor (`tabular-nums`, com " solicitações" só para leitor de tela); nota opcional (`text-xs`); vazio "Nenhuma solicitação."; `<ul>` com o que `renderRow(row)` devolve (o chamador devolve o `<li>` já com `key`); `LoadMoreButton` só com `moreHref`.
 - **Usa:** `LoadMoreButton`, `REQUEST_STATUS_STYLE`, `REQUEST_STATUS_LABEL`.
-- **Histórico:** 2026-11-25 — criado na Fase 5 (Tarefa 1, P48), extraído de `RequestColumn` e do `ListGroup` de `RequestList`.
+- **Histórico:** 2026-11-25 — criado na Fase 5 (Tarefa 1, P48), extraído de `RequestColumn` e do `ListGroup` de `RequestList`. 2026-12-01 — Solicitações refeita (Task 1): o círculo do status do cabeçalho sai para o `StatusCircle`; mesmo HTML e mesmos testes.
+
+### StatusCircle
+- **Status:** ✅ pronto (2026-12-01)
+- **Local:** `src/components/solicitacoes/StatusCircle.tsx` (server-safe, sem `"use client"`)
+- **Propósito:** o círculo do status com o ícone do status, uma peça só para o cabeçalho do grupo (`RequestGroupSection`) e a linha do tempo (`RequestTimeline`); o Quadro, a Lista e o preview (E, F e G) a reusam.
+- **Como funciona:** `StatusCircle({ status, className? })`: `<span>` `flex size-6 items-center justify-center rounded-full` com a `badgeClass` do status (`REQUEST_STATUS_STYLE`) e o ícone do status (`size-3.5`, `aria-hidden`); decorativo (o nome do status vem do texto ao lado, nunca só da cor). `className` é para o chamador posicionar (a linha do tempo passa `mt-0.5 shrink-0`).
+- **Usa:** `REQUEST_STATUS_STYLE`, `cn`.
+- **Histórico:** 2026-12-01 — Solicitações refeita (Task 1): extraído do `RequestGroupSection` e do `RequestTimeline` sem mudar o desenho (24, `bg-accent` no neutro).
 
 ### Dashboard — `src/components/dashboard/*` e `src/components/kokonutui/*` (Fase 5)
 
