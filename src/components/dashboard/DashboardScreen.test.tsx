@@ -444,7 +444,7 @@ describe("DashboardScreen: limite e Suspense de cada bloco", () => {
       const [child] = Children.toArray(element.props.children);
       if (!isSuspense(child)) throw new Error(`${title}: faltou a Suspense`);
       expect(child.props.fallback.type).toBe(DashboardBlockSkeleton);
-      expect(child.props.fallback.props).toEqual({ title });
+      expect(child.props.fallback.props.title).toBe(title);
     }
   });
 

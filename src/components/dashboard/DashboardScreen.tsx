@@ -104,12 +104,18 @@ export async function DashboardScreen({ searchParams }: DashboardScreenProps) {
           </Suspense>
         </DashboardBlockBoundary>
         <DashboardBlockBoundary key={`Controles:${blockKey}`} title="Controles">
-          <Suspense fallback={<DashboardBlockSkeleton title="Controles" />}>
+          <Suspense
+            fallback={
+              <DashboardBlockSkeleton title="Controles" shape="cards" />
+            }
+          >
             <DashboardControls actor={actor} scope={scope} />
           </Suspense>
         </DashboardBlockBoundary>
         <DashboardBlockBoundary key={`Estoque:${blockKey}`} title="Estoque">
-          <Suspense fallback={<DashboardBlockSkeleton title="Estoque" />}>
+          <Suspense
+            fallback={<DashboardBlockSkeleton title="Estoque" shape="cards" />}
+          >
             <DashboardStock actor={actor} scope={scope} />
           </Suspense>
         </DashboardBlockBoundary>
