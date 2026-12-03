@@ -20,7 +20,7 @@
 
 **Severidade:** 🔴 Crítico · 🟠 Alto · 🟡 Médio · ⚪ Baixo (o emoji do título é só severidade).
 
-**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P168.**
+**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P170.**
 
 ```markdown
 #### P999 — Título que nomeia o defeito, não a área 🟠
@@ -204,6 +204,8 @@
 | P165 | A Web Share API não existe em todo navegador de computador: o convite do Onboarding recua para copiar | ⚪ | Aberto, não triado |
 | P166 | A migração `0007` marca a configuração como concluída em qualquer banco que tenha um setor, mesmo incompleto | ⚪ | Aberto, não triado |
 | P167 | O portão do administrador custa uma consulta por requisição para ler a configuração inicial, que depois de concluída nunca muda | ⚪ | Aberto, não triado |
+| P168 | Os rótulos da Revisão do Onboarding divergem do handoff: "Confirmar e continuar" no lugar de "Confirmar e salvar" | ⚪ | Aberto, não triado |
+| P169 | De 860 a 1239 px o Onboarding empilha os formulários por container query e o "Ir para …" da Revisão ficou mais discreto: o protótipo não cobre essa faixa | ⚪ | Aberto, não triado |
 
 ---
 
@@ -955,7 +957,7 @@
 **Correção:** — (cada item volta numa rodada própria depois do MVP, pelos handoffs e specs que já existem; para os cadastros, a spec `docs/superpowers/specs/2026-12-02-visual-cadastros-design.md` §6 e as decisões D4 a D12 dela)
 **Registrado em:** 2026-12-03
 **Atualização (2026-12-03):** o item (2), Configurar perfil e o editor de avatar por partes, foi entregue na branch `feat/perfil-avatar` (PR A, aguarda o merge do dono): a combinação única por pessoa (rosto + fundo, índice único), a migração `0006` com o backfill de quem já tinha conta (perfil concluído, sem avatar), a tela `/perfil/configurar` no grupo `(foco)` e a rota `/api/avatar/v2` (`architecture.md §10`, PA-D1 a PA-D7). Os demais itens seguem abertos (o Onboarding, que é o PR B, e o restante da lista).
-**Atualização (2026-12-03):** o item (1), o Onboarding, foi entregue na branch `feat/onboarding` (PR B, aguarda o merge do dono): a tela `/configuracao` (seis etapas, cada uma gravando direto, sem rascunho), a tabela `operation_settings` de linha única com a migração `0007` (que marca os bancos que já têm setor como concluídos, o backfill que o item pedia) e o redirecionamento do administrador antes do perfil (`architecture.md §10`, PB-D1 a PB-D8). Ficam abertos o restante da lista e as pontas soltas do Onboarding (P162 a P167).
+**Atualização (2026-12-03):** o item (1), o Onboarding, foi entregue na branch `feat/onboarding` (PR B, aguarda o merge do dono): a tela `/configuracao` (seis etapas, cada uma gravando direto, sem rascunho), a tabela `operation_settings` de linha única com a migração `0007` (que marca os bancos que já têm setor como concluídos, o backfill que o item pedia) e o redirecionamento do administrador antes do perfil (`architecture.md §10`, PB-D1 a PB-D8). Ficam abertos o restante da lista e as pontas soltas do Onboarding (P162 a P169).
 
 #### P144 — A Conta saiu sem o que o dono cortou (sessões ativas e editor de avatar) e com três desvios do handoff 🟡
 **Estado:** Aberto, não triado
@@ -1119,6 +1121,20 @@
 **Arquivos:** `src/lib/auth/session.ts` (`requireUser`, que chama `isSetupComplete()` para todo administrador) · `src/features/onboarding/setup.ts` (`getSetupCompletedAt`, `cache()` por requisição) · `src/features/onboarding/setupState.ts` (`readSetupCompletedAt`)
 **Impacto:** o redirecionamento do perfil lê a sessão (de graça, `profileCompletedAt` vem nela); o da configuração lê `operation_settings` no banco, uma consulta de uma linha por requisição de administrador (o `cache()` evita repetir dentro da mesma requisição, não entre elas). Sem defeito e barato com a equipe pequena; é consulta a mais no Neon (CU-h) e latência em toda página de administrador. O valor só vai de nulo a uma data, uma vez: depois de concluída nunca volta a nulo (PB-D1).
 **Correção:** — (opção, se pesar: pôr `setupCompletedAt` na sessão, como `profileCompletedAt`, e ler do banco só enquanto for nulo; ou memoizar o "concluída" por processo, já que o valor é monotônico, com a leitura do banco só enquanto for nulo)
+**Registrado em:** 2026-12-03
+
+#### P168 — Os rótulos da Revisão do Onboarding divergem do handoff: "Confirmar e continuar" no lugar de "Confirmar e salvar" ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/onboarding/stepCopy.ts` (`REVIEW_CONFIRM_LABEL`, `REVIEW_CONFIRM_BUSY_LABEL`, `REVIEW_PENDING_TITLE`, `STEP_DESCRIPTIONS.revisao`, `STEP_SUBTITLES.revisao`) · `src/components/onboarding/OnboardingScreen.tsx` (o rótulo do botão do rodapé; o toast "Configuração salva." saiu) · `e2e/onboarding.spec.ts`
+**Impacto:** o handoff do Onboarding chama o botão da Revisão de "Confirmar e salvar" (ocupado, "Salvando…"), o bloco de pendências de "Falta pouco para salvar" e o subtítulo manda "salvar" antes de seguir. A tela entregue não tem esse "salvar": cada etapa grava direto no servidor (PB-D2, sem rascunho), e o botão da Revisão só revalida e leva a Convites; quem libera o app é o "Concluir". O texto do handoff prometia um salvamento que não existe, e a revisão do PR achou isso: o rótulo passou a "Confirmar e continuar" (ocupado, "Continuando…"), o bloco a "Falta pouco para continuar", o subtítulo a "Confira tudo antes de seguir para os convites." e o toast "Configuração salva." foi removido (o botão não grava nada, e a lista já mostra o que está feito). Os textos saem todos de `stepCopy.ts` (os testes leem as constantes), então trocar de volta é mexer num arquivo.
+**Correção:** — (decisão do dono: manter os rótulos verdadeiros de hoje, ou voltar ao "Confirmar e salvar" do handoff, o que só faz sentido se a Revisão passar a gravar de verdade, por exemplo com um rascunho que só vira dado ali, o que reabre a P162)
+**Registrado em:** 2026-12-03
+
+#### P169 — De 860 a 1239 px o Onboarding empilha os formulários por container query e o "Ir para …" da Revisão ficou mais discreto: o protótipo não cobre essa faixa ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/onboarding/OnboardingScreen.tsx` (`@container/setup` na área útil) · `src/components/onboarding/StepShifts.tsx` e `StepItems.tsx` e `StepInvites.tsx` (`@min-[700px]/setup`, `@min-[780px]/setup`, `@min-[790px]/setup` nas grades dos formulários) · `src/components/onboarding/StepReview.tsx` (o botão "Ir para {etapa}": `bg-foreground/10`, 32px no desktop e 44px no celular)
+**Impacto:** o protótipo não cobre a faixa de 860 a 1239 px. Nela a tela tem a barra lateral de 340px e a área útil fica estreita (de uns 440 a uns 820 px de conteúdo), então os formulários de turno, item e convite escolhem grade ou coluna pela largura **da área útil** (container query), e não pela da tela: a faixa intermediária ganha formulários empilhados que o protótipo nunca desenhou. No mesmo bloco, o botão "Ir para {etapa}" da Revisão (translúcido sobre o fundo de perigo, `bg-foreground/10`) ficou mais discreto que o resto da tela, e não há original contra o qual conferir. Nenhum defeito de uso conhecido: é desenho que ninguém comparou com um original.
+**Correção:** — (olhar do desenhista: ver a faixa de 860 a 1239 px nos dois temas e dizer se o empilhado serve ou se ele quer outra grade; e se o "Ir para …" pede mais peso)
 **Registrado em:** 2026-12-03
 
 ## 2. Triado, plano pronto

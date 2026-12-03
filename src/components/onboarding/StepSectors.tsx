@@ -89,6 +89,7 @@ export function StepSectors({
           onSubmit={submit}
           noValidate
           aria-label="Novo setor"
+          data-slot="setup-add-form"
           className="flex flex-col gap-5"
         >
           <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-[minmax(0,1fr)_auto]">

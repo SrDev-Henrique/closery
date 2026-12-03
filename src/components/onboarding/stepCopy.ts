@@ -1,3 +1,4 @@
+import { INVITE_TTL_MS } from "@/features/invites/inviteState";
 import type { SetupSector } from "@/features/onboarding/snapshot";
 import type { SetupStep } from "@/features/onboarding/validation";
 import { joinNames, pluralize } from "@/lib/plural";
@@ -11,7 +12,7 @@ export const STEP_DESCRIPTIONS: Readonly<Record<SetupStep, string>> = {
   turnos: "Os horários de cada setor.",
   itens: "O que se conta na passagem.",
   destinos: "Para onde vão os pedidos de material.",
-  revisao: "Confira e salve a operação.",
+  revisao: "Confira tudo antes de convidar.",
   convites: "Chame a equipe para o Closery.",
 };
 
@@ -24,7 +25,7 @@ export const STEP_SUBTITLES: Readonly<Record<SetupStep, string>> = {
   destinos:
     "Para onde os pedidos de material vão. Valem para todos os setores.",
   revisao:
-    "Confira tudo antes de salvar. Dá para alterar ou excluir qualquer informação aqui.",
+    "Confira tudo antes de seguir para os convites. Dá para alterar ou excluir qualquer informação aqui.",
   convites:
     "Tudo está salvo. Crie um convite para cada pessoa, mande o link e conclua quando quiser.",
 };
@@ -39,7 +40,11 @@ export const SAVE_NOTE_INVITES =
 
 export const STEPS_SHEET_TITLE = "Etapas da configuração";
 
-export const REVIEW_PENDING_TITLE = "Falta pouco para salvar";
+export const REVIEW_PENDING_TITLE = "Falta pouco para continuar";
+
+// O botão da Revisão não "salva": cada etapa já gravou direto. Só o "Concluir" libera o app.
+export const REVIEW_CONFIRM_LABEL = "Confirmar e continuar";
+export const REVIEW_CONFIRM_BUSY_LABEL = "Continuando…";
 
 export const EMPTY_SECTORS =
   "Nenhum setor ainda. Comece pelo lugar onde a passagem de turno acontece, como ULD ou Carga.";
@@ -48,8 +53,10 @@ export const EMPTY_DESTINATIONS =
 export const EMPTY_INVITES =
   "Nenhum convite ainda. Você também pode convidar depois, em Administração › Equipe.";
 
-export const INVITE_NOTE =
-  "Cada link vale 48 horas e funciona uma vez. Copie ou compartilhe para mandar a cada pessoa.";
+/** Por quantos dias o link do convite vale: sai da regra do servidor (`INVITE_TTL_MS`), nunca escrito à mão. */
+export const INVITE_DAYS = Math.round(INVITE_TTL_MS / (24 * 60 * 60 * 1000));
+
+export const INVITE_NOTE = `Cada link vale ${pluralize(INVITE_DAYS, "dia", "dias")} e funciona uma vez. Copie ou compartilhe para mandar a cada pessoa.`;
 
 export const REQUIRED_MESSAGES = {
   sector: "Informe o nome do setor.",
@@ -79,10 +86,13 @@ export function copiedMessage(count: number, kind: "turnos" | "itens"): string {
 /**
  * O texto do "Concluir a configuração?" (varia com a quantidade de convites criados). A frase do perfil só
  * entra quando o perfil de quem conclui está por completar: é para onde a conclusão leva (senão leva ao Início).
+ * `uncopiedCount` é quantos convites pendentes ainda não tiveram o link copiado: o link só existe na tela da
+ * criação, então depois de concluir esses só dá para cancelar e criar de novo (Administração › Equipe).
  */
 export function completeDescription(
   inviteCount: number,
   profilePending: boolean,
+  uncopiedCount: number,
 ): string {
   const next = profilePending ? " Em seguida, você configura seu perfil." : "";
   if (inviteCount === 0) {
@@ -90,7 +100,11 @@ export function completeDescription(
   }
   const created =
     inviteCount === 1 ? "1 convite criado" : `${inviteCount} convites criados`;
-  return `${created}. Quem aceitar já entra com tudo configurado.${next}`;
+  const warning =
+    uncopiedCount > 0
+      ? ` ${uncopiedCount === 1 ? "1 convite ainda não teve o link copiado" : `${uncopiedCount} convites ainda não tiveram o link copiado`}. Depois de concluir, o link não aparece mais: só dá para cancelar e criar de novo, em Administração › Equipe.`
+      : "";
+  return `${created}. Quem aceitar já entra com tudo configurado.${warning}${next}`;
 }
 
 /** A pergunta e a explicação da exclusão de um setor: cita o que sai junto (turnos e itens). */

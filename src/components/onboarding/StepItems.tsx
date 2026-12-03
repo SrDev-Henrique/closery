@@ -1,7 +1,7 @@
 "use client";
 
 import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
-import { type FormEvent, useId, useRef, useState } from "react";
+import { type FormEvent, type RefObject, useId, useRef, useState } from "react";
 
 import {
   DIALOG_HINT_CLASS,
@@ -113,22 +113,25 @@ function ItemsPanel({
   onEdit: (item: SetupItem) => void;
   onDelete: (item: SetupItem) => void;
 }) {
+  const nameRef = useRef<HTMLInputElement>(null);
   const [copying, setCopying] = useState(false);
   const source = copySourceFor(sectors, sector.id, "items");
 
   async function copy() {
     if (!source || copying) return;
     setCopying(true);
-    await run(
+    const result = await run(
       () => copyItemsAction({ fromSectorId: source.id, toSectorId: sector.id }),
       { success: (result) => copiedMessage(result.count, "itens") },
     );
     setCopying(false);
+    // O botão de copiar some quando os itens chegam: o foco vai ao campo "Nome" do formulário, não ao body.
+    if (result.ok) nameRef.current?.focus();
   }
 
   return (
     <Card variant="panel" className="gap-5">
-      <ItemAddForm sector={sector} run={run} />
+      <ItemAddForm sector={sector} run={run} nameRef={nameRef} />
       {items.length === 0 ? (
         <SetupEmpty
           action={
@@ -194,9 +197,17 @@ function ItemsPanel({
 
 // O formulário do item: o tipo e a unidade já vêm marcados (Controle e Unidade, os mais comuns) e ficam como
 // estão ao adicionar, para quem cadastra vários do mesmo tipo; só o nome volta vazio, com o foco.
-function ItemAddForm({ sector, run }: { sector: SetupSector; run: SetupRun }) {
+function ItemAddForm({
+  sector,
+  run,
+  nameRef,
+}: {
+  sector: SetupSector;
+  run: SetupRun;
+  /** O campo "Nome": o painel o guarda para devolver o foco a ele depois de copiar os itens. */
+  nameRef: RefObject<HTMLInputElement | null>;
+}) {
   const uid = useId();
-  const nameRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState("");
   const [kind, setKind] = useState<ItemKind>("control");
   const [unit, setUnit] = useState<UnitChoice>(DEFAULT_UNIT);
@@ -245,9 +256,10 @@ function ItemAddForm({ sector, run }: { sector: SetupSector; run: SetupRun }) {
       onSubmit={submit}
       noValidate
       aria-label={`Novo item em ${sector.name}`}
+      data-slot="setup-add-form"
       className="flex flex-col gap-3"
     >
-      <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-[minmax(0,1.3fr)_auto_minmax(0,0.9fr)_auto]">
+      <div className="grid grid-cols-1 items-end gap-3 @min-[780px]/setup:grid-cols-[minmax(0,1.3fr)_auto_minmax(0,0.9fr)_auto]">
         <LabeledInput
           label="Nome do item"
           value={name}

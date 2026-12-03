@@ -61,6 +61,12 @@ type ConfirmDialogProps = {
    * (o modal fecha). Uma exceção do Next (o redirect de "Concluir") sobe e não é engolida aqui.
    */
   onConfirm: () => Promise<string | null>;
+  /**
+   * Para onde o foco vai quando o modal termina de fechar: o elemento, ou `null` para o padrão (quem abriu o
+   * modal). Quem exclui devolve o campo da etapa: o botão que abriu o modal some junto com a linha excluída, e
+   * o foco cairia no `body`.
+   */
+  finalFocus?: () => HTMLElement | null;
 };
 
 /**
@@ -75,6 +81,7 @@ export function SetupConfirmDialog({
   confirmLabel,
   tone,
   onConfirm,
+  finalFocus,
 }: ConfirmDialogProps) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -107,7 +114,11 @@ export function SetupConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent role="alertdialog" showCloseButton={false}>
+      <DialogContent
+        role="alertdialog"
+        showCloseButton={false}
+        finalFocus={finalFocus}
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>

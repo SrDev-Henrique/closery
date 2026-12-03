@@ -5,6 +5,7 @@ import {
   type SetupStep,
 } from "@/features/onboarding/validation";
 
+import { REVIEW_PENDING_TITLE } from "./stepCopy";
 import {
   buildStepper,
   type StepCounts,
@@ -171,7 +172,7 @@ describe("buildStepper", () => {
     expect(items[4]).toMatchObject({
       status: "pending",
       isCurrent: true,
-      description: "Falta pouco para salvar.",
+      description: `${REVIEW_PENDING_TITLE}.`,
     });
     // Setores e Turnos estão em ordem: continuam concluídas.
     expect(items[0]?.status).toBe("done");
@@ -194,6 +195,27 @@ describe("buildStepper", () => {
     expect(items[0]?.stateText).toBe("Concluída");
     expect(items[1]?.stateText).toBe("Etapa atual");
     expect(items[4]?.stateText).toBe("Não iniciada");
+  });
+
+  it("uma etapa já alcançada e que não é a atual nunca é lida como 'Não iniciada'", () => {
+    // A pessoa chegou à Revisão e voltou a Setores: a Revisão é alcançável, só que ainda não foi concluída.
+    const items = build("setores", "revisao");
+
+    expect(items[4]).toMatchObject({
+      status: "idle",
+      reachable: true,
+      stateText: "Já visitada",
+    });
+    // As que ela passou seguem "Concluída" e as que nunca viu seguem "Não iniciada".
+    expect(items[1]?.stateText).toBe("Concluída");
+    expect(items[5]).toMatchObject({
+      reachable: false,
+      stateText: "Não iniciada",
+    });
+    // Só as alcançáveis ganham o texto: ninguém fora de alcance diz "Já visitada".
+    for (const item of items) {
+      if (!item.reachable) expect(item.stateText).toBe("Não iniciada");
+    }
   });
 
   it("os números do stepper são os do snapshot, no singular quando é 1", () => {

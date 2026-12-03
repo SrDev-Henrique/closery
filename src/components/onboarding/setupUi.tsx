@@ -177,7 +177,7 @@ export function SectorTabs({
         role="tablist"
         aria-label={label}
         data-slot="sector-tabs"
-        className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none]"
+        className="relative -mx-1 flex gap-2 overflow-x-auto px-1 py-1 [scrollbar-width:none]"
       >
         {sectors.map((sector, index) => {
           const selected = sector.id === selectedId;

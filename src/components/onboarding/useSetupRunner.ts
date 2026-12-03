@@ -1,7 +1,7 @@
 "use client";
 
 import { unstable_rethrow, useRouter } from "next/navigation";
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import {
@@ -28,13 +28,20 @@ export type SetupRun = <T extends object>(
  * fica no lugar até chegarem). A tela não guarda cópia dos dados: o que ela mostra é o que veio do servidor.
  *
  * `busy` vale desde o início da chamada até os dados novos chegarem; quem valida o "Continuar" espera por
- * ele, para nunca validar o que já mudou. Nunca lança por falha da action (um redirect do Next sobe de
- * novo, mas só a `completeSetupAction` redireciona e ela roda fora daqui).
+ * ele, para nunca validar o que já mudou. `failures` é quantas ações já falharam (um contador que só
+ * cresce, lido na hora): quem esperou por `busy` compara antes e depois para saber se a ação que esperou
+ * deu certo. Nunca lança por falha da action (um redirect do Next sobe de novo, mas só a
+ * `completeSetupAction` redireciona e ela roda fora daqui).
  */
-export function useSetupRunner(): { run: SetupRun; busy: boolean } {
+export function useSetupRunner(): {
+  run: SetupRun;
+  busy: boolean;
+  failures: { readonly current: number };
+} {
   const router = useRouter();
   const [inFlight, setInFlight] = useState(0);
   const [refreshing, startRefresh] = useTransition();
+  const failures = useRef(0);
 
   const run: SetupRun = useCallback(
     async function runAction<T extends object>(
@@ -42,13 +49,15 @@ export function useSetupRunner(): { run: SetupRun; busy: boolean } {
       options: SetupRunOptions<T> = {},
     ): Promise<AdminResult<T>> {
       setInFlight((count) => count + 1);
-      let result: AdminResult<T>;
+      let result: AdminResult<T> | null = null;
       try {
         result = await action();
       } catch (error) {
         unstable_rethrow(error);
         result = fail("INTERNAL", INTERNAL_ERROR_MESSAGE);
       } finally {
+        // Antes de o `busy` baixar: quem espera por ele já encontra a falha contada.
+        if (result && !result.ok) failures.current += 1;
         setInFlight((count) => count - 1);
       }
 
@@ -67,5 +76,5 @@ export function useSetupRunner(): { run: SetupRun; busy: boolean } {
     [router],
   );
 
-  return { run, busy: inFlight > 0 || refreshing };
+  return { run, busy: inFlight > 0 || refreshing, failures };
 }

@@ -70,6 +70,7 @@ export function StepDestinations({
         onSubmit={submit}
         noValidate
         aria-label="Novo destino"
+        data-slot="setup-add-form"
         className="flex flex-col gap-3"
       >
         <div className="grid grid-cols-1 items-end gap-3 md:grid-cols-[minmax(0,1fr)_auto]">

@@ -138,7 +138,7 @@ export function KindField({
         onValueChange={(id) => {
           if (isItemKind(id)) onChange(id);
         }}
-        className="mt-0.5 h-13 w-full bg-accent"
+        className="mt-0.5 h-13 w-full min-w-[12.5rem] bg-accent"
         itemClassName="max-md:my-0"
       />
       {showHelp && (

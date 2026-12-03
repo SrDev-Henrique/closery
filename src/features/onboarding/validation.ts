@@ -76,7 +76,7 @@ export function noItemsMessage(sectorNames: readonly string[]): string {
   return `${joinNames(sectorNames)} ${sectorNames.length === 1 ? "ainda não tem" : "ainda não têm"} itens.`;
 }
 
-/** Todas as pendências, na ordem das etapas (Setores, Turnos, Itens, Destinos). Vazia = pronto para salvar. */
+/** Todas as pendências, na ordem das etapas (Setores, Turnos, Itens, Destinos). Vazia = pronto para seguir. */
 export function setupPendings(
   snapshot: SetupValidationSnapshot,
 ): SetupPending[] {
@@ -125,7 +125,7 @@ export function setupPendings(
 
 /**
  * O que impede de sair de uma etapa com "Continuar": nas etapas de cadastro, só as pendências dela; na
- * Revisão e em Convites (onde o botão é "Confirmar e salvar" e "Concluir"), todas. A Revisão lista cada
+ * Revisão e em Convites (onde o botão é "Confirmar e continuar" e "Concluir"), todas. A Revisão lista cada
  * pendência com o botão "Ir para {etapa}" (o `step` de cada uma).
  */
 export function blockingPendings(
@@ -180,7 +180,7 @@ export function initialStep(snapshot: SetupValidationSnapshot): SetupStep {
  * A etapa pedida no `?etapa=`, sem deixar pular pendência: etapa desconhecida ou ausente vale a inicial; com
  * pendência, uma etapa à frente da primeira que a tem volta para ela (a URL não é um atalho para adiante);
  * voltar a uma etapa anterior sempre vale, e com tudo certo todas valem (inclusive Convites, depois de
- * "Confirmar e salvar").
+ * "Confirmar e continuar").
  */
 export function resolveStep(
   requested: unknown,

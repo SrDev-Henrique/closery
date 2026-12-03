@@ -59,6 +59,8 @@ const STATE_TEXT = {
   done: "Concluída",
   pending: "Com pendência",
   idle: "Não iniciada",
+  // Alcançada (dá para voltar a ela), mas a pessoa ainda não passou dela: não é "Não iniciada".
+  visited: "Já visitada",
 } as const;
 
 export function stepIndex(step: SetupStep): number {
@@ -128,11 +130,14 @@ export function buildStepper(input: StepperInput): StepperItem[] {
     else if (isCurrent) description = STEP_DESCRIPTIONS[step];
     else if (isDone) description = doneDescription(step, input.counts);
 
+    const visited = status === "idle" && index <= furthestIndex;
     const stateText = isCurrent
       ? hasPending
         ? `${STATE_TEXT.current}, ${STATE_TEXT.pending.toLowerCase()}`
         : STATE_TEXT.current
-      : STATE_TEXT[status];
+      : visited
+        ? STATE_TEXT.visited
+        : STATE_TEXT[status];
 
     return {
       step,

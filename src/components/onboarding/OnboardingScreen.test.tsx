@@ -1,10 +1,15 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Component, type ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { fail, INTERNAL_ERROR_MESSAGE, ok } from "@/features/admin/result";
+import {
+  type AdminFailure,
+  fail,
+  INTERNAL_ERROR_MESSAGE,
+  ok,
+} from "@/features/admin/result";
 import type { SetupSnapshot } from "@/features/onboarding/snapshot";
 import {
   NO_DESTINATIONS_MESSAGE,
@@ -26,6 +31,8 @@ import { OnboardingScreen } from "./OnboardingScreen";
 import {
   cancelInviteTitle,
   completeDescription,
+  REVIEW_CONFIRM_BUSY_LABEL,
+  REVIEW_CONFIRM_LABEL,
   REVIEW_PENDING_TITLE,
   STEPS_SHEET_TITLE,
 } from "./stepCopy";
@@ -34,6 +41,9 @@ import { stepAnnouncement } from "./stepperModel";
 const mocks = vi.hoisted(() => ({
   refresh: vi.fn(),
   replace: vi.fn(),
+  push: vi.fn(),
+  signOut: vi.fn(),
+  writeText: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
   actions: {
@@ -62,14 +72,14 @@ vi.mock("sonner", () => ({
   toast: { success: mocks.toastSuccess, error: mocks.toastError },
 }));
 vi.mock("@/lib/auth/client", () => ({
-  authClient: { signOut: vi.fn() },
+  authClient: { signOut: mocks.signOut },
 }));
 // Um roteador só (o do Next é estável); o `unstable_rethrow` é o de verdade (devolve o redirect ao Next).
 vi.mock("next/navigation", async (importOriginal) => {
   const router = {
     refresh: mocks.refresh,
     replace: mocks.replace,
-    push: vi.fn(),
+    push: mocks.push,
   };
   return {
     ...(await importOriginal<typeof import("next/navigation")>()),
@@ -152,7 +162,7 @@ function footer() {
   if (!element) throw new Error("sem rodapé");
   return within(element);
 }
-const primary = (name: RegExp = /Continuar/) =>
+const primary = (name: RegExp | string = /Continuar/) =>
   footer().getByRole("button", { name });
 const back = () => footer().getByRole("button", { name: /Voltar/ });
 
@@ -183,6 +193,16 @@ beforeEach(() => {
   );
   mocks.actions.copyShiftsAction.mockResolvedValue(ok({ count: 1 }));
   mocks.actions.copyItemsAction.mockResolvedValue(ok({ count: 1 }));
+  mocks.signOut.mockResolvedValue({ error: null });
+  mocks.writeText.mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", {
+    configurable: true,
+    value: { writeText: mocks.writeText },
+  });
+});
+
+afterEach(() => {
+  Reflect.deleteProperty(navigator, "clipboard");
 });
 
 describe("OnboardingScreen: o que a tela é", () => {
@@ -279,7 +299,7 @@ describe("OnboardingScreen: navegação", () => {
     expect(
       screen.getByRole("group", { name: "Setor Doca" }),
     ).toBeInTheDocument();
-    await userEvent.click(primary(/Confirmar e salvar/));
+    await userEvent.click(primary(REVIEW_CONFIRM_LABEL));
     expect(
       screen.getByRole("form", { name: "Novo convite" }),
     ).toBeInTheDocument();
@@ -403,10 +423,10 @@ describe("OnboardingScreen: Revisão", () => {
     expect(stepButton("turnos")).not.toHaveAccessibleName(/pendência/i);
   });
 
-  it("'Confirmar e salvar' com pendência não sai da Revisão nem avisa que salvou", async () => {
+  it("'Confirmar e continuar' com pendência não sai da Revisão nem mostra aviso nenhum", async () => {
     renderScreen(WITH_PENDINGS, "revisao");
 
-    await userEvent.click(primary(/Confirmar e salvar/));
+    await userEvent.click(primary(REVIEW_CONFIRM_LABEL));
 
     expect(heading()).toHaveTextContent(SETUP_STEP_LABELS.revisao);
     expect(mocks.toastSuccess).not.toHaveBeenCalled();
@@ -426,17 +446,52 @@ describe("OnboardingScreen: Revisão", () => {
     );
   });
 
-  it("sem pendência, 'Confirmar e salvar' revalida, avisa e leva a Convites, sem chamar nenhuma ação (já está tudo gravado)", async () => {
+  it("sem pendência, 'Confirmar e continuar' revalida e leva a Convites, sem chamar nenhuma ação (já está tudo gravado) nem prometer um 'salvo'", async () => {
     renderScreen(readySnapshot(), "revisao");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
-    await userEvent.click(primary(/Confirmar e salvar/));
+    await userEvent.click(primary(REVIEW_CONFIRM_LABEL));
 
     expect(heading()).toHaveTextContent(SETUP_STEP_LABELS.convites);
-    expect(mocks.toastSuccess).toHaveBeenCalledTimes(1);
+    expect(mocks.toastSuccess).not.toHaveBeenCalled();
     for (const action of Object.values(mocks.actions)) {
       expect(action).not.toHaveBeenCalled();
     }
+  });
+
+  it("o botão da Revisão diz 'continuar', não 'salvar': só o Concluir libera o app", () => {
+    renderScreen(readySnapshot(), "revisao");
+
+    expect(primary(REVIEW_CONFIRM_LABEL)).toBeInTheDocument();
+    expect(REVIEW_CONFIRM_LABEL).not.toMatch(/salv/i);
+    expect(REVIEW_CONFIRM_BUSY_LABEL).not.toMatch(/salv/i);
+  });
+
+  it("na fila, o botão da Revisão mostra o rótulo de ocupado (e não 'Salvando…')", async () => {
+    let finishRefresh: () => void = () => {};
+    mocks.refresh.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finishRefresh = resolve;
+      }),
+    );
+    renderScreen(readySnapshot(), "revisao");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Excluir Almoxarifado" }),
+    );
+    await userEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Excluir",
+      }),
+    );
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalledTimes(1));
+
+    await userEvent.click(primary(REVIEW_CONFIRM_LABEL));
+
+    expect(primary(REVIEW_CONFIRM_BUSY_LABEL)).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await act(async () => finishRefresh());
   });
 
   it("em Convites o botão principal passa a ser 'Concluir'", async () => {
@@ -494,6 +549,66 @@ describe("OnboardingScreen: Continuar enquanto uma ação ainda grava", () => {
       expect(footer().getByRole("alert")).toHaveTextContent(NO_SECTORS_MESSAGE),
     );
     expect(heading()).toHaveTextContent(SETUP_STEP_LABELS.setores);
+  });
+
+  it("se a ação que o clique esperou falhou, a etapa não avança e o erro segue no formulário", async () => {
+    let finish: (result: AdminFailure) => void = () => {};
+    mocks.actions.createSectorAction.mockReturnValue(
+      new Promise<AdminFailure>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    // A etapa já passaria na validação: sem a regra, o clique na fila avançaria deixando o erro para trás.
+    renderScreen(WITH_SECTOR, "setores");
+    await userEvent.type(screen.getByLabelText("Nome do setor"), "Doca");
+    await userEvent.click(screen.getByRole("button", { name: "Adicionar" }));
+    await userEvent.click(primary());
+    expect(primary()).toHaveAttribute("aria-disabled", "true");
+
+    await act(async () =>
+      finish(fail("NAME_TAKEN", "Já existe um setor com este nome.")),
+    );
+
+    expect(
+      await screen.findByText("Já existe um setor com este nome."),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(primary()).not.toHaveAttribute("aria-disabled"));
+    expect(heading()).toHaveTextContent(SETUP_STEP_LABELS.setores);
+    expect(window.location.search).toBe("");
+    expect(screen.getByLabelText("Nome do setor")).toHaveValue("Doca");
+  });
+
+  it("uma falha de antes do clique não trava o clique seguinte: só vale a ação que ele esperou", async () => {
+    mocks.actions.createSectorAction
+      .mockResolvedValueOnce(
+        fail("NAME_TAKEN", "Já existe um setor com este nome."),
+      )
+      .mockResolvedValueOnce(ok({ id: "s1" }));
+    let finishRefresh: () => void = () => {};
+    mocks.refresh.mockReturnValue(
+      new Promise<void>((resolve) => {
+        finishRefresh = resolve;
+      }),
+    );
+    const view = renderScreen(snapshotOf(), "setores");
+    const name = screen.getByLabelText("Nome do setor");
+    await userEvent.type(name, "Doca");
+    await userEvent.click(screen.getByRole("button", { name: "Adicionar" }));
+    expect(
+      await screen.findByText("Já existe um setor com este nome."),
+    ).toBeInTheDocument();
+    await userEvent.clear(name);
+    await userEvent.type(name, "Pátio");
+    await userEvent.click(screen.getByRole("button", { name: "Adicionar" }));
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalledTimes(1));
+
+    await userEvent.click(primary());
+    view.update(WITH_SECTOR);
+    await act(async () => finishRefresh());
+
+    await waitFor(() =>
+      expect(heading()).toHaveTextContent(SETUP_STEP_LABELS.turnos),
+    );
   });
 
   it("cliques repetidos enquanto espera valem um só", async () => {
@@ -591,6 +706,141 @@ describe("OnboardingScreen: excluir", () => {
   });
 });
 
+describe("OnboardingScreen: o foco depois de excluir", () => {
+  // O botão que abriu o modal some junto com a linha: sem tratamento, o foco cairia no body.
+  async function remove(opener: string, confirm: string) {
+    await userEvent.click(screen.getByRole("button", { name: opener }));
+    const dialog = await screen.findByRole("alertdialog");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: confirm }),
+    );
+  }
+
+  const WITH_TWO = snapshotOf({ sectors: [DOCA, PATIO] });
+
+  it("Setores: depois de excluir, o foco vai ao campo 'Nome do setor'", async () => {
+    const view = renderScreen(WITH_TWO, "setores");
+
+    await remove("Excluir Pátio", "Excluir setor");
+    view.update(WITH_SECTOR);
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("Nome do setor")).toHaveFocus(),
+    );
+    expect(
+      screen.queryByRole("button", { name: "Excluir Pátio" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("Turnos: depois de excluir, o foco vai ao campo 'Nome do turno'", async () => {
+    const view = renderScreen(readySnapshot(), "turnos");
+    const afterDelete = snapshotOf({
+      sectors: [DOCA],
+      shifts: [shiftOf("s1")],
+      items: [itemOf("s1")],
+      destinations: [destinationOf()],
+    });
+
+    await remove("Excluir Turno 2", "Excluir");
+    view.update(afterDelete);
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("Nome do turno")).toHaveFocus(),
+    );
+  });
+
+  it("Itens: depois de excluir, o foco vai ao campo 'Nome do item'", async () => {
+    const view = renderScreen(readySnapshot(), "itens");
+    const afterDelete = snapshotOf({
+      sectors: [DOCA],
+      shifts: [shiftOf("s1")],
+      destinations: [destinationOf()],
+    });
+
+    await remove("Excluir Redes danificadas", "Excluir");
+    view.update(afterDelete);
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("Nome do item")).toHaveFocus(),
+    );
+  });
+
+  it("Destinos: depois de excluir, o foco vai ao campo 'Nome do destino'", async () => {
+    const view = renderScreen(readySnapshot(), "destinos");
+    const afterDelete = snapshotOf({
+      sectors: [DOCA],
+      shifts: [shiftOf("s1")],
+      items: [itemOf("s1")],
+    });
+
+    await remove("Excluir Almoxarifado", "Excluir");
+    view.update(afterDelete);
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("Nome do destino")).toHaveFocus(),
+    );
+  });
+
+  it("Convites: depois de cancelar um convite, o foco vai ao campo 'Nome'", async () => {
+    const view = renderScreen(
+      readySnapshot({ invites: [inviteOf()] }),
+      "convites",
+    );
+
+    await remove("Cancelar o convite de Ana Teste", "Cancelar convite");
+    view.update(readySnapshot());
+
+    await waitFor(() => expect(screen.getByLabelText("Nome")).toHaveFocus());
+  });
+
+  it("Revisão (sem formulário): depois de excluir, o foco vai ao título da etapa", async () => {
+    const view = renderScreen(readySnapshot(), "revisao");
+
+    await remove("Excluir Almoxarifado", "Excluir");
+    view.update(
+      snapshotOf({
+        sectors: [DOCA],
+        shifts: [shiftOf("s1")],
+        items: [itemOf("s1")],
+      }),
+    );
+
+    await waitFor(() => expect(heading()).toHaveFocus());
+  });
+
+  it("'Voltar' no modal não move o foco para o campo: ele volta ao botão que abriu o modal", async () => {
+    renderScreen(WITH_TWO, "setores");
+    const opener = screen.getByRole("button", { name: "Excluir Pátio" });
+
+    await userEvent.click(opener);
+    await userEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", {
+        name: "Voltar",
+      }),
+    );
+
+    await waitFor(() => expect(opener).toHaveFocus());
+    expect(screen.getByLabelText("Nome do setor")).not.toHaveFocus();
+  });
+
+  it("a recusa do servidor não conta como exclusão: o modal fica e, ao dar 'Voltar', o foco volta ao botão", async () => {
+    mocks.actions.deleteSectorAction.mockResolvedValue(
+      fail("SETUP_COMPLETED", "A configuração já foi concluída."),
+    );
+    renderScreen(WITH_TWO, "setores");
+    const opener = screen.getByRole("button", { name: "Excluir Pátio" });
+
+    await remove("Excluir Pátio", "Excluir setor");
+    const dialog = await screen.findByRole("alertdialog");
+    expect(await within(dialog).findByRole("alert")).toBeInTheDocument();
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Voltar" }),
+    );
+
+    await waitFor(() => expect(opener).toHaveFocus());
+  });
+});
+
 describe("OnboardingScreen: editar", () => {
   it("Editar abre o modal com o registro, salvar chama a ação, fecha e pede os dados de novo", async () => {
     renderScreen(readySnapshot(), "revisao");
@@ -656,7 +906,7 @@ describe("OnboardingScreen: Convites", () => {
     expect(await screen.findByText(link)).toBeInTheDocument();
 
     await userEvent.click(back());
-    await userEvent.click(primary(/Confirmar e salvar/));
+    await userEvent.click(primary(REVIEW_CONFIRM_LABEL));
 
     expect(await screen.findByText(link)).toBeInTheDocument();
   });
@@ -714,9 +964,57 @@ describe("OnboardingScreen: Concluir", () => {
 
     const { dialog } = await opened(readySnapshot({ invites }), profilePending);
 
+    // Os convites vieram do servidor (sem o link na tela): nenhum teve o link copiado.
     expect(dialog).toHaveAccessibleDescription(
-      completeDescription(count, profilePending),
+      completeDescription(count, profilePending, count),
     );
+  });
+
+  it("avisa dos convites cujo link não foi copiado e deixa de avisar depois de copiar", async () => {
+    const view = renderScreen(readySnapshot(), "convites");
+    await userEvent.type(screen.getByLabelText("Nome"), "Ana Teste");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Criar convite" }),
+    );
+    view.update(readySnapshot({ invites: [inviteOf()] }));
+    await screen.findByRole("button", { name: "Copiar o link de Ana Teste" });
+
+    await userEvent.click(primary(/Concluir/));
+    let dialog = await screen.findByRole("alertdialog", {
+      name: /Concluir a configuração/,
+    });
+    expect(dialog).toHaveAccessibleDescription(completeDescription(1, true, 1));
+    expect(dialog).toHaveAccessibleDescription(
+      /1 convite ainda não teve o link copiado/,
+    );
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Voltar" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument(),
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Copiar o link de Ana Teste" }),
+    );
+    await waitFor(() => expect(mocks.writeText).toHaveBeenCalled());
+    await userEvent.click(primary(/Concluir/));
+    dialog = await screen.findByRole("alertdialog", {
+      name: /Concluir a configuração/,
+    });
+
+    await waitFor(() =>
+      expect(dialog).toHaveAccessibleDescription(
+        completeDescription(1, true, 0),
+      ),
+    );
+    expect(dialog).not.toHaveAccessibleDescription(/link copiado/);
+  });
+
+  it("sem nenhum convite não há o que avisar", async () => {
+    const { dialog } = await opened(readySnapshot(), false);
+
+    expect(dialog).not.toHaveAccessibleDescription(/copiado/);
   });
 
   it("Voltar no modal cancela sem chamar o servidor", async () => {
@@ -831,6 +1129,30 @@ describe("OnboardingScreen: etapas no celular (folha)", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
+  });
+
+  it("a folha traz quem está na tela e um Sair que funciona (no celular a barra lateral some)", async () => {
+    renderScreen(readySnapshot(), "destinos");
+
+    const sheet = await openSheet();
+    const signOut = within(sheet).getByRole("button", { name: "Sair" });
+    expect(within(sheet).getByText(USER.name)).toBeInTheDocument();
+    expect(within(sheet).getByText(USER.email)).toBeInTheDocument();
+    await userEvent.click(signOut);
+
+    await waitFor(() => expect(mocks.signOut).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith("/entrar"));
+  });
+
+  it("o cartão da folha só existe no celular: do desktop em diante o da barra lateral é o único", async () => {
+    renderScreen(readySnapshot(), "destinos");
+
+    const sheet = await openSheet();
+    const card = within(sheet)
+      .getByRole("button", { name: "Sair" })
+      .closest("[data-slot='setup-user-card']");
+
+    expect(card?.parentElement).toHaveClass("md:hidden");
   });
 
   it("Fechar etapas fecha a folha sem trocar de etapa", async () => {

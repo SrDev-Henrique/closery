@@ -17,7 +17,6 @@ import {
   useState,
   useTransition,
 } from "react";
-import { toast } from "sonner";
 import { DialogFieldError } from "@/components/admin/dialogField";
 import { ThemeSwitch } from "@/components/app-shell/ThemeSwitch";
 import { ToastOffsetMarker } from "@/components/app-shell/ToastOffsetMarker";
@@ -70,6 +69,8 @@ import {
   cancelInviteTitle,
   completeDescription,
   ENTRY_DELETE_DESCRIPTION,
+  REVIEW_CONFIRM_BUSY_LABEL,
+  REVIEW_CONFIRM_LABEL,
   SAVE_NOTE,
   SAVE_NOTE_INVITES,
   SIDEBAR_INTRO,
@@ -123,7 +124,7 @@ export function OnboardingScreen({
   profilePending,
 }: OnboardingScreenProps) {
   const router = useRouter();
-  const { run, busy } = useSetupRunner();
+  const { run, busy, failures } = useSetupRunner();
 
   const [step, setStep] = useState<SetupStep>(initialStep);
   const [furthest, setFurthest] = useState<SetupStep>(initialStep);
@@ -149,10 +150,16 @@ export function OnboardingScreen({
   const [completeOpen, setCompleteOpen] = useState(false);
   // O "Continuar" clicado enquanto uma ação ainda gravava: espera os dados novos para validar o que vale.
   const [queued, setQueued] = useState(false);
+  // Quantas ações já tinham falhado quando o "Continuar" entrou na fila: se o número cresceu, a ação que ele
+  // esperou falhou, e a etapa não avança (o erro segue no formulário).
+  const failuresWhenQueued = useRef(0);
   const [, startComplete] = useTransition();
 
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
   const moved = useRef(false);
+  // A exclusão (ou o cancelamento do convite) deu certo: ao fechar o modal, o foco vai ao começo da etapa.
+  const removedRef = useRef(false);
 
   const editShown = useLastValue(editTarget);
   const deleteShown = useLastValue(deleteTarget);
@@ -233,13 +240,13 @@ export function OnboardingScreen({
       }
       return;
     }
-    if (step === "revisao") toast.success("Configuração salva.");
     const next = SETUP_STEPS[index + 1];
     if (next) go(next);
   }
 
   const advanceQueued = useEffectEvent(() => {
     setQueued(false);
+    if (failures.current > failuresWhenQueued.current) return;
     advance();
   });
   useEffect(() => {
@@ -249,10 +256,27 @@ export function OnboardingScreen({
   function onContinue() {
     if (queued) return;
     if (busy) {
+      failuresWhenQueued.current = failures.current;
       setQueued(true);
       return;
     }
     advance();
+  }
+
+  // O campo "Nome" do formulário de adicionar da etapa (a primeira entrada de texto dele) ou, onde não há
+  // formulário (a Revisão), o título. É para onde o foco vai depois de excluir: o botão que abriu o modal
+  // some junto com a linha, e sem isto o foco cairia no `body`.
+  function stepStart(): HTMLElement | null {
+    const field = mainRef.current?.querySelector<HTMLElement>(
+      '[data-slot="setup-add-form"] input[type="text"]',
+    );
+    return field ?? headingRef.current;
+  }
+
+  function finalFocusAfterRemoval(): HTMLElement | null {
+    if (!removedRef.current) return null;
+    removedRef.current = false;
+    return stepStart();
   }
 
   function onBack() {
@@ -269,10 +293,12 @@ export function OnboardingScreen({
     setEditOpen(true);
   }
   function openDelete(target: EntryTarget) {
+    removedRef.current = false;
     setDeleteTarget(target);
     setDeleteOpen(true);
   }
   function openCancel(invite: SetupInvite) {
+    removedRef.current = false;
     setCancelTarget(invite);
     setCancelOpen(true);
   }
@@ -284,7 +310,9 @@ export function OnboardingScreen({
       showError: false,
       success: target.kind === "sector" ? "Setor excluído." : "Excluído.",
     });
-    return result.ok ? null : result.message;
+    if (!result.ok) return result.message;
+    removedRef.current = true;
+    return null;
   }
 
   async function confirmCancel(): Promise<string | null> {
@@ -295,6 +323,7 @@ export function OnboardingScreen({
       success: "Convite cancelado.",
     });
     if (!result.ok) return result.message;
+    removedRef.current = true;
     setLinks((current) => {
       const { [target.id]: _removed, ...rest } = current;
       return rest;
@@ -336,11 +365,19 @@ export function OnboardingScreen({
     <OnboardingStepper items={items} onGo={(target) => go(target)} />
   );
 
+  // Os convites que ainda não tiveram o link copiado: o link só existe na tela da criação (o banco guarda só
+  // o hash), então depois de concluir esses só dá para cancelar e criar de novo. Conta o que a tela não sabe
+  // que foi copiado (inclui os que vieram do servidor e os que estão além do teto da lista).
+  const copiedInvites = snapshot.invites.filter(
+    (invite) => links[invite.id]?.copied === true,
+  ).length;
+  const uncopiedInvites = Math.max(0, snapshot.inviteCount - copiedInvites);
+
   const primaryLabel =
     step === "revisao"
       ? queued
-        ? "Salvando…"
-        : "Confirmar e salvar"
+        ? REVIEW_CONFIRM_BUSY_LABEL
+        : REVIEW_CONFIRM_LABEL
       : step === "convites"
         ? "Concluir"
         : "Continuar";
@@ -386,8 +423,13 @@ export function OnboardingScreen({
           <ThemeSwitch />
         </header>
 
-        <main className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          <div className="mx-auto w-full max-w-[880px] px-10 pb-12 max-md:px-4">
+        <main
+          ref={mainRef}
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto"
+        >
+          {/* `@container/setup`: os formulários de adicionar escolhem grade ou coluna pela largura da área útil (o
+              contêiner), não pela da tela: de 860 a 1239 a tela tem a barra lateral e a área útil é estreita. */}
+          <div className="mx-auto w-full max-w-[880px] @container/setup px-10 pb-12 max-md:px-4">
             <StepsSummary
               items={items}
               index={index}
@@ -607,6 +649,16 @@ export function OnboardingScreen({
               />
               {saveNote}
             </p>
+            {/* No celular a barra lateral some: sem este cartão, quem entrou com a conta errada ficaria sem o
+                "Sair". Do desktop em diante o da barra lateral é o único (esconder aqui evita lê-lo duas vezes). */}
+            <div className="md:hidden">
+              <SetupUserCard
+                name={user.name}
+                email={user.email}
+                avatarSrc={user.avatarSrc}
+                className="bg-accent"
+              />
+            </div>
           </div>
         </SheetContent>
       </Sheet>
@@ -631,6 +683,7 @@ export function OnboardingScreen({
         {...deleteCopy(deleteShown)}
         tone="danger"
         onConfirm={confirmDelete}
+        finalFocus={finalFocusAfterRemoval}
       />
 
       <SetupConfirmDialog
@@ -644,13 +697,18 @@ export function OnboardingScreen({
         confirmLabel="Cancelar convite"
         tone="danger"
         onConfirm={confirmCancel}
+        finalFocus={finalFocusAfterRemoval}
       />
 
       <SetupConfirmDialog
         open={completeOpen}
         onOpenChange={setCompleteOpen}
         title="Concluir a configuração?"
-        description={completeDescription(snapshot.inviteCount, profilePending)}
+        description={completeDescription(
+          snapshot.inviteCount,
+          profilePending,
+          uncopiedInvites,
+        )}
         confirmLabel="Concluir"
         tone="primary"
         onConfirm={confirmComplete}

@@ -1,7 +1,7 @@
 "use client";
 
 import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
-import { type FormEvent, useId, useRef, useState } from "react";
+import { type FormEvent, type RefObject, useId, useRef, useState } from "react";
 
 import { DialogFieldError } from "@/components/admin/dialogField";
 import { Button } from "@/components/ui/button";
@@ -109,23 +109,31 @@ function ShiftsPanel({
   onEdit: (shift: SetupShift) => void;
   onDelete: (shift: SetupShift) => void;
 }) {
+  const nameRef = useRef<HTMLInputElement>(null);
   const [copying, setCopying] = useState(false);
   const source = copySourceFor(sectors, sector.id, "shifts");
 
   async function copy() {
     if (!source || copying) return;
     setCopying(true);
-    await run(
+    const result = await run(
       () =>
         copyShiftsAction({ fromSectorId: source.id, toSectorId: sector.id }),
       { success: (result) => copiedMessage(result.count, "turnos") },
     );
     setCopying(false);
+    // O botão de copiar some quando os turnos chegam: o foco vai ao campo "Nome" do formulário, não ao body.
+    if (result.ok) nameRef.current?.focus();
   }
 
   return (
     <Card variant="panel" className="gap-5">
-      <ShiftAddForm sector={sector} shifts={shifts} run={run} />
+      <ShiftAddForm
+        sector={sector}
+        shifts={shifts}
+        run={run}
+        nameRef={nameRef}
+      />
       <DayLine shifts={shifts} color={sector.color} />
       {shifts.length === 0 ? (
         <SetupEmpty
@@ -207,13 +215,15 @@ function ShiftAddForm({
   sector,
   shifts,
   run,
+  nameRef,
 }: {
   sector: SetupSector;
   shifts: readonly SetupShift[];
   run: SetupRun;
+  /** O campo "Nome": o painel o guarda para devolver o foco a ele depois de copiar os turnos. */
+  nameRef: RefObject<HTMLInputElement | null>;
 }) {
   const uid = useId();
-  const nameRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<ShiftDraft | null>(null);
   const [errors, setErrors] = useState<ShiftErrors>({});
   const [sending, setSending] = useState(false);
@@ -288,9 +298,10 @@ function ShiftAddForm({
       onSubmit={submit}
       noValidate
       aria-label={`Novo turno em ${sector.name}`}
+      data-slot="setup-add-form"
       className="flex flex-col gap-3"
     >
-      <div className="grid grid-cols-2 items-end gap-3 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+      <div className="grid grid-cols-2 items-end gap-3 @min-[700px]/setup:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
         <LabeledInput
           label="Nome do turno"
           value={values.name}
@@ -299,7 +310,7 @@ function ShiftAddForm({
           error={errors.name}
           errorId={nameErrorId}
           showError={false}
-          className="col-span-2 md:col-span-1"
+          className="col-span-2 @min-[700px]/setup:col-span-1"
         />
         <LabeledInput
           label="Início"
@@ -325,7 +336,7 @@ function ShiftAddForm({
           type="submit"
           size="pill-md"
           disabled={sending}
-          className="col-span-2 md:col-span-1"
+          className="col-span-2 @min-[700px]/setup:col-span-1"
         >
           <Plus aria-hidden="true" strokeWidth={2.4} />
           Adicionar

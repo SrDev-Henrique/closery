@@ -40,7 +40,7 @@ type StepReviewProps = {
   onDelete: (target: EntryTarget) => void;
 };
 
-// Etapa 5: o resumo em números, o bloco "Falta pouco para salvar" (com um botão por pendência), um cartão por
+// Etapa 5: o resumo em números, o bloco "Falta pouco para continuar" (com um botão por pendência), um cartão por
 // setor (turnos e itens, editáveis e excluíveis ali mesmo) e o cartão dos destinos. As mudanças valem na hora:
 // cada ação grava no servidor e a tela relê.
 export function StepReview({
@@ -95,7 +95,7 @@ export function StepReview({
                   type="button"
                   variant="accent"
                   size="pill-sm"
-                  className="h-8 bg-foreground/15 px-3.5 text-[13px] text-danger-foreground max-md:h-11"
+                  className="h-8 bg-foreground/10 px-3.5 text-[13px] text-danger-foreground max-md:h-11"
                   onClick={() => onGoTo(pending)}
                 >
                   {`Ir para ${SETUP_STEP_LABELS[pending.step]}`}

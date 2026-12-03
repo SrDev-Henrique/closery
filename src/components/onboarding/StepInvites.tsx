@@ -165,9 +165,10 @@ function InviteForm({
         onSubmit={submit}
         noValidate
         aria-label="Novo convite"
+        data-slot="setup-add-form"
         className="flex flex-col gap-4"
       >
-        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-1 items-start gap-4 @min-[790px]/setup:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1fr)]">
           <LabeledInput
             label="Nome"
             value={name}

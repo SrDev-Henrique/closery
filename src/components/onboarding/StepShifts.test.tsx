@@ -353,6 +353,61 @@ describe("StepShifts: lista, abas e cópia", () => {
     );
   });
 
+  it("depois de copiar, o botão que a pessoa clicou some e o foco vai ao campo 'Nome do turno'", async () => {
+    const world = snapshotOf({
+      sectors: [
+        { id: "s1", name: "Doca" },
+        { id: "s2", name: "Pátio" },
+      ],
+      shifts: [shiftOf("s1")],
+    });
+    const view = setup(world, { selectedId: "s2" });
+    const copy = screen.getByRole("button", {
+      name: /Copiar os turnos de Doca/,
+    });
+
+    await userEvent.click(copy);
+    // Os dados novos chegam: o vazio (e o botão de copiar com ele) sai da tela.
+    view.rerender(
+      <StepShifts
+        sectors={world.sectors}
+        shifts={[...world.shifts, shiftOf("s2", { id: "s2-turno-1" })]}
+        truncated={false}
+        selectedId="s2"
+        onSelectSector={vi.fn()}
+        run={directRun}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+
+    await waitFor(() => expect(nameInput()).toHaveFocus());
+    expect(copy).not.toBeInTheDocument();
+  });
+
+  it("copiar que falha não mexe no foco: o botão segue na tela para tentar de novo", async () => {
+    mocks.copyShiftsAction.mockResolvedValue(
+      fail("COPY_UNAVAILABLE", "Não dá para copiar agora."),
+    );
+    const world = snapshotOf({
+      sectors: [
+        { id: "s1", name: "Doca" },
+        { id: "s2", name: "Pátio" },
+      ],
+      shifts: [shiftOf("s1")],
+    });
+    setup(world, { selectedId: "s2" });
+    const copy = screen.getByRole("button", {
+      name: /Copiar os turnos de Doca/,
+    });
+
+    await userEvent.click(copy);
+
+    await waitFor(() => expect(copy).toBeEnabled());
+    expect(nameInput()).not.toHaveFocus();
+    expect(copy).toBeInTheDocument();
+  });
+
   it("sem de onde copiar, o vazio não oferece a cópia", () => {
     const world = snapshotOf({
       sectors: [

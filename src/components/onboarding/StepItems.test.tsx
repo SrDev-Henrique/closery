@@ -29,7 +29,7 @@ function setup(
   const onSelectSector = vi.fn();
   const onEdit = vi.fn();
   const onDelete = vi.fn();
-  render(
+  const view = render(
     <StepItems
       sectors={world.sectors}
       items={world.items}
@@ -42,7 +42,7 @@ function setup(
       {...props}
     />,
   );
-  return { onSelectSector, onEdit, onDelete };
+  return { ...view, onSelectSector, onEdit, onDelete };
 }
 
 const nameInput = () => screen.getByLabelText("Nome do item");
@@ -227,6 +227,63 @@ describe("StepItems: lista, abas e cópia", () => {
         toSectorId: "s2",
       }),
     );
+  });
+
+  it("depois de copiar, o botão que a pessoa clicou some e o foco vai ao campo 'Nome do item'", async () => {
+    const world = snapshotOf({
+      sectors: [
+        { id: "s1", name: "Doca" },
+        { id: "s2", name: "Pátio" },
+      ],
+      items: [itemOf("s1")],
+    });
+    const view = setup(world, { selectedId: "s2" });
+    const copy = screen.getByRole("button", {
+      name: /Copiar os itens de Doca/,
+    });
+
+    await userEvent.click(copy);
+    // Os dados novos chegam: o vazio (e o botão de copiar com ele) sai da tela.
+    view.rerender(
+      <StepItems
+        sectors={world.sectors}
+        items={[...world.items, itemOf("s2", { id: "s2-item-1" })]}
+        truncated={false}
+        selectedId="s2"
+        onSelectSector={vi.fn()}
+        run={directRun}
+        onEdit={vi.fn()}
+        onDelete={vi.fn()}
+      />,
+    );
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("Nome do item")).toHaveFocus(),
+    );
+    expect(copy).not.toBeInTheDocument();
+  });
+
+  it("copiar que falha não mexe no foco: o botão segue na tela para tentar de novo", async () => {
+    mocks.copyItemsAction.mockResolvedValue(
+      fail("COPY_UNAVAILABLE", "Não dá para copiar agora."),
+    );
+    const world = snapshotOf({
+      sectors: [
+        { id: "s1", name: "Doca" },
+        { id: "s2", name: "Pátio" },
+      ],
+      items: [itemOf("s1")],
+    });
+    setup(world, { selectedId: "s2" });
+    const copy = screen.getByRole("button", {
+      name: /Copiar os itens de Doca/,
+    });
+
+    await userEvent.click(copy);
+
+    await waitFor(() => expect(copy).toBeEnabled());
+    expect(screen.getByLabelText("Nome do item")).not.toHaveFocus();
+    expect(copy).toBeInTheDocument();
   });
 
   it("sem de onde copiar, o vazio não oferece a cópia", () => {

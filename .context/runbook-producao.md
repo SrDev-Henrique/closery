@@ -278,8 +278,9 @@ a `/configuracao`; por isso os passos 2 e 3 abaixo só valem **depois do B10**.
 depois da passkey do B9. São seis etapas, e cada uma **grava na hora** (não há rascunho): Setores
 (o ULD e os demais, cada um com a sua cor), Turnos (horários reais; o aviso de sobreposição só
 avisa; "copiar de outro setor" poupa digitação), Itens (nome, unidade e tipo, controle ou estoque;
-também dá para copiar), Destinos, Revisão (lista o que falta, e cada pendência leva à etapa dela) e
-Convites. Valores validados com o usuário final (P5, spec §15). Nada vem do repositório. **Nenhuma
+também dá para copiar), Destinos, Revisão (lista o que falta, e cada pendência leva à etapa dela; o botão é
+"Confirmar e continuar": ele **não grava nada**, porque cada etapa já gravou, e só o "Concluir" libera
+o app; P168) e Convites. Valores validados com o usuário final (P5, spec §15). Nada vem do repositório. **Nenhuma
 passagem de teste em produção.**
 
 - **Quem sai e volta cai onde falta algo**, ou na Revisão se nada falta (P162). Recarregar não perde o
@@ -292,7 +293,8 @@ passagem de teste em produção.**
 - **Convites: deixe a etapa em branco.** Ninguém é convidado antes da aprovação da empresa (B12) nem
   fora do dia −1 (B14): **conclua sem criar nenhum convite aqui**. Um convite criado na etapa vale 7
   dias e o link só aparece **uma vez**, na hora da criação (depois de recarregar só dá para
-  cancelá-lo, P163). Os convites reais saem pelo B14.
+  cancelá-lo, P163); o "Concluir" avisa quando sobra convite com o link por copiar. Os convites reais
+  saem pelo B14.
 - **Se o administrador ficar preso** (a Revisão aponta uma pendência que ele não consegue resolver),
   leia a mensagem da etapa: não há atalho para pular. A linha única da configuração só se mexe pelo
   SQL do Neon, com o Dono presente e o Controlador de olho (`operation_settings`).

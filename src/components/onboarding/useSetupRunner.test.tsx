@@ -202,4 +202,56 @@ describe("useSetupRunner", () => {
 
     expect(result.current.busy).toBe(false);
   });
+
+  it("failures conta as ações que falharam (recusa e exceção) e não as que deram certo", async () => {
+    const { result } = renderHook(() => useSetupRunner());
+    expect(result.current.failures.current).toBe(0);
+
+    await act(async () => {
+      await result.current.run(async () => ok());
+    });
+    expect(result.current.failures.current).toBe(0);
+
+    await act(async () => {
+      await result.current.run(async () => fail("NAME_TAKEN", "Já existe."), {
+        showError: false,
+      });
+    });
+    expect(result.current.failures.current).toBe(1);
+
+    await act(async () => {
+      await result.current.run(
+        async () => {
+          throw new Error("boom");
+        },
+        { showError: false },
+      );
+    });
+    expect(result.current.failures.current).toBe(2);
+  });
+
+  it("a falha já está contada quando o busy cai (quem espera por ele lê o número certo)", async () => {
+    let finishAction: (value: ReturnType<typeof fail>) => void = () => {};
+    const { result } = renderHook(() => useSetupRunner());
+
+    let running: Promise<unknown> = Promise.resolve();
+    act(() => {
+      running = result.current.run(
+        () =>
+          new Promise<ReturnType<typeof fail>>((resolve) => {
+            finishAction = resolve;
+          }),
+        { showError: false },
+      );
+    });
+    expect(result.current.busy).toBe(true);
+
+    await act(async () => {
+      finishAction(fail("INTERNAL", "x"));
+      await running;
+    });
+    await waitFor(() => expect(result.current.busy).toBe(false));
+
+    expect(result.current.failures.current).toBe(1);
+  });
 });

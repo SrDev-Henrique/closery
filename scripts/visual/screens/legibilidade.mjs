@@ -1,10 +1,13 @@
-// As 27 telas do passe de legibilidade do PR A (spec §5.5) e as 2 do perfil (/perfil/configurar e o editor de
-// avatar), para o audit.mjs. Semeie antes o estado rico (bun run visual:seed state geral:rico): {setor} vem do
-// state.json; {pendente}, {corrigida} e {solicitacao} saem de consultas ao banco visual. Larguras extras de 820
-// onde há tabela ou lista. Sem nome de pessoa: quem vê é a Ana (admin) ou a Carla (operadora), e null é sem sessão.
+// As 27 telas do passe de legibilidade do PR A (spec §5.5), as 2 do perfil (/perfil/configurar e o editor de
+// avatar) e as 6 do onboarding (/configuracao), para o audit.mjs. Semeie antes o estado rico (bun run visual:seed state
+// geral:rico): {setor} vem do state.json; {pendente}, {corrigida} e {solicitacao} saem de consultas ao banco visual.
+// Larguras extras de 820 onde há tabela ou lista. Sem nome de pessoa: quem vê é a Ana (admin) ou a Carla (operadora), e
+// null é sem sessão.
 
 const SETOR = "setor={setor}";
 const WITH_LIST = [820];
+// De 860 a 1239 o onboarding tem a barra lateral e a área útil estreita: o 1000 é onde os formulários apertam.
+const ONBOARDING_MID = [1000];
 
 /** @type {import("../screen.mjs").ScreenConfig} */
 const legibilidade = {
@@ -33,6 +36,63 @@ const legibilidade = {
         { kind: "click", target: { role: "button", name: "Criar avatar" } },
         { kind: "click", target: { role: "tab", name: "Fundo" } },
         { kind: "waitFor", target: { role: "radiogroup", name: "Fundo" } },
+      ],
+    },
+    // As seis do onboarding (/configuracao) também só valem com a configuração por concluir, e cada uma com o estado
+    // semeado ANTES (`bun run visual:seed state onboarding:<x>`), sozinhas (--only=...): setores com `onboarding:vazio`;
+    // turnos, revisão, convites e a folha das etapas com `onboarding:exemplo`; os itens com `onboarding:pendencia`. Volte
+    // o mundo com `onboarding:concluido`. A etapa abre pela URL (`?etapa=`); a folha das etapas é só do celular (o botão
+    // some a partir de 860px): rode-a com --sizes=390x844. O 1000 a mais nas outras é a largura em que os formulários
+    // apertavam (barra lateral e área útil estreita).
+    {
+      name: "onboarding-setores",
+      path: "/configuracao",
+      person: "ana",
+      extraWidths: ONBOARDING_MID,
+    },
+    {
+      name: "onboarding-turnos",
+      path: "/configuracao?etapa=turnos",
+      person: "ana",
+      extraWidths: ONBOARDING_MID,
+    },
+    {
+      // Abre na etapa Itens (Carga sem itens); "Continuar" cobra a pendência no rodapé e no stepper.
+      name: "onboarding-itens-pendencia",
+      path: "/configuracao",
+      person: "ana",
+      extraWidths: ONBOARDING_MID,
+      steps: [
+        {
+          kind: "click",
+          target: { role: "button", name: "Continuar", exact: true },
+        },
+        { kind: "waitFor", target: { text: "Carga ainda não tem itens." } },
+      ],
+    },
+    {
+      name: "onboarding-revisao",
+      path: "/configuracao?etapa=revisao",
+      person: "ana",
+      extraWidths: ONBOARDING_MID,
+    },
+    {
+      name: "onboarding-convites",
+      path: "/configuracao?etapa=convites",
+      person: "ana",
+      extraWidths: ONBOARDING_MID,
+    },
+    {
+      name: "onboarding-etapas-folha",
+      path: "/configuracao?etapa=turnos",
+      person: "ana",
+      viewportOnly: true,
+      steps: [
+        {
+          kind: "click",
+          target: { role: "button", name: "Ver etapas da configuração" },
+        },
+        { kind: "waitFor", target: { css: '[role="dialog"]' } },
       ],
     },
     {

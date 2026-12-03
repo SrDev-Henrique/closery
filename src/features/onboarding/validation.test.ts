@@ -207,7 +207,7 @@ describe("blockingPendings e validateStep (o Continuar de cada etapa)", () => {
     ]);
   });
 
-  it("Revisão e Convites (Confirmar e salvar, Concluir) são travadas por todas", () => {
+  it("Revisão e Convites (Confirmar e continuar, Concluir) são travadas por todas", () => {
     for (const step of ["revisao", "convites"] as const) {
       expect(blockingPendings(step, BROKEN).map((p) => p.step)).toEqual([
         "turnos",

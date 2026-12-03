@@ -175,7 +175,7 @@ test("primeiro administrador: monta a operação nas seis etapas, conclui e cheg
   await expect(summary).toContainText(/2 turnos/i);
   await expect(summary).toContainText(/2 itens/i);
   await expect(summary).toContainText(/1 destino/i);
-  await expect(page.getByText("Falta pouco para salvar")).toHaveCount(0);
+  await expect(page.getByText("Falta pouco para continuar")).toHaveCount(0);
   await page.reload();
   await expect(page).toHaveURL(/etapa=revisao/);
   await expect(title(page, "Revisão")).toBeVisible();
@@ -186,12 +186,14 @@ test("primeiro administrador: monta a operação nas seis etapas, conclui e cheg
   await expect(deleting).toBeVisible();
   await deleting.getByRole("button", { name: "Excluir setor" }).click();
   await expect(deleting).toHaveCount(0);
+  // O botão que abriu o modal saiu junto com o setor: o foco vai ao título da etapa, não ao body.
+  await expect(title(page, "Revisão")).toBeFocused();
   await expect(summary).toContainText(/1 setor/i);
   await expect(summary).toContainText(/1 turno/i);
   expect(await sectorsNamed(patio)).toEqual([]);
 
   await footer(page)
-    .getByRole("button", { name: "Confirmar e salvar", exact: true })
+    .getByRole("button", { name: "Confirmar e continuar", exact: true })
     .click();
 
   // 6. Convites: o link aparece uma vez, com o convite na lista.
