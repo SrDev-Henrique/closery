@@ -153,21 +153,33 @@ describe("SituationDonut", () => {
     expect(center()).not.toHaveTextContent("do total");
   });
 
-  it("a linha ativa se destaca e as outras apagam; em repouso nenhuma se destaca", async () => {
+  it("a linha da fatia ativa se marca como ativa (data-active) junto com o centro, e só ela", async () => {
     const user = userEvent.setup();
     render(<SituationDonut {...donut()} />);
     const confirmed = legendLink(/Confirmadas/);
     const awaiting = legendLink(/Aguardando recebimento/);
-    const before = [confirmed.className, awaiting.className];
-    expect(before[0]).toBe(before[1]);
+    const activeRows = () =>
+      within(screen.getByRole("list", { name: LEGEND }))
+        .getAllByRole("link")
+        .filter((link) => link.getAttribute("data-active") === "true");
+    expect(activeRows()).toEqual([]);
 
     await user.hover(awaiting);
-    expect(awaiting.className).not.toBe(confirmed.className);
-    expect(awaiting.className).not.toBe(before[1]);
+    expect(activeRows()).toEqual([awaiting]);
+    expect(center()).toHaveTextContent("Aguardando recebimento");
 
-    await user.unhover(awaiting);
-    expect(confirmed.className).toBe(before[0]);
-    expect(awaiting.className).toBe(before[1]);
+    await user.hover(confirmed);
+    expect(activeRows()).toEqual([confirmed]);
+    expect(center()).toHaveTextContent("Confirmadas");
+
+    await user.unhover(confirmed);
+    expect(activeRows()).toEqual([]);
+    expect(center()).not.toHaveTextContent("do total");
+  });
+
+  it("o centro não anuncia a cada hover ou foco: o nome do link focado já traz valor, rótulo e %", () => {
+    render(<SituationDonut {...donut()} />);
+    expect(center()).toHaveAttribute("aria-live", "off");
   });
 
   it("hover num arco ativa a fatia dele e sair volta ao repouso", async () => {
@@ -249,6 +261,13 @@ describe("SituationDonut", () => {
     });
     expect(link).toHaveAttribute("href", "/passagens?periodo=7");
     expect(link).toHaveTextContent("1.540 passagens");
+  });
+
+  it("o link do total mantém a altura mínima de 44px abaixo de 860px (a classe é o contrato; o E2E touch-targets mede)", () => {
+    render(<SituationDonut {...donut()} />);
+    expect(
+      screen.getByRole("link", { name: "1.540 passagens: ver a lista" }),
+    ).toHaveClass("max-md:min-h-11");
   });
 
   it("um total de 1 fala no singular", () => {

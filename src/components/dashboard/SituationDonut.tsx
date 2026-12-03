@@ -80,7 +80,7 @@ const CARD =
 
 // Linha da legenda: alvo de 44px e raio de 16px (o handoff; a escala do projeto não tem um passo igual).
 const ROW =
-  "flex min-h-11 w-full items-center gap-2.5 rounded-[16px] px-3 text-left text-sm outline-none transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none";
+  "flex min-h-11 w-full items-center gap-2.5 rounded-[16px] px-3 py-1 text-left text-sm outline-none transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none";
 
 const CENTER_LABEL =
   "mx-auto mt-1 block max-w-28 font-semibold text-[12.5px] leading-tight";
@@ -147,6 +147,7 @@ function DonutLegend({
                 active !== null && i === active && "bg-accent text-foreground",
                 active !== null && i !== active && "text-muted-foreground",
               )}
+              data-active={i === active ? "true" : undefined}
               href={slice.href}
               onBlur={() => onFocus?.(null)}
               onFocus={() => onFocus?.(i)}
@@ -161,7 +162,9 @@ function DonutLegend({
                 )}
               />
               {slice.icon}
-              <span className="min-w-0 flex-1 truncate">{slice.label}</span>
+              <span className="line-clamp-2 min-w-0 flex-1 leading-tight">
+                {slice.label}
+              </span>
               <span className="font-bold font-heading text-foreground tabular-nums">
                 {formatInteger(slice.value)}
               </span>
@@ -260,7 +263,10 @@ function DonutBody({
             })}
           </svg>
 
-          <output className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+          <output
+            aria-live="off"
+            className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center"
+          >
             {current ? (
               <>
                 <span className="block font-black font-heading text-4xl leading-none tracking-[-0.03em] tabular-nums">
