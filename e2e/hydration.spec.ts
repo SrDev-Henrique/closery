@@ -168,7 +168,7 @@ test("(a) sem sessão: entrada, redefinição, convite e privacidade", async ({
     {
       label: "/convite/<token>",
       url: buildInviteUrl(E2E_BASE_URL, token),
-      h1: 0,
+      h1: 1,
     },
     { label: "/privacidade", url: "/privacidade", h1: 1 },
   ]);
