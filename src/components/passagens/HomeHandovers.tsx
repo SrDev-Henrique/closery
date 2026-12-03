@@ -114,6 +114,7 @@ export async function HomeHandovers({ searchParams }: HomeHandoversProps) {
         sectors={screen.sectors}
         selectedId={sectorParam}
         path="/"
+        layout="fit"
       />
     );
 
