@@ -981,7 +981,7 @@
 **Estado:** Aberto, não triado
 **Arquivos:** `src/app/globals.css` (`--bar`) · `src/components/dashboard/StockTrendChart.tsx` · `.context/ui-tokens.md` (a linha `bar`) · `src/app/themeContrast.test.ts` (só mede texto)
 **Impacto:** as barras do estoque em repouso (`bg-bar`: `#d6d1c6` no claro e `#4a4843` no escuro, o valor do handoff) dão 1,52:1 (claro) e 1,64:1 (escuro) sobre `card`, abaixo dos 3:1 que a WCAG 1.4.11 pede de um objeto gráfico; a barra do último dia e a do dia lido (`foreground`) se destacam delas em 11,31:1 e 7,95:1. O dado não depende da cor (o número grande, a tabela `sr-only` e o `aria-valuetext` trazem o valor de cada dia), mas nenhum guarda mede o token: hoje ele passa sem prova.
-**Correção:** — (decisão do dono: manter o valor do handoff, com o desvio registrado no `ui-tokens.md`, ou escurecer (claro) e clarear (escuro) o `--bar` até 3:1 sobre `card`, medindo os dois temas num guarda de objeto gráfico)
+**Correção:** — (decisão do dono: manter o valor do handoff, com o desvio registrado no `ui-tokens.md`, ou escurecer (claro) e clarear (escuro) o `--bar` até 3:1 sobre `card`, medindo os dois temas num guarda de objeto gráfico) **Atualização (2026-12-03):** na revisão do PR o `--bar` foi levado a 3:1 (claro `#8f8a7e`, 3,44:1; escuro `#77746b`, 3,20:1, medidos com a conta do `themeContrast.test.ts`), então o valor do handoff deixa de valer; o que sobra aberto é um guarda no `themeContrast.test.ts` que meça o token.
 **Registrado em:** 2026-12-03
 
 #### P149 — O chip de setor do MetricCard ainda não tem a bolinha de cor do handoff ⚪
