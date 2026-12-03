@@ -135,4 +135,68 @@ describe("SelectField", () => {
     await userEvent.selectOptions(select, "rolo");
     expect(onValueChange).not.toHaveBeenCalled();
   });
+
+  describe('layout="dialog" (o campo do modal dos cadastros)', () => {
+    it("o rótulo nomeia o seletor, a escolha avisa com o valor e a lista é a mesma", async () => {
+      const onValueChange = vi.fn();
+      render(
+        <SelectField
+          layout="dialog"
+          label="Unidade"
+          value="unidade"
+          options={options}
+          onValueChange={onValueChange}
+        />,
+      );
+
+      const select = screen.getByRole("combobox", { name: "Unidade" });
+      expect(select).toHaveValue("unidade");
+      expect(screen.getAllByRole("option")).toHaveLength(3);
+
+      await userEvent.selectOptions(select, "outro");
+
+      expect(onValueChange).toHaveBeenCalledExactlyOnceWith("outro");
+    });
+
+    it("com erro marca o seletor inválido e anuncia a mensagem", () => {
+      render(
+        <SelectField
+          layout="dialog"
+          label="Unidade"
+          value="unidade"
+          options={options}
+          error="Escolha uma unidade."
+          onValueChange={vi.fn()}
+        />,
+      );
+
+      const select = screen.getByRole("combobox", { name: "Unidade" });
+      const alert = screen.getByRole("alert");
+      expect(alert).toHaveTextContent("Escolha uma unidade.");
+      expect(select).toHaveAttribute("aria-invalid", "true");
+      expect(select).toHaveAttribute(
+        "aria-describedby",
+        expect.stringContaining(alert.id),
+      );
+    });
+
+    it("desabilitado não aceita escolha", async () => {
+      const onValueChange = vi.fn();
+      render(
+        <SelectField
+          layout="dialog"
+          label="Unidade"
+          value="unidade"
+          options={options}
+          disabled
+          onValueChange={onValueChange}
+        />,
+      );
+
+      const select = screen.getByRole("combobox", { name: "Unidade" });
+      expect(select).toBeDisabled();
+      await userEvent.selectOptions(select, "rolo");
+      expect(onValueChange).not.toHaveBeenCalled();
+    });
+  });
 });

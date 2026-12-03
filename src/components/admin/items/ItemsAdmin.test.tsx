@@ -1,5 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -74,28 +75,47 @@ describe("ItemsAdmin", () => {
     expect(
       screen.getByRole("link", { name: "Ir para Setores" }),
     ).toHaveAttribute("href", "/admin/setores");
+    // Sem setor não há onde criar item: nem o botão do cabeçalho.
+    expect(
+      screen.queryByRole("button", { name: "Novo item" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Nome do item")).not.toBeInTheDocument();
   });
 
-  it("setor sem itens: formulário com padrões e estado vazio", async () => {
+  it("setor sem itens: o vazio nomeia o setor e os dois botões abrem o modal com os padrões", async () => {
     await insertSector(db, "ULD");
     await renderPage();
 
-    expect(screen.getByText("Novo item")).toBeInTheDocument();
-    expect(screen.getByLabelText("Nome do item")).toHaveValue("");
-    expect(screen.getByLabelText("Unidade")).toHaveValue("unidade");
-    expect(screen.getByText("Nenhum item neste setor.")).toBeInTheDocument();
+    expect(screen.getByText("Nenhum item em ULD.")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Crie o primeiro item acima. É o que o operador conta na passagem.",
+        "Crie o primeiro item. É o que o operador conta na passagem.",
       ),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Administração" })).toHaveAttribute(
+      "href",
+      "/admin",
+    );
+    // O formulário não fica na página: só no modal.
+    expect(screen.queryByLabelText("Nome do item")).not.toBeInTheDocument();
+    // Sem itens não há ordem a explicar.
     expect(
-      screen.getByRole("button", { name: "Criar item" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Voltar para Administração" }),
-    ).toHaveAttribute("href", "/admin");
+      screen.queryByText("A ordem da lista é a ordem da passagem de turno."),
+    ).not.toBeInTheDocument();
+
+    for (const label of ["Novo item", "Criar o primeiro item"]) {
+      await userEvent.click(screen.getByRole("button", { name: label }));
+      const dialog = await screen.findByRole("dialog", { name: "Novo item" });
+      expect(within(dialog).getByLabelText("Nome do item")).toHaveValue("");
+      expect(within(dialog).getByLabelText("Unidade")).toHaveValue("unidade");
+      expect(
+        within(dialog).getByRole("button", { name: "Criar item" }),
+      ).toBeInTheDocument();
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+    }
   });
 
   it("lista itens com unidade, tipo e selo de inativo", async () => {
@@ -120,6 +140,15 @@ describe("ItemsAdmin", () => {
     });
     await renderPage();
 
+    expect(
+      screen.getByText("A ordem da lista é a ordem da passagem de turno."),
+    ).toBeInTheDocument();
+    // A posição é a da lista inteira, inativos incluídos.
+    expect(
+      within(rowOf("Redes danificadas")).getByText("01"),
+    ).toBeInTheDocument();
+    expect(within(rowOf("Rolos de fita")).getByText("02")).toBeInTheDocument();
+    expect(within(rowOf("Antigo")).getByText("03")).toBeInTheDocument();
     expect(
       within(rowOf("Redes danificadas")).getByText("Controle"),
     ).toBeInTheDocument();
@@ -198,5 +227,7 @@ describe("ItemsAdmin", () => {
     );
     expect(screen.getByText("I51")).toBeInTheDocument();
     expect(screen.queryByText("I01")).not.toBeInTheDocument();
+    // A posição soma o deslocamento da página: o 51º item é "51", não "01".
+    expect(within(rowOf("I51")).getByText("51")).toBeInTheDocument();
   });
 });

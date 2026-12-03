@@ -3,7 +3,10 @@ import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ITEM_FORM_DEFAULTS } from "@/features/admin/itemOptions";
+import {
+  ITEM_FORM_DEFAULTS,
+  UNIT_MAX_LENGTH,
+} from "@/features/admin/itemOptions";
 import { ItemForm } from "./ItemForm";
 
 const SECTOR_ID = "6f1d2a3b-4c5d-4e6f-8a9b-0c1d2e3f4a5b";
@@ -52,10 +55,7 @@ describe("ItemForm", () => {
     expect(nameField()).toHaveValue("");
     expect(unitField()).toHaveValue("unidade");
     expect(screen.queryByLabelText("Outra unidade")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Controle" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("radio", { name: "Controle" })).toBeChecked();
     expect(
       screen.getByText("Controle: soma no período, como redes danificadas."),
     ).toBeInTheDocument();
@@ -82,15 +82,15 @@ describe("ItemForm", () => {
 
   it("escolher Estoque troca a ajuda; clicar de novo no selecionado não desmarca", async () => {
     setup();
-    await userEvent.click(screen.getByRole("button", { name: "Estoque" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Estoque" }));
     expect(
       screen.getByText("Estoque: vale a última contagem, nunca a soma."),
     ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Estoque" }));
-    expect(screen.getByRole("button", { name: "Estoque" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(
+      screen.queryByText("Controle: soma no período, como redes danificadas."),
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: "Estoque" }));
+    expect(screen.getByRole("radio", { name: "Estoque" })).toBeChecked();
   });
 
   it("criar com unidade da lista envia as escolhas e avisa 'Item criado.'", async () => {
@@ -99,7 +99,7 @@ describe("ItemForm", () => {
 
     await userEvent.type(nameField(), "Rede de proteção");
     await userEvent.selectOptions(unitField(), "rolo");
-    await userEvent.click(screen.getByRole("button", { name: "Estoque" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Estoque" }));
     await userEvent.click(submit());
 
     await waitFor(() =>
@@ -171,19 +171,26 @@ describe("ItemForm", () => {
     expect(mocks.createItemAction).not.toHaveBeenCalled();
   });
 
-  it("'Outro…' com 21 caracteres: erro de tamanho", async () => {
+  it("'Outra unidade' não passa do limite: o campo corta no máximo de caracteres", async () => {
+    mocks.createItemAction.mockResolvedValue({ ok: true, id: "x" });
     setup();
     await userEvent.type(nameField(), "Folha");
     await userEvent.selectOptions(unitField(), "outro");
     await userEvent.type(
       screen.getByLabelText("Outra unidade"),
-      "x".repeat(21),
+      "x".repeat(UNIT_MAX_LENGTH + 5),
     );
+
+    expect(screen.getByLabelText("Outra unidade")).toHaveValue(
+      "x".repeat(UNIT_MAX_LENGTH),
+    );
+
     await userEvent.click(submit());
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "A unidade pode ter no máximo 20 caracteres.",
+    await waitFor(() =>
+      expect(mocks.createItemAction).toHaveBeenCalledWith(
+        expect.objectContaining({ unitOther: "x".repeat(UNIT_MAX_LENGTH) }),
+      ),
     );
-    expect(mocks.createItemAction).not.toHaveBeenCalled();
   });
 
   it("recusa do servidor: mostra o erro e preserva o digitado", async () => {
@@ -246,10 +253,7 @@ describe("ItemForm", () => {
 
     expect(unitField()).toHaveValue("outro");
     expect(screen.getByLabelText("Outra unidade")).toHaveValue("folha grande");
-    expect(screen.getByRole("button", { name: "Estoque" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("radio", { name: "Estoque" })).toBeChecked();
 
     await userEvent.click(
       screen.getByRole("button", { name: "Salvar alterações" }),

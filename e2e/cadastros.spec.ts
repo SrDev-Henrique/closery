@@ -189,11 +189,13 @@ test("(a) admin cria setor, turno, item e destino e os vê nas listas", async ({
   const shiftRow = rowWith(page, "Turno Manhã");
   await expect(shiftRow).toContainText("06:00–14:00");
 
-  // Item: unidade padrão "Unidade", tipo padrão "Controle"; aqui escolhemos Rolo.
+  // Item: o formulário abre no modal "Novo item" (botão do cabeçalho), com a unidade padrão "Unidade" e o tipo
+  // padrão "Controle"; aqui escolhemos Rolo.
   await page.goto("/admin/itens");
   await expect(page.getByRole("heading", { name: "Itens" })).toBeVisible();
   await chooseSector(page, sectorName);
-  await expect(page.getByText("Nenhum item neste setor.")).toBeVisible();
+  await expect(page.getByText(`Nenhum item em ${sectorName}.`)).toBeVisible();
+  await page.getByRole("button", { name: "Novo item" }).click();
   await expect(page.getByLabel("Unidade", { exact: true })).toHaveValue(
     "unidade",
   );

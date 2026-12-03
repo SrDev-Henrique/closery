@@ -1,8 +1,11 @@
 import { Suspense } from "react";
 
-import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
+import {
+  CadastroHeroSkeleton,
+  SectorTabsSkeleton,
+} from "@/components/admin/CadastroSkeleton";
+import { ItemListSkeleton } from "@/components/admin/items/ItemListSkeleton";
 import { ItemsAdmin } from "@/components/admin/items/ItemsAdmin";
-import { Skeleton } from "@/components/ui/skeleton";
 
 // Sem `metadata` de propósito (o <title> sairia antes do portão) e com o <h1>
 // dentro do Suspense: quem não é admin vê "Página não encontrada" e nada mais.
@@ -18,11 +21,15 @@ export default function ItemsPage({
   );
 }
 
+// A mesma grade da tela real: o hero (com o respiro menor), as abas de setor e a tabela.
 function PageSkeleton() {
   return (
-    <div className="flex flex-col gap-6">
-      <Skeleton className="h-8 w-48" />
-      <AdminListSkeleton />
+    <div className="flex flex-col">
+      <CadastroHeroSkeleton className="pb-6 max-md:pb-5" />
+      <SectorTabsSkeleton />
+      <div className="mt-9 max-md:mt-8">
+        <ItemListSkeleton />
+      </div>
     </div>
   );
 }
