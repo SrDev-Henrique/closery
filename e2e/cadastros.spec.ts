@@ -134,7 +134,9 @@ test("(a) admin cria setor, turno, item e destino e os vê nas listas", async ({
   // Setor.
   await page.goto("/admin/setores");
   await expect(page.getByRole("heading", { name: "Setores" })).toBeVisible();
-  // A cor já vem marcada (sugestão do servidor): o formulário nunca começa em branco.
+  // O formulário abre no modal "Novo setor" (botão do cabeçalho). A cor já vem marcada (sugestão do
+  // servidor): o formulário nunca começa em branco.
+  await page.getByRole("button", { name: "Novo setor" }).click();
   const colorChoice = page.getByRole("radiogroup", { name: "Cor" });
   await expect(colorChoice.getByRole("radio", { checked: true })).toHaveCount(
     1,
@@ -144,9 +146,9 @@ test("(a) admin cria setor, turno, item e destino e os vê nas listas", async ({
   await expect(colorChoice.getByRole("radio", { name: "Rosa" })).toBeChecked();
   await page.getByRole("button", { name: "Criar setor" }).click();
   await expect(page.getByText("Setor criado.")).toBeVisible();
-  await expect(rowWith(page, sectorName)).toContainText("0 pessoas ativas");
-  // Formulário limpo depois de criar com sucesso.
-  await expect(page.getByLabel("Nome do setor")).toHaveValue("");
+  await expect(rowWith(page, sectorName)).toContainText("Nenhuma pessoa");
+  // O modal fecha depois de criar com sucesso.
+  await expect(page.getByRole("dialog", { name: "Novo setor" })).toBeHidden();
 
   // A cor escolhida foi gravada: o diálogo de edição abre com ela marcada.
   await rowWith(page, sectorName)
@@ -417,10 +419,10 @@ test("(g) o EditDialog leva a casca nova: 480 no desktop, preso embaixo no celul
   });
   await edit.click();
 
-  // Os nomes de hoje: o diálogo "Editar setor", a descrição com o nome do setor e o "Salvar alterações".
+  // Os nomes de hoje: o diálogo "Editar setor", o campo com o nome do setor e o "Salvar alterações".
   const dialog = page.getByRole("dialog", { name: "Editar setor" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText(sector.name, { exact: true })).toBeVisible();
+  await expect(dialog.getByLabel("Nome do setor")).toHaveValue(sector.name);
   await expect(
     dialog.getByRole("button", { name: "Salvar alterações" }),
   ).toBeVisible();

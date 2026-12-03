@@ -947,7 +947,7 @@ for (const [theme, selector] of THEMES) {
 
 // ---------------------------------------------------------------- contraste: amostra da cor marcada
 /**
- * `SectorColorChoice`: a opção marcada é uma pílula `bg-primary`; a amostra da cor (16px) leva
+ * `SectorColorChoice`: a opção marcada é uma pílula `bg-primary`; a amostra da cor (18px) leva
  * `group-data-checked/color:border-primary-foreground`. A borda tem de separar a amostra do fundo
  * marcado (≥3:1, objeto gráfico): no escuro a pílula é creme e as amostras pastel ficam entre 1,46 e
  * 1,92:1 sobre ela. O teste do componente afirma a classe; aqui mede o par no CSS.

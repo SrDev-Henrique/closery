@@ -16,12 +16,15 @@ export function ActiveToggleButton({
   active,
   onToggle,
   appearance = "default",
+  className,
 }: {
   entity: "Setor" | "Turno" | "Item" | "Destino";
   name: string;
   active: boolean;
   onToggle: (nextActive: boolean) => Promise<AdminResult<object>>;
   appearance?: "default" | "row";
+  // Soma-se às classes do botão (ex.: `flex-1` para repartir a largura num cartão).
+  className?: string;
 }) {
   const { pending, run } = useAdminAction();
   const label = active ? "Desativar" : "Reativar";
@@ -32,15 +35,13 @@ export function ActiveToggleButton({
       type="button"
       size={row ? "pill-sm" : "sm"}
       variant={active ? (row ? "accent" : "outline") : "default"}
-      className={
-        row
-          ? cn(
-              ROW_ACTION_CLASS,
-              active &&
-                "text-danger-foreground hover:bg-danger hover:brightness-100",
-            )
-          : undefined
-      }
+      className={cn(
+        row && ROW_ACTION_CLASS,
+        row &&
+          active &&
+          "text-danger-foreground hover:bg-danger hover:brightness-100",
+        className,
+      )}
       aria-label={`${label} ${name}`}
       disabled={pending}
       onClick={() => {

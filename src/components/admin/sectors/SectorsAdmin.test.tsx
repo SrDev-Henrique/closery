@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SectorsAdmin } from "@/components/admin/sectors/SectorsAdmin";
@@ -8,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   requireAdmin: vi.fn(),
   listSectors: vi.fn(),
   suggestColorForNewSector: vi.fn(),
+  createSectorAction: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => ({ requireAdmin: mocks.requireAdmin }));
@@ -18,10 +20,11 @@ vi.mock("@/features/admin/sectors", () => ({
 }));
 // Os componentes de cliente importam as Server Actions; aqui só a tela importa.
 vi.mock("@/app/(app)/admin/setores/actions", () => ({
-  createSectorAction: vi.fn(),
+  createSectorAction: mocks.createSectorAction,
   renameSectorAction: vi.fn(),
   setSectorActiveAction: vi.fn(),
 }));
+vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 function row(overrides: Partial<SectorRow> = {}): SectorRow {
   return {
@@ -54,12 +57,13 @@ describe("SectorsAdmin", () => {
   beforeEach(() => {
     mocks.requireAdmin.mockReset();
     mocks.listSectors.mockReset();
+    mocks.createSectorAction.mockReset();
     mocks.requireAdmin.mockResolvedValue({ role: "admin" });
     mocks.suggestColorForNewSector.mockReset();
     mocks.suggestColorForNewSector.mockResolvedValue("lilac");
   });
 
-  it("mostra título, texto, link de volta e o cartão 'Novo setor'", async () => {
+  it("mostra título, texto, link de volta e o botão 'Novo setor' que abre o modal vazio", async () => {
     mocks.listSectors.mockResolvedValue(page([row()]));
 
     render(await SectorsAdmin({ searchParams: NO_PARAMS }));
@@ -72,53 +76,152 @@ describe("SectorsAdmin", () => {
         "Onde cada pessoa trabalha. Turnos e itens são cadastrados por setor.",
       ),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Administração" })).toHaveAttribute(
+      "href",
+      "/admin",
+    );
+    // O formulário não fica na página: só no modal.
+    expect(screen.queryByLabelText("Nome do setor")).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Novo setor" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Novo setor" });
+    expect(within(dialog).getByLabelText("Nome do setor")).toHaveValue("");
     expect(
-      screen.getByRole("link", { name: "Voltar para Administração" }),
-    ).toHaveAttribute("href", "/admin");
-    expect(screen.getByText("Novo setor")).toBeInTheDocument();
-    expect(screen.getByLabelText("Nome do setor")).toHaveValue("");
-    expect(
-      screen.getByRole("button", { name: "Criar setor" }),
+      within(dialog).getByRole("button", { name: "Criar setor" }),
     ).toBeInTheDocument();
   });
 
-  it("cada linha mostra o nome e as contagens, com singular e plural", async () => {
+  it("cada setor ativo é um cartão com o nome, a cor e as contagens, com singular e plural", async () => {
     mocks.listSectors.mockResolvedValue(
       page([
         row({ id: "a", name: "ULD", activePeople: 3, pendingInvites: 1 }),
         row({ id: "b", name: "Pátio", activePeople: 1, pendingInvites: 2 }),
-        row({ id: "c", name: "Cargas", activePeople: 0, pendingInvites: 0 }),
+        row({
+          id: "c",
+          name: "Cargas",
+          color: "green",
+          activePeople: 0,
+          pendingInvites: 0,
+        }),
       ]),
     );
 
     render(await SectorsAdmin({ searchParams: NO_PARAMS }));
 
-    expect(screen.getAllByRole("listitem")).toHaveLength(3);
+    const list = screen.getByRole("list", { name: "Setores ativos" });
+    const cards = within(list).getAllByRole("listitem");
+    expect(cards).toHaveLength(3);
+
     expect(
-      screen.getByText("3 pessoas ativas · 1 convite pendente"),
+      within(cards[0] as HTMLElement).getByRole("heading", { name: "ULD" }),
+    ).toBeInTheDocument();
+    expect(within(cards[0] as HTMLElement).getByText("Lilás")).toBeVisible();
+    expect(
+      within(cards[0] as HTMLElement).getByText("3 pessoas ativas"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("1 pessoa ativa · 2 convites pendentes"),
+      within(cards[0] as HTMLElement).getByText("1 convite pendente"),
+    ).toBeInTheDocument();
+
+    expect(
+      within(cards[1] as HTMLElement).getByText("1 pessoa ativa"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("0 pessoas ativas · 0 convites pendentes"),
+      within(cards[1] as HTMLElement).getByText("2 convites pendentes"),
     ).toBeInTheDocument();
+
+    expect(
+      within(cards[2] as HTMLElement).getByText("Nenhuma pessoa"),
+    ).toBeInTheDocument();
+    expect(
+      within(cards[2] as HTMLElement).getByText("Nenhum convite pendente"),
+    ).toBeInTheDocument();
+    expect(within(cards[2] as HTMLElement).getByText("Verde")).toBeVisible();
   });
 
-  it("setor inativo ganha o selo 'Inativo' e o botão 'Reativar'", async () => {
+  it("cada cartão tem 'Editar' e 'Desativar' com o nome do setor no nome acessível", async () => {
     mocks.listSectors.mockResolvedValue(
-      page([row({ name: "Antigo", active: false })]),
+      page([row({ id: "a", name: "ULD" }), row({ id: "b", name: "Carga" })]),
     );
 
     render(await SectorsAdmin({ searchParams: NO_PARAMS }));
 
-    expect(screen.getByText("Inativo")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Reativar Antigo" }),
+      screen.getByRole("button", { name: "Editar ULD" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Desativar ULD" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Editar Carga" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Desativar Carga" }),
     ).toBeInTheDocument();
   });
 
-  it("sem setores mostra o estado vazio e o formulário de criação", async () => {
+  it("'Editar' no cartão abre o modal 'Editar setor' com o nome e a cor do setor", async () => {
+    mocks.listSectors.mockResolvedValue(
+      page([
+        row({ id: "a", name: "ULD" }),
+        row({ id: "b", name: "Carga", color: "peach" }),
+      ]),
+    );
+
+    render(await SectorsAdmin({ searchParams: NO_PARAMS }));
+    await userEvent.click(screen.getByRole("button", { name: "Editar Carga" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Editar setor" });
+    expect(within(dialog).getByLabelText("Nome do setor")).toHaveValue("Carga");
+    expect(
+      within(dialog).getByRole("radio", { name: "Pêssego" }),
+    ).toBeChecked();
+  });
+
+  it("setor inativo vai para a seção 'Inativos', com o selo, o 'Reativar' e sem 'Desativar'", async () => {
+    mocks.listSectors.mockResolvedValue(
+      page([
+        row({ id: "a", name: "ULD" }),
+        row({ id: "b", name: "Antigo", active: false }),
+      ]),
+    );
+
+    render(await SectorsAdmin({ searchParams: NO_PARAMS }));
+
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Inativos" }),
+    ).toBeInTheDocument();
+    const active = screen.getByRole("list", { name: "Setores ativos" });
+    expect(within(active).queryByText("Antigo")).not.toBeInTheDocument();
+    const inactive = screen.getByRole("list", { name: "Setores inativos" });
+    expect(within(inactive).getByText("Antigo")).toBeInTheDocument();
+    expect(within(inactive).getByText("Inativo")).toBeInTheDocument();
+    expect(
+      within(inactive).getByRole("button", { name: "Reativar Antigo" }),
+    ).toBeInTheDocument();
+    expect(
+      within(inactive).getByRole("button", { name: "Editar Antigo" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Desativar Antigo" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("sem setor inativo a seção 'Inativos' não aparece", async () => {
+    mocks.listSectors.mockResolvedValue(page([row()]));
+
+    render(await SectorsAdmin({ searchParams: NO_PARAMS }));
+
+    expect(
+      screen.queryByRole("heading", { name: "Inativos" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("list", { name: "Setores inativos" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("sem setores mostra o vazio, e o botão do vazio abre o mesmo modal", async () => {
     mocks.listSectors.mockResolvedValue(page([]));
 
     render(await SectorsAdmin({ searchParams: NO_PARAMS }));
@@ -126,12 +229,29 @@ describe("SectorsAdmin", () => {
     expect(screen.getByText("Nenhum setor ainda.")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Crie o primeiro setor acima para cadastrar turnos, itens e convidar operadores.",
+        "Crie o primeiro setor para cadastrar turnos, itens e convidar operadores.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Criar o primeiro setor" }),
+    );
+
+    const dialog = await screen.findByRole("dialog", { name: "Novo setor" });
+    expect(within(dialog).getByLabelText("Nome do setor")).toHaveValue("");
+  });
+
+  it("só com setores inativos, mostra o vazio e a seção 'Inativos'", async () => {
+    mocks.listSectors.mockResolvedValue(
+      page([row({ name: "Antigo", active: false })]),
+    );
+
+    render(await SectorsAdmin({ searchParams: NO_PARAMS }));
+
+    expect(screen.getByText("Nenhum setor ainda.")).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Criar setor" }),
+      screen.getByRole("button", { name: "Reativar Antigo" }),
     ).toBeInTheDocument();
   });
 
@@ -158,6 +278,21 @@ describe("SectorsAdmin", () => {
       "href",
       "/admin/setores?pagina=3",
     );
+  });
+
+  it("numa página depois da primeira só com inativos, não mostra o vazio", async () => {
+    mocks.listSectors.mockResolvedValue(
+      page([row({ name: "Antigo", active: false })], { page: 2, pageCount: 2 }),
+    );
+
+    render(
+      await SectorsAdmin({ searchParams: Promise.resolve({ pagina: "2" }) }),
+    );
+
+    expect(screen.queryByText("Nenhum setor ainda.")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Reativar Antigo" }),
+    ).toBeInTheDocument();
   });
 
   it("?pagina= inválida cai na página 1 e uma página só não mostra paginação", async () => {
@@ -188,15 +323,21 @@ describe("SectorsAdmin", () => {
     expect(mocks.listSectors).not.toHaveBeenCalled();
   });
 
-  it("o formulário de criação já vem com a cor sugerida pelo servidor marcada", async () => {
+  it("o modal 'Novo setor' já vem com a cor sugerida pelo servidor marcada", async () => {
     mocks.listSectors.mockResolvedValue(page([row()]));
     mocks.suggestColorForNewSector.mockResolvedValue("green");
 
     render(await SectorsAdmin({ searchParams: NO_PARAMS }));
+    await userEvent.click(screen.getByRole("button", { name: "Novo setor" }));
 
-    expect(screen.getByRole("radiogroup", { name: "Cor" })).toBeInTheDocument();
-    expect(screen.getByRole("radio", { name: "Verde" })).toBeChecked();
-    expect(screen.getAllByRole("radio", { checked: true })).toHaveLength(1);
+    const dialog = await screen.findByRole("dialog", { name: "Novo setor" });
+    expect(
+      within(dialog).getByRole("radiogroup", { name: "Cor" }),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("radio", { name: "Verde" })).toBeChecked();
+    expect(
+      within(dialog).getAllByRole("radio", { checked: true }),
+    ).toHaveLength(1);
     expect(mocks.suggestColorForNewSector).toHaveBeenCalledWith({});
   });
 
@@ -204,8 +345,37 @@ describe("SectorsAdmin", () => {
     mocks.listSectors.mockResolvedValue(page([]));
 
     render(await SectorsAdmin({ searchParams: NO_PARAMS }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Criar o primeiro setor" }),
+    );
 
-    expect(screen.getByRole("radio", { name: "Lilás" })).toBeChecked();
+    const dialog = await screen.findByRole("dialog", { name: "Novo setor" });
+    expect(within(dialog).getByRole("radio", { name: "Lilás" })).toBeChecked();
+  });
+
+  it("criar pelo modal chama a action com o nome e a cor sugerida e fecha o modal", async () => {
+    mocks.listSectors.mockResolvedValue(page([row()]));
+    mocks.suggestColorForNewSector.mockResolvedValue("peach");
+    mocks.createSectorAction.mockResolvedValue({ ok: true, id: "s2" });
+
+    render(await SectorsAdmin({ searchParams: NO_PARAMS }));
+    await userEvent.click(screen.getByRole("button", { name: "Novo setor" }));
+    const dialog = await screen.findByRole("dialog", { name: "Novo setor" });
+    await userEvent.type(
+      within(dialog).getByLabelText("Nome do setor"),
+      "Rampa",
+    );
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Criar setor" }),
+    );
+
+    await waitFor(() =>
+      expect(mocks.createSectorAction).toHaveBeenCalledWith({
+        name: "Rampa",
+        color: "peach",
+      }),
+    );
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
   });
 
   it("operador (sem acesso): nenhuma leitura de cor acontece antes do portão", async () => {
