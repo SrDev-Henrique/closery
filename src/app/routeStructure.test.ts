@@ -165,13 +165,18 @@ function actualMirror(pages: readonly string[]): string[] {
 const tree = listAppRouteFiles(import.meta.dirname);
 const real = validateRoutes(tree.pages, tree.defaults);
 
-/** As páginas de fora de `(app)`: as quatro que o dev derrubava (P81) e a de Configurar perfil, do grupo `(foco)`. */
+/**
+ * As páginas de fora de `(app)`: as quatro que o dev derrubava (P81), a de Configurar perfil (grupo `(foco)`) e a
+ * da Configuração inicial (grupo `(configuracao)`). As duas últimas não têm página do `@detalhe`: o slot é do
+ * `(app)` (o painel de detalhe das Solicitações e das Passagens) e estas telas não têm shell nem detalhe.
+ */
 const OUTSIDE_APP: Record<string, string[]> = {
   "/entrar": ["/(auth)/entrar/page"],
   "/convite/[token]": ["/(auth)/convite/[token]/page"],
   "/redefinir-senha": ["/(auth)/redefinir-senha/page"],
   "/privacidade": ["/privacidade/page"],
   "/perfil/configurar": ["/(foco)/perfil/configurar/page"],
+  "/configuracao": ["/(configuracao)/configuracao/page"],
 };
 
 /** O espelho de hoje (spec §4.5, emenda de 2026-11-28): a branch que criar uma página acrescenta a dela. */
@@ -272,7 +277,7 @@ describe("a árvore real de src/app passa no validador estrito do Next", () => {
     expect(real.incompatible).toEqual([]);
   });
 
-  it("2. /entrar, /convite/[token], /redefinir-senha, /privacidade e /perfil/configurar são rotas, sem página do @detalhe", () => {
+  it("2. /entrar, /convite/[token], /redefinir-senha, /privacidade, /perfil/configurar e /configuracao são rotas, sem página do @detalhe", () => {
     for (const [route, appPaths] of Object.entries(OUTSIDE_APP)) {
       expect(real.routes[route], route).toEqual(appPaths);
     }

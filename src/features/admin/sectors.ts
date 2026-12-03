@@ -38,14 +38,14 @@ export type SectorChoice = { id: string; name: string; color: SectorColor };
 // Subconsultas correlacionadas escritas com a tabela "sector" por extenso: o
 // Drizzle tira o prefixo das colunas num SELECT de uma tabela só, e um "id"
 // sem prefixo dentro da subconsulta apontaria para "user".
-function activePeopleSql() {
+export function activePeopleSql() {
   return sql<number>`(
     select count(*)::int from "user" u
     where u.sector_id = "sector"."id" and u.deactivated_at is null
   )`;
 }
 
-function pendingInvitesSql(now: Date) {
+export function pendingInvitesSql(now: Date) {
   return sql<number>`(
     select count(*)::int from "invite" i
     where i.sector_id = "sector"."id"

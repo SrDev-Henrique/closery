@@ -22,6 +22,8 @@ import {
   pendingTransition,
   popupMotion,
   sheetMotion,
+  stepperLineTransition,
+  stepperRingTransition,
   tooltipMotion,
 } from "./motion";
 
@@ -333,6 +335,35 @@ describe("knobTransition (o botão do SwitchRow)", () => {
 
   it("com movimento reduzido o botão chega na hora, sem mola", () => {
     expect(knobTransition(true)).toEqual({ duration: 0 });
+  });
+});
+
+describe("o stepper da Configuração (anel e linha de progresso)", () => {
+  it("o anel é a mola thumb, dentro do teto; reduzido, troca na hora", () => {
+    expect(stepperRingTransition(false)).toBe(MOTION_SPRING.thumb);
+    expect(stepperRingTransition(true)).toEqual({ duration: 0 });
+  });
+
+  it("a linha preenche por um tween do teto, escalonado por trecho, com um limite de degraus", () => {
+    const first = stepperLineTransition(0, false);
+    const third = stepperLineTransition(2, false);
+    const last = stepperLineTransition(4, false);
+
+    expect(first).toMatchObject({
+      duration: MOTION_DURATION.fade,
+      ease: MOTION_EASE.out,
+      delay: 0,
+    });
+    expect(MOTION_DURATION.fade).toBeLessThanOrEqual(MOTION_MAX_SECONDS);
+    expect((third as { delay: number }).delay).toBeGreaterThan(0);
+    // O trecho 4 não espera mais que o 3: o atraso tem teto.
+    expect((last as { delay: number }).delay).toBe(
+      (stepperLineTransition(3, false) as { delay: number }).delay,
+    );
+  });
+
+  it("com movimento reduzido a linha preenche na hora, sem atraso", () => {
+    expect(stepperLineTransition(3, true)).toEqual({ duration: 0 });
   });
 });
 

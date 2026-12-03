@@ -11,10 +11,14 @@ import { indexRegistry } from "../../scripts/visual/tweaksCore.mjs";
 // rotas reais do app e batem com as telas de scripts/visual/screens/*.mjs, e só aparece o que a Ana (admin) vê.
 
 /**
- * Os estados que só existem para o painel (vazio e cheio das telas de cadastro e da Conta, e os cinco da tela
- * Configurar perfil): nenhuma tela de scripts/visual/screens/*.mjs os usa.
+ * Os estados que só existem para o painel (vazio e cheio das telas de cadastro e da Conta, os cinco da tela
+ * Configurar perfil e os quatro do Onboarding): nenhuma tela de scripts/visual/screens/*.mjs os usa.
  */
 const TWEAKS_ONLY = [
+  "onboarding:vazio",
+  "onboarding:exemplo",
+  "onboarding:pendencia",
+  "onboarding:concluido",
   "perfil:sem-avatar",
   "perfil:criando",
   "perfil:admin",
@@ -85,6 +89,7 @@ describe("a forma do registro", () => {
       "administracao",
       "conta",
       "perfil",
+      "onboarding",
       "publicas",
     ]);
   });
@@ -127,6 +132,21 @@ describe("a forma do registro", () => {
     ]);
     for (const state of states) {
       expect(state.path, state.seed).toBe("/perfil/configurar");
+    }
+  });
+
+  it("a pasta Onboarding oferece os quatro estados da configuração da operação, todos na tela /configuracao", () => {
+    const group = REGISTRY.find((entry) => entry.id === "onboarding");
+    expect(group?.screens.map((screen) => screen.id)).toEqual(["onboarding"]);
+    const states = group?.screens.flatMap((screen) => screen.states) ?? [];
+    expect(states.map((state) => state.seed)).toEqual([
+      "onboarding:vazio",
+      "onboarding:exemplo",
+      "onboarding:pendencia",
+      "onboarding:concluido",
+    ]);
+    for (const state of states) {
+      expect(state.path, state.seed).toBe("/configuracao");
     }
   });
 

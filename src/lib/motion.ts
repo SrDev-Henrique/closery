@@ -114,6 +114,36 @@ export function knobTransition(reduce: boolean): Transition {
   return reduce ? { duration: 0 } : MOTION_SPRING.knob;
 }
 
+/**
+ * O anel da etapa atual do stepper da Configuração (opacidade e escala do anel): a mola `thumb`, a do thumb
+ * do `Segmented`. Com movimento reduzido o anel troca na hora.
+ */
+export function stepperRingTransition(reduce: boolean): Transition {
+  return reduce ? { duration: 0 } : MOTION_SPRING.thumb;
+}
+
+/** O atraso de cada trecho da linha do stepper sobre o anterior (handoff: 90 ms por etapa). */
+const STEPPER_LINE_STEP_SECONDS = 0.09;
+/** Quantos degraus de atraso, no máximo: pular várias etapas não faz a linha esperar mais que isto. */
+const STEPPER_LINE_MAX_STEPS = 3;
+
+/**
+ * O preenchimento da linha do stepper, de cima para baixo (`scaleY`): um tween que usa o `fade` e a curva de
+ * entrada, escalonado pela posição do trecho para a linha "descer" etapa por etapa. Com movimento reduzido
+ * a linha preenche na hora, sem atraso.
+ */
+export function stepperLineTransition(
+  index: number,
+  reduce: boolean,
+): Transition {
+  if (reduce) return { duration: 0 };
+  return {
+    duration: MOTION_DURATION.fade,
+    ease: MOTION_EASE.out,
+    delay: Math.min(index, STEPPER_LINE_MAX_STEPS) * STEPPER_LINE_STEP_SECONDS,
+  };
+}
+
 /** Os valores que um `m.*` recebe em `initial` e nos alvos (só transformação e opacidade). */
 export type MotionValues = {
   x?: string | number;

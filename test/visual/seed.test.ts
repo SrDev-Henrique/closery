@@ -159,7 +159,7 @@ describe("seedBase", () => {
 });
 
 describe("seedState", () => {
-  it("STATES tem os estados de todas as telas (Início, Passagens, Dashboard, cadastros, Conta, Configurar perfil e o rico)", () => {
+  it("STATES tem os estados de todas as telas (Início, Passagens, Dashboard, cadastros, Conta, Configurar perfil, Onboarding e o rico)", () => {
     expect(Object.keys(STATES).sort()).toEqual([
       "administracao:cheio",
       "administracao:vazio",
@@ -182,6 +182,10 @@ describe("seedState", () => {
       "inicio:sem-turnos",
       "itens:cheio",
       "itens:vazio",
+      "onboarding:concluido",
+      "onboarding:exemplo",
+      "onboarding:pendencia",
+      "onboarding:vazio",
       "passagem-de-turno:corrigir",
       "passagem-de-turno:corrigir-motivo",
       "passagem-de-turno:preenchendo",

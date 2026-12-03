@@ -15,6 +15,8 @@ const ROOT = process.cwd();
 const APP_GROUP = join(ROOT, "src", "app", "(app)");
 // O grupo (foco): telas sem o shell (a de Configurar perfil, do primeiro acesso). Ainda pode não existir.
 const FOCO_GROUP = join(ROOT, "src", "app", "(foco)");
+// O grupo (configuracao): a tela da Configuração inicial, do primeiro administrador, também sem o shell.
+const CONFIGURACAO_GROUP = join(ROOT, "src", "app", "(configuracao)");
 
 type PageGuard = "requireUser" | "requireAdmin";
 const ANY_GUARD: readonly PageGuard[] = ["requireUser", "requireAdmin"];
@@ -229,10 +231,36 @@ describe("toda página do grupo (foco) chama requireUser", () => {
   });
 });
 
+describe("toda página do grupo (configuracao) chama requireAdmin", () => {
+  const pages = existsSync(CONFIGURACAO_GROUP)
+    ? findPages(CONFIGURACAO_GROUP)
+    : [];
+
+  it("anti-vacuidade: a tela de Configuração existe no grupo", () => {
+    expect(
+      pages.map((file) => relative(ROOT, file).replaceAll("\\", "/")),
+    ).toContain("src/app/(configuracao)/configuracao/page.tsx");
+  });
+
+  it("cada página do (configuracao) chama requireAdmin (só o administrador configura a operação), direto ou num componente de @/components", () => {
+    const missing = pages
+      .filter(
+        (file) =>
+          !pageCallsAuthGuard(
+            readFileSync(file, "utf8"),
+            readComponentFromDisk,
+            ["requireAdmin"],
+          ),
+      )
+      .map((file) => relative(ROOT, file).replaceAll("\\", "/"));
+    expect(missing).toEqual([]);
+  });
+});
+
 // Só estes arquivos de runtime podem passar `allowIncompleteProfile` ao portão: quem aceita o perfil
 // por completar fica de fora do redirecionamento para /perfil/configurar. Uma página nova de (app) que
 // copiasse a opção abriria o app inteiro a quem ainda não fez o primeiro acesso. Caminhos relativos a
-// src, com "/". (A tela de Configurar perfil entra aqui quando existir: a lista é de arquivos que PODEM.)
+// src, com "/". (A lista é de arquivos que PODEM usar a opção.)
 export const ALLOW_INCOMPLETE_PROFILE_FILES: readonly string[] = [
   // O portão em si: define a opção.
   "lib/auth/session.ts",
@@ -242,8 +270,14 @@ export const ALLOW_INCOMPLETE_PROFILE_FILES: readonly string[] = [
   "app/(app)/bem-vindo/page.tsx",
   // A tela de primeiro acesso (grupo (foco), sem shell).
   "app/(foco)/perfil/configurar/page.tsx",
+  // A tela da Configuração inicial (grupo (configuracao), sem shell): o primeiro administrador ainda não fez o
+  // perfil (vem depois de Concluir) e ela precisa abrir mesmo assim.
+  "app/(configuracao)/configuracao/page.tsx",
   // A action que salva o perfil: é o que a tela de primeiro acesso chama.
   "features/profile/actions.ts",
+  // As actions da Configuração inicial: o primeiro administrador ainda não passou pelo Configurar perfil
+  // (vem depois de Concluir) e a tela dele, e cada ação dela, precisa abrir mesmo assim.
+  "features/onboarding/actions.ts",
 ];
 
 describe("quem aceita o perfil por completar (allowIncompleteProfile)", () => {
@@ -293,6 +327,83 @@ describe("quem aceita o perfil por completar (allowIncompleteProfile)", () => {
       (path) => path.startsWith("app/(app)/") && path.endsWith("page.tsx"),
     );
     expect(appPages).toEqual(["app/(app)/bem-vindo/page.tsx"]);
+  });
+});
+
+// Só estes arquivos de runtime podem passar `allowIncompleteSetup` ao portão: quem aceita a configuração
+// inicial por concluir fica de fora do redirecionamento do administrador para /configuracao. Uma página nova
+// de (app) que copiasse a opção abriria o app inteiro ao administrador antes de a operação estar montada.
+// Caminhos relativos a src, com "/". (A lista é de arquivos que PODEM usar a opção.)
+export const ALLOW_INCOMPLETE_SETUP_FILES: readonly string[] = [
+  // O portão em si: define a opção.
+  "lib/auth/session.ts",
+  // A sidebar do layout de (app): o /bem-vindo do primeiro administrador mostra o shell antes de /configuracao.
+  "components/app-shell/AuthedSidebar.tsx",
+  // O passo da passkey logo depois de criar a conta.
+  "app/(app)/bem-vindo/page.tsx",
+  // A tela da Configuração inicial (grupo (configuracao), sem shell).
+  "app/(configuracao)/configuracao/page.tsx",
+  // As actions da Configuração inicial.
+  "features/onboarding/actions.ts",
+];
+
+describe("quem aceita a configuração inicial por concluir (allowIncompleteSetup)", () => {
+  const SRC_DIR = join(ROOT, "src");
+  const using = listSourceFiles(
+    SRC_DIR,
+    (name) => /.tsx?$/.test(name) && !/.test.tsx?$/.test(name),
+  )
+    .filter((file) =>
+      stripComments(readFileSync(file, "utf8")).includes(
+        "allowIncompleteSetup",
+      ),
+    )
+    .map((file) => relative(SRC_DIR, file).replaceAll("\\", "/"))
+    .sort();
+
+  it("só os arquivos da lista fechada usam a opção", () => {
+    const unexpected = using.filter(
+      (path) => !ALLOW_INCOMPLETE_SETUP_FILES.includes(path),
+    );
+    expect(
+      unexpected,
+      `${unexpected.join(", ")} usa allowIncompleteSetup e não está em ALLOW_INCOMPLETE_SETUP_FILES`,
+    ).toEqual([]);
+  });
+
+  it("a lista não tem entrada repetida, e os arquivos que já existem de fato usam a opção", () => {
+    expect(new Set(ALLOW_INCOMPLETE_SETUP_FILES).size).toBe(
+      ALLOW_INCOMPLETE_SETUP_FILES.length,
+    );
+    for (const path of ALLOW_INCOMPLETE_SETUP_FILES) {
+      if (!existsSync(join(SRC_DIR, path))) continue;
+      expect(
+        using,
+        `${path} deixou de usar a opção: tire-o da lista`,
+      ).toContain(path);
+    }
+  });
+
+  it("o /bem-vindo e a sidebar estão entre os que usam (o fluxo do convite do primeiro administrador depende disso)", () => {
+    expect(using).toContain("app/(app)/bem-vindo/page.tsx");
+    expect(using).toContain("components/app-shell/AuthedSidebar.tsx");
+  });
+
+  it("nenhuma página de (app) além do /bem-vindo usa a opção", () => {
+    const appPages = using.filter(
+      (path) => path.startsWith("app/(app)/") && path.endsWith("page.tsx"),
+    );
+    expect(appPages).toEqual(["app/(app)/bem-vindo/page.tsx"]);
+  });
+
+  it("a tela de Configuração (fora do shell) e as actions dela usam a opção: é o que a deixa abrir sem redirecionar para si mesma", () => {
+    expect(using).toContain("app/(configuracao)/configuracao/page.tsx");
+    expect(using).toContain("features/onboarding/actions.ts");
+  });
+
+  it("a página de Configurar perfil e a action do perfil NÃO usam a opção (o administrador com a configuração por concluir é levado a /configuracao antes)", () => {
+    expect(using).not.toContain("app/(foco)/perfil/configurar/page.tsx");
+    expect(using).not.toContain("features/profile/actions.ts");
   });
 });
 
@@ -358,6 +469,16 @@ describe("pageCallsAuthGuard (o guarda de fato falha)", () => {
       pageCallsAuthGuard(
         "await requireUser({ allowIncompleteProfile: true });",
         noComponents,
+      ),
+    ).toBe(true);
+  });
+
+  it("requireAdmin com as duas opções (a Configuração inicial) conta como o portão da página", () => {
+    expect(
+      pageCallsAuthGuard(
+        "await requireAdmin({ allowIncompleteProfile: true, allowIncompleteSetup: true });",
+        noComponents,
+        ["requireAdmin"],
       ),
     ).toBe(true);
   });

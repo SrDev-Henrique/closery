@@ -1,9 +1,11 @@
 import type { PGlite } from "@electric-sql/pglite";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { sector } from "@/db/schema";
 import {
   constraintOf,
+  isForeignKeyViolation,
   isUniqueViolation,
   sqlStateOf,
 } from "@/features/admin/dbErrors";
@@ -54,6 +56,28 @@ describe("com o erro real do Drizzle + PGlite", () => {
     }
     expect(sqlStateOf(error)).toBe("23514");
     expect(isUniqueViolation(error)).toBe(false);
+    expect(isForeignKeyViolation(error)).toBe(false);
+  });
+
+  it("reconhece o 23001 (restrict) de um DELETE referenciado, e só ele", async () => {
+    const [created] = await db
+      .insert(sector)
+      .values({ name: "ULD", color: "lilac" })
+      .returning({ id: sector.id });
+    await client.query(
+      `INSERT INTO shift (sector_id, name, starts_at, ends_at, sort_order) VALUES ($1, 'Turno 1', '06:00', '14:00', 1)`,
+      [created?.id],
+    );
+    let error: unknown;
+    try {
+      await db.delete(sector).where(eq(sector.id, created?.id ?? ""));
+    } catch (caught) {
+      error = caught;
+    }
+
+    expect(sqlStateOf(error)).toBe("23001");
+    expect(isForeignKeyViolation(error)).toBe(true);
+    expect(isUniqueViolation(error)).toBe(false);
   });
 });
 
@@ -77,6 +101,16 @@ describe("com objetos sintéticos", () => {
   it("código do Node (ECONNRESET) não é SQLSTATE", () => {
     expect(sqlStateOf({ code: "ECONNRESET" })).toBeUndefined();
     expect(isUniqueViolation({ code: "ECONNRESET" })).toBe(false);
+    expect(isForeignKeyViolation({ code: "ECONNRESET" })).toBe(false);
+  });
+
+  it("aceita os dois SQLSTATE de chave estrangeira: 23001 (restrict) e 23503, e nenhum outro da classe 23", () => {
+    expect(isForeignKeyViolation({ code: "23001" })).toBe(true);
+    expect(isForeignKeyViolation({ code: "23503" })).toBe(true);
+    expect(isForeignKeyViolation({ cause: { code: "23001" } })).toBe(true);
+    for (const code of ["23505", "23514", "23502", "40001"]) {
+      expect(isForeignKeyViolation({ code }), code).toBe(false);
+    }
   });
 
   it("devolve undefined para o que não é erro de banco", () => {
@@ -92,6 +126,7 @@ describe("com objetos sintéticos", () => {
       expect(sqlStateOf(value), String(value)).toBeUndefined();
       expect(constraintOf(value), String(value)).toBeUndefined();
       expect(isUniqueViolation(value), String(value)).toBe(false);
+      expect(isForeignKeyViolation(value), String(value)).toBe(false);
     }
   });
 

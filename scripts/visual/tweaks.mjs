@@ -31,6 +31,7 @@ const REQUESTS = "/solicitacoes?setor={setor}";
 const REQUEST_PAGE = "/solicitacoes/{request}";
 const DASHBOARD = "/dashboard?setor={setor}";
 const PROFILE_SETUP = "/perfil/configurar";
+const OPERATION_SETUP = "/configuracao";
 const ANONYMOUS = "Abra numa janela anônima";
 
 /**
@@ -409,6 +410,41 @@ const GROUPS = [
             seed: "perfil:completo",
             label: "Perfil concluído (volta ao normal)",
             path: PROFILE_SETUP,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    // O Onboarding do primeiro administrador: a Ana com a configuração da operação por concluir (seed/states/onboarding.ts).
+    // Os três primeiros a reabrem e levam a Ana a `/configuracao` em qualquer página; só `concluido` a devolve ao app (a tela
+    // com a configuração concluída leva a `/admin`). O `vazio` apaga os setores do mundo: o `concluido` os recria.
+    id: "onboarding",
+    label: "Onboarding",
+    screens: [
+      {
+        id: "onboarding",
+        label: "Configuração da operação",
+        states: [
+          {
+            seed: "onboarding:vazio",
+            label: "Vazio (etapa Setores, nada cadastrado)",
+            path: OPERATION_SETUP,
+          },
+          {
+            seed: "onboarding:exemplo",
+            label: "Exemplo completo (cai na Revisão)",
+            path: OPERATION_SETUP,
+          },
+          {
+            seed: "onboarding:pendencia",
+            label: "Com pendência (um setor sem itens)",
+            path: OPERATION_SETUP,
+          },
+          {
+            seed: "onboarding:concluido",
+            label: "Concluído (volta ao normal)",
+            path: OPERATION_SETUP,
           },
         ],
       },

@@ -18,8 +18,12 @@ export default function Page() {
 
 // A sessão é dado de requisição: só pode ser lida dentro do <Suspense>. O convidado chega aqui logo
 // depois de criar a conta, ainda com o perfil por completar (a tela seguinte é a de Configurar perfil),
-// então este portão aceita o perfil incompleto.
+// então este portão aceita o perfil incompleto. O primeiro administrador também chega aqui com a
+// configuração inicial por concluir (a tela seguinte dele é a de Configuração): o portão a aceita.
 async function WelcomeContent() {
-  await requireUser({ allowIncompleteProfile: true });
+  await requireUser({
+    allowIncompleteProfile: true,
+    allowIncompleteSetup: true,
+  });
   return <PasskeyOffer />;
 }

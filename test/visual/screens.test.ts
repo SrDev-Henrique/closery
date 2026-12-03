@@ -174,14 +174,74 @@ describe("screens/legibilidade.mjs", () => {
     expect(Object.keys(legibilidade.states)).toEqual([]);
   });
 
-  it("tem as 27 telas do passe do PR A e as 2 do perfil, sem repetir", () => {
-    expect(audit).toHaveLength(29);
-    expect(new Set(audit.map((entry) => entry.name)).size).toBe(29);
+  it("tem as 27 telas do passe do PR A, as 2 do perfil e as 6 do onboarding, sem repetir", () => {
+    expect(audit).toHaveLength(35);
+    expect(new Set(audit.map((entry) => entry.name)).size).toBe(35);
     expect(
       audit
         .filter((entry) => entry.path === "/perfil/configurar")
         .map((entry) => entry.name),
     ).toEqual(["perfil-configurar", "perfil-editor"]);
+  });
+
+  it("as seis do onboarding são da Ana, em /configuracao, cada etapa pela URL, e só a folha é só do celular", () => {
+    const onboarding = audit.filter((entry) =>
+      entry.name.startsWith("onboarding-"),
+    );
+    expect(
+      onboarding.map((entry) => [entry.name, entry.path, entry.person]),
+    ).toEqual([
+      ["onboarding-setores", "/configuracao", "ana"],
+      ["onboarding-turnos", "/configuracao?etapa=turnos", "ana"],
+      ["onboarding-itens-pendencia", "/configuracao", "ana"],
+      ["onboarding-revisao", "/configuracao?etapa=revisao", "ana"],
+      ["onboarding-convites", "/configuracao?etapa=convites", "ana"],
+      ["onboarding-etapas-folha", "/configuracao?etapa=turnos", "ana"],
+    ]);
+    const byName = Object.fromEntries(
+      onboarding.map((entry) => [entry.name, entry]),
+    );
+    // A pendência é cobrada pelo "Continuar" e esperada pelo texto da mensagem.
+    expect(byName["onboarding-itens-pendencia"]?.steps).toEqual([
+      {
+        kind: "click",
+        target: { role: "button", name: "Continuar", exact: true },
+      },
+      { kind: "waitFor", target: { text: "Carga ainda não tem itens." } },
+    ]);
+    // A folha das etapas abre pelo botão do resumo (só do celular) e espera o diálogo; só a janela.
+    expect(byName["onboarding-etapas-folha"]).toMatchObject({
+      viewportOnly: true,
+      steps: [
+        {
+          kind: "click",
+          target: { role: "button", name: "Ver etapas da configuração" },
+        },
+        { kind: "waitFor", target: { css: '[role="dialog"]' } },
+      ],
+    });
+    // As cinco de desktop levam o 1000 a mais (barra lateral e área útil estreita); só a folha, do celular, não.
+    expect(
+      onboarding
+        .filter((entry) => entry.extraWidths?.includes(1000))
+        .map((entry) => entry.name),
+    ).toEqual([
+      "onboarding-setores",
+      "onboarding-turnos",
+      "onboarding-itens-pendencia",
+      "onboarding-revisao",
+      "onboarding-convites",
+    ]);
+    expect(byName["onboarding-etapas-folha"]?.extraWidths).toBeUndefined();
+    // As outras quatro abrem a etapa sem passo (a etapa vem da URL e do estado semeado).
+    for (const name of [
+      "onboarding-setores",
+      "onboarding-turnos",
+      "onboarding-revisao",
+      "onboarding-convites",
+    ]) {
+      expect(byName[name]?.steps, name).toBeUndefined();
+    }
   });
 
   it("as telas do perfil são da Ana, e o editor abre pelo 'Criar avatar' e pela aba Fundo", () => {

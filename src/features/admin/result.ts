@@ -23,6 +23,10 @@ export type AdminErrorCode =
   | "DESTINATION_INACTIVE"
   | "AVATAR_TAKEN"
   | "AVATAR_RACE"
+  | "SETUP_INCOMPLETE"
+  | "SETUP_COMPLETED"
+  | "IN_USE"
+  | "COPY_UNAVAILABLE"
   | "INTERNAL";
 
 /** Chave = nome do campo do formulário; valor = mensagem pt-BR do campo. */
