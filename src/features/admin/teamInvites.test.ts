@@ -344,8 +344,17 @@ describe("listPendingInvites", () => {
   });
 
   it("do mais novo para o mais antigo", async () => {
-    for (const label of ["primeiro", "segundo", "terceiro"]) {
-      await insertInvite(db, { inviteeLabel: label, now: NOW });
+    // created_at explícito e crescente: com o now() do banco, convites inseridos no mesmo milissegundo empatam.
+    for (const [index, label] of [
+      "primeiro",
+      "segundo",
+      "terceiro",
+    ].entries()) {
+      await insertInvite(db, {
+        inviteeLabel: label,
+        now: NOW,
+        createdAt: new Date(NOW.getTime() + index * 1000),
+      });
     }
 
     const { rows } = await listPendingInvites(db, { page: 1 }, NOW);
