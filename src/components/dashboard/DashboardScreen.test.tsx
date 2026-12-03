@@ -10,6 +10,7 @@ import {
 } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { db } from "@/db";
 import type { Authz } from "@/features/authz/authz";
 import type { DashboardScope } from "@/features/dashboard/types";
@@ -90,8 +91,13 @@ vi.mock("@/components/dashboard/DashboardRequests", () => ({
 const NOW = spDate("2026-11-20", "15:00");
 const TITLES = ["Passagens", "Controles", "Estoque", "Solicitações"] as const;
 
+// O Exportar CSV tem tooltip (no celular); o `TooltipProvider` vem do layout raiz.
 async function renderScreen(search: Record<string, string> = {}) {
-  render(await DashboardScreen({ searchParams: Promise.resolve(search) }));
+  render(
+    <TooltipProvider>
+      {await DashboardScreen({ searchParams: Promise.resolve(search) })}
+    </TooltipProvider>,
+  );
 }
 
 function scopeOf(testId: string): DashboardScope {
@@ -233,6 +239,27 @@ describe("DashboardScreen", () => {
     expect(scopeOf("bloco-controles").sectorParam).toBe(uld.id);
     expect(scopeOf("bloco-controles").sectorId).toBe(uld.id);
     expect(camara.id).not.toBe(uld.id);
+  });
+
+  it("a ordem da tela: título, exportar, o período escrito, o setor, o período e só então os blocos", async () => {
+    await seed();
+    mocks.requireUser.mockResolvedValue(authzOf({ role: "admin" }));
+
+    await renderScreen();
+
+    // Os elementos na ordem em que a pessoa os encontra, de cima para baixo.
+    const inOrder = [
+      screen.getByRole("heading", { level: 1, name: "Dashboard" }),
+      screen.getByRole("link", { name: "Exportar CSV" }),
+      screen.getByText("últimos 7 dias · 14–20 nov"),
+      screen.getByRole("radiogroup", { name: "Setor" }),
+      screen.getByRole("navigation", { name: "Período" }),
+      screen.getByTestId("bloco-passagens"),
+    ];
+    for (const [index, element] of inOrder.slice(0, -1).entries()) {
+      const following = element.compareDocumentPosition(inOrder[index + 1]);
+      expect(following & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
   });
 
   it("admin sem cookie nem ?setor= cai no primeiro setor ativo (nunca em Todos os setores)", async () => {
@@ -417,7 +444,7 @@ describe("DashboardScreen: limite e Suspense de cada bloco", () => {
       const [child] = Children.toArray(element.props.children);
       if (!isSuspense(child)) throw new Error(`${title}: faltou a Suspense`);
       expect(child.props.fallback.type).toBe(DashboardBlockSkeleton);
-      expect(child.props.fallback.props).toEqual({ title });
+      expect(child.props.fallback.props.title).toBe(title);
     }
   });
 

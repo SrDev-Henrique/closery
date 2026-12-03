@@ -1,8 +1,9 @@
 import Link from "next/link";
 
 import { EmptyState } from "@/components/admin/EmptyState";
+import { SectionTitle } from "@/components/dashboard/SectionTitle";
 import { StockTrendChart } from "@/components/dashboard/StockTrendChart";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardTitle } from "@/components/ui/card";
 import { db } from "@/db";
 import { type Authz, isAdmin } from "@/features/authz/authz";
 import { lastCountHref } from "@/features/dashboard/links";
@@ -26,16 +27,13 @@ export async function DashboardStock({
   return (
     <section
       aria-labelledby="dashboard-stock-title"
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-4.5"
     >
-      <div className="flex flex-col gap-1">
-        <h2 id="dashboard-stock-title" className="text-lg font-semibold">
-          Estoque
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Última contagem de cada item e a evolução no período.
-        </p>
-      </div>
+      <SectionTitle
+        id="dashboard-stock-title"
+        title="Estoque"
+        description="Última contagem de cada item e a evolução no período."
+      />
       {data.items.length === 0 ? (
         <EmptyState
           title="Nenhum item de estoque."
@@ -47,42 +45,52 @@ export async function DashboardStock({
           }
         />
       ) : (
-        <ul className="grid gap-4 lg:grid-cols-2">
+        <ul className="grid gap-4 @min-[900px]/main:grid-cols-2">
           {data.items.map((item) => (
-            <li key={item.itemId}>
-              <Card className="h-full">
-                <CardHeader>
-                  <CardTitle>{item.name}</CardTitle>
-                  <p className="text-sm text-muted-foreground">
+            <li key={item.itemId} className="min-w-0">
+              <Card
+                variant="panel"
+                className="h-full gap-0 [--card-spacing:--spacing(5.5)] max-md:[--card-spacing:--spacing(5.5)]"
+              >
+                <div className="flex items-baseline justify-between gap-2.5">
+                  <CardTitle className="min-w-0 text-[17px] leading-[normal] font-bold">
+                    {item.name}
+                  </CardTitle>
+                  <p className="shrink-0 text-right font-mono text-xs leading-[normal] font-medium text-muted-foreground">
                     {item.unit}
                     {scope.showSector ? ` · ${item.sectorName}` : ""}
                   </p>
-                </CardHeader>
-                <CardContent className="flex flex-col gap-3">
-                  {item.last === null ? (
-                    <p className="text-sm text-muted-foreground">
-                      Sem contagem
+                </div>
+                {item.last === null ? (
+                  <p className="mt-3 text-sm text-muted-foreground">
+                    Sem contagem
+                  </p>
+                ) : (
+                  <>
+                    <Link
+                      href={lastCountHref(item.last.handoverId)}
+                      className="mt-3 flex w-fit items-baseline gap-2 underline-offset-4 hover:underline max-md:min-h-11"
+                    >
+                      <span className="font-heading text-[46px] leading-none font-black tracking-[-0.035em] tabular-nums">
+                        {formatInteger(item.last.quantity)}
+                      </span>{" "}
+                      <span className="text-base text-muted-foreground">
+                        {item.last.unit}
+                      </span>
+                    </Link>
+                    <p className="mt-2 text-[13.5px] text-muted-foreground">
+                      {`Contado em ${formatDateBR(item.last.operationalDate)}, ${item.last.shiftName}`}
+                      {item.lastBeforePeriod ? " · antes do período" : ""}
                     </p>
-                  ) : (
-                    <div className="flex flex-col gap-1">
-                      <Link
-                        href={lastCountHref(item.last.handoverId)}
-                        className="w-fit text-2xl font-semibold tabular-nums underline-offset-4 hover:underline max-md:inline-flex max-md:min-h-11 max-md:items-center"
-                      >
-                        {`${formatInteger(item.last.quantity)} ${item.last.unit}`}
-                      </Link>
-                      <p className="text-xs text-muted-foreground">
-                        {`Contado em ${formatDateBR(item.last.operationalDate)}, ${item.last.shiftName}`}
-                        {item.lastBeforePeriod ? " · antes do período" : ""}
-                      </p>
-                    </div>
-                  )}
+                  </>
+                )}
+                <div className="mt-5">
                   <StockTrendChart
                     label={item.name}
                     unit={item.unit}
                     points={item.points}
                   />
-                </CardContent>
+                </div>
               </Card>
             </li>
           ))}

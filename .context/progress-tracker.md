@@ -223,6 +223,11 @@ Feitos por outra ferramenta e mergeados com o título "Visual novo", sem spec, p
 - ✅ F Solicitação completa, preview e Dialog global, refeita (seção abaixo; PR #13 original, só seed e medição): branch
   `feat/visual-solicitacao-detalhe-refeita`; falta o portão e o merge pelo dono (P122 segue aberta pela G)
 - ⬜ G Dashboard (PR #14): não redesenhado; entraram só o seed, a configuração e o `VISUAL_NOW` no `src/` (P122, P123)
+- ✅ Dashboard — restyle do MVP, 2026-12-02 (branch `feat/visual-dashboard-refeita`, handoff #6; só o visual de `/dashboard`, sem
+  mudar dado nem regra): `SectionTitle`, `PageHero` com exportar e período em segmentado, `StatLink` com `tone` e `size`,
+  `BarList` e os cartões `panel` de Passagens, Controles e Estoque. Sem pares de pixel (trilha de restyle do MVP; o que
+  conferir depois está na P138) e os gráficos atuais ficam (Recharts, `SpendingRing`, `MetricCard`; as cores de turno do
+  handoff reprovam o guarda da paleta, P137). Verificado com `check-types`, `lint`, Vitest e a auditoria de legibilidade
 
 ### Passagem de turno refeita (passo 4, branch `feat/visual-passagem-de-turno-refeita`, 2026-12-01) · ✅
 

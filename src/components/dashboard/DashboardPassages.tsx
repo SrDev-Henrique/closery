@@ -2,7 +2,8 @@ import { CalendarClock, Send } from "lucide-react";
 
 import { EmptyState } from "@/components/admin/EmptyState";
 import { SITUATION_CHART } from "@/components/dashboard/chartColors";
-import { StatLink } from "@/components/dashboard/StatLink";
+import { SectionTitle } from "@/components/dashboard/SectionTitle";
+import { StatLink, type StatTone } from "@/components/dashboard/StatLink";
 import { SpendingRing } from "@/components/kokonutui/spending-ring";
 import { SITUATION_STYLE } from "@/components/passagens/HandoverStatusBadge";
 import { db } from "@/db";
@@ -14,12 +15,16 @@ import type { DashboardScope } from "@/features/dashboard/types";
 import type { HistorySituation } from "@/features/handovers/status";
 
 // Os rótulos no plural do bloco; o selo da lista que o link abre diz o mesmo
-// no singular. Ordem fixa da entidade (a do anel).
-const SITUATIONS: readonly { situation: HistorySituation; label: string }[] = [
-  { situation: "confirmed", label: "Confirmadas" },
-  { situation: "awaiting", label: "Aguardando recebimento" },
-  { situation: "unconfirmed", label: "Não confirmadas" },
-  { situation: "missing", label: "Sem passagem" },
+// no singular. Ordem fixa da entidade (a do anel). O tom do tile é o do selo da situação.
+const SITUATIONS: readonly {
+  situation: HistorySituation;
+  label: string;
+  tone: StatTone;
+}[] = [
+  { situation: "confirmed", label: "Confirmadas", tone: "success" },
+  { situation: "awaiting", label: "Aguardando recebimento", tone: "info" },
+  { situation: "unconfirmed", label: "Não confirmadas", tone: "warning" },
+  { situation: "missing", label: "Sem passagem", tone: "muted" },
 ];
 
 export async function DashboardPassages({
@@ -38,21 +43,19 @@ export async function DashboardPassages({
   return (
     <section
       aria-labelledby="dashboard-passages-title"
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-4.5"
     >
-      <h2 id="dashboard-passages-title" className="text-lg font-semibold">
-        Passagens
-      </h2>
+      <SectionTitle id="dashboard-passages-title" title="Passagens" />
       {data.expected === 0 && data.listed === 0 ? (
         <EmptyState
           title="Nenhum turno encerrado no período."
           description="Os números aparecem quando um turno do período termina ou uma passagem é entregue."
         />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="grid items-stretch gap-4 @min-[1020px]/main:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           <ul
             aria-label="Números das passagens"
-            className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3"
+            className="grid grid-cols-3 gap-2.5 max-md:grid-cols-2"
           >
             <li>
               <StatLink
@@ -72,9 +75,10 @@ export async function DashboardPassages({
                 caption="entregues ou confirmadas"
               />
             </li>
-            {SITUATIONS.map(({ situation, label }) => (
+            {SITUATIONS.map(({ situation, label, tone }) => (
               <li key={situation}>
                 <StatLink
+                  tone={tone}
                   label={label}
                   value={data[situation]}
                   href={passagesListHref(period, situation, extras)}
@@ -84,7 +88,7 @@ export async function DashboardPassages({
             ))}
           </ul>
           <SpendingRing
-            className="rounded-xl bg-card p-4 text-card-foreground ring-1 ring-foreground/10"
+            className="h-full"
             title="Situação das passagens"
             legendLabel="Legenda da situação das passagens"
             total={data.listed}

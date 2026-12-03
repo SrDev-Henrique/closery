@@ -1,6 +1,7 @@
 import { ClockAlert, PackageCheck, PackageOpen } from "lucide-react";
 
 import { BarList } from "@/components/dashboard/BarList";
+import { SectionTitle } from "@/components/dashboard/SectionTitle";
 import { StatLink } from "@/components/dashboard/StatLink";
 import { db } from "@/db";
 import type { Authz } from "@/features/authz/authz";
@@ -40,45 +41,47 @@ export async function DashboardRequests({
   return (
     <section
       aria-labelledby="dashboard-requests-title"
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-4.5"
     >
-      <h2 id="dashboard-requests-title" className="text-lg font-semibold">
-        Solicitações
-      </h2>
+      <SectionTitle id="dashboard-requests-title" title="Solicitações" />
       <ul
         aria-label="Números das solicitações"
-        className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+        className="grid grid-cols-1 gap-2.5 md:grid-cols-3"
       >
-        <li>
+        {/* `grid` no li: o tile preenche a célula, e os três ficam da mesma altura. */}
+        <li className="grid">
           <StatLink
             label="Abertas agora"
             value={data.open}
             href={openRequestsHref(extras)}
             icon={PackageOpen}
+            tone="info"
+            size="compact"
           />
         </li>
-        <li>
+        <li className="grid">
           <StatLink
             label="Paradas agora"
             value={data.stale}
             href={staleRequestsHref(extras)}
             icon={ClockAlert}
             caption="há mais de 3 dias no mesmo status"
+            tone="warning"
+            size="compact"
           />
         </li>
-        <li>
+        <li className="grid">
           <StatLink
             label="Entregues no período"
             value={data.deliveredInPeriod}
             href={deliveredRequestsHref(period, extras)}
             icon={PackageCheck}
+            tone="success"
+            size="compact"
           />
         </li>
       </ul>
-      <div className="flex flex-col gap-2">
-        <h3 className="text-base font-medium">
-          Tempo até a entrega por destino
-        </h3>
+      <div className="grid grid-cols-1 items-start gap-4 @min-[900px]/main:grid-cols-2">
         <BarList
           label="Tempo até a entrega por destino"
           bars
@@ -97,16 +100,9 @@ export async function DashboardRequests({
             href: destinationDeliveriesHref(period, destination.key, extras),
           }))}
         />
-      </div>
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-col gap-1">
-          <h3 className="text-base font-medium">Quantidade pedida por item</h3>
-          <p className="text-sm text-muted-foreground">
-            Das solicitações criadas no período, sem as canceladas.
-          </p>
-        </div>
         <BarList
           label="Quantidade pedida por item"
+          description="Das solicitações criadas no período, sem as canceladas."
           bars={false}
           emptyText="Nenhum item pedido no período."
           moreText={
@@ -119,7 +115,8 @@ export async function DashboardRequests({
             label: item.name,
             context: scope.showSector ? item.sectorName : null,
             value: item.quantity,
-            valueText: `${formatInteger(item.quantity)} ${item.unit}`,
+            valueText: formatInteger(item.quantity),
+            unit: item.unit,
             detail: `em ${count(item.requestCount, "solicitação", "solicitações")}`,
             href: requestedItemHref(period, item.itemId, extras),
           }))}

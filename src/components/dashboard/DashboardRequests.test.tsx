@@ -151,9 +151,9 @@ describe("DashboardRequests", () => {
       ),
     ).toBeInTheDocument();
     expect(rowsOf(region, name)).toEqual([
-      "Rede de proteção 6 rede em 2 solicitações",
-      "Stretch 5 rolo em 2 solicitações",
-      "Cinta 2 peça em 1 solicitação",
+      "01 Rede de proteção em 2 solicitações 6 rede",
+      "02 Stretch em 2 solicitações 5 rolo",
+      "03 Cinta em 1 solicitação 2 peça",
     ]);
     expect(hrefsOf(region, name)).toEqual([
       `/solicitacoes?visao=tabela&periodo=7&status=nao-canceladas&item=${world.items.net}`,
@@ -293,7 +293,7 @@ describe("DashboardRequests", () => {
       within(region).queryByText(/Rede de proteção/),
     ).not.toBeInTheDocument();
     expect(rowsOf(region, "Quantidade pedida por item")).toEqual([
-      "Lacre 3 unidade em 1 solicitação",
+      "01 Lacre em 1 solicitação 3 unidade",
     ]);
     expect(
       numbersOf(region).getByRole("link", { name: /Abertas agora/ })
