@@ -73,10 +73,21 @@ export async function ShiftsAdmin({ searchParams }: ShiftsAdminProps) {
         backHref="/admin"
         backLabel="Administração"
         action={
-          <ShiftCreateDialog sectorId={selected.id} defaults={defaults} />
+          <ShiftCreateDialog
+            sectorId={selected.id}
+            sectorName={selected.name}
+            defaults={defaults}
+          />
         }
         className={HERO_CLASS}
-      />
+      >
+        <ShiftCreateDialog
+          sectorId={selected.id}
+          sectorName={selected.name}
+          defaults={defaults}
+          trigger="hero-mobile"
+        />
+      </PageHero>
       <SectorSwitcher
         sectors={sectors}
         selectedId={selected.id}
@@ -91,6 +102,7 @@ export async function ShiftsAdmin({ searchParams }: ShiftsAdminProps) {
             action={
               <ShiftCreateDialog
                 sectorId={selected.id}
+                sectorName={selected.name}
                 defaults={defaults}
                 trigger="empty"
               />

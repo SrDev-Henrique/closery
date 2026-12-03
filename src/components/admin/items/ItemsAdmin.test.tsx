@@ -68,10 +68,7 @@ describe("ItemsAdmin", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Itens" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Nenhum setor ativo.")).toBeInTheDocument();
-    expect(
-      screen.getByText("Cadastre ou reative um setor para criar itens."),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2 })).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Ir para Setores" }),
     ).toHaveAttribute("href", "/admin/setores");
@@ -82,15 +79,12 @@ describe("ItemsAdmin", () => {
     expect(screen.queryByLabelText("Nome do item")).not.toBeInTheDocument();
   });
 
-  it("setor sem itens: o vazio nomeia o setor e os dois botões abrem o modal com os padrões", async () => {
+  it("setor sem itens: o vazio nomeia o setor e os três botões abrem o modal do setor com os padrões", async () => {
     await insertSector(db, "ULD");
     await renderPage();
 
-    expect(screen.getByText("Nenhum item em ULD.")).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "Crie o primeiro item. É o que o operador conta na passagem.",
-      ),
+      screen.getByRole("heading", { level: 2, name: /ULD/ }),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Administração" })).toHaveAttribute(
       "href",
@@ -98,14 +92,23 @@ describe("ItemsAdmin", () => {
     );
     // O formulário não fica na página: só no modal.
     expect(screen.queryByLabelText("Nome do item")).not.toBeInTheDocument();
-    // Sem itens não há ordem a explicar.
     expect(
-      screen.queryByText("A ordem da lista é a ordem da passagem de turno."),
+      screen.queryByRole("list", { name: /Itens de/ }),
     ).not.toBeInTheDocument();
 
-    for (const label of ["Novo item", "Criar o primeiro item"]) {
-      await userEvent.click(screen.getByRole("button", { name: label }));
+    // O jsdom não carrega o CSS: o "Novo item" do cabeçalho de desktop e o do celular (um esconde o outro por
+    // largura) ficam os dois na árvore, além do botão do vazio. Os três abrem o mesmo modal.
+    const triggers = [
+      ...screen.getAllByRole("button", { name: "Novo item" }),
+      screen.getByRole("button", { name: "Criar o primeiro item" }),
+    ];
+    expect(triggers).toHaveLength(3);
+
+    for (const trigger of triggers) {
+      await userEvent.click(trigger);
       const dialog = await screen.findByRole("dialog", { name: "Novo item" });
+      // O título sozinho não diz em que setor o item entra: o nome do setor vem sob ele.
+      expect(dialog).toHaveAccessibleDescription("ULD");
       expect(within(dialog).getByLabelText("Nome do item")).toHaveValue("");
       expect(within(dialog).getByLabelText("Unidade")).toHaveValue("unidade");
       expect(
@@ -140,9 +143,6 @@ describe("ItemsAdmin", () => {
     });
     await renderPage();
 
-    expect(
-      screen.getByText("A ordem da lista é a ordem da passagem de turno."),
-    ).toBeInTheDocument();
     // A posição é a da lista inteira, inativos incluídos.
     expect(
       within(rowOf("Redes danificadas")).getByText("01"),

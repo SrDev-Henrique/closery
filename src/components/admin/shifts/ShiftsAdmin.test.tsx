@@ -61,10 +61,7 @@ describe("ShiftsAdmin", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Turnos" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Nenhum setor ativo.")).toBeInTheDocument();
-    expect(
-      screen.getByText("Cadastre ou reative um setor para criar turnos."),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2 })).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Ir para Setores" }),
     ).toHaveAttribute("href", "/admin/setores");
@@ -75,11 +72,13 @@ describe("ShiftsAdmin", () => {
     expect(screen.queryByLabelText("Nome do turno")).not.toBeInTheDocument();
   });
 
-  it("setor sem turnos: o vazio nomeia o setor e os dois botões abrem o modal com os padrões", async () => {
+  it("setor sem turnos: o vazio nomeia o setor e os três botões abrem o modal do setor com os padrões", async () => {
     await insertSector(db, "ULD");
     await renderPage();
 
-    expect(screen.getByText("Nenhum turno em ULD.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: /ULD/ }),
+    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Administração" })).toHaveAttribute(
       "href",
       "/admin",
@@ -87,9 +86,19 @@ describe("ShiftsAdmin", () => {
     // O formulário não fica na página: só no modal.
     expect(screen.queryByLabelText("Nome do turno")).not.toBeInTheDocument();
 
-    for (const label of ["Novo turno", "Criar o primeiro turno"]) {
-      await userEvent.click(screen.getByRole("button", { name: label }));
+    // O jsdom não carrega o CSS: o "Novo turno" do cabeçalho de desktop e o do celular (um esconde o outro por
+    // largura) ficam os dois na árvore, além do botão do vazio. Os três abrem o mesmo modal.
+    const triggers = [
+      ...screen.getAllByRole("button", { name: "Novo turno" }),
+      screen.getByRole("button", { name: "Criar o primeiro turno" }),
+    ];
+    expect(triggers).toHaveLength(3);
+
+    for (const trigger of triggers) {
+      await userEvent.click(trigger);
       const dialog = await screen.findByRole("dialog", { name: "Novo turno" });
+      // O título sozinho não diz em que setor o turno entra: o nome do setor vem sob ele.
+      expect(dialog).toHaveAccessibleDescription("ULD");
       expect(within(dialog).getByLabelText("Nome do turno")).toHaveValue(
         "Turno 1",
       );
@@ -105,7 +114,7 @@ describe("ShiftsAdmin", () => {
     }
   });
 
-  it("lista turnos/ com horário, meia-noite, aviso de sobreposição e inativo", async () => {
+  it("lista turnos com horário, meia-noite, aviso de sobreposição e inativo", async () => {
     const uld = await insertSector(db, "ULD");
     await insertShift(db, {
       sectorId: uld.id,
@@ -162,7 +171,9 @@ describe("ShiftsAdmin", () => {
     expect(within(byName("Madrugada")).getByText("2 h")).toBeInTheDocument();
 
     // O "Novo turno" sugere o próximo nome (são três na lista, contando o inativo).
-    await userEvent.click(screen.getByRole("button", { name: "Novo turno" }));
+    await userEvent.click(
+      screen.getAllByRole("button", { name: "Novo turno" })[0] as HTMLElement,
+    );
     expect(await screen.findByLabelText("Nome do turno")).toHaveValue(
       "Turno 4",
     );

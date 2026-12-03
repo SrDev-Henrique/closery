@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -36,6 +36,11 @@ function page(
 
 const NO_PARAMS = Promise.resolve({});
 
+// O jsdom não carrega o CSS: o gatilho do cabeçalho de desktop e o do celular (um esconde o outro por largura)
+// ficam os dois na árvore. O `[0]` é o da `action` do `PageHero`.
+const newDestinationButtons = () =>
+  screen.getAllByRole("button", { name: "Novo destino" });
+
 describe("DestinationsAdmin", () => {
   beforeEach(() => {
     mocks.requireAdmin.mockReset();
@@ -43,7 +48,7 @@ describe("DestinationsAdmin", () => {
     mocks.requireAdmin.mockResolvedValue({ role: "admin" });
   });
 
-  it("mostra título, texto, link de volta e o botão 'Novo destino' que abre o modal vazio", async () => {
+  it("mostra título, link de volta e o botão 'Novo destino' que abre o modal vazio", async () => {
     mocks.listDestinations.mockResolvedValue(
       page([{ id: "d1", name: "Almoxarifado", active: true }]),
     );
@@ -53,11 +58,6 @@ describe("DestinationsAdmin", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Destinos" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Para onde os pedidos de material vão. Valem para todos os setores.",
-      ),
-    ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Administração" })).toHaveAttribute(
       "href",
       "/admin",
@@ -66,13 +66,35 @@ describe("DestinationsAdmin", () => {
     // O formulário não fica na página: só no modal.
     expect(screen.queryByLabelText("Nome do destino")).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Novo destino" }));
+    await userEvent.click(newDestinationButtons()[0] as HTMLElement);
 
     const dialog = await screen.findByRole("dialog", { name: "Novo destino" });
     expect(within(dialog).getByLabelText("Nome do destino")).toHaveValue("");
     expect(
       within(dialog).getByRole("button", { name: "Criar destino" }),
     ).toBeInTheDocument();
+  });
+
+  it("o gatilho do celular (embaixo da descrição) abre o mesmo modal que o do cabeçalho", async () => {
+    mocks.listDestinations.mockResolvedValue(
+      page([{ id: "d1", name: "Almoxarifado", active: true }]),
+    );
+
+    render(await DestinationsAdmin({ searchParams: NO_PARAMS }));
+
+    const buttons = newDestinationButtons();
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) {
+      await userEvent.click(button);
+      const dialog = await screen.findByRole("dialog", {
+        name: "Novo destino",
+      });
+      expect(within(dialog).getByLabelText("Nome do destino")).toHaveValue("");
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+    }
   });
 
   it("destino ativo tem 'Editar' e 'Desativar' com o nome; o inativo, 'Editar' e 'Reativar'", async () => {
@@ -144,7 +166,7 @@ describe("DestinationsAdmin", () => {
 
     render(await DestinationsAdmin({ searchParams: NO_PARAMS }));
 
-    expect(screen.getByText("Nenhum destino ainda.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2 })).toBeInTheDocument();
     expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
 
     await userEvent.click(

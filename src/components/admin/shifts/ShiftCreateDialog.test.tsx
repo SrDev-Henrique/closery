@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ShiftCreateDialog } from "./ShiftCreateDialog";
 
 const SECTOR_ID = "6f1d2a3b-4c5d-4e6f-8a9b-0c1d2e3f4a5b";
+const SECTOR_NAME = "Carga";
 const DEFAULTS = { name: "Turno 2", startsAt: "14:00", endsAt: "22:00" };
 
 const mocks = vi.hoisted(() => ({
@@ -26,12 +27,19 @@ describe("ShiftCreateDialog", () => {
   });
 
   it("o botão do cabeçalho abre o modal 'Novo turno' com os padrões já preenchidos", async () => {
-    render(<ShiftCreateDialog sectorId={SECTOR_ID} defaults={DEFAULTS} />);
+    render(
+      <ShiftCreateDialog
+        sectorId={SECTOR_ID}
+        sectorName={SECTOR_NAME}
+        defaults={DEFAULTS}
+      />,
+    );
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Novo turno" }));
 
-    await screen.findByRole("dialog", { name: "Novo turno" });
+    const dialog = await screen.findByRole("dialog", { name: "Novo turno" });
+    expect(dialog).toHaveAccessibleDescription(SECTOR_NAME);
     expect(screen.getByLabelText("Nome do turno")).toHaveValue("Turno 2");
     expect(screen.getByLabelText("Início")).toHaveValue("14:00");
     expect(screen.getByLabelText("Fim")).toHaveValue("22:00");
@@ -41,6 +49,7 @@ describe("ShiftCreateDialog", () => {
     render(
       <ShiftCreateDialog
         sectorId={SECTOR_ID}
+        sectorName={SECTOR_NAME}
         defaults={DEFAULTS}
         trigger="empty"
       />,
@@ -64,7 +73,13 @@ describe("ShiftCreateDialog", () => {
       id: "x",
       warnings: [],
     });
-    render(<ShiftCreateDialog sectorId={SECTOR_ID} defaults={DEFAULTS} />);
+    render(
+      <ShiftCreateDialog
+        sectorId={SECTOR_ID}
+        sectorName={SECTOR_NAME}
+        defaults={DEFAULTS}
+      />,
+    );
 
     await userEvent.click(screen.getByRole("button", { name: "Novo turno" }));
     await userEvent.click(
@@ -91,7 +106,13 @@ describe("ShiftCreateDialog", () => {
       message: "Já existe um turno com este nome neste setor.",
       fieldErrors: { name: "Já existe um turno com este nome neste setor." },
     });
-    render(<ShiftCreateDialog sectorId={SECTOR_ID} defaults={DEFAULTS} />);
+    render(
+      <ShiftCreateDialog
+        sectorId={SECTOR_ID}
+        sectorName={SECTOR_NAME}
+        defaults={DEFAULTS}
+      />,
+    );
 
     await userEvent.click(screen.getByRole("button", { name: "Novo turno" }));
     const name = await screen.findByLabelText("Nome do turno");
@@ -109,7 +130,13 @@ describe("ShiftCreateDialog", () => {
   });
 
   it("fechar sem criar descarta o digitado: a próxima abertura volta aos padrões", async () => {
-    render(<ShiftCreateDialog sectorId={SECTOR_ID} defaults={DEFAULTS} />);
+    render(
+      <ShiftCreateDialog
+        sectorId={SECTOR_ID}
+        sectorName={SECTOR_NAME}
+        defaults={DEFAULTS}
+      />,
+    );
     const trigger = screen.getByRole("button", { name: "Novo turno" });
 
     await userEvent.click(trigger);

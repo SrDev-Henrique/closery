@@ -33,7 +33,6 @@ import {
   ITEM_UNITS,
   type ItemFormValues,
   OTHER_UNIT,
-  UNIT_MAX_LENGTH,
   type UnitChoice,
 } from "@/features/admin/itemOptions";
 import type { FieldErrors } from "@/features/admin/result";
@@ -196,7 +195,6 @@ export function ItemForm({
               autoComplete="off"
               variant="surface"
               className={DIALOG_INPUT_CLASS}
-              maxLength={UNIT_MAX_LENGTH}
               value={unitOther}
               onChange={(event) => setUnitOther(event.target.value)}
               aria-invalid={otherError ? true : undefined}

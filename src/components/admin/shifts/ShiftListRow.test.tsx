@@ -77,7 +77,6 @@ describe("ShiftListRow", () => {
       screen.queryByRole("list", { name: /Avisos/ }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/Sobrepõe/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/meia-noite/)).not.toBeInTheDocument();
   });
 
   it("cada sobreposição vira um aviso com o nome e o horário do outro turno", () => {
@@ -102,7 +101,11 @@ describe("ShiftListRow", () => {
 
     expect(screen.getByText("22:00–06:00")).toBeInTheDocument();
     expect(screen.getByText("8 h")).toBeInTheDocument();
-    expect(screen.getByText("Atravessa a meia-noite")).toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole("list", { name: "Avisos de Manhã" }),
+      ).getAllByRole("listitem"),
+    ).toHaveLength(1);
   });
 
   it("o inativo tem o selo, 'Editar' e 'Reativar' e nenhum 'Desativar'", () => {

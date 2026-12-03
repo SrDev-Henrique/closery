@@ -53,6 +53,11 @@ function page(
 
 const NO_PARAMS = Promise.resolve({});
 
+// O jsdom não carrega o CSS: o gatilho do cabeçalho de desktop e o do celular (um esconde o outro por largura)
+// ficam os dois na árvore. O `[0]` é o da `action` do `PageHero`.
+const newSectorButtons = () =>
+  screen.getAllByRole("button", { name: "Novo setor" });
+
 describe("SectorsAdmin", () => {
   beforeEach(() => {
     mocks.requireAdmin.mockReset();
@@ -63,18 +68,13 @@ describe("SectorsAdmin", () => {
     mocks.suggestColorForNewSector.mockResolvedValue("lilac");
   });
 
-  it("mostra título, texto, link de volta e o botão 'Novo setor' que abre o modal vazio", async () => {
+  it("mostra título, link de volta e o botão 'Novo setor' que abre o modal vazio", async () => {
     mocks.listSectors.mockResolvedValue(page([row()]));
 
     render(await SectorsAdmin({ searchParams: NO_PARAMS }));
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Setores" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Onde cada pessoa trabalha. Turnos e itens são cadastrados por setor.",
-      ),
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Administração" })).toHaveAttribute(
       "href",
@@ -83,13 +83,31 @@ describe("SectorsAdmin", () => {
     // O formulário não fica na página: só no modal.
     expect(screen.queryByLabelText("Nome do setor")).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole("button", { name: "Novo setor" }));
+    await userEvent.click(newSectorButtons()[0] as HTMLElement);
 
     const dialog = await screen.findByRole("dialog", { name: "Novo setor" });
     expect(within(dialog).getByLabelText("Nome do setor")).toHaveValue("");
     expect(
       within(dialog).getByRole("button", { name: "Criar setor" }),
     ).toBeInTheDocument();
+  });
+
+  it("o gatilho do celular (embaixo da descrição) abre o mesmo modal que o do cabeçalho", async () => {
+    mocks.listSectors.mockResolvedValue(page([row()]));
+
+    render(await SectorsAdmin({ searchParams: NO_PARAMS }));
+
+    const buttons = newSectorButtons();
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) {
+      await userEvent.click(button);
+      const dialog = await screen.findByRole("dialog", { name: "Novo setor" });
+      expect(within(dialog).getByLabelText("Nome do setor")).toHaveValue("");
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+    }
   });
 
   it("cada setor ativo é um cartão com o nome, a cor e as contagens, com singular e plural", async () => {
@@ -226,12 +244,7 @@ describe("SectorsAdmin", () => {
 
     render(await SectorsAdmin({ searchParams: NO_PARAMS }));
 
-    expect(screen.getByText("Nenhum setor ainda.")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Crie o primeiro setor para cadastrar turnos, itens e convidar operadores.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2 })).toBeInTheDocument();
     expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
 
     await userEvent.click(
@@ -249,7 +262,9 @@ describe("SectorsAdmin", () => {
 
     render(await SectorsAdmin({ searchParams: NO_PARAMS }));
 
-    expect(screen.getByText("Nenhum setor ainda.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Criar o primeiro setor" }),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Reativar Antigo" }),
     ).toBeInTheDocument();
@@ -289,7 +304,9 @@ describe("SectorsAdmin", () => {
       await SectorsAdmin({ searchParams: Promise.resolve({ pagina: "2" }) }),
     );
 
-    expect(screen.queryByText("Nenhum setor ainda.")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Criar o primeiro setor" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Reativar Antigo" }),
     ).toBeInTheDocument();
@@ -328,7 +345,7 @@ describe("SectorsAdmin", () => {
     mocks.suggestColorForNewSector.mockResolvedValue("green");
 
     render(await SectorsAdmin({ searchParams: NO_PARAMS }));
-    await userEvent.click(screen.getByRole("button", { name: "Novo setor" }));
+    await userEvent.click(newSectorButtons()[0] as HTMLElement);
 
     const dialog = await screen.findByRole("dialog", { name: "Novo setor" });
     expect(
@@ -359,7 +376,7 @@ describe("SectorsAdmin", () => {
     mocks.createSectorAction.mockResolvedValue({ ok: true, id: "s2" });
 
     render(await SectorsAdmin({ searchParams: NO_PARAMS }));
-    await userEvent.click(screen.getByRole("button", { name: "Novo setor" }));
+    await userEvent.click(newSectorButtons()[0] as HTMLElement);
     const dialog = await screen.findByRole("dialog", { name: "Novo setor" });
     await userEvent.type(
       within(dialog).getByLabelText("Nome do setor"),

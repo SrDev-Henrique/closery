@@ -3,10 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  ITEM_FORM_DEFAULTS,
-  UNIT_MAX_LENGTH,
-} from "@/features/admin/itemOptions";
+import { ITEM_FORM_DEFAULTS } from "@/features/admin/itemOptions";
 import { ItemForm } from "./ItemForm";
 
 const SECTOR_ID = "6f1d2a3b-4c5d-4e6f-8a9b-0c1d2e3f4a5b";
@@ -171,26 +168,19 @@ describe("ItemForm", () => {
     expect(mocks.createItemAction).not.toHaveBeenCalled();
   });
 
-  it("'Outra unidade' não passa do limite: o campo corta no máximo de caracteres", async () => {
-    mocks.createItemAction.mockResolvedValue({ ok: true, id: "x" });
+  it("'Outro…' com 21 caracteres: erro de tamanho", async () => {
     setup();
     await userEvent.type(nameField(), "Folha");
     await userEvent.selectOptions(unitField(), "outro");
     await userEvent.type(
       screen.getByLabelText("Outra unidade"),
-      "x".repeat(UNIT_MAX_LENGTH + 5),
+      "x".repeat(21),
     );
-
-    expect(screen.getByLabelText("Outra unidade")).toHaveValue(
-      "x".repeat(UNIT_MAX_LENGTH),
-    );
-
     await userEvent.click(submit());
-    await waitFor(() =>
-      expect(mocks.createItemAction).toHaveBeenCalledWith(
-        expect.objectContaining({ unitOther: "x".repeat(UNIT_MAX_LENGTH) }),
-      ),
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "A unidade pode ter no máximo 20 caracteres.",
     );
+    expect(mocks.createItemAction).not.toHaveBeenCalled();
   });
 
   it("recusa do servidor: mostra o erro e preserva o digitado", async () => {

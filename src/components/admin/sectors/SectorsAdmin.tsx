@@ -41,7 +41,12 @@ export async function SectorsAdmin({ searchParams }: SectorsAdminProps) {
         backLabel="Administração"
         action={<SectorCreateDialog suggestedColor={suggestedColor} />}
         className="pb-11 max-md:pb-8"
-      />
+      >
+        <SectorCreateDialog
+          suggestedColor={suggestedColor}
+          trigger="hero-mobile"
+        />
+      </PageHero>
 
       <div className="flex flex-col gap-10 max-md:gap-8">
         {active.length > 0 ? (

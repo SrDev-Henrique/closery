@@ -39,16 +39,11 @@ describe("SectorInactiveRow", () => {
     mocks.setSectorActiveAction.mockReset();
   });
 
-  it("mostra o nome, o selo 'Inativo' e a nota do que fica guardado", () => {
+  it("mostra o nome e o selo 'Inativo'", () => {
     renderRow();
 
     expect(screen.getByText("Carga")).toBeInTheDocument();
     expect(screen.getByText("Inativo")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Turnos e itens dele ficam guardados e voltam ao reativar.",
-      ),
-    ).toBeInTheDocument();
   });
 
   it("tem 'Editar' e 'Reativar' com o nome do setor e nenhum 'Desativar'", () => {

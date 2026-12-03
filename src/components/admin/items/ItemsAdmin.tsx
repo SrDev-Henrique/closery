@@ -80,9 +80,17 @@ export async function ItemsAdmin({ searchParams }: ItemsAdminProps) {
         subtitle={DESCRIPTION}
         backHref="/admin"
         backLabel="Administração"
-        action={<ItemCreateDialog sectorId={selected.id} />}
+        action={
+          <ItemCreateDialog sectorId={selected.id} sectorName={selected.name} />
+        }
         className={HERO_CLASS}
-      />
+      >
+        <ItemCreateDialog
+          sectorId={selected.id}
+          sectorName={selected.name}
+          trigger="hero-mobile"
+        />
+      </PageHero>
       <SectorSwitcher
         sectors={sectors}
         selectedId={selected.id}
@@ -94,7 +102,13 @@ export async function ItemsAdmin({ searchParams }: ItemsAdminProps) {
           <CadastroEmpty
             title={`Nenhum item em ${selected.name}.`}
             description="Crie o primeiro item. É o que o operador conta na passagem."
-            action={<ItemCreateDialog sectorId={selected.id} trigger="empty" />}
+            action={
+              <ItemCreateDialog
+                sectorId={selected.id}
+                sectorName={selected.name}
+                trigger="empty"
+              />
+            }
           />
         ) : (
           <div className="flex flex-col gap-3">

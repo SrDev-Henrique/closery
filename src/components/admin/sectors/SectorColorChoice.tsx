@@ -4,6 +4,7 @@ import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { useId } from "react";
 
+import { DIALOG_LABEL_CLASS } from "@/components/admin/dialogField";
 import { FieldLegend, FieldSet } from "@/components/ui/field";
 import {
   SECTOR_COLOR_BG,
@@ -35,7 +36,7 @@ export function SectorColorChoice({
 
   return (
     <FieldSet>
-      <FieldLegend id={legendId} variant="label">
+      <FieldLegend id={legendId} variant="label" className={DIALOG_LABEL_CLASS}>
         {legend}
       </FieldLegend>
       <RadioGroup

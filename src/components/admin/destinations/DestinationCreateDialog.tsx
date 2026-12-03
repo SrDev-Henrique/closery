@@ -1,6 +1,9 @@
 "use client";
 
-import { CadastroCreateDialog } from "@/components/admin/CadastroCreateDialog";
+import {
+  CadastroCreateDialog,
+  type CadastroTrigger,
+} from "@/components/admin/CadastroCreateDialog";
 import { DestinationCreateForm } from "@/components/admin/destinations/DestinationCreateForm";
 
 // O "Novo destino" do cabeçalho (`hero`) e o "Criar o primeiro destino" do vazio (`empty`): o mesmo modal.
@@ -9,7 +12,7 @@ import { DestinationCreateForm } from "@/components/admin/destinations/Destinati
 export function DestinationCreateDialog({
   trigger = "hero",
 }: {
-  trigger?: "hero" | "empty";
+  trigger?: CadastroTrigger;
 }) {
   return (
     <CadastroCreateDialog

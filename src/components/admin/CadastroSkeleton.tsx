@@ -8,8 +8,9 @@ import { cn } from "@/lib/utils";
 
 // O hero do `PageHero` com ação: `pt-6` (12 no celular), gap de 14, voltar de 36, `h1` de 72 (60 com a área
 // útil abaixo de 900 e 44 no celular, vezes 0,95) e o botão de 52 à direita; 44 de respiro embaixo (32 no
-// celular). A descrição ocupa duas linhas no celular. `className` troca o respiro de baixo quando a tela real
-// também o troca (Turnos e Itens, com as abas logo abaixo).
+// celular). No celular o botão desce para a largura toda embaixo da descrição (que ocupa duas linhas), como o
+// `hero-mobile` da tela real. `className` troca o respiro de baixo quando a tela real também o troca (Turnos e
+// Itens, com as abas logo abaixo).
 export function CadastroHeroSkeleton({ className }: { className?: string }) {
   return (
     <div
@@ -21,9 +22,10 @@ export function CadastroHeroSkeleton({ className }: { className?: string }) {
       <Skeleton className="h-9 w-[141px] rounded-full" />
       <div className="flex w-full items-center justify-between gap-3">
         <Skeleton className="h-[68px] w-72 max-w-full rounded-2xl max-md:h-[42px] max-md:w-44 md:@max-[899px]/main:h-[57px]" />
-        <Skeleton className="h-[52px] w-40 flex-none rounded-full max-md:w-36" />
+        <Skeleton className="h-[52px] w-40 flex-none rounded-full max-md:hidden" />
       </div>
       <Skeleton className="h-[26px] w-full max-w-lg max-md:h-[52px]" />
+      <Skeleton className="hidden h-[52px] w-full rounded-full max-md:block" />
     </div>
   );
 }

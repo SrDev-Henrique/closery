@@ -1,6 +1,9 @@
 "use client";
 
-import { CadastroCreateDialog } from "@/components/admin/CadastroCreateDialog";
+import {
+  CadastroCreateDialog,
+  type CadastroTrigger,
+} from "@/components/admin/CadastroCreateDialog";
 import { SectorCreateForm } from "@/components/admin/sectors/SectorCreateForm";
 import type { SectorColor } from "@/features/sectors/colors";
 
@@ -12,7 +15,7 @@ export function SectorCreateDialog({
   trigger = "hero",
 }: {
   suggestedColor: SectorColor;
-  trigger?: "hero" | "empty";
+  trigger?: CadastroTrigger;
 }) {
   return (
     <CadastroCreateDialog

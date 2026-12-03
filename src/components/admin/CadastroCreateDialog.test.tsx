@@ -48,6 +48,25 @@ describe("CadastroCreateDialog", () => {
     ).toBeInTheDocument();
   });
 
+  it("o gatilho do celular tem o mesmo nome e abre o mesmo modal", async () => {
+    setup({ trigger: "hero-mobile" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Novo destino" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Novo destino" });
+    expect(dialog).toContainElement(screen.getByLabelText("Nome do destino"));
+  });
+
+  it("a descrição vira a linha sob o título do modal", async () => {
+    setup({ description: "ULD" });
+
+    await userEvent.click(screen.getByRole("button", { name: "Novo destino" }));
+
+    expect(
+      await screen.findByRole("dialog", { name: "Novo destino" }),
+    ).toHaveAccessibleDescription("ULD");
+  });
+
   it("a função recebida fecha o modal", async () => {
     setup();
     await userEvent.click(screen.getByRole("button", { name: "Novo destino" }));

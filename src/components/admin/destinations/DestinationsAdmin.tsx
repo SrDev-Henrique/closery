@@ -33,7 +33,9 @@ export async function DestinationsAdmin({
         backLabel="Administração"
         action={<DestinationCreateDialog />}
         className="pb-11 max-md:pb-8"
-      />
+      >
+        <DestinationCreateDialog trigger="hero-mobile" />
+      </PageHero>
 
       <div className="flex flex-col gap-6">
         {data.total === 0 ? (
