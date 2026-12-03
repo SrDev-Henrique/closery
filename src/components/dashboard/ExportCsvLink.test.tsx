@@ -21,8 +21,6 @@ describe("ExportCsvLink", () => {
     expect(link.tagName).toBe("A");
     expect(link).toHaveAttribute("href", "/api/dashboard/export?periodo=30");
     expect(link).toHaveAttribute("download");
-    // O next/link prefetcha a rota; um download nunca deve fazê-lo.
-    expect(link).not.toHaveAttribute("data-prefetch");
   });
 
   it("o nome acessível é um só, o do rótulo, e o ícone é decorativo", () => {

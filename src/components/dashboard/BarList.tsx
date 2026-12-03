@@ -18,7 +18,8 @@ export type BarListRow = {
 
 // Padding do cartão do dashboard: 22px (o README), no `--card-spacing` do `panel`
 // (o do celular, 20px, continua o da variante).
-const CARD_CLASS = "gap-1 [--card-spacing:--spacing(5.5)]";
+const CARD_CLASS =
+  "gap-1 [--card-spacing:--spacing(5.5)] max-md:[--card-spacing:--spacing(5.5)]";
 
 // O `bg-card` explícito na linha é o repouso real (a linha mora num cartão) e é o que o guarda de
 // contraste (`themeContrast.test.ts`) mede contra o hover accent.

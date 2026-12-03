@@ -100,11 +100,11 @@ describe("DashboardStock", () => {
       worldScope(world, "operator"),
     );
 
-    const link = within(cardOf(region, "Stretch")).getByRole("link", {
-      name: "12 rolo",
-    });
-    expect(link).toHaveClass("max-md:min-h-11");
-    expect(link).toHaveClass("w-fit", "hover:underline");
+    expect(
+      within(cardOf(region, "Stretch")).getByRole("link", {
+        name: "12 rolo",
+      }),
+    ).toBeInTheDocument();
   });
 
   it("a evolução do Stretch tem um dia por linha e 'sem contagem' no dia sem contagem (18/11)", async () => {

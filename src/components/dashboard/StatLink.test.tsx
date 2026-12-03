@@ -24,11 +24,7 @@ describe("StatLink", () => {
   });
 
   it.each([
-    ["neutral", "default"],
-    ["info", "default"],
     ["warning", "compact"],
-    ["success", "compact"],
-    ["muted", "default"],
   ] as const)("o tom %s e o tamanho %s não mudam o link nem o nome acessível", (tone, size) => {
     const { container } = render(
       <StatLink

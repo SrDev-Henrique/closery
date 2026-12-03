@@ -23,7 +23,7 @@ type RangeError = { field: "from" | "to"; message: string };
 const TRACK_CLASS =
   "flex h-12 w-[360px] max-w-full flex-none rounded-full bg-seg p-1 max-md:w-full";
 const ITEM_CLASS =
-  "flex min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full px-1.5 font-heading text-[15px] leading-[normal] font-medium text-foreground no-underline outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset max-md:-my-0.5 max-md:h-11";
+  "flex min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full px-1 font-heading text-[15px] leading-[normal] font-medium whitespace-nowrap text-foreground no-underline outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset max-md:-my-0.5 max-md:h-11";
 const ACTIVE_CLASS =
   "bg-thumb font-bold text-thumb-foreground shadow-thumb hover:bg-thumb";
 
