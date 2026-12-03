@@ -43,6 +43,7 @@ Restrições que valem sempre:
 | `thumb` / `thumbInk` | `thumb` / `thumb-foreground`: o botão que desliza | `#ffffff` / `#1c1b19` | `#f2efe8` / `#1c1b19` |
 | `frame` | `frame`: moldura dos avatares | `#1c1b19` | `#0f0e0d` |
 | `col` | `column`: fundo das colunas do Quadro de Solicitações (`bg-column`; handoff #4, T10). Texto: `foreground` 13,95:1 (claro) e 14,00:1 (escuro), `muted-foreground` 4,84:1 e 6,48:1. O círculo neutro da Solicitada nela é `card`, nunca `accent` (no claro `accent` = `column`, 1,00:1: some) | `#ebe7de` | `#222120` |
+| `bar` | `bar` (`bg-bar`): as barras do gráfico de Estoque em repouso; a do último dia contado e a do dia lido são `foreground`, o dia sem contagem é um traço de `border`. O valor do handoff (`#d6d1c6` claro, `#4a4843` escuro) dava 1,52:1 e 1,64:1 sobre `card`, pouco para a marca que é o dado (WCAG 1.4.11, 3:1 de objeto gráfico; revisão de 2026-12-03): escurecido até passar. Contraste medido (a conta do `themeContrast.test.ts`) sobre `card`: 3,44:1 (claro) e 3,20:1 (escuro); sobre `background`: 3,05:1 e 3,68:1; `foreground` sobre `bar` (a barra do último dia se distingue): 5,00:1 e 4,07:1. A pílula "Média N" é `muted-foreground` sobre `accent` (4,84:1 e 5,10:1, já medido acima). O `themeContrast.test.ts` só mede texto: o `bar` não está nele | `#8f8a7e` | `#77746b` |
 | `menu` | `menu`: fundo dos dropdowns | `#ffffff` | `#302f2b` |
 | `warn`, `info`, `succ` | `warning`, `info`, `success` e os `*-foreground` | sem mudança | sem mudança |
 | (erro) | `destructive` | `#b80000` | `#ff9393` |

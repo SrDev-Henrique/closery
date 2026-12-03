@@ -707,7 +707,12 @@ describe("varredura: nenhum componente de gráfico usa cor crua nem chart-5 ou a
   const dashboard = chartSources(join(COMPONENTS_DIR, "dashboard"));
 
   it("anti-vacuidade: acha os arquivos que deve varrer", () => {
-    expect(kokonut.length).toBeGreaterThanOrEqual(2);
+    // O anel do KokonutUI virou o `SituationDonut` (dashboard): a varredura tem de achar o `MetricCard` e o
+    // donut pelo nome, e nunca esperar menos arquivos do que os gráficos que existem.
+    expect(kokonut.some((file) => file.endsWith("metric-card.tsx"))).toBe(true);
+    expect(dashboard.some((file) => file.endsWith("SituationDonut.tsx"))).toBe(
+      true,
+    );
     expect(dashboard.length).toBeGreaterThanOrEqual(1);
   });
 

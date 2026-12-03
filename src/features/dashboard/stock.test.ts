@@ -84,6 +84,8 @@ describe("getStockData sobre o mundo do critério de pronto", () => {
     // 15/11: o Turno Antigo (termina 18:00) vence a Manhã; 19/11: a Noite
     // (termina em 20/11) vence a Manhã entregue depois.
     expect(quantities(stretch)).toEqual([9, 7, 6, 5, null, 3, 12]);
+    // A média é dos dias contados (seis): o dia sem contagem não entra.
+    expect(stretch.average).toBe(7);
   });
 
   it("item nunca contado (Filme): Sem contagem e todos os pontos null", async () => {
@@ -93,6 +95,7 @@ describe("getStockData sobre o mundo do critério de pronto", () => {
     expect(film.lastBeforePeriod).toBe(false);
     expect(film.points).toHaveLength(7);
     expect(quantities(film).every((value) => value === null)).toBe(true);
+    expect(film.average).toBeNull();
   });
 
   it("contagem anterior ao período: Caixa térmica (10/11) com lastBeforePeriod", async () => {
@@ -107,6 +110,8 @@ describe("getStockData sobre o mundo do critério de pronto", () => {
     });
     expect(box.lastBeforePeriod).toBe(true);
     expect(quantities(box).every((value) => value === null)).toBe(true);
+    // Última contagem antes do período, nenhuma dentro: sem média (não 0).
+    expect(box.average).toBeNull();
   });
 
   it("a Manhã de 19/11 entregue atrasada não vence a Noite: com o período até 19/11 a última é 3", async () => {
@@ -123,6 +128,7 @@ describe("getStockData sobre o mundo do critério de pronto", () => {
       handoverId: world.handovers["19N"],
     });
     expect(quantities(stretch)).toEqual([9, 7, 6, 5, null, 3]);
+    expect(stretch.average).toBe(6);
   });
 
   it("'Todos os setores': Câmara primeiro e o Setor Parado de fora", async () => {
@@ -146,7 +152,9 @@ describe("getStockData sobre o mundo do critério de pronto", () => {
       ADMIN,
       queryOf(world.uld.id, { from: "2026-11-17", to: "2026-11-17" }),
     );
-    expect(quantities(metricOf(data.items, world.items.stretch))).toEqual([5]);
+    const stretch = metricOf(data.items, world.items.stretch);
+    expect(quantities(stretch)).toEqual([5]);
+    expect(stretch.average).toBe(5);
   });
 
   it("item de controle nunca entra em Estoque", async () => {
@@ -444,5 +452,192 @@ describe("getStockData em cenários próprios", () => {
     expect(metric?.points.find((p) => p.date === "2026-11-17")?.quantity).toBe(
       null,
     );
+  });
+
+  describe("average: a média exata das contagens do período", () => {
+    async function counts(
+      days: readonly (readonly [date: string, quantity: number])[],
+    ) {
+      const { sector, ana, stretch } = await base();
+      const turn = await insertShift(db, {
+        sectorId: sector.id,
+        name: "Manhã",
+        createdAt: OLD,
+      });
+      for (const [date, quantity] of days) {
+        await count({
+          sectorId: sector.id,
+          shiftId: turn.id,
+          by: ana.id,
+          date,
+          deliveredAt: spDate(date, "14:30"),
+          itemId: stretch.id,
+          quantity,
+        });
+      }
+      const [metric] = (await getStockData(db, ADMIN, query(sector.id))).items;
+      if (!metric) throw new Error("item fora do resultado");
+      return metric;
+    }
+
+    it("contagens em dias alternados: soma só os dias contados, sem arredondar", async () => {
+      const metric = await counts([
+        ["2026-11-14", 1],
+        ["2026-11-16", 2],
+        ["2026-11-18", 2],
+        ["2026-11-20", 0],
+      ]);
+      expect(metric.points.map((p) => p.quantity)).toEqual([
+        1,
+        null,
+        2,
+        null,
+        2,
+        null,
+        0,
+      ]);
+      // 5 ÷ 4 dias contados (não ÷ 7 dias do período).
+      expect(metric.average).toBe(1.25);
+    });
+
+    it("média que não fecha em decimal curto fica exata (5/3), não arredondada", async () => {
+      const metric = await counts([
+        ["2026-11-14", 1],
+        ["2026-11-16", 2],
+        ["2026-11-18", 2],
+      ]);
+      expect(metric.average).toBeCloseTo(5 / 3, 12);
+      expect(metric.average).not.toBe(1.7);
+    });
+
+    it("um dia só: a média é a própria contagem", async () => {
+      const metric = await counts([["2026-11-18", 8]]);
+      expect(metric.average).toBe(8);
+    });
+
+    it("contagem zero entra na média (0 é contagem; só o dia vazio fica de fora)", async () => {
+      const metric = await counts([
+        ["2026-11-15", 0],
+        ["2026-11-19", 3],
+      ]);
+      expect(metric.average).toBe(1.5);
+    });
+
+    it("só zeros: a média é 0, não null", async () => {
+      const metric = await counts([["2026-11-17", 0]]);
+      expect(metric.average).toBe(0);
+    });
+
+    it("duas contagens no mesmo dia: só a última do dia entra", async () => {
+      const { sector, ana, stretch } = await base();
+      const morning = await insertShift(db, {
+        sectorId: sector.id,
+        name: "Manhã",
+        startsAt: "06:00",
+        endsAt: "14:00",
+        createdAt: OLD,
+      });
+      const afternoon = await insertShift(db, {
+        sectorId: sector.id,
+        name: "Tarde",
+        startsAt: "14:00",
+        endsAt: "22:00",
+        createdAt: OLD,
+      });
+      const common = {
+        sectorId: sector.id,
+        by: ana.id,
+        itemId: stretch.id,
+      };
+      await count({
+        ...common,
+        shiftId: morning.id,
+        date: "2026-11-16",
+        deliveredAt: spDate("2026-11-16", "14:10"),
+        quantity: 10,
+      });
+      await count({
+        ...common,
+        shiftId: afternoon.id,
+        date: "2026-11-16",
+        deliveredAt: spDate("2026-11-16", "22:10"),
+        quantity: 4,
+      });
+      await count({
+        ...common,
+        shiftId: morning.id,
+        date: "2026-11-18",
+        deliveredAt: spDate("2026-11-18", "14:10"),
+        quantity: 6,
+      });
+      const [metric] = (await getStockData(db, ADMIN, query(sector.id))).items;
+      expect(metric?.points.map((p) => p.quantity)).toEqual([
+        null,
+        null,
+        4,
+        null,
+        6,
+        null,
+        null,
+      ]);
+      expect(metric?.average).toBe(5);
+    });
+
+    it("sem contagem no período, com última antes dele: null (nunca 0)", async () => {
+      const metric = await counts([["2026-11-09", 8]]);
+      expect(metric.lastBeforePeriod).toBe(true);
+      expect(metric.average).toBeNull();
+    });
+
+    it("contagem depois do fim do período não entra na média", async () => {
+      const metric = await counts([
+        ["2026-11-20", 4],
+        ["2026-11-22", 100],
+      ]);
+      expect(metric.average).toBe(4);
+    });
+
+    it("cada item tem a sua média, na mesma consulta", async () => {
+      const { sector, ana, stretch } = await base();
+      const film = await insertItem(db, {
+        sectorId: sector.id,
+        name: "Filme",
+        unit: "rolo",
+        kind: "stock",
+        sortOrder: 2,
+      });
+      const turn = await insertShift(db, {
+        sectorId: sector.id,
+        name: "Manhã",
+        createdAt: OLD,
+      });
+      const common = { sectorId: sector.id, shiftId: turn.id, by: ana.id };
+      await count({
+        ...common,
+        date: "2026-11-15",
+        deliveredAt: spDate("2026-11-15", "14:30"),
+        itemId: stretch.id,
+        quantity: 10,
+      });
+      await count({
+        ...common,
+        date: "2026-11-19",
+        deliveredAt: spDate("2026-11-19", "14:30"),
+        itemId: stretch.id,
+        quantity: 20,
+      });
+      await count({
+        ...common,
+        date: "2026-11-17",
+        deliveredAt: spDate("2026-11-17", "14:30"),
+        itemId: film.id,
+        quantity: 7,
+      });
+      const { items } = await getStockData(db, ADMIN, query(sector.id));
+      expect(items.map((metric) => [metric.name, metric.average])).toEqual([
+        ["Stretch", 15],
+        ["Filme", 7],
+      ]);
+    });
   });
 });

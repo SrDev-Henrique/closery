@@ -1,5 +1,6 @@
 import { EmptyState } from "@/components/admin/EmptyState";
 import {
+  segmentFill,
   segmentStroke,
   segmentSwatch,
 } from "@/components/dashboard/chartColors";
@@ -78,6 +79,7 @@ export async function DashboardControls({
                     label: segment.label,
                     swatchClass: segmentSwatch(segment.slot),
                     strokeClass: segmentStroke(segment.slot),
+                    fillClass: segmentFill(segment.slot),
                     total: segment.total,
                     previousTotal: segment.previousTotal,
                     href: passagesListHref(period, "delivered", {

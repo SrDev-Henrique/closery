@@ -940,6 +940,8 @@ export type OracleStockItem = {
   } | null;
   lastBeforePeriod: boolean;
   points: { date: string; quantity: number | null }[];
+  // Média exata das contagens do período (os dias contados); null sem nenhuma.
+  average: number | null;
 };
 
 // Estoque: `lines` são as contagens de estoque até o fim do período
@@ -987,6 +989,14 @@ export function oracleStock(input: {
       )
       .sort(newestFirst);
     const newest = own[0];
+    const points = daysOf(input.period).map((date) => ({
+      date,
+      quantity:
+        own.find((line) => line.operationalDate === date)?.quantity ?? null,
+    }));
+    const counted = points.flatMap((point) =>
+      point.quantity === null ? [] : [point.quantity],
+    );
     return {
       itemId,
       last: newest
@@ -1000,11 +1010,12 @@ export function oracleStock(input: {
       lastBeforePeriod: newest
         ? newest.operationalDate < input.period.from
         : false,
-      points: daysOf(input.period).map((date) => ({
-        date,
-        quantity:
-          own.find((line) => line.operationalDate === date)?.quantity ?? null,
-      })),
+      points,
+      average:
+        counted.length === 0
+          ? null
+          : counted.reduce((acc, quantity) => acc + quantity, 0) /
+            counted.length,
     };
   });
 }

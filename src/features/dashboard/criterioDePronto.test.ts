@@ -458,6 +458,12 @@ describe("Controles e Estoque", () => {
         expected.lastBeforePeriod,
       );
       expect(metric.points, metric.name).toEqual(expected.points);
+      // A média vem do SQL; o oráculo soma e divide em JS.
+      if (expected.average === null) {
+        expect(metric.average, metric.name).toBeNull();
+      } else {
+        expect(metric.average, metric.name).toBeCloseTo(expected.average, 9);
+      }
     }
   });
 
@@ -486,6 +492,7 @@ describe("Controles e Estoque", () => {
     const film = data.items.find(
       (metric) => metric.itemId === world.items.film,
     );
+    expect(stretch?.average).toBe(7);
     expect(film?.last).toBeNull();
   });
 });

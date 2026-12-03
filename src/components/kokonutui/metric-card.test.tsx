@@ -18,6 +18,7 @@ function segment(
   label: string,
   swatchClass: string,
   strokeClass: string,
+  fillClass: string,
   total: number,
   previousTotal: number,
 ): MetricSegment {
@@ -26,6 +27,7 @@ function segment(
     label,
     swatchClass,
     strokeClass,
+    fillClass,
     total,
     previousTotal,
     href: `${ITEM_HREF}&turno=${key}`,
@@ -37,6 +39,7 @@ const MORNING = segment(
   "Manhã",
   "bg-chart-1",
   "stroke-chart-1",
+  "fill-chart-1",
   30,
   20,
 );
@@ -45,6 +48,7 @@ const AFTERNOON = segment(
   "Tarde",
   "bg-chart-2",
   "stroke-chart-2",
+  "fill-chart-2",
   40,
   50,
 );
@@ -144,6 +148,8 @@ describe("MetricCard", () => {
           : text,
     });
     expect(badge.className).toContain("text-muted-foreground");
+    // Só "none" fica sem ícone: o texto já abre com o travessão e um ícone repetiria o traço.
+    expect(badge.querySelector("svg") === null).toBe(delta.kind === "none");
     expect(container.innerHTML).not.toMatch(
       /text-success|text-destructive|text-warning/,
     );
@@ -195,12 +201,60 @@ describe("MetricCard", () => {
 
   it("seis turnos: seis linhas, todas com link; slots 1 a 4 com cor própria e o 5º e o 6º neutros", () => {
     const six = [
-      segment("a", "Turno A", "bg-chart-1", "stroke-chart-1", 6, 1),
-      segment("b", "Turno B", "bg-chart-2", "stroke-chart-2", 5, 1),
-      segment("c", "Turno C", "bg-chart-3", "stroke-chart-3", 4, 1),
-      segment("d", "Turno D", "bg-chart-4", "stroke-chart-4", 3, 1),
-      segment("e", "Turno E", "bg-foreground", "stroke-foreground", 2, 1),
-      segment("f", "Turno F", "bg-foreground", "stroke-foreground", 1, 1),
+      segment(
+        "a",
+        "Turno A",
+        "bg-chart-1",
+        "stroke-chart-1",
+        "fill-chart-1",
+        6,
+        1,
+      ),
+      segment(
+        "b",
+        "Turno B",
+        "bg-chart-2",
+        "stroke-chart-2",
+        "fill-chart-2",
+        5,
+        1,
+      ),
+      segment(
+        "c",
+        "Turno C",
+        "bg-chart-3",
+        "stroke-chart-3",
+        "fill-chart-3",
+        4,
+        1,
+      ),
+      segment(
+        "d",
+        "Turno D",
+        "bg-chart-4",
+        "stroke-chart-4",
+        "fill-chart-4",
+        3,
+        1,
+      ),
+      segment(
+        "e",
+        "Turno E",
+        "bg-foreground",
+        "stroke-foreground",
+        "fill-foreground",
+        2,
+        1,
+      ),
+      segment(
+        "f",
+        "Turno F",
+        "bg-foreground",
+        "stroke-foreground",
+        "fill-foreground",
+        1,
+        1,
+      ),
     ];
     render(<MetricCard {...props({ segments: six, total: 21 })} />);
     const rows = screen.getAllByRole("listitem");
@@ -211,8 +265,9 @@ describe("MetricCard", () => {
         expect.stringContaining("turno="),
       );
     }
+    // A bolinha é o primeiro enfeite (aria-hidden) do botão de foco da linha.
     const dots = rows.map(
-      (row) => row.querySelector("span.size-2")?.className ?? "",
+      (row) => row.querySelector("button span[aria-hidden]")?.className ?? "",
     );
     expect(dots.slice(0, 4).map((c) => c.match(/bg-chart-\d/)?.[0])).toEqual([
       "bg-chart-1",
@@ -249,13 +304,12 @@ describe("MetricCard", () => {
     const user = userEvent.setup();
     const { container } = render(<MetricCard {...props()} />);
     const swatches = () =>
-      Array.from(container.querySelectorAll("li span.size-2")).map(
+      Array.from(container.querySelectorAll("li button span[aria-hidden]")).map(
         (node) => node.className,
       );
     const before = swatches();
-    expect(
-      container.querySelector("path.stroke-foreground:not(.opacity-25)"),
-    ).not.toBeNull();
+    expect(container.querySelector("path.stroke-foreground")).not.toBeNull();
+    expect(container.querySelector("path.fill-foreground")).not.toBeNull();
 
     await user.click(screen.getByRole("button", { name: "Mostrar só Manhã" }));
 
@@ -277,10 +331,11 @@ describe("MetricCard", () => {
     expect(
       screen.getByRole("img", { name: deltaText(computeDelta(30, 20)) }),
     ).toBeInTheDocument();
-    expect(
-      container.querySelector("path.stroke-chart-1:not(.opacity-25)"),
-    ).not.toBeNull();
+    // A linha e a área sob ela são do turno (a cor da entidade), e o foreground sai.
+    expect(container.querySelector("path.stroke-chart-1")).not.toBeNull();
+    expect(container.querySelector("path.fill-chart-1")).not.toBeNull();
     expect(container.querySelector("path.stroke-foreground")).toBeNull();
+    expect(container.querySelector("path.fill-foreground")).toBeNull();
     // Mesmas classes de antes: nem "tinta" no foco, nem ciclo por índice.
     expect(swatches()).toEqual(before);
     // A escala vira a do turno: o maior valor desenhado de `parts[0]` é 1.

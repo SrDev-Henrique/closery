@@ -3,8 +3,8 @@ import { CalendarClock, Send } from "lucide-react";
 import { EmptyState } from "@/components/admin/EmptyState";
 import { SITUATION_CHART } from "@/components/dashboard/chartColors";
 import { SectionTitle } from "@/components/dashboard/SectionTitle";
+import { SituationDonut } from "@/components/dashboard/SituationDonut";
 import { StatLink, type StatTone } from "@/components/dashboard/StatLink";
-import { SpendingRing } from "@/components/kokonutui/spending-ring";
 import { SITUATION_STYLE } from "@/components/passagens/HandoverStatusBadge";
 import { db } from "@/db";
 import type { Authz } from "@/features/authz/authz";
@@ -15,16 +15,38 @@ import type { DashboardScope } from "@/features/dashboard/types";
 import type { HistorySituation } from "@/features/handovers/status";
 
 // Os rótulos no plural do bloco; o selo da lista que o link abre diz o mesmo
-// no singular. Ordem fixa da entidade (a do anel). O tom do tile é o do selo da situação.
+// no singular. Ordem fixa da entidade (a do donut). O tom do tile é o do selo da situação; o texto do
+// centro do donut tem a mesma cor do traço do arco (classe literal: o Tailwind só gera o que lê inteiro).
 const SITUATIONS: readonly {
   situation: HistorySituation;
   label: string;
   tone: StatTone;
+  textClass: string;
 }[] = [
-  { situation: "confirmed", label: "Confirmadas", tone: "success" },
-  { situation: "awaiting", label: "Aguardando recebimento", tone: "info" },
-  { situation: "unconfirmed", label: "Não confirmadas", tone: "warning" },
-  { situation: "missing", label: "Sem passagem", tone: "muted" },
+  {
+    situation: "confirmed",
+    label: "Confirmadas",
+    tone: "success",
+    textClass: "text-success-foreground",
+  },
+  {
+    situation: "awaiting",
+    label: "Aguardando recebimento",
+    tone: "info",
+    textClass: "text-info-foreground",
+  },
+  {
+    situation: "unconfirmed",
+    label: "Não confirmadas",
+    tone: "warning",
+    textClass: "text-warning-foreground",
+  },
+  {
+    situation: "missing",
+    label: "Sem passagem",
+    tone: "muted",
+    textClass: "text-muted-foreground",
+  },
 ];
 
 export async function DashboardPassages({
@@ -87,14 +109,14 @@ export async function DashboardPassages({
               </li>
             ))}
           </ul>
-          <SpendingRing
+          <SituationDonut
             className="h-full"
             title="Situação das passagens"
             legendLabel="Legenda da situação das passagens"
             total={data.listed}
             totalHref={passagesListHref(period, "all", extras)}
             emptyText="Nenhuma passagem entregue nem turno encerrado no período."
-            slices={SITUATIONS.map(({ situation, label }) => {
+            slices={SITUATIONS.map(({ situation, label, textClass }) => {
               const Icon = SITUATION_STYLE[situation].icon;
               return {
                 key: situation,
@@ -103,6 +125,7 @@ export async function DashboardPassages({
                 href: passagesListHref(period, situation, extras),
                 strokeClass: SITUATION_CHART[situation].stroke,
                 dotClass: SITUATION_CHART[situation].dot,
+                textClass,
                 icon: <Icon aria-hidden="true" className="size-4 shrink-0" />,
               };
             })}

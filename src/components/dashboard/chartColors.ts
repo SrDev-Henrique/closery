@@ -18,9 +18,18 @@ export const SHIFT_STROKES = [
   "stroke-chart-4",
 ] as const;
 
+/** A área sob a linha do turno em foco (o cartão a pinta a 8%): o mesmo token da linha. */
+export const SHIFT_FILLS = [
+  "fill-chart-1",
+  "fill-chart-2",
+  "fill-chart-3",
+  "fill-chart-4",
+] as const;
+
 /** Turno do 5º em diante: sem cor própria, cada um continua com a própria linha e o link. */
 export const OTHERS_SWATCH = "bg-foreground";
 export const OTHERS_STROKE = "stroke-foreground";
+export const OTHERS_FILL = "fill-foreground";
 
 export function segmentSwatch(slot: SegmentSlot): string {
   return slot === null ? OTHERS_SWATCH : SHIFT_SWATCHES[slot - 1];
@@ -28,6 +37,10 @@ export function segmentSwatch(slot: SegmentSlot): string {
 
 export function segmentStroke(slot: SegmentSlot): string {
   return slot === null ? OTHERS_STROKE : SHIFT_STROKES[slot - 1];
+}
+
+export function segmentFill(slot: SegmentSlot): string {
+  return slot === null ? OTHERS_FILL : SHIFT_FILLS[slot - 1];
 }
 
 /** A cor da situação é a do selo da lista (`-foreground` do token), não o fundo pastel dele. */
