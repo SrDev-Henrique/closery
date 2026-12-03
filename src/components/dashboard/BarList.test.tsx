@@ -81,11 +81,103 @@ describe("BarList", () => {
     ).toBeInTheDocument();
   });
 
-  it("sem linhas mostra o texto de vazio e nenhuma lista", () => {
+  it("o cartão tem o título (um h3) e a descrição, quando há", () => {
+    renderList({ description: "Das solicitações criadas no período." });
+
+    expect(
+      screen.getByRole("heading", {
+        level: 3,
+        name: "Tempo até a entrega por destino",
+      }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Das solicitações criadas no período."),
+    ).toBeInTheDocument();
+  });
+
+  it("sem linhas mostra o texto de vazio e nenhuma lista; o título continua", () => {
     renderList({ rows: [] });
 
     expect(screen.getByText("Nenhuma entrega no período.")).toBeInTheDocument();
     expect(screen.queryByRole("list")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Tempo até a entrega por destino" }),
+    ).toBeInTheDocument();
+  });
+
+  describe("sem barras: a lista numerada", () => {
+    const ITEMS = "Quantidade pedida por item";
+
+    function itemRows(count: number): BarListRow[] {
+      return Array.from({ length: count }, (_, index) =>
+        row({
+          key: `item-${index}`,
+          label: `Item ${index + 1}`,
+          value: 100 - index,
+          valueText: String(100 - index),
+          unit: "peça",
+          detail: "em 2 solicitações",
+          href: `/item-${index}`,
+        }),
+      );
+    }
+
+    it("é uma lista ordenada: o rank, o nome, o detalhe e a quantidade com a unidade, na ordem recebida", () => {
+      renderList({ label: ITEMS, bars: false, rows: itemRows(3) });
+
+      const list = screen.getByRole("list", { name: ITEMS });
+      const links = within(list).getAllByRole("link");
+      expect(list.tagName).toBe("OL");
+      expect(links.map((link) => link.getAttribute("href"))).toEqual([
+        "/item-0",
+        "/item-1",
+        "/item-2",
+      ]);
+      expect(links[0]).toHaveAccessibleName(
+        "01 Item 1 em 2 solicitações 100 peça",
+      );
+      expect(links[1]).toHaveAccessibleName(
+        "02 Item 2 em 2 solicitações 99 peça",
+      );
+      expect(links[2]).toHaveAccessibleName(
+        "03 Item 3 em 2 solicitações 98 peça",
+      );
+    });
+
+    it("o rank tem sempre dois dígitos e passa de 9 sem quebrar (o teto são 12 itens)", () => {
+      renderList({ label: ITEMS, bars: false, rows: itemRows(12) });
+
+      const links = within(
+        screen.getByRole("list", { name: ITEMS }),
+      ).getAllByRole("link");
+      expect(links).toHaveLength(12);
+      expect(links[8]).toHaveAccessibleName(/^09 Item 9 /);
+      expect(links[9]).toHaveAccessibleName(/^10 Item 10 /);
+      expect(links[11]).toHaveAccessibleName(/^12 Item 12 /);
+    });
+
+    it("sem unidade, a linha mostra só o número", () => {
+      renderList({
+        label: ITEMS,
+        bars: false,
+        rows: [row({ valueText: "7", detail: "em 1 solicitação" })],
+      });
+
+      expect(screen.getByRole("link")).toHaveAccessibleName(
+        "01 Doca 3 em 1 solicitação 7",
+      );
+    });
+
+    it("nenhuma barra e nenhum trilho: a quantidade é o próprio número", () => {
+      const { container } = renderList({
+        label: ITEMS,
+        bars: false,
+        rows: itemRows(3),
+      });
+
+      expect(barWidths(container)).toEqual([]);
+      expect(container.querySelector("[aria-hidden]")).toBeNull();
+    });
   });
 
   it("moreText aparece abaixo da lista", () => {

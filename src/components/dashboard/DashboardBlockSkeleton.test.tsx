@@ -7,8 +7,13 @@ import {
 } from "./DashboardBlockSkeleton";
 
 describe("DashboardBlockSkeleton", () => {
-  it("marca o bloco como ocupado, mostra o título e nenhum dígito (nunca zero)", () => {
-    const { container } = render(<DashboardBlockSkeleton title="Controles" />);
+  it.each([
+    "stats",
+    "cards",
+  ] as const)("marca o bloco como ocupado, mostra o título e nenhum dígito (nunca zero), na forma %s", (shape) => {
+    const { container } = render(
+      <DashboardBlockSkeleton title="Controles" shape={shape} />,
+    );
 
     expect(screen.getByRole("region", { name: "Controles" })).toHaveAttribute(
       "aria-busy",
