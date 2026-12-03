@@ -1,8 +1,13 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import AppLayout from "./layout";
 
+const mocks = vi.hoisted(() => ({ gate: vi.fn() }));
+
+vi.mock("@/components/visual/VisualTweaksGate", () => ({
+  VisualTweaksGate: () => mocks.gate(),
+}));
 vi.mock("@/components/app-shell/AuthedSidebar", () => ({
   AuthedSidebar: () => null,
 }));
@@ -22,6 +27,11 @@ function renderLayout(detalhe: React.ReactNode = <p>conteúdo do slot</p>) {
     }),
   );
 }
+
+beforeEach(() => {
+  mocks.gate.mockReset();
+  mocks.gate.mockImplementation(() => <div data-testid="tweaks-gate" />);
+});
 
 describe("AppLayout", () => {
   it("renderiza a página (children) e o slot detalhe", () => {
@@ -127,6 +137,38 @@ describe("AppLayout", () => {
     );
     expect(content).toContainElement(screen.getByText("conteúdo da página"));
     expect(content).not.toContainElement(screen.getByText("conteúdo do slot"));
+  });
+
+  it("monta o portão do painel de Tweaks fora do contêiner do conteúdo", () => {
+    const { container } = renderLayout();
+
+    const gate = screen.getByTestId("tweaks-gate");
+    const content = container.querySelector<HTMLElement>(
+      '[class*="@container/main"]',
+    );
+    expect(content).not.toContainElement(gate);
+    expect(gate.closest("[data-slot='sidebar-wrapper']")).not.toBeNull();
+  });
+
+  it("com o portão ainda sem resolver (a sessão é lida nele), a página aparece e nada o substitui", () => {
+    mocks.gate.mockImplementation(() => {
+      throw new Promise(() => {});
+    });
+
+    renderLayout();
+
+    expect(screen.getByText("conteúdo da página")).toBeInTheDocument();
+    expect(screen.getByText("conteúdo do slot")).toBeInTheDocument();
+    expect(screen.queryByTestId("tweaks-gate")).toBeNull();
+  });
+
+  it("portão que devolve null (ambiente que não é o visual): o layout é o de sempre", () => {
+    mocks.gate.mockImplementation(() => null);
+
+    renderLayout();
+
+    expect(screen.getByText("conteúdo da página")).toBeInTheDocument();
+    expect(screen.queryByTestId("tweaks-gate")).toBeNull();
   });
 
   it("não cria um segundo <main> (o SidebarInset já é o <main>)", () => {
