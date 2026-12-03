@@ -93,7 +93,7 @@
   para qualquer outro primitivo que o CLI tenha tocado, e `bun run format`. O primitivo traz o contêiner com
   rolagem horizontal própria (a página nunca rola na horizontal, nem no celular); números ficam à direita com
   `text-right tabular-nums` e a legenda é `<TableCaption className="sr-only">`. Listas de cadastro e de histórico
-  continuam em linhas (`AdminListRow`): a tabela é só para o arquivo de solicitações.
+  continuam em linhas (os cartões e as linhas dos cadastros em `src/components/admin/`, como `ShiftListRow`, `ItemListRow` e `PersonListRow`; o `AdminListRow` saiu com a Equipe): a tabela é só para o arquivo de solicitações.
 - **Diálogos e Sheet da Fase 4 usam `showCloseButton={false}`** e um botão com texto ("Voltar" nos diálogos,
   "Fechar" no Sheet): o X só com ícone do primitivo não tem tooltip, e todo controle só com ícone precisa de um
   (P47 registrava o `EditDialog` da Fase 2: resolvida na Solicitação completa refeita, o X do primitivo agora leva tooltip "Fechar").
