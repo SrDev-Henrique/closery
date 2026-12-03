@@ -1,10 +1,11 @@
 "use client";
 
+import { LogOut } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { FieldError } from "@/components/ui/field";
 import { authClient } from "@/lib/auth/client";
+import { AuthFieldError } from "./AuthFields";
 import { authFormError } from "./authFormError";
 
 export function SignOutButton() {
@@ -35,15 +36,16 @@ export function SignOutButton() {
     <div className="flex flex-col gap-2">
       <Button
         type="button"
-        variant="outline"
-        size="lg"
-        className="w-full sm:w-auto"
+        variant="danger-soft"
+        size="pill"
+        className="w-full gap-2 pr-[22px] pl-[18px] text-[15px]"
         disabled={pending}
         onClick={handleSignOut}
       >
+        <LogOut aria-hidden="true" className="size-[17px]" strokeWidth={2.2} />
         Sair
       </Button>
-      {error && <FieldError>{error}</FieldError>}
+      {error && <AuthFieldError>{error}</AuthFieldError>}
     </div>
   );
 }

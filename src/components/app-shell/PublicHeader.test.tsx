@@ -40,6 +40,34 @@ describe("PublicHeader", () => {
     ).toBeTruthy();
   });
 
+  it("com `action`, o controle extra fica no cabeçalho, depois da marca e antes do switch de tema", () => {
+    render(
+      <TooltipProvider>
+        <PublicHeader action={<a href="/entrar">Voltar</a>} />
+      </TooltipProvider>,
+    );
+    const banner = screen.getByRole("banner");
+    const brand = within(banner).getByText("Closery");
+    const action = within(banner).getByRole("link", { name: "Voltar" });
+    const themeSwitch = within(banner).getByRole("switch", {
+      name: "Tema escuro",
+    });
+    expect(
+      brand.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      action.compareDocumentPosition(themeSwitch) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("sem `action` o cabeçalho só tem a marca e o switch de tema", () => {
+    setup();
+    const banner = screen.getByRole("banner");
+    expect(within(banner).queryByRole("link")).not.toBeInTheDocument();
+    expect(within(banner).getAllByRole("switch")).toHaveLength(1);
+  });
+
   it("o switch de tema do cabeçalho troca o tema do documento", async () => {
     setup();
     const themeSwitch = screen.getByRole("switch", { name: "Tema escuro" });

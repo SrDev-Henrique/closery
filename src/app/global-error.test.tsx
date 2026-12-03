@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
   afterEach,
@@ -46,6 +46,21 @@ describe("global-error.tsx", () => {
     expect(document.title).toBe("Algo deu errado");
     expect(
       screen.getByRole("heading", { name: "Algo deu errado" }),
+    ).toBeInTheDocument();
+  });
+
+  it("tem a marca no cabeçalho e um único main com o título e o botão", () => {
+    render(<GlobalError error={new Error("falha")} retry={vi.fn()} />);
+
+    const banner = screen.getByRole("banner");
+    const main = screen.getByRole("main");
+    expect(within(banner).getByText("Closery")).toBeInTheDocument();
+    expect(main).not.toContainElement(banner);
+    expect(
+      within(main).getByRole("heading", { level: 1, name: "Algo deu errado" }),
+    ).toBeInTheDocument();
+    expect(
+      within(main).getByRole("button", { name: "Tentar de novo" }),
     ).toBeInTheDocument();
   });
 

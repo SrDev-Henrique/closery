@@ -207,10 +207,10 @@ Base `--radius: 0.625rem`; escala `rounded-sm` … `rounded-4xl` derivada dela (
 | `Card` `panel` | raio 30, padding 26 (20 abaixo de 860), gap 14, sem anel, borda nem sombra (a página da solicitação) |
 | campo `surface` (`Input`, `Textarea`) | `tone` `accent` (sobre cartão) · `card` (dentro de bloco `accent`) · `on-danger` (dentro do bloco `danger`: fundo `--card` e, só no escuro, a borda `danger-foreground/60`, 3,5:1; sem ela o campo some, 1,01:1) · `on-pastel` (no cartão amarelo); `src/components/ui/surface-field.ts` |
 | card `feature` | 32px (padding 32px, 22px abaixo de 860px) |
-| card das telas de acesso (`AuthCard`) | 34px (padding 30px; `22px 20px` abaixo de 760px) |
-| grupo da nav | 28px |
+| card das telas de acesso (`AuthCard`) | 34px (padding 30px; `22px 20px` abaixo de 760px); o mesmo raio, por `rounded-[34px]`, no cartão da última seção da Privacidade e nos cartões "Seu perfil" e "Sessão" da Conta (valor solto, sem passo na escala: P145) |
+| grupo da nav | 28px; o índice "Nesta página" da Privacidade usa o mesmo (`rounded-[28px]`) |
 | card do usuário | 24px |
-| bloco interno de card colorido | 22px |
+| bloco interno de card colorido | 22px; o aviso de rascunho da Privacidade e as linhas de passkey da Conta usam o mesmo (`rounded-[22px]`) |
 | linha clicável de solicitação | 18px |
 | avatar 26 / 30 / 34 / 36 / 44 / 52 / 64 / 84px | moldura 9 / 10 / 11 / 12 / 15 / 17 / 21 / 26px, padding 2 / 2 / 2,5 / 2,5 / 3 / 3 / 3 / 4px, imagem interna 7 / 8 / 9 / 10 / 12 / 14 / 18 / 22px (o de 30 é o "Criada por" do preview da solicitação; o de 26 é o do cartão do Quadro e da Tabela de Solicitações; o protótipo vence a spec nesses valores; o de 64 é o do vazio "sem itens" da passagem) |
 

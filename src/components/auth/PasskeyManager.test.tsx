@@ -90,7 +90,7 @@ describe("PasskeyManager", () => {
     );
   });
 
-  it("lista nome e data de criação em pt-BR", () => {
+  it("lista nome e data de criação em dd/mm/aaaa", () => {
     setup(
       listState({
         data: [
@@ -103,7 +103,7 @@ describe("PasskeyManager", () => {
     expect(items).toHaveLength(2);
     expect(within(items[0] as HTMLElement).getByText("Notebook")).toBeVisible();
     expect(
-      within(items[0] as HTMLElement).getByText(/15 de mar\. de 2026/),
+      within(items[0] as HTMLElement).getByText("Criada em 15/03/2026"),
     ).toBeVisible();
     // Sem nome e sem data: rótulo padrão, sem inventar data.
     expect(within(items[1] as HTMLElement).getByText("Passkey")).toBeVisible();
