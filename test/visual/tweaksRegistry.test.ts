@@ -11,10 +11,10 @@ import { indexRegistry } from "../../scripts/visual/tweaksCore.mjs";
 // rotas reais do app e batem com as telas de scripts/visual/screens/*.mjs, e só aparece o que a Ana (admin) vê.
 
 /**
- * As sementes que a Task S2 (estados vazio e cheio das telas de cadastro e da Conta) ainda vai registrar em STATES:
- * o teste tolera a falta delas. O controlador esvazia este conjunto quando a S2 entra.
+ * Os estados que só existem para o painel (Task S2: vazio e cheio das telas de cadastro e da Conta): nenhuma tela de
+ * scripts/visual/screens/*.mjs os usa.
  */
-const PENDING_S2 = new Set([
+const TWEAKS_ONLY = [
   "destinos:vazio",
   "destinos:cheio",
   "setores:vazio",
@@ -29,7 +29,13 @@ const PENDING_S2 = new Set([
   "administracao:cheio",
   "conta:vazio",
   "conta:cheio",
-]);
+];
+
+/**
+ * As sementes que a Task S2 ainda vai registrar em STATES: o teste tolera a falta delas. O controlador a esvazia
+ * (`new Set<string>()`) quando a S2 entra; com ela vazia o teste passa.
+ */
+const PENDING_S2 = new Set(TWEAKS_ONLY);
 
 /** As sementes de STATES que o painel NÃO oferece, cada uma com o motivo (um estado novo precisa de uma decisão aqui). */
 const NOT_OFFERED: Record<string, string> = {
@@ -53,11 +59,13 @@ const NOT_OFFERED: Record<string, string> = {
 
 /**
  * Os estados do registro que nenhuma tela de screens/*.mjs usa pelo nome: o rico (o mundo da legibilidade) e o dos
- * 30 dias de Passagens, que a tela `paginas-admin-escuro` abre com a semente `varias-admin-escuro` e `&periodo=30`.
+ * 30 dias de Passagens, que a tela `paginas-admin-escuro` abre com a semente `varias-admin-escuro` e `&periodo=30`, e
+ * os que só existem para o painel.
  */
 const NOT_FROM_A_SCREEN = new Set([
   "geral:rico",
   "passagens:paginas-admin-escuro",
+  ...TWEAKS_ONLY,
 ]);
 
 const registrySeeds = [...indexRegistry(REGISTRY).keys()];
@@ -175,9 +183,7 @@ describe("contra as telas de scripts/visual/screens", () => {
   it("cada estado do registro que vem de uma tela é visto pela Ana, no mesmo caminho dela", async () => {
     const configs = await screenConfigs();
     for (const state of allStates) {
-      if (PENDING_S2.has(state.seed) || NOT_FROM_A_SCREEN.has(state.seed)) {
-        continue;
-      }
+      if (NOT_FROM_A_SCREEN.has(state.seed)) continue;
       const ofSeed = configs.filter((config) => config.seed === state.seed);
       expect(ofSeed.length, `${state.seed} sem tela`).toBeGreaterThan(0);
       expect(
