@@ -820,6 +820,7 @@
 **Registrado em:** 2026-12-01
 **Atualização (2026-12-01):** o item (7) saiu no portão do fechamento: o caso do chevron em `select.test.tsx` espera a mola assentar (`waitFor`) em vez de cronometrar 700 ms; a suíte de componentes inteira passou (2010 de 2010). Os outros itens seguem abertos.
 **Atualização (2026-12-01):** a Passagem de turno refeita (D) fechou o item (10): as cópias do protótipo do Início foram regeneradas com `processo/proto.config.mjs` e as regressões de Início e Passagens saíram limpas no pixel. O item (11) vale também para o menu do turno do Preenchendo (a opção marcada vem destacada; resíduo de 0,06% a 1440 e 0,36% a 390 no `pixel.md`). Os itens (5) e (9) seguem como estavam: a D não mudou o `useDebouncedCommit` nem o `DateRangeField` (o `HandoverHeader` continua chamando `commitDate()` direto). Os demais seguem abertos.
+**Atualização (2026-12-02):** o item (7) voltou com o outro caso: no portão da Solicitação completa refeita (F), "a opção levada pelo teclado leva o anel de foco (focus-visible, inset), sem anel no hover do mouse" falhou uma vez na rodada de `src/components` (3216 de 3217) e passou sozinho três vezes e na rodada inteira seguinte (3217 de 3217). A F não toca no `Select`; o caso ainda cronometra a espera em vez de esperar o estado.
 
 #### P128 — Corrigir com motivo: a saída pelo shell e pelo voltar do navegador descarta a correção sem confirmação 🟡
 **Estado:** Aberto, não triado
