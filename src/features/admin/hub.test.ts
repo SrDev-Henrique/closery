@@ -3,7 +3,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { createTestDb, resetDb, type TestDb } from "../../../test/db";
 import { insertSector, insertUser } from "../../../test/fixtures";
-import { getAdminHubExtras, HUB_TEAM_AVATARS } from "./hub";
+import { getAdminHubExtras } from "./hub";
+import { HUB_TEAM_AVATARS } from "./hubLimits";
 
 const NOW = new Date("2026-11-21T12:00:00.000Z");
 

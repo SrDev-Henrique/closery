@@ -254,6 +254,86 @@ describe("InviteDialog", () => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
       );
     });
+
+    // Entre o "Gerar convite" e a resposta o convite já pode existir no servidor: fechar agora perderia o link.
+    it("com o envio pendente, clicar fora e Esc não fecham o modal, e o link aparece quando a resposta chega", async () => {
+      let finish: (value: unknown) => void = () => {};
+      mocks.createInviteAction.mockReturnValue(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      );
+      const { user } = await setup();
+      const submit = screen.getByRole("button", { name: "Gerar convite" });
+
+      await user.click(submit);
+      await waitFor(() => expect(submit).toBeDisabled());
+      await user.keyboard("{Escape}");
+      const overlay = document.querySelector('[data-slot="dialog-overlay"]');
+      expect(overlay).not.toBeNull();
+      await user.click(overlay as Element);
+
+      expect(
+        screen.getByRole("dialog", { name: "Convidar pessoa" }),
+      ).toBeInTheDocument();
+
+      finish({ ok: true, id: "c", url: LINK, expiresAt: EXPIRES_AT });
+      await screen.findByRole("dialog", { name: "Convite gerado" });
+      expect(screen.getByLabelText("Link do convite")).toHaveValue(LINK);
+    });
+
+    it("depois que o servidor recusa (nenhum convite criado), clicar fora volta a fechar o modal", async () => {
+      let finish: (value: unknown) => void = () => {};
+      mocks.createInviteAction.mockReturnValue(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      );
+      const { user } = await setup();
+      const submit = screen.getByRole("button", { name: "Gerar convite" });
+
+      await user.click(submit);
+      await waitFor(() => expect(submit).toBeDisabled());
+      finish(
+        fail("INVALID_INPUT", "Convite recusado pelo servidor.", {
+          role: "Papel inválido.",
+        }),
+      );
+      await screen.findByRole("alert");
+      await waitFor(() => expect(submit).toBeEnabled());
+      const overlay = document.querySelector('[data-slot="dialog-overlay"]');
+      expect(overlay).not.toBeNull();
+      await user.click(overlay as Element);
+
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+    });
+
+    it("fechar pelo X no meio do envio não deixa a próxima abertura travada", async () => {
+      let finish: (value: unknown) => void = () => {};
+      mocks.createInviteAction.mockReturnValue(
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+      );
+      const { user } = await setup();
+      const submit = screen.getByRole("button", { name: "Gerar convite" });
+
+      await user.click(submit);
+      await waitFor(() => expect(submit).toBeDisabled());
+      await user.click(screen.getByRole("button", { name: "Fechar" }));
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+      await open(user);
+      await user.keyboard("{Escape}");
+
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+      finish({ ok: true, id: "c", url: LINK, expiresAt: EXPIRES_AT });
+    });
   });
 
   it("recusa do servidor não rouba o foco do formulário", async () => {

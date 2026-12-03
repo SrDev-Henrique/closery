@@ -133,7 +133,7 @@ export function PersonListRow({
           )}
         </div>
         {isSelf && (
-          <p className="text-[13px] leading-[1.4] text-muted-foreground @min-[1000px]/main:text-right">
+          <p className="text-[13px] leading-[1.4] text-pretty text-muted-foreground @min-[1000px]/main:text-right">
             Peça a outro administrador para mudar a sua conta.
           </p>
         )}

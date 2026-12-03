@@ -17,7 +17,6 @@ vi.mock("@/features/admin/overview", () => ({
   getAdminOverviewCounts: mocks.getAdminOverviewCounts,
 }));
 vi.mock("@/features/admin/hub", () => ({
-  HUB_TEAM_AVATARS: 6,
   getAdminHubExtras: mocks.getAdminHubExtras,
 }));
 

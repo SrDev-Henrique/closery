@@ -6,13 +6,12 @@ import { user } from "@/db/schema/auth";
 import { sector } from "@/db/schema/sectors";
 import type { Db } from "@/db/types";
 import type { SectorColor } from "@/features/sectors/colors";
+import { HUB_TEAM_AVATARS } from "./hubLimits";
 import { CHOICE_LIST_LIMIT } from "./pagination";
 
 // O que o hub de /admin mostra além das contagens (`overview.ts`, que o Início também usa e por isso não
 // cresce): as cores dos setores ativos (as bolinhas do cartão Setores) e os ids das primeiras pessoas ativas
-// (a pilha de avatares do cartão Equipe).
-export const HUB_TEAM_AVATARS = 6;
-
+// (a pilha de avatares do cartão Equipe; o limite, `HUB_TEAM_AVATARS`, mora em `hubLimits.ts`).
 export type AdminHubExtras = {
   // Uma cor por setor ativo, na ordem alfabética do nome (cores repetidas aparecem repetidas).
   sectorColors: SectorColor[];

@@ -21,7 +21,7 @@ import {
 
 // Escolha de um conjunto conhecido: <select> nativo (abre o seletor do aparelho).
 // `layout="dialog"` é o campo do modal dos cadastros no visual novo (52px, fundo `accent`, rótulo Geist 14/600 e
-// erro com ícone, como o `NameForm layout="dialog"`); sem ele é o campo de antes, que Solicitações e Equipe usam.
+// erro com ícone, como o `NameForm layout="dialog"`), que a Equipe e os Itens usam; sem ele é o campo de antes, que Solicitações usa.
 export function SelectField({
   id,
   label,

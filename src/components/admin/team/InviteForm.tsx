@@ -45,19 +45,28 @@ function hasRenderedFieldError(errors: FieldErrors | undefined): boolean {
 // depois de gerar, o link para copiar ou compartilhar. Quem guarda o `created` é o `InviteDialog`, porque o título
 // do modal muda com a fase; o resto do estado (nome, papel, setor, erros) é daqui e sobrevive à fase do link, então
 // "Gerar outro convite" limpa só o nome e mantém papel e setor. Nunca em branco: papel Operador e o primeiro setor.
+// `onPendingChange` avisa o `InviteDialog` do envio em andamento: entre o clique e a resposta o convite já pode
+// existir no servidor, então o modal não pode fechar por clique fora ou Esc (o link se perderia). Ao desmontar
+// (o X fecha o modal no meio do envio) avisa `false`, para a próxima abertura não nascer travada.
 export function InviteForm({
   sectors,
   created,
   onCreated,
   onReset,
+  onPendingChange,
 }: {
   sectors: readonly SectorChoice[];
   created: CreatedInvite | null;
   onCreated: (invite: CreatedInvite) => void;
   onReset: () => void;
+  onPendingChange?: (pending: boolean) => void;
 }) {
   const uid = useId();
   const { pending, run } = useAdminAction();
+  useEffect(() => {
+    onPendingChange?.(pending);
+  }, [pending, onPendingChange]);
+  useEffect(() => () => onPendingChange?.(false), [onPendingChange]);
   const [label, setLabel] = useState("");
   const [role, setRole] = useState<Role>("operator");
   const [sectorId, setSectorId] = useState(sectors[0]?.id ?? "");

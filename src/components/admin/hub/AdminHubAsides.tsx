@@ -2,7 +2,7 @@ import { Mail } from "lucide-react";
 
 import { AvatarStack } from "@/components/app-shell/AvatarStack";
 import { Badge } from "@/components/ui/badge";
-import { HUB_TEAM_AVATARS } from "@/features/admin/hub";
+import { HUB_TEAM_AVATARS } from "@/features/admin/hubLimits";
 import { SECTOR_COLOR_BG, type SectorColor } from "@/features/sectors/colors";
 import { avatarTilt } from "@/lib/avatarTilt";
 import { avatarUrl } from "@/lib/avatarUrl";

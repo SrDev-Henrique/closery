@@ -413,7 +413,7 @@ test("(f) setor com operador ativo não se desativa e mostra o motivo", async ({
   ).toBeVisible();
 });
 
-test("(g) o EditDialog leva a casca nova: 480 no desktop, preso embaixo no celular com a janela baixa, X com tooltip 'Fechar' e os nomes de hoje", async ({
+test("(g) o diálogo de editar (CadastroDialog) leva a casca nova: 480 no desktop, preso embaixo no celular com a janela baixa, X com tooltip 'Fechar' e os nomes de hoje", async ({
   page,
 }) => {
   await registerAdmin(page, "Ana Teste", uniqueEmail());

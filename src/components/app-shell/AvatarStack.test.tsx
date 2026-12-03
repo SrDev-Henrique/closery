@@ -97,6 +97,7 @@ describe("AvatarStack", () => {
     const frames = framesOf(container);
     expect(frames[0]).toHaveClass("relative", "z-1");
     expect(frames[0]).not.toHaveClass("-ml-2.5");
+    // No jsdom não há layout para medir o recuo: a classe `-ml-2.5` É o contrato do `overlap` (como as de cima).
     for (const frame of frames.slice(1)) {
       expect(frame).toHaveClass("-ml-2.5");
       expect(frame).not.toHaveClass("-ml-2");

@@ -15,8 +15,11 @@ import { type CreatedInvite, InviteForm } from "./InviteForm";
 // convite. O título muda de "Convidar pessoa" para "Convite gerado" com a fase, por isso o `created` mora aqui e
 // não no formulário; ele volta ao começo a cada abertura (e não ao fechar, para a saída do modal não piscar o
 // formulário). O link aparece uma vez só: com ele na tela o modal fica `locked`, e clicar fora ou Esc não o
-// fecham; só o X, e o "Gerar outro convite", que volta ao formulário. Cliente próprio porque o `children(close)`
-// do modal é uma função e não atravessa a fronteira a partir do `TeamAdmin` (Server Component).
+// fecham; só o X, e o "Gerar outro convite", que volta ao formulário. O mesmo vale entre o "Gerar convite" e a
+// resposta do servidor (`pending`, que o formulário avisa): o convite já pode existir lá, e fechar agora perderia
+// o link; se o servidor recusar, `pending` volta a `false` e o modal volta a fechar por clique fora. Cliente
+// próprio porque o `children(close)` do modal é uma função e não atravessa a fronteira a partir do `TeamAdmin`
+// (Server Component).
 export function InviteDialog({
   sectors,
   trigger = "hero",
@@ -25,6 +28,7 @@ export function InviteDialog({
   trigger?: CadastroTrigger;
 }) {
   const [created, setCreated] = useState<CreatedInvite | null>(null);
+  const [pending, setPending] = useState(false);
 
   return (
     <CadastroCreateDialog
@@ -32,7 +36,7 @@ export function InviteDialog({
       label="Convidar pessoa"
       icon={UserPlus}
       trigger={trigger}
-      locked={created !== null}
+      locked={created !== null || pending}
       onOpenChange={(open) => {
         if (open) setCreated(null);
       }}
@@ -43,6 +47,7 @@ export function InviteDialog({
           created={created}
           onCreated={setCreated}
           onReset={() => setCreated(null)}
+          onPendingChange={setPending}
         />
       )}
     </CadastroCreateDialog>
