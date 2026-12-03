@@ -8,6 +8,9 @@ export const VISUAL_APP_PORT = 3202;
 export const VISUAL_DB_URL =
   "postgres://postgres:postgres@127.0.0.1:54332/postgres";
 export const VISUAL_BASE_URL = "http://localhost:3202";
+/** O processo local dos Tweaks (`bun run visual:tweaks`): aplica um estado no banco visual a pedido do painel do app. */
+export const VISUAL_TWEAKS_PORT = 3203;
+export const VISUAL_TWEAKS_URL = "http://127.0.0.1:3203";
 export const FORBIDDEN_PORTS = Object.freeze([3000, 3200, 3201, 54329, 54331]);
 /** Igual a THEME_STORAGE_KEY de src/lib/theme.ts (test/visual/config.test.ts confere). */
 export const THEME_STORAGE_KEY = "closery-tema";

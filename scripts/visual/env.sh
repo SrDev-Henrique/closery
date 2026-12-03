@@ -23,6 +23,13 @@ export VISUAL_NOW="2026-11-27T21:00:00.000Z"
 export BETTER_AUTH_URL="http://localhost:3202"
 BETTER_AUTH_SECRET="$(cat "$VISUAL_SECRET_FILE")"
 export BETTER_AUTH_SECRET
+# O painel de Tweaks do app visual (só o app da 3202 o lê): liga com o processo local (bun run visual:tweaks, na
+# 3203). O token é o sha256 de "closery-tweaks:" mais o segredo, 32 hexadecimais: o mesmo de tweaksToken.mjs, que o
+# processo local usa (test/visual/tweaksToken.test.ts confere). Sem o node, o token fica vazio e o painel não liga.
+export VISUAL_TWEAKS="1"
+export VISUAL_TWEAKS_URL="http://127.0.0.1:3203"
+VISUAL_TWEAKS_TOKEN="$(node -e 'process.stdout.write(require("node:crypto").createHash("sha256").update("closery-tweaks:" + process.env.BETTER_AUTH_SECRET).digest("hex").slice(0, 32))')"
+export VISUAL_TWEAKS_TOKEN
 export GOOGLE_CLIENT_ID="" GOOGLE_CLIENT_SECRET="" FACEBOOK_CLIENT_ID="" FACEBOOK_CLIENT_SECRET=""
 export NEXT_PUBLIC_SENTRY_DSN="" SENTRY_AUTH_TOKEN=""
 unset VISUAL_GIT_DIR VISUAL_SECRET_FILE

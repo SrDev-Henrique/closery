@@ -17,6 +17,8 @@ import {
   VISUAL_DB_PORT,
   VISUAL_DB_URL,
   VISUAL_INVITE_COOKIE,
+  VISUAL_TWEAKS_PORT,
+  VISUAL_TWEAKS_URL,
 } from "../../scripts/visual/config.mjs";
 
 // Guarda das portas e dos argumentos das ferramentas visuais (spec §5.1, regra 3):
@@ -39,6 +41,15 @@ describe("portas e URLs", () => {
     expect(FORBIDDEN_PORTS).toEqual([3000, 3200, 3201, 54329, 54331]);
     expect(FORBIDDEN_PORTS).not.toContain(VISUAL_DB_PORT);
     expect(FORBIDDEN_PORTS).not.toContain(VISUAL_APP_PORT);
+  });
+
+  it("o processo dos tweaks é 127.0.0.1:3203, fora das portas proibidas e longe do banco e do app", () => {
+    expect(VISUAL_TWEAKS_PORT).toBe(3203);
+    expect(VISUAL_TWEAKS_URL).toBe("http://127.0.0.1:3203");
+    expect(new URL(VISUAL_TWEAKS_URL).port).toBe(String(VISUAL_TWEAKS_PORT));
+    expect(FORBIDDEN_PORTS).not.toContain(VISUAL_TWEAKS_PORT);
+    expect(VISUAL_TWEAKS_PORT).not.toBe(VISUAL_DB_PORT);
+    expect(VISUAL_TWEAKS_PORT).not.toBe(VISUAL_APP_PORT);
   });
 
   it("as URLs padrão passam na própria conferência", () => {
