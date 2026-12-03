@@ -131,7 +131,11 @@ Valores em `ui-tokens.md`; a decisão e os desvios no `architecture.md §10` (20
   `max-[N]` como `width < N`, e o 759 deixaria o viewport de 759px sem lado). A composição é `AuthColumns` ou `AuthSingleColumn`
   com o `AuthHero` (o único `h1`) e o `AuthCard` (raio 34, só ali); os campos e botões são os de `AuthFields` (52px e 54px). O
   botão de uma ação em curso usa `aria-disabled` e ignora o clique, em vez de `disabled`: o foco não sai do botão
-  (`AuthButton`).
+  (`AuthButton`). A Privacidade (`/privacidade`, sem layout próprio) e as páginas de erro fora do app (`error.tsx` e
+  `not-found.tsx` da raiz) seguem o mesmo casco e os mesmos cortes: o `PublicHeader` (na Privacidade com o "Voltar" em pílula,
+  pela prop `action`) e UM `<main>`, que nas páginas de erro é o do `ErrorState placement="public"`; dentro do shell o
+  `ErrorState placement="app"` é um `<div>`, sem `<main>`. O `global-error.tsx` só leva a marca no cabeçalho (sem layout raiz
+  não há script de tema nem providers para o `ThemeSwitch`).
 - **Cartão de destaque (`Card variant="feature"`):** raio 32, padding 32 (22 no celular), sem borda,
   sem ring e sem sombra; os cartões se separam pela cor. As cores dele são **fixas**, iguais nos dois
   temas, e a tinta é sempre `--on-pastel` (e as `on-pastel-*`), com os botões `on-pastel` e

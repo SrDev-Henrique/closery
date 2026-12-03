@@ -422,20 +422,45 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Histórico:** 2026-11-27 — criado no visual novo do Início (Task 14). 2026-11-27 — Task 16 (pixel): linhas de Cadastros com `box-content` (os 44px mínimos são do conteúdo e a divisória soma 1px por fora, como no protótipo; com o `border-box` do reset cada linha tinha 1px a menos e o cartão, 4px). 2026-11-27 — prova do PR B (C1, falha de rede): com a requisição da ação abortada, o `<form action>` de Server Component deixava o erro subir até o `error.tsx` de (app) e o Início virava "Algo deu errado"; o `<form>` passou ao filho client `DismissInviteCardForm`, que pega a falha (toast genérico, o cartão fica e dá para tentar de novo). O pixel em repouso é o mesmo (o `<form>` com o `<button type="submit">`), e o cartão segue server-safe, mas o "Agora não" passou a pedir JS: a ação de função do cliente não tem forma em HTML, e o clique antes da hidratação não faz nada (a mesma troca do `SectorPicker`; antes, a Server Action funcionava sem JS).
 
 ### AppError e AppNotFound
-- **Status:** ✅ pronto (2026-11-25)
+- **Status:** ✏️ estendido (2026-12-03)
 - **Local:** `src/app/(app)/error.tsx` (`"use client"`) e `src/app/(app)/not-found.tsx` (arquivos de convenção do Next, não componentes de `src/components`)
 - **Propósito:** o erro e o 404 de uma página de `(app)` aparecem dentro do shell: a barra lateral continua na tela (P19).
-- **Como funciona:** os mesmos textos da raiz, em `<div>` e nunca em `<main>` (o `SidebarInset` já é o `<main>`): `Algo deu errado` com o botão `Tentar de novo` (`retry()`; o erro vai para `logServerError(error, "error-boundary")`, que escreve só o resumo, e a mensagem nunca aparece) e `Página não encontrada` com o link `Voltar ao início` (`buttonVariants`, `href="/"`). O `notFound()` de uma página de `(app)` (inclusive o `requireAdmin` do operador) renderiza aqui. O 404 da raiz já aparecia dentro do shell, mas com o `<main>` dele dentro do `<main>` do `SidebarInset`; agora há um `<main>` só. O erro é o que trocava o shell de verdade: o `error.tsx` da raiz envolve o layout de `(app)` e o de `(app)` envolve só a página. URL sem rota continua no `not-found` da raiz, com status 404. O `error.tsx` de `(app)` também envolve o slot `@detalhe` (o `not-found` só envolve `children`): um erro dentro do Sheet do detalhe rápido mostra o fallback no lugar do slot, fora do Sheet; aceito nesta fase.
-- **Usa:** `Button`, `buttonVariants`, `logServerError`.
-- **Histórico:** 2026-11-25 — criado na Fase 5 (Tarefa 3, P19). 2026-11-26 — Fase 6 (Tarefa 2): o `useEffect` deste arquivo e o do `error.tsx` da raiz chamam `logServerError(error, "error-boundary")` no lugar de `console.error(error)`; a tela não muda. 2026-11-26 — Fase 6 (Tarefa 6): a captura no Sentry mora dentro do `logServerError`; este arquivo não muda. 2026-11-26 — revisão final da Fase 6: o `Usa:` passa a citar `logServerError` (o componente já o usava).
+- **Como funciona:** os mesmos textos da raiz, no `ErrorState placement="app"` (um `<div>`, nunca um `<main>`) (o `SidebarInset` já é o `<main>`): `Algo deu errado` com o `ErrorRetryButton` `Tentar de novo` (`retry()`; o erro vai para `logServerError(error, "error-boundary")`, que escreve só o resumo, e a mensagem nunca aparece) e `Página não encontrada` com o link `Voltar ao início` (`ErrorHomeLink`: `authButtonClass("primary")`, `House`, `href="/"`). O `notFound()` de uma página de `(app)` (inclusive o `requireAdmin` do operador) renderiza aqui. O 404 da raiz já aparecia dentro do shell, mas com o `<main>` dele dentro do `<main>` do `SidebarInset`; agora há um `<main>` só. O erro é o que trocava o shell de verdade: o `error.tsx` da raiz envolve o layout de `(app)` e o de `(app)` envolve só a página. URL sem rota continua no `not-found` da raiz, com status 404. O `error.tsx` de `(app)` também envolve o slot `@detalhe` (o `not-found` só envolve `children`): um erro dentro do Sheet do detalhe rápido mostra o fallback no lugar do slot, fora do Sheet; aceito nesta fase. Visual (restyle do MVP, 2026-12-03): coluna de 560px centralizada acima do centro, com o código decorativo "Ops" ou "404" (200px, 120px no celular), o `h1` de 64px (40px no celular) e a ação de 54px (100% de largura no celular). A raiz (`src/app/error.tsx` e `src/app/not-found.tsx`) usa o `PublicHeader` e o `ErrorState placement="public"` (que é o `<main>`); só `(app)` fica sem `<main>`. A mensagem do erro e o `logServerError(error, "error-boundary")` não mudaram.
+- **Usa:** `ErrorState`, `ErrorHomeLink`, `ErrorRetryButton`, `PublicHeader` (só os da raiz), `logServerError`.
+- **Histórico:** 2026-11-25 — criado na Fase 5 (Tarefa 3, P19). 2026-11-26 — Fase 6 (Tarefa 2): o `useEffect` deste arquivo e o do `error.tsx` da raiz chamam `logServerError(error, "error-boundary")` no lugar de `console.error(error)`; a tela não muda. 2026-11-26 — Fase 6 (Tarefa 6): a captura no Sentry mora dentro do `logServerError`; este arquivo não muda. 2026-11-26 — revisão final da Fase 6: o `Usa:` passa a citar `logServerError` (o componente já o usava). 2026-12-03 — Privacidade, erro e Conta refeitos (restyle do MVP): as cinco páginas de erro passam pelo `ErrorState`; `(app)/error.tsx` e `(app)/not-found.tsx` com `placement="app"`, os da raiz com o `PublicHeader` e `placement="public"`. O `Button` e o `buttonVariants` saem pelo `ErrorRetryButton` e pelo `ErrorHomeLink`; o texto e o log não mudam.
 
 ### GlobalError
-- **Status:** ✅ pronto (2026-11-26)
+- **Status:** ✏️ estendido (2026-12-03)
 - **Local:** `src/app/global-error.tsx` (`"use client"`; arquivo de convenção do Next, não componente de `src/components`)
 - **Propósito:** o último limite de erro: aparece quando o próprio layout raiz quebra (a barra lateral, o tema e o CSS do layout não existem mais).
-- **Como funciona:** substitui o layout raiz, então traz o próprio `<html lang="pt-BR">` e `<body className="flex min-h-full flex-col">` e importa `./globals.css`. O `<title>Algo deu errado</title>` é o do React 19 (limite de erro não aceita `metadata`). `<main>` com o título `Algo deu errado` e o `Button` `Tentar de novo` (`retry()`, o nome da prop no Next 16.4). O `useEffect` chama `logServerError(error, "global-error")` (a linha de log e o Sentry; erro com `digest` não vai de novo ao Sentry); a mensagem do erro nunca aparece. Testado no jsdom: o React 19 renderiza `<html>`/`<body>` nos singletons do `document`, e o único `console.error` aceito é o aviso `In HTML, %s cannot be a child of <%s>`. `bun scripts/rc-check.mjs src/app/global-error.tsx` confere que o React Compiler o compila.
-- **Usa:** `Button`, `logServerError`.
-- **Histórico:** 2026-11-26 — criado na Fase 6 (Tarefa 6).
+- **Como funciona:** substitui o layout raiz, então traz o próprio `<html lang="pt-BR" className="h-full antialiased">` (sem altura no `html`, o `min-h-full` do `body` virava 0 e o bloco não centralizava) e `<body className="flex min-h-full flex-col">` e importa `./globals.css`. O `<title>Algo deu errado</title>` é o do React 19 (limite de erro não aceita `metadata`). O cabeçalho é SÓ A MARCA "Closery" (um span igual ao do `PublicHeader`, 76px, copiado: o `PublicHeader` traz o `ThemeSwitch`); o corpo é o `ErrorState placement="public"` (o `<main>`, com o código "Ops" e o título `Algo deu errado`) e o `ErrorRetryButton` `Tentar de novo` (`retry()`, o nome da prop no Next 16.4). Não há `ThemeSwitch`: sem o layout raiz faltam o script do tema no `<head>` (o `<html>` abre sem `dark`, e o switch começaria no claro mesmo para quem escolheu o escuro) e os providers (`TooltipProvider`, `MotionProvider`); a tela segue sem Satoshi e Geist e no tema claro (P95). O `useEffect` chama `logServerError(error, "global-error")` (a linha de log e o Sentry; erro com `digest` não vai de novo ao Sentry); a mensagem do erro nunca aparece. Testado no jsdom: o React 19 renderiza `<html>`/`<body>` nos singletons do `document`, e o único `console.error` aceito é o aviso `In HTML, %s cannot be a child of <%s>`. `bun scripts/rc-check.mjs src/app/global-error.tsx` confere que o React Compiler o compila.
+- **Usa:** `ErrorState`, `ErrorRetryButton`, `logServerError`.
+- **Histórico:** 2026-11-26 — criado na Fase 6 (Tarefa 6). 2026-12-03 — Privacidade, erro e Conta refeitos (restyle do MVP): o `<main>` com o `Button` vira o `ErrorState placement="public"` com o `ErrorRetryButton`, sob um cabeçalho que é só a marca (sem `ThemeSwitch`); o `<html>` ganha `h-full antialiased`. O `<title>` e o `logServerError(error, "global-error")` não mudam.
+
+### ErrorState
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/app-shell/ErrorState.tsx` (server-safe; exporta também `ErrorHomeLink`, abaixo)
+- **Propósito:** a tela dos cinco arquivos de erro do Next (`error.tsx`, `global-error.tsx` e `not-found.tsx` da raiz; `error.tsx` e `not-found.tsx` de `(app)`).
+- **Como funciona:** props `{ code, title, action, placement? }`. Coluna de no máximo 560px, centralizada, com gap 26: o código decorativo (`code`: "Ops" ou "404"; `<span aria-hidden>`, Satoshi 900, 200px e 120px no celular, `-0.06em`, `text-accent` (um tom acima do fundo), `-mb-2`, `select-none`), o `h1` (`title`: 64px e 40px no celular, `leading-[0.95]`, `-0.04em`, `text-balance`) e a `action` (54px, primária; no celular `*:w-full` a faz ocupar a largura toda). A mensagem do erro NUNCA entra aqui: quem chama passa só o título e a ação. `placement` diz onde a tela mora e troca o casco: `"app"` (padrão) é um `<div>` sem landmark (o `SidebarInset` já é o `<main>`), `flex-1`, `pt-6 pb-18` (o container de `(app)/layout.tsx` já soma o padding lateral e 48px embaixo; no total 24px em cima e 120px embaixo, 16 e 96 no celular), com o celular no `max-md` (860); `"public"` é o `<main>` da página, com `px-10 pt-6 pb-30` (16/16/96 no celular) e o celular no VIEWPORT abaixo de 760px (`max-[760px]`, o mesmo corte do `PublicHeader`), e vem sempre depois do cabeçalho (o `PublicHeader` ou, no `global-error`, só a marca). O landmark fica junto do casco: quem usa `public` não precisa lembrar do `<main>`.
+- **Usa:** `authButtonClass` (no `ErrorHomeLink`), `cn`, `House`; token `accent`.
+- **Histórico:** 2026-12-03 — criado em Privacidade, erro e Conta refeitos (restyle do MVP); substitui o `<main>` com título e botão que cada um dos cinco arquivos montava. `app-shell` passa a importar de `components/auth` (`authButtonClass` aqui e o `AuthButton` no `ErrorRetryButton`; P145).
+
+### ErrorHomeLink
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/app-shell/ErrorState.tsx`
+- **Propósito:** o "Voltar ao início" do 404.
+- **Como funciona:** sem props. `<Link href="/" className={authButtonClass("primary")}>` com o `House` (decorativo) e o texto; 54px, `px-7`. É um `<Link>` cru, não um `Button render={<Link />}`: o `Button` do Base UI põe `role="button"` no `<a>`, e navegação continua sendo link (o teste prova que o 404 não tem botão). Vai como `action` do `ErrorState` nas duas `not-found.tsx`.
+- **Usa:** `authButtonClass`, `House`, `next/link`.
+- **Histórico:** 2026-12-03 — criado em Privacidade, erro e Conta refeitos (restyle do MVP); substitui o `buttonVariants` do 404.
+
+### ErrorRetryButton
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/app-shell/ErrorRetryButton.tsx` (`"use client"`)
+- **Propósito:** o "Tentar de novo" das telas de erro de runtime (`error.tsx` e `global-error.tsx`, os dois de `(app)` e da raiz).
+- **Como funciona:** props `{ retry: () => void }`. É o `AuthButton` (54px, `RefreshCw` de 18px decorativo, `className="mt-0"`) com `pending` vindo de `useTransition`: o clique chama `startTransition(() => retry())`, e o `retry` do Next roda numa transição própria (`router.refresh`), então o pendente dura até a nova montagem acabar; se falhar de novo, o erro volta e o spinner some. Pendente: o ícone vira o `Loader2` girando (parado com `motion-reduce`), `aria-disabled`, cursor `progress` e o clique ignorado (não chama `retry()` duas vezes) sem tirar o foco. Sem timer. O texto não muda ("Tentar de novo").
+- **Usa:** `AuthButton`, `RefreshCw`, `useTransition`.
+- **Histórico:** 2026-12-03 — criado em Privacidade, erro e Conta refeitos (restyle do MVP); substitui o `Button` `Tentar de novo` dos três lugares que o tinham. O teste do estado pendente clica por `act` assíncrono (o `userEvent` usa `act` síncrono e a tela suspende de propósito).
+
 
 ### AdminOverview
 - **Status:** ✏️ estendido (2026-11-21)
@@ -466,10 +491,10 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 ### PublicHeader
 - **Status:** ✅ pronto (2026-12-03)
 - **Local:** `src/components/app-shell/PublicHeader.tsx` (server-safe: o `ThemeSwitch` é o único filho client)
-- **Propósito:** cabeçalho das telas públicas fora do shell (sem sidebar): Entrar, Redefinir senha e Convite hoje; a Privacidade e a página de erro depois.
-- **Como funciona:** props `{ className? }`. `<header>` (landmark `banner`) de 76px (`h-[76px]`), sem borda, `px-10` e `max-[760px]:px-4`: o celular aqui é o VIEWPORT abaixo de 760px (corte do handoff do acesso, não o `md` de 860 do shell). A marca "Closery" (span Satoshi 900, 26px, `tracking-[-0.03em]`) à esquerda e o `ThemeSwitch` à direita (o mesmo do `AppHeader`: não depende do `SidebarProvider`, só do `TooltipProvider` do RootLayout). É o cabeçalho do layout `(auth)` (`src/app/(auth)/layout.tsx`): `<div class="flex min-h-svh flex-col bg-background">` com o `PublicHeader` e UM `<main>` (`mx-auto flex w-full max-w-[1120px] flex-1 flex-col`) que recebe a página. A página e os componentes de `components/auth` nunca trazem `<main>` próprio; quem quer centralizar na vertical usa `my-auto` dentro dele (o que `AuthColumns` e `AuthSingleColumn` fazem). Teste do layout: um `main` e o `banner` fora dele.
+- **Propósito:** cabeçalho das telas públicas fora do shell (sem sidebar): Entrar, Redefinir senha e Convite, a Privacidade e as páginas de erro fora do app (`error.tsx` e `not-found.tsx` da raiz).
+- **Como funciona:** props `{ className?; action? }`. `<header>` (landmark `banner`) de 76px (`h-[76px]`), sem borda, `px-10` e `max-[760px]:px-4`: o celular aqui é o VIEWPORT abaixo de 760px (corte do handoff do acesso, não o `md` de 860 do shell). A marca "Closery" (span Satoshi 900, 26px, `tracking-[-0.03em]`) à esquerda e o `ThemeSwitch` à direita (o mesmo do `AppHeader`: não depende do `SidebarProvider`, só do `TooltipProvider` do RootLayout). É o cabeçalho do layout `(auth)` (`src/app/(auth)/layout.tsx`): `<div class="flex min-h-svh flex-col bg-background">` com o `PublicHeader` e UM `<main>` (`mx-auto flex w-full max-w-[1120px] flex-1 flex-col`) que recebe a página. A página e os componentes de `components/auth` nunca trazem `<main>` próprio; quem quer centralizar na vertical usa `my-auto` dentro dele (o que `AuthColumns` e `AuthSingleColumn` fazem). Teste do layout: um `main` e o `banner` fora dele. `action?: ReactNode` é um controle extra do lado direito, ANTES do `ThemeSwitch` e a 8px dele (o lado direito passou a ser um `div flex gap-2`; sem `action` o cabeçalho é o de sempre): a Privacidade põe ali o `BackLink variant="pill"`. A Privacidade e as páginas de erro da raiz usam o cabeçalho FORA do layout `(auth)`: cada uma monta o próprio casco, o `PublicHeader` e UM `<main>` (na página de erro, o `<main>` é o do `ErrorState placement="public"`). O `global-error.tsx` não o usa: só a marca, copiada (span de 76px), sem `ThemeSwitch`.
 - **Usa:** `ThemeSwitch`, `cn`.
-- **Histórico:** 2026-12-03 — criado nas telas de acesso refeitas (restyle do MVP); o layout `(auth)` troca o `<main>` de `max-w-md` com o texto "Closery" pelo casco com cabeçalho e container de 1120px.
+- **Histórico:** 2026-12-03 — criado nas telas de acesso refeitas (restyle do MVP); o layout `(auth)` troca o `<main>` de `max-w-md` com o texto "Closery" pelo casco com cabeçalho e container de 1120px. 2026-12-03 — Privacidade, erro e Conta refeitos (restyle do MVP): prop `action`; o cabeçalho passa a servir também à Privacidade (com o "Voltar" em pílula) e ao `error.tsx` e `not-found.tsx` da raiz. O `global-error` fica só com a marca.
 
 ### AuthHero
 - **Status:** ✅ pronto (2026-12-03)
@@ -632,36 +657,78 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Status:** ✅ pronto (2026-11-26)
 - **Local:** `src/components/privacy/PrivacyLink.tsx`
 - **Propósito:** o link `Privacidade e seus dados` para a página pública `/privacidade`.
-- **Como funciona:** Server Component (sem estado); `<Link href="/privacidade">` com `className` opcional (`cn`). Fica sozinho numa linha, então usa o padrão do link solto (`max-md:inline-flex max-md:min-h-11 max-md:items-center`, ui-rules §1.4). Aparece em três lugares: o rodapé do `SignInPanel` (`/entrar`), o `AuthCardFooter` do convite válido (`/convite/[token]`) e `/conta` (depois de "Sair"). Não aparece no convite inválido nem dentro do shell (`/privacidade` é pública e tem o próprio controle `Voltar`, o `BackLink`).
+- **Como funciona:** Server Component (sem estado); `<Link href="/privacidade">` com `className` opcional (`cn`). Fica sozinho numa linha, então usa o padrão do link solto (`max-md:inline-flex max-md:min-h-11 max-md:items-center`, ui-rules §1.4). Aparece em três lugares: o rodapé do `SignInPanel` (`/entrar`), o `AuthCardFooter` do convite válido (`/convite/[token]`) e `/conta` (no `SessionCard`, depois de "Sair", com `className="inline-flex min-h-11 w-full items-center justify-center text-[14.5px]"`: linha própria, centrada, de 44px em qualquer largura). Não aparece no convite inválido nem dentro do shell (`/privacidade` é pública e tem o próprio controle `Voltar`, o `BackLink`).
 - **Usa:** `next/link`, `cn`.
-- **Histórico:** 2026-11-26 — criado na Fase 6 (Tarefa 8). 2026-11-26 — revisão final da Fase 6: o `Usa:` do `SignInPanel` passa a citá-lo; o controle de volta da página é o `BackLink`. 2026-12-03 — Telas de acesso refeitas (restyle do MVP): na Entrar e no convite o `className` é `inline-flex min-h-11 items-center text-[14.5px]` (44px de altura em qualquer largura e 14.5px; o twMerge troca o `text-sm`), dentro do `AuthCardFooter`.
+- **Histórico:** 2026-11-26 — criado na Fase 6 (Tarefa 8). 2026-11-26 — revisão final da Fase 6: o `Usa:` do `SignInPanel` passa a citá-lo; o controle de volta da página é o `BackLink`. 2026-12-03 — Telas de acesso refeitas (restyle do MVP): na Entrar e no convite o `className` é `inline-flex min-h-11 items-center text-[14.5px]` (44px de altura em qualquer largura e 14.5px; o twMerge troca o `text-sm`), dentro do `AuthCardFooter`. 2026-12-03 — Privacidade, erro e Conta refeitos (restyle do MVP): o componente não muda; o `SessionCard` da Conta o passa a pôr com o `className` acima (o twMerge troca o `text-sm` e o `w-fit`).
 
 ### BackLink
-- **Status:** ✅ pronto (2026-11-26)
+- **Status:** ✏️ estendido (2026-12-03)
 - **Local:** `src/components/privacy/BackLink.tsx`
-- **Propósito:** o controle `Voltar` no fim da página pública `/privacidade`; leva a pessoa para onde ela estava (o convite, `/entrar`, `/conta`), sem perder o convite aberto.
-- **Como funciona:** `"use client"`; um `<Link href="/entrar">` sempre presente (funciona sem JavaScript e é o destino de quem abriu a página direto, sem histórico). No clique simples, se `window.history.length > 1`, cancela o link e chama `router.back()`; clique com Ctrl/Cmd/Shift/Alt ou outro botão segue o link (abrir em outra aba), como no `next/link`. Padrão do link solto (`max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center`, ui-rules §1.4; o texto é curto, então também tem largura mínima); só tokens, claro e escuro. A página continua estática (`○ /privacidade`).
+- **Propósito:** o controle `Voltar` da página pública `/privacidade` (no cabeçalho, em pílula, e no fim do artigo, em link sublinhado); leva a pessoa para onde ela estava (o convite, `/entrar`, `/conta`), sem perder o convite aberto.
+- **Como funciona:** `"use client"`; um `<Link href="/entrar">` sempre presente (funciona sem JavaScript e é o destino de quem abriu a página direto, sem histórico). No clique simples, se `window.history.length > 1`, cancela o link e chama `router.back()`; clique com Ctrl/Cmd/Shift/Alt ou outro botão segue o link (abrir em outra aba), como no `next/link`. Duas formas pela prop `variant?: "pill" | "text"` (padrão `text`), com a mesma lógica de histórico. `pill` é o botão do cabeçalho: `buttonVariants({ variant: "surface", size: "pill-sm" })` (44px, `bg-card`) com `pl-3.5 text-[15px]` e o `ArrowLeft` de 17px (traço 2.2, decorativo: `aria-hidden`); entra no `PublicHeader` pela prop `action`. `text` é o link sublinhado de 15px do fim do artigo, sozinho numa linha: `inline-flex min-h-11 min-w-11 w-fit self-start` em QUALQUER largura (antes o alvo de 44px era só `max-md`; ui-rules §1.4; o texto é curto, então também tem largura mínima), sem ícone. Só tokens, claro e escuro. A página continua estática (`○ /privacidade`).
 - **Usa:** `next/link`, `useRouter` (`next/navigation`).
-- **Histórico:** 2026-11-26 — criado na revisão final da Fase 6; substitui o link `Voltar para a entrada`, que levava quem veio do convite para `/entrar` (que não cria conta). 2026-11-26 — re-revisão da Fase 6: o clique com modificador não é mais interceptado.
+- **Histórico:** 2026-11-26 — criado na revisão final da Fase 6; substitui o link `Voltar para a entrada`, que levava quem veio do convite para `/entrar` (que não cria conta). 2026-11-26 — re-revisão da Fase 6: o clique com modificador não é mais interceptado. 2026-12-03 — Privacidade, erro e Conta refeitos (restyle do MVP): a prop `variant` (`pill` no cabeçalho e `text`, o de antes, no fim da página: agora há DOIS "Voltar" em `/privacidade`, o do `banner` e o do artigo) e o alvo de 44px do `text` em qualquer largura. O E2E de `e2e/publico.spec.ts` acha o do cabeçalho por `getByRole("banner")`.
+
+### PrivacyIndex
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/privacy/PrivacyIndex.tsx` (`"use client"`)
+- **Propósito:** o índice "Nesta página" da Privacidade: um link por seção.
+- **Como funciona:** props `{ items: readonly { id, title }[] }`. `<nav aria-label="Nesta página">` em `bg-card`, `rounded-[28px]` (arbitrário: P145), `p-2`, gap 2px; só aparece a partir de 1000px de viewport (`hidden … min-[1000px]:flex`: abaixo disso a página é uma coluna e o índice sai da árvore de acessibilidade por `display: none`, não por JS). Cada link é uma âncora de verdade (`<a href="#privacidade-<id>">`, `privacySectionId`): 44px de altura, `rounded-full`, `px-4`, 15px/500, hover `bg-accent`, foco com `ring-3 ring-ring/50`, e o número ("01"…) em Geist Mono 12px, decorativo (`aria-hidden`): o nome do link é só o título. É ilha de cliente só por causa do clique: o clique simples faz `preventDefault` e `scrollIntoView` suave até a seção (`auto` com `prefers-reduced-motion`; a folga de 24px é o `scroll-mt-6` da seção), sem mexer no endereço. Com a âncora pura cada clique empilhava uma entrada no histórico e o "Voltar" (`BackLink`, `router.back()`) passaria a desfazer rolagens em vez de levar a pessoa de volta ao convite. Clique com modificador, botão diferente do esquerdo ou seção ausente seguem o href.
+- **Usa:** `privacySectionId` (`privacyAnchors.ts`); tokens `card`, `accent`, `muted-foreground`, `ring`.
+- **Histórico:** 2026-12-03 — criado em Privacidade, erro e Conta refeitos (restyle do MVP).
+
+### PrivacySectionBlock
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/privacy/PrivacySectionBlock.tsx` (server-safe)
+- **Propósito:** uma seção do artigo da Privacidade, com o número, o título, os parágrafos e a lista.
+- **Como funciona:** props `{ section: PrivacySection; number: string; last?: boolean }`. `<section id="privacidade-<id>" aria-labelledby="privacidade-<id>-titulo">` em coluna de gap 14px, `scroll-mt-6` (a folga do índice). As seções se separam por um filete de cima (`border-t border-border`) com `pt-7` (`pt-9` a partir de 760px de viewport); a ÚLTIMA ("Seus direitos e contato", `last`) vai num cartão `bg-card` de `rounded-[34px]` (o mesmo raio arbitrário do `AuthCard`: P145), `px-5 py-6` (`px-8 py-[30px]` a partir de 760), sem o filete. O `h2` é Satoshi 900 de 24px (28px a partir de 760), `-0.03em`, com o número em Geist Mono 13px, decorativo (`aria-hidden`): o nome da região e do título é só o título da seção. Parágrafos em `<p>`; a lista `<ul>` tem gap 10px e o ponto de 6px (`bg-foreground`, decorativo). Nas listas "Quem vê" e "Onde ficam" (`quem-ve` e `onde`) o item é "Rótulo: texto" e o rótulo sai em negrito (600), cortado no primeiro ": "; as outras listas têm frases soltas (o "Como você entra: …" da primeira não é rótulo). O texto vem de `privacyContent.ts` sem mudança: aqui só se escolhe o desenho (o `textContent` de cada item é o de antes).
+- **Usa:** `privacySectionId`, `privacyTitleId`, `cn`; tokens `card`, `border`, `muted-foreground`, `foreground`.
+- **Histórico:** 2026-12-03 — criado em Privacidade, erro e Conta refeitos (restyle do MVP); substitui as seções em `<h2>`, `<p>` e `<ul>` soltos de `privacidade/page.tsx`. O `h2` perdeu o `id` antigo `privacidade-<id>`, que passou à `<section>` (nada o usava).
+
+### privacyAnchors
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/privacy/privacyAnchors.ts`
+- **Propósito:** os `id` das seções da Privacidade, num arquivo só para a página (servidor) e o índice (cliente) não divergirem.
+- **Como funciona:** `privacySectionId(id)` devolve `privacidade-<id>` (o `id` da `<section>` e o destino do índice) e `privacyTitleId(id)` devolve `privacidade-<id>-titulo` (o `id` do `h2`, ligado por `aria-labelledby`).
+- **Usa:** nada.
+- **Histórico:** 2026-12-03 — criado em Privacidade, erro e Conta refeitos (restyle do MVP).
+
 
 ### PasskeyManager
-- **Status:** ✅ pronto (2026-11-20)
+- **Status:** ✏️ estendido (2026-12-03)
 - **Local:** `src/components/auth/PasskeyManager.tsx`
 - **Propósito:** lista, cria e remove passkeys em `/conta`.
 - **Como funciona:** `"use client"`; `authClient.useListPasskeys()` (atualiza sozinho pelo sinal
   do plugin); estados carregando/vazio/erro com "Tentar de novo"; remover = botão de ícone com
-  `aria-label` + Tooltip "Remover passkey"; ações travadas enquanto pendentes; toasts.
-- **Usa:** `Button`, `Tooltip*`, `Skeleton`, `FieldError`, `sonner`.
-- **Histórico:** 2026-11-20 — criado na Fase 1.
+  `aria-label` + Tooltip "Remover passkey"; ações travadas enquanto pendentes; toasts. Visual da Conta: `<section aria-labelledby="passkeys-title">` com `Card variant="panel"`; `h2` "Passkeys" (Satoshi 900, 24px) e, na mesma linha, o `Button accent pill-sm` (44px) "Criar passkey" com `Plus`. Cada passkey é uma linha `rounded-[22px] bg-accent` com o círculo de 40px em `bg-card` e o `KeyRound` (decorativos), o nome (15px/600, truncado, "Passkey" se faltar) e "Criada em dd/mm/aaaa" em Geist Mono 12.5px (`formatPasskeyDate`: `dateStyle: "short"`, fuso de São Paulo; era "15 de mar. de 2026"); o remover é `ghost` `icon-pill` (44px) com `Trash2` e tooltip, e o hover pinta de `danger`. Vazio ("Nenhuma passkey ainda."), erro com "Tentar de novo" (`accent pill-sm`), esqueleto (`data-testid="passkeys-loading"`, `aria-busy`, `rounded-[22px]`), toasts e a lógica não mudaram. É o terceiro cartão da Conta, em largura inteira, abaixo do `ProfileCard` e do `SessionCard`.
+- **Usa:** `Card` (`panel`), `Button` (`accent` `pill-sm`, `ghost` `icon-pill`), `Tooltip*`, `Skeleton`, `AuthFieldError`, `formatPasskeyDate`, `sonner`.
+- **Histórico:** 2026-11-20 — criado na Fase 1. 2026-12-03 — Privacidade, erro e Conta refeitos (restyle do MVP): o cartão, as linhas, os botões e a data em `dd/mm/aaaa` (`passkeyDate.ts`); o `FieldError` vira o `AuthFieldError`. Nenhuma regra de passkey mudou.
 
 ### SignOutButton
-- **Status:** ✅ pronto (2026-11-20)
+- **Status:** ✏️ estendido (2026-12-03)
 - **Local:** `src/components/auth/SignOutButton.tsx`
 - **Propósito:** botão "Sair".
 - **Como funciona:** `"use client"`; `authClient.signOut()` → `/entrar` + `router.refresh()`; erro
-  mostra o fallback.
-- **Usa:** `Button`, `FieldError`.
-- **Histórico:** 2026-11-20 — criado na Fase 1.
+  mostra o fallback no `AuthFieldError`. Visual da Conta: `Button danger-soft pill` (48px) em 100% de largura, com o `LogOut` de 17px (traço 2.2, decorativo) e o texto em Satoshi 700/15px; `disabled` enquanto sai (a lógica é a de antes). Vive no `SessionCard`.
+- **Usa:** `Button` (`danger-soft`, `pill`), `AuthFieldError`, `authFormError`, `LogOut`.
+- **Histórico:** 2026-11-20 — criado na Fase 1. 2026-12-03 — Privacidade, erro e Conta refeitos (restyle do MVP): de botão padrão a `danger-soft` `pill` com ícone e 100% de largura; o `FieldError` vira o `AuthFieldError`.
+
+### ProfileCard
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/account/ProfileCard.tsx` (server-safe)
+- **Propósito:** o "Seu perfil" da Conta: o avatar da pessoa, o papel, o nome e o e-mail.
+- **Como funciona:** props `{ name, email, role: Role, avatarSrc }`. `<section aria-labelledby="profile-title">` com um `h2 sr-only` "Seu perfil" (o nome da pessoa é um `<p>`, não um título: o E2E acha `heading "Conta"` por substring) e um `Card variant="panel"` com `rounded-[34px]` por `className` (nem `panel` nem `feature` têm 34; mesmo caminho do `AuthCard`), `overflow-visible` (a sombra do avatar não pode ser cortada), em linha com gap 36 e padding 32/40/32/32 (no celular, coluna centralizada, gap 22 e padding 30/22/24). O avatar é o `UserAvatar size={84}` (o maior que ele tem) ampliado por `className` para 188px (160 no celular), `rounded-[40px]`, `p-1.5`, imagem `[&>img]:rounded-[34px]` (é SVG, acompanha o raio), inclinação de −4° e `shadow-toast` (o token mais próximo da sombra do protótipo; cor crua não entra em `.tsx`: P144); decorativo e sem botão (o editor de avatar não está nesta versão). O chip do papel é mono (Geist Mono 11.5px, 26px de altura, `bg-accent`): ADMIN para `admin` e COLEGA para `operator`, como na sidebar. O nome é Satoshi 900 de 44px (36 no celular), `[overflow-wrap:anywhere]`; o e-mail, 16px em `muted-foreground`. `avatarSrc` vem pronto de quem chama (`avatarDataUri(userId)` na página: o gerador é `server-only`).
+- **Usa:** `UserAvatar`, `Card` (`panel`), `Role`; tokens `accent`, `muted-foreground`.
+- **Histórico:** 2026-12-03 — criado em Privacidade, erro e Conta refeitos (restyle do MVP); a página `(app)/conta/page.tsx` passa a ser o `PageHero title="Conta"` (fora do `<Suspense>`: o título estático aparece na primeira resposta) e a grade `ProfileCard` + `SessionCard` (`@min-[900px]/main:grid-cols-[minmax(0,1.7fr)_minmax(280px,1fr)]`, uma coluna abaixo) com o `PasskeyManager` embaixo, em largura inteira. Saíram o editor de avatar e as sessões ativas, por decisão do dono (P144).
+
+### SessionCard
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/account/SessionCard.tsx` (server-safe; o `SignOutButton` é o único pedaço de cliente)
+- **Propósito:** o "Sessão" da Conta: com quem a pessoa entrou, o "Sair" e o link de privacidade.
+- **Como funciona:** props `{ email }`. `<section aria-labelledby="session-title">` com um `Card variant="panel"` de `rounded-[34px]`: o `h2` "Sessão" (Satoshi 900, 24px, `-0.02em`), "Você entrou como {email}." (15px, `muted-foreground`, `[overflow-wrap:anywhere]`), um espaçador flexível (`aria-hidden`, `flex-1`) que mantém o "Sair" embaixo quando o cartão ao lado é mais alto, o `SignOutButton` e o `PrivacyLink` (linha própria de 44px em qualquer largura, 14.5px, centrada, por `className`). Sem o bloco do aparelho atual nem as sessões ativas (P144).
+- **Usa:** `Card` (`panel`), `SignOutButton`, `PrivacyLink`; token `muted-foreground`.
+- **Histórico:** 2026-12-03 — criado em Privacidade, erro e Conta refeitos (restyle do MVP); o "Sessão" de antes era o texto e o botão soltos da página.
+
 
 ### Cadastros do admin — `src/components/admin/*` (Fase 2)
 
