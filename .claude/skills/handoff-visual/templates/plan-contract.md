@@ -184,8 +184,15 @@ Exemplo curto de Padrão, com nomes inventados:
   de action, navegação e erro mostrado. **A asserção de classe** (`toHaveClass`, `className` contém, `class=`) **só vale onde a classe é o
   contrato:** token proibido e cor crua (os guardas), o ramo de movimento reduzido, `accent` no lugar de `muted` dentro
   de `card` e o mapa variante → classe de um primitivo de `src/components/ui`, uma vez por variante.
-- Foco, contraste e tamanho ganham prova por estilo computado (E2E, `probe` ou `measure`). Medida e espaçamento ficam com
-  o pixel.
+- **Testes por camada** (regra de 2026-12-02, aprovada pelo dono; meta de 3 a 4 mil linhas de teste unitário por tela, no lugar de 10 mil):
+  1. **Domínio e servidor** (Vitest + PGlite): a profundidade de sempre, sem corte: regra de negócio, permissão, validação, limites, SQL e agregação, rastro de correção e corrida.
+  2. **Componente** (jsdom): só comportamento: o que aparece em cada estado, a interação, o nome acessível e o erro mostrado. Nada de texto fixo, classe, tamanho ou espaçamento. O texto entra só quando é comportamento: o rótulo de uma ação ou a mensagem de erro, em geral como o nome que o teste usa para achar o botão. A asserção de classe como contrato fica só nos guardas (cor crua, token proibido, `accent` no lugar de `muted`) e nos primitivos de `src/components/ui` (mapa variante → classe, ramo de movimento reduzido).
+  3. **E2E, por tela:** o fluxo principal, uma permissão negada e um ou dois erros críticos. Foco, contraste e alvo de 44 px vão num spec só, parametrizado por rota, e não elemento a elemento.
+  4. **Pixel e legibilidade** cuidam do texto, do tamanho, do espaçamento, da cor e da quebra de linha.
+  O "erro, limite e permissão negada sempre" do `AGENTS.md` fica cumprido pelas camadas 1 e 3. Os testes que já existem não se reescrevem.
+  Na lista "Testes" de cada tarefa, cada teste diz a camada em que vive.
+- Foco, contraste e tamanho ganham prova por estilo computado (E2E, `probe` ou `measure`), no spec parametrizado por
+  rota. Medida e espaçamento ficam com o pixel.
 - Cada tarefa lista os testes existentes que mudam (`grep -rl <nome> src test e2e`) e mostra a mudança. Teste de classe
   existente que quebra numa correção vira a prova certa no mesmo commit; o que não quebrou não se reescreve.
 - **Arquivo grande tocado por várias tarefas** (nos dois níveis): o plano dá o trecho com uma âncora de contexto, nunca o

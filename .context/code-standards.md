@@ -144,6 +144,11 @@ Tudo que é construído ganha teste que roda no terminal e reporta pass/fail.
   `measure`) e medida pelo pixel. A asserção de classe fica onde a classe é o contrato: cor crua e token proibido
   (guardas), ramo de movimento reduzido, `accent` em vez de `muted` dentro de `card` e o mapa variante → classe de um
   primitivo.
+- **Testes por camada (2026-12-02).** Domínio e servidor (Vitest + PGlite) mantêm a profundidade de sempre. O teste de
+  componente (jsdom) afirma só comportamento (estado, interação, nome acessível, erro mostrado), nunca texto fixo,
+  classe, tamanho ou espaçamento. O E2E por tela cobre o fluxo principal, uma permissão negada e um ou dois erros
+  críticos; foco, contraste e alvo de 44 px vão num spec só, parametrizado por rota. Pixel e legibilidade cuidam do
+  resto. Teste existente não se reescreve; meta de 3 a 4 mil linhas de teste unitário por tela.
 - Ao terminar, **rode os testes e relate** o resultado real.
 
 ## 8. Estilo e ferramentas
