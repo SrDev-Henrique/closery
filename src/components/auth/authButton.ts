@@ -13,7 +13,7 @@ import { buttonVariants } from "@/components/ui/button";
 // enviar do formulário é do `AuthButton`, não daqui (um link fora do formulário não o quer).
 export type AuthButtonTone = "primary" | "surface" | "alt";
 
-const ICON_STROKE = "[&_svg:not([class*='stroke-'])]:stroke-[2.2]";
+const ICON_STROKE = "[&_svg:not([class*='stroke'])]:stroke-[2.2]";
 
 export function authButtonClass(
   tone: AuthButtonTone,

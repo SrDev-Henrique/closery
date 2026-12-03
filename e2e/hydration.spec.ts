@@ -38,7 +38,7 @@ import {
 // Cada página abre com page.goto (documento novo: depois de uma navegação no
 // cliente a Activity deixa a página anterior escondida no DOM) e é conferida
 // antes de qualquer interação. O h1 esperado foi conferido lendo cada página:
-// nas de auth o título é um CardTitle com role="heading" (0 <h1>).
+// nas de auth o título é o <h1> do AuthHero (1 <h1>).
 
 type PageCheck = { label: string; url: string; h1: number };
 
@@ -156,14 +156,14 @@ test("(a) sem sessão: entrada, redefinição, convite e privacidade", async ({
   // A ordem importa: dois goto seguidos que só mudam o fragmento (#token=…) não
   // recarregam a página, então as duas visitas da redefinição ficam separadas.
   await expectHydrated(page, [
-    { label: "/redefinir-senha", url: "/redefinir-senha", h1: 0 },
-    { label: "/entrar", url: "/entrar", h1: 0 },
+    { label: "/redefinir-senha", url: "/redefinir-senha", h1: 1 },
+    { label: "/entrar", url: "/entrar", h1: 1 },
     // Com um token no fragmento a página mostra o formulário (o único estado
     // dela com ids de useId). O token só é conferido no envio, que não acontece.
     {
       label: "/redefinir-senha#token",
       url: "/redefinir-senha#token=token-de-teste-0123456789",
-      h1: 0,
+      h1: 1,
     },
     {
       label: "/convite/<token>",
