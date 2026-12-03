@@ -378,7 +378,7 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
   do tooltip vêm do `useTheme` (`useSyncExternalStore`, snapshot do servidor "escuro", igual ao HTML). Testado
   com `renderToString` (hidratação), teclado e tooltip com `fireEvent` como o `MenuToggle`.
 - **Usa:** `useTheme` (`src/lib/useTheme.ts`), `Tooltip*`, `useSpring` e `m.span` (Motion), `MOTION_SPRING.knob`, `usePrefersReducedMotion`; tokens `card`, `primary`, `primary-foreground`, `ring`.
-- **Histórico:** 2026-11-27 — criado no visual novo (Tarefa 3). 2026-11-27 — fix(tema): saiu do `next-themes` para o módulo de tema próprio; o `ThemeProvider` foi removido (o script do `next-themes` duplicava conteúdo). 2026-11-27 — Emenda do Motion (M2): o knob vira `m.span` (`data-slot="theme-switch-knob"`) e perde `transition-[left] duration-300 ease-[…] motion-reduce:transition-none`; o deslize da troca é FLIP com `useSpring`.
+- **Histórico:** 2026-11-27 — criado no visual novo (Tarefa 3). 2026-11-27 — fix(tema): saiu do `next-themes` para o módulo de tema próprio; o `ThemeProvider` foi removido (o script do `next-themes` duplicava conteúdo). 2026-11-27 — Emenda do Motion (M2): o knob vira `m.span` (`data-slot="theme-switch-knob"`) e perde `transition-[left] duration-300 ease-[…] motion-reduce:transition-none`; o deslize da troca é FLIP com `useSpring`. 2026-12-03 — Telas de acesso refeitas (restyle do MVP): também no `PublicHeader` (Entrar, Redefinir senha e Convite), fora do shell; o componente não muda.
 
 ### Greeting
 - **Status:** ✅ pronto (2026-11-20)
@@ -463,55 +463,157 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Usa:** `authClient`.
 - **Histórico:** 2026-11-20 — criado na revisão final da Fase 1.
 
+### PublicHeader
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/app-shell/PublicHeader.tsx` (server-safe: o `ThemeSwitch` é o único filho client)
+- **Propósito:** cabeçalho das telas públicas fora do shell (sem sidebar): Entrar, Redefinir senha e Convite hoje; a Privacidade e a página de erro depois.
+- **Como funciona:** props `{ className? }`. `<header>` (landmark `banner`) de 76px (`h-[76px]`), sem borda, `px-10` e `max-[760px]:px-4`: o celular aqui é o VIEWPORT abaixo de 760px (corte do handoff do acesso, não o `md` de 860 do shell). A marca "Closery" (span Satoshi 900, 26px, `tracking-[-0.03em]`) à esquerda e o `ThemeSwitch` à direita (o mesmo do `AppHeader`: não depende do `SidebarProvider`, só do `TooltipProvider` do RootLayout). É o cabeçalho do layout `(auth)` (`src/app/(auth)/layout.tsx`): `<div class="flex min-h-svh flex-col bg-background">` com o `PublicHeader` e UM `<main>` (`mx-auto flex w-full max-w-[1120px] flex-1 flex-col`) que recebe a página. A página e os componentes de `components/auth` nunca trazem `<main>` próprio; quem quer centralizar na vertical usa `my-auto` dentro dele (o que `AuthColumns` e `AuthSingleColumn` fazem). Teste do layout: um `main` e o `banner` fora dele.
+- **Usa:** `ThemeSwitch`, `cn`.
+- **Histórico:** 2026-12-03 — criado nas telas de acesso refeitas (restyle do MVP); o layout `(auth)` troca o `<main>` de `max-w-md` com o texto "Closery" pelo casco com cabeçalho e container de 1120px.
+
+### AuthHero
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/auth/AuthHero.tsx` (server-safe)
+- **Propósito:** a coluna de texto das telas de acesso: o `h1` e a frase de apoio.
+- **Como funciona:** props `{ title: string; lead?: ReactNode; className?; titleClassName?; leadClassName? }`. Coluna `flex-col gap-[18px] min-w-0`. O `h1` é Satoshi 900, `leading-[0.95]`, `tracking-[-0.04em]`, `text-balance`: 44px no celular, 64px a partir de 760px de viewport e 84px a partir de 960px (`min-[760px]`/`min-[960px]`: estas telas ficam fora do shell, os cortes são da janela). A frase (só com `lead`) é Geist 16px (19px a partir de 760), `leading-[1.45]`, `max-w-[440px]`, `muted-foreground`; aceita `ReactNode` (a do convite leva o chip do setor). `titleClassName` e `leadClassName` sobrescrevem pelo twMerge (o `text-*` vem antes do `leading-*`): o convite indisponível usa `titleClassName="min-[960px]:text-[64px]"` e frase `max-w-none text-[17px] text-foreground`; o convite válido, `leadClassName="max-w-[460px] text-[17px] leading-[1.6] text-foreground min-[760px]:text-xl"`. É o único `h1` da página: o `hydration.spec.ts` espera `h1: 1` nas três telas.
+- **Usa:** `cn`, `font-heading`; token `muted-foreground`.
+- **Histórico:** 2026-12-03 — criado nas telas de acesso refeitas (restyle do MVP); o título deixa de ser o `CardTitle` com `role="heading"`.
+
+### AuthCard
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/auth/AuthCard.tsx` (server-safe; exporta também `AuthSeparator`, `AuthCardFooter` e `AuthNote`, abaixo)
+- **Propósito:** o cartão dos formulários de acesso (Entrar, Redefinir senha e Convite).
+- **Como funciona:** props `{ label: string; className?; ...resto da <section> }`. `<section aria-label={label}>` (região nomeada: "Entrar", "Redefinir senha", "Criar conta", "Lendo o convite") em `bg-card`, `rounded-[34px]`, `p-[30px]` (`px-5 py-[22px]` abaixo de 760px de viewport), coluna de gap 22, `min-w-0`. O `rounded-[34px]` arbitrário vive SÓ aqui (não há passo igual na escala `rounded-*`). O resto das props passa adiante: o esqueleto de cada tela é um `AuthCard aria-busy="true"` com as formas do cartão pronto. O de "Redefinir senha" não se chama "Senha nova" de propósito: o rótulo do campo já é esse e o `getByLabel` do Playwright (por substring) casaria os dois.
+- **Usa:** `cn`; tokens `card`.
+- **Histórico:** 2026-12-03 — criado nas telas de acesso refeitas (restyle do MVP); substitui o `Card` com `CardHeader`/`CardContent`/`CardFooter` das três telas.
+
+### AuthSeparator
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/auth/AuthCard.tsx`
+- **Propósito:** o "OU" entre o formulário e os jeitos alternativos de entrar.
+- **Como funciona:** props `{ className? }`. Duas linhas de 1px em `border` com o texto no meio (Geist Mono 500 12px, tracking .06em, `muted-foreground`). A primeira linha é um `<hr aria-label="ou">` (`role="separator"`; o Biome recusa `div role=separator`) e o "OU" visível e a segunda linha são `aria-hidden`: o leitor de tela anuncia UM separador. Quem o desenha é o `SocialButtons`.
+- **Usa:** tokens `border`, `muted-foreground`.
+- **Histórico:** 2026-12-03 — criado nas telas de acesso refeitas (restyle do MVP); substitui o `FieldSeparator` do `SocialButtons`.
+
+### AuthCardFooter
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/auth/AuthCard.tsx`
+- **Propósito:** o rodapé do `AuthCard`: avisos e o link de privacidade.
+- **Como funciona:** props `{ className?; children }`. Filete de 1px em `border` em cima, `pt-[18px]` e coluna de gap 10; recebe `AuthNote`s e links. O convite, que só tem o `PrivacyLink`, passa `className="pt-2.5"`.
+- **Usa:** `cn`; tokens `border`.
+- **Histórico:** 2026-12-03 — criado nas telas de acesso refeitas (restyle do MVP); substitui o `CardFooter`.
+
+### AuthNote
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/auth/AuthCard.tsx`
+- **Propósito:** o aviso do rodapé do cartão ("Esqueceu a senha? Peça ao administrador um link para criar outra.", "Ao trocar a senha, todos os acessos abertos são encerrados.").
+- **Como funciona:** props `{ className?; children }`. `<p>` de 14.5px/1.5 em `muted-foreground`, com o `Lock` de 16px (traço 2.2, decorativo: `aria-hidden`) à esquerda, alinhados pelo topo.
+- **Usa:** `Lock` (lucide), tokens `muted-foreground`.
+- **Histórico:** 2026-12-03 — criado nas telas de acesso refeitas (restyle do MVP).
+
+### AuthColumns
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/auth/AuthColumns.tsx` (server-safe; exporta também `AuthSingleColumn`, abaixo)
+- **Propósito:** a composição das telas de acesso com formulário: o texto (`AuthHero`) e o cartão (`AuthCard`).
+- **Como funciona:** props `{ children; className? }`; os filhos são o `AuthHero` e o `AuthCard`, nessa ordem (a ordem do DOM é a de leitura e de foco nas duas disposições). Grid de uma coluna `minmax(0,520px)`, gap 32 (24 no celular), alinhado ao topo, padding `24px 40px 48px` (`8px 16px 32px` abaixo de 760px de viewport); a partir de 960px, duas colunas `minmax(0,1fr) minmax(0,460px)`, gap 64, `items-center`, padding `0 40px 64px` e `my-auto` (centraliza na vertical dentro do `<main>` do layout `(auth)`). O padding fica aqui, dentro do máximo de 1120px do `<main>`. Os cortes são do viewport (`min-[960px]`, `max-[760px]`): o Tailwind gera `max-[N]` como `width < N`, então `max-[760px]` fecha com o `min-[760px]` e o `max-[759px]` do handoff deixaria 759px sem lado.
+- **Usa:** `cn`.
+- **Histórico:** 2026-12-03 — criado nas telas de acesso refeitas (restyle do MVP).
+
+### AuthSingleColumn
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/auth/AuthColumns.tsx`
+- **Propósito:** a coluna única dos estados sem cartão de formulário: convite indisponível, "Link incompleto" e "Senha alterada".
+- **Como funciona:** props `{ children; className? }`. `mx-auto flex w-full max-w-[560px] flex-col gap-7` com os mesmos paddings do `AuthColumns`; alinhada ao topo abaixo de 760px e centralizada na vertical (`my-auto`) a partir dele. `className="max-w-[720px] gap-[22px]"` dá a de 720 do "Link incompleto" e do "Senha alterada" (o twMerge troca o `max-w` e o `gap`).
+- **Usa:** `cn`.
+- **Histórico:** 2026-12-03 — criado nas telas de acesso refeitas (restyle do MVP).
+
+### AuthField
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/auth/AuthFields.tsx` (`"use client"`; exporta também `PasswordField`, `AuthFieldError`, `AuthErrorBlock` e `AuthButton`, abaixo)
+- **Propósito:** o campo de texto das telas de acesso: rótulo, input, apoio e erro.
+- **Como funciona:** props `{ label: ReactNode; error?; errorId?; hint?; adornment?; className?; inputClassName?; id?; ...props do <input> }`. Coluna de gap 8: `<label htmlFor>` (14px/600), o `Input variant="surface"` de 52px (sem borda, raio 16, `bg-accent`, 16px; o foco é um anel INSET de 2px em `foreground`; o erro, um anel inset de 2px em `danger-foreground` que o foco troca por `foreground`), o `hint` (13.5px, `muted-foreground`) e o `AuthFieldError` (só com `error`). O `id` vem de `useId` se faltar. Com `error`, o input leva `aria-invalid="true"` e `aria-describedby` = `errorId` (padrão `${id}-error`) + o hint + o `aria-describedby` que a tela passar (somados sem repetir id: `mergeIds`). Para um erro em BLOCO (Entrar) a tela passa só `aria-describedby="signin-error"`, sem `error`. `className` vai no contêiner, `inputClassName` no `<input>`; `ref`, `type`, `name`, `autoComplete`, `required`, `value`, `onChange`, `minLength` e `maxLength` passam ao input.
+- **Usa:** `Input` (`variant="surface"`), `AuthFieldError`, `cn`; tokens `accent`, `foreground`, `danger-foreground`, `muted-foreground`.
+- **Histórico:** 2026-12-03 — criado nas telas de acesso refeitas (restyle do MVP); substitui `Field`/`FieldLabel`/`Input` e o `FieldError` das três telas.
+
+### PasswordField
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/auth/AuthFields.tsx`
+- **Propósito:** o campo de senha com o olho de mostrar e esconder.
+- **Como funciona:** props de `AuthField` sem `type` e `adornment`, mais `visible?` e `onVisibleChange?`. `AuthField` com `type` `password`/`text`, `pr-14`, `autoCapitalize="none"` e `spellCheck={false}`; o olho é um botão de 44x44 absoluto (`top-1 right-1`, `type="button"`, `Eye`/`EyeOff` de 18px) com `aria-label` "Mostrar senha"/"Esconder senha" (o que o clique FAZ), `aria-pressed` (senha visível) e tooltip com o mesmo texto; não envia o formulário. Sem `visible` guarda o próprio estado (começa escondida). Um olho só para senha e confirmação: `PasswordField visible={v} onVisibleChange={setV}` mais um `AuthField type={v ? "text" : "password"}`. Precisa de `TooltipProvider` acima (o RootLayout tem; em teste, envolva). O `aria-label` do olho CONTÉM "senha": no Playwright, `getByLabel("Senha")` casa o input e o olho (substring, sem diferenciar caixa); os specs usam `getByLabel("Senha", { exact: true })`.
+- **Usa:** `AuthField`, `Tooltip*`, `Eye`, `EyeOff`.
+- **Histórico:** 2026-12-03 — criado nas telas de acesso refeitas (restyle do MVP); as telas de hoje não tinham o olho.
+
+### AuthFieldError
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/auth/AuthFields.tsx`
+- **Propósito:** o erro de UM campo, logo abaixo do input.
+- **Como funciona:** props `{ id?; className?; children }`. `<p role="alert">` de 14px em `danger-foreground`, com `CircleAlert` de 16px (traço 2.4, decorativo). Quem o desenha é o `AuthField` (prop `error`); fora dele serve a quem monta o próprio campo.
+- **Usa:** `CircleAlert`; token `danger-foreground`.
+- **Histórico:** 2026-12-03 — criado nas telas de acesso refeitas (restyle do MVP); substitui o `FieldError`.
+
+### AuthErrorBlock
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/auth/AuthFields.tsx`
+- **Propósito:** o erro que não é de um campo (credencial inválida, link vencido, muitas tentativas, falha de rede), entre o último campo e o botão.
+- **Como funciona:** props `{ id?; className?; children }`. `<p role="alert">` em `bg-danger text-danger-foreground`, `rounded-2xl`, `px-4 py-3.5`, 14.5px, `CircleAlert` de 17px. O campo que a tela quer ligar a ele o aponta em `aria-describedby` (id fixo: `signin-error` em Entrar, `signup-error` no convite) sem `aria-invalid`: o erro não é do campo.
+- **Usa:** `CircleAlert`; tokens `danger`, `danger-foreground`.
+- **Histórico:** 2026-12-03 — criado nas telas de acesso refeitas (restyle do MVP).
+
+### AuthButton
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/auth/AuthFields.tsx` (o botão) e `src/components/auth/authButton.ts` (`authButtonClass`, SEM `"use client"`: serve ao `<Link>` estilizado como botão em Server Component)
+- **Propósito:** o botão do cartão de acesso: enviar, passkey, provedores, e o link-botão das telas sem formulário.
+- **Como funciona:** `AuthButton`: props `{ tone?: "primary" | "alt"; icon?; pending?; blocked?; ...props do Button }`. `primary` (padrão) é o enviar de 54px com `mt-1` (`className="mt-0"` o tira); `alt` é o jeito alternativo de 52px em `accent`. `pending` = ESTA ação em curso (o `Loader2` de 18px gira em 0,8s, `motion-reduce:animate-none`, no lugar do `icon`; quem chama troca o texto: "Entrando…", "Trocando…", "Criando conta…"); `blocked` = OUTRA ação em curso (`opacity-50`). Os dois: `aria-disabled="true"` (nunca `disabled`: o foco fica no botão), cursor `progress` e o clique IGNORADO (`onClick` não roda; num `type="submit"` o `preventDefault` impede o envio). `authButtonClass(tone: "primary" | "surface" | "alt", className?) => string`: pílula Satoshi 700 sem a borda da base, ícone de 18px (traço 2.2) e gap 10; `primary` 54px/16px (`hover:brightness-[1.06]`), `surface` 54px/16px em `card` com hover `accent` ("Ir para a entrada"), `alt` 52px/15px em `accent` (`hover:brightness-[1.08]`). Outra altura entra pelo `className` (o twMerge troca o `h-*`): "Entrar" do convite indisponível `h-[50px]`, o link `Entrar` do convite `h-12`.
+- **Usa:** `Button` (`default`/`accent`, `pill-md`), `buttonVariants`, `Loader2`, `cn`.
+- **Histórico:** 2026-12-03 — criado nas telas de acesso refeitas (restyle do MVP); substitui o `Button size="lg"` e o `disabled` nativo das três telas (o botão em curso deixa de sair do foco).
+
+### InviteSentence
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/auth/InviteSentence.tsx` (server-safe)
+- **Propósito:** a frase do convite ("Ana te convidou para o setor [Carga] como Operador.") com o setor num chip.
+- **Como funciona:** props `{ details: Pick<InviteDetails, "role" | "sectorName" | "sectorColor" | "inviterName"> }`. Parte a frase com `inviteSentenceParts` (`src/features/invites/inviteSentence.ts`: antes, setor, depois; sem setor, a frase inteira vai em `before` e o componente devolve só o texto) e põe o nome do setor num chip de 30px (`bg-card`, `rounded-full`, Satoshi 700, `align-middle`) com a bolinha de 10px na cor do setor (`SECTOR_COLOR_BG[sectorColor]`: a cor é do setor, nunca da ordem; sem cor, sem bolinha, decorativa). O leitor de tela ouve a frase corrida. Vai como `lead` do `AuthHero` do convite. A cor vem de `findInviteByToken`, que passou a devolver `sectorColor` (um campo no select e no tipo `InviteDetails`, sem migração); `inviteSentence` segue devolvendo a mesma string de antes.
+- **Usa:** `inviteSentenceParts`, `SECTOR_COLOR_BG`, `cn`; token `card`.
+- **Histórico:** 2026-12-03 — criado nas telas de acesso refeitas (restyle do MVP); a frase deixa de ser o `CardDescription` de texto puro.
+
 ### SocialButtons
 - **Status:** ✅ pronto (2026-11-20)
 - **Local:** `src/components/auth/SocialButtons.tsx`
-- **Propósito:** botões "Continuar com Google/Facebook", só dos provedores habilitados no env.
-- **Como funciona:** `"use client"`; props `providers`, `onSelect`, `disabled`; lista vazia não
-  renderiza nada; separador "ou".
-- **Usa:** `Button` (`outline`, `lg`), `FieldSeparator`.
-- **Histórico:** 2026-11-20 — criado na Fase 1.
+- **Propósito:** o bloco "OU" dos jeitos alternativos de entrar: os botões "Continuar com Google/Facebook" (só dos provedores habilitados no env) e, antes deles, os `children` (a passkey de Entrar).
+- **Como funciona:** `"use client"`; props `providers`, `onSelect`, `disabled` (há uma ação em curso, de qualquer jeito de entrar), `pendingProvider?` (o provedor cujo redirecionamento está em curso) e `children?` (outros jeitos que vêm ANTES dos provedores, no mesmo grupo). Coluna de gap 22 com o `AuthSeparator` e, embaixo, um grupo de gap 8 com os `children` e os provedores, na ordem recebida. Cada provedor é um `AuthButton tone="alt"` (52px, `accent`) com o logo colorido de 18px (`ProviderLogo`: SVG decorativo com `data-provider`, para o teste ver que o spinner tomou o lugar dele). Os paths e as cores oficiais do Google e do Facebook (`GOOGLE_LOGO`, `FACEBOOK_LOGO`) moram em `providerLogos.ts`: as cores são da MARCA de terceiros, sem tema, e num `.ts` o guarda `rawColors` (que só varre `.tsx`) não as vê (P141). Em curso, o provedor clicado troca o logo pelo spinner e os outros ficam `opacity-50`; todos com `aria-disabled` (o foco fica) e o clique ignorado. Sem provedores e sem `children`, não renderiza nada (o separador some junto).
+- **Usa:** `AuthButton` (`alt`), `AuthSeparator`, `providerLogos.ts`.
+- **Histórico:** 2026-11-20 — criado na Fase 1. 2026-12-03 — Telas de acesso refeitas (restyle do MVP): o `Button outline lg` vira o `AuthButton tone="alt"` com o logo do provedor (a versão anterior não tinha logo), o `FieldSeparator` vira o `AuthSeparator`, o `disabled` nativo passa a `aria-disabled` e entram `pendingProvider` e `children`; `providerLogos.ts` é novo.
 
 ### InviteUnavailable
 - **Status:** ✅ pronto (2026-11-20)
 - **Local:** `src/components/auth/InviteUnavailable.tsx`
 - **Propósito:** convite expirado, usado, cancelado ou inexistente.
-- **Como funciona:** Server Component; `reason` → texto de `inviteMessages.ts` + "Peça um novo
-  convite a quem te convidou." + "Já tem conta?" e o link `Entrar` (para `/entrar`, com cara de
-  botão `outline` `lg`); sem formulário.
-- **Usa:** `Card*`, `buttonVariants`, `next/link`.
-- **Histórico:** 2026-11-20 — criado na Fase 1.
+- **Como funciona:** Server Component; `reason` (`expired`, `used`, `cancelled` ou `not_found`) numa `AuthSingleColumn` (560px): o tile de 64px (`rounded-3xl`, que na escala do projeto são 22px, `bg-card`, inclinado −4°, decorativo) com o ícone do motivo (`Clock`, `CheckCheck`, `X` ou `Search`; o motivo também está escrito), o `AuthHero` (título de `inviteMessages.ts`, 64px a partir de 960px em vez de 84; a frase de 17px/20px em `foreground` traz o texto do motivo seguido, em `muted-foreground`, de "Peça um novo convite a quem te convidou.") e o `Card variant="panel"` "Já tem conta?" com o link `Entrar` (para `/entrar`, `authButtonClass("primary")` de 50px com `LogIn` de 17px, 100% de largura no celular); sem formulário. O cartão não leva `role="region"` (o Biome recusa em `div`; o `Card panel` serve ao raio de 30).
+- **Usa:** `AuthSingleColumn`, `AuthHero`, `authButtonClass`, `Card` (`panel`), `next/link`.
+- **Histórico:** 2026-11-20 — criado na Fase 1. 2026-12-03 — Telas de acesso refeitas (restyle do MVP): saem o `Card*` de `max-w-md` e o link `outline lg`; entram a coluna única, o tile inclinado com o ícone do motivo, o `AuthHero` com o `h1` real e o cartão "Já tem conta?". O tile é o mesmo do `ResetPasswordForm` e está duplicado (P141).
 
 ### InviteSignup
 - **Status:** ✅ pronto (2026-11-20)
 - **Local:** `src/components/auth/InviteSignup.tsx`
 - **Propósito:** cadastro por convite (nome, e-mail, senha e social).
-- **Como funciona:** `"use client"`; estado controlado; `armInvite` antes de
-  `signUp.email`/`signIn.social` (`requestSignUp: true`); erros do cadastro por
-  `authFormError(errorCodeOf(erro))` (429 vira `RATE_LIMITED`), os de estado do convite vêm do
-  `message` do `armInvite`; `aria-invalid`/`aria-describedby` no campo; trava duplo clique. Com
-  `USER_ALREADY_EXISTS*` mostra o link `Entrar` (para `/entrar`) abaixo da mensagem.
-- **Usa:** `Field*`, `Input`, `Button`, `buttonVariants`, `SocialButtons`.
-- **Histórico:** 2026-11-20 — criado na Fase 1. 2026-11-26 — Fase 6 (Tarefa 8): o componente não muda; a página do convite válido (`/convite/[token]`) ganha um `CardFooter` com o `PrivacyLink`.
+- **Como funciona:** `"use client"`; devolve um fragmento (o formulário e o bloco "OU" dos provedores, como irmãos): quem dá o espaço de 22px e o rodapé é o `AuthCard label="Criar conta"` da página (`/convite/[token]`). Estado controlado; `armInvite` antes de `signUp.email`/`signIn.social` (`requestSignUp: true`); erros do cadastro por `authFormError(errorCodeOf(erro))` (429 vira `RATE_LIMITED`), os de estado do convite vêm do `message` do `armInvite`. Campos: `AuthField` Nome e E-mail, `PasswordField` Senha (com o olho; a dica "Pelo menos 8 caracteres." some quando há erro de senha) e o `AuthButton` "Criar conta" ("Criando conta…" com spinner). `pending` é `"email" | provedor | null`: o botão clicado gira, os outros ficam apagados, todos `aria-disabled` (o foco fica) e o clique é ignorado (trava duplo clique). O erro de campo (`field` de `authFormError`) aparece sob o campo, com `aria-invalid` e `aria-describedby`; o resto vai em `AuthErrorBlock`; id fixo `signup-error` (um erro por vez). Com `USER_ALREADY_EXISTS*` mostra o link `Entrar` (para `/entrar`, 48px, `authButtonClass("alt")` com `LogIn`) logo abaixo do campo do e-mail. Os provedores são o `SocialButtons` (com `pendingProvider`).
+- **Usa:** `AuthField`, `PasswordField`, `AuthErrorBlock`, `AuthButton`, `authButtonClass`, `SocialButtons`, `armInvite`, `authClient`.
+- **Histórico:** 2026-11-20 — criado na Fase 1. 2026-11-26 — Fase 6 (Tarefa 8): o componente não muda; a página do convite válido (`/convite/[token]`) ganha um `CardFooter` com o `PrivacyLink`. 2026-12-03 — Telas de acesso refeitas (restyle do MVP): `Field*`, `Input`, `Button` e `buttonVariants` saem pelas peças `Auth*`, e o componente passa a devolver fragmento (o `Card` foi para a página, que agora é `AuthColumns` com o `AuthHero` "Você foi convidado", a frase em `InviteSentence`, o `AuthCard` e o `AuthCardFooter` com o `PrivacyLink`). Sem o avatar de quem convidou (a rota de avatar exige sessão) e a `PasskeyOffer` segue em `/bem-vindo` (P140). Nenhuma regra de cadastro mudou.
 
 ### SignInPanel
 - **Status:** ✅ pronto (2026-11-20)
 - **Local:** `src/components/auth/SignInPanel.tsx`
 - **Propósito:** tela de entrada (e-mail e senha, passkey, social).
-- **Como funciona:** `"use client"`; autofill condicional de passkey no mount (silencioso, não
-  trava botões); botão "Entrar com passkey"; social com `requestSignUp: false`; erro inicial de
-  `?error=`; erros por `authFormError(errorCodeOf(erro))`/`passkeyErrorCode`. O formulário vem primeiro porque o
-  autofill de passkey vive no campo de e-mail. O rodapé tem dois parágrafos, nesta ordem: "O acesso é só por convite." e (Fase 6) "Esqueceu a senha? Peça ao administrador um link para criar outra." (nunca "Esqueci a senha": não há e-mail, o link vem do admin).
-- **Usa:** `Card*`, `Field*`, `Input`, `Button`, `SocialButtons`, `PrivacyLink`.
-- **Histórico:** 2026-11-20 — criado na Fase 1. 2026-11-26 — Fase 6 (Tarefa 5): aviso de senha esquecida no rodapé. 2026-11-26 — Fase 6 (Tarefa 8): o rodapé termina com o `PrivacyLink` (`Privacidade e seus dados`), depois de `O acesso é só por convite.` e de `Esqueceu a senha? Peça ao administrador um link para criar outra.`. 2026-11-26 — revisão final da Fase 6: o `Usa:` passa a citar o `PrivacyLink`.
+- **Como funciona:** `"use client"`; devolve o `AuthCard label="Entrar"` (a página `/entrar` põe ao lado, fora do `Suspense`, o `AuthHero` "Entrar no Closery" com a frase "O acesso é só por convite."). Formulário de gap 18: `AuthField` do e-mail (`username webauthn`: o autofill de passkey vive nele, por isso o formulário vem primeiro), `PasswordField` da senha (com o olho), o `AuthErrorBlock` do erro e o `AuthButton` "Entrar" ("Entrando…" com spinner). Depois, o `SocialButtons` com a passkey ("Entrar com passkey", `AuthButton tone="alt"`) como `children`, antes dos provedores, e o `AuthCardFooter` com o `AuthNote` "Esqueceu a senha? Peça ao administrador um link para criar outra." (nunca "Esqueci a senha": não há e-mail, o link vem do admin) e o `PrivacyLink` (14.5px, `min-h-11` em qualquer largura). `pending` é o MÉTODO em curso (`"email" | "passkey" | provedor | null`, um por vez): o botão clicado gira, os outros ficam `opacity-50`, todos `aria-disabled` (o foco fica) e o clique é ignorado. Erro: só `INVALID_EMAIL` aparece sob o campo (`aria-invalid` e anel de erro); o resto vai em bloco entre a senha e o botão (`id="signin-error"`); nos dois casos o e-mail aponta a mensagem em `aria-describedby`. Autofill condicional de passkey no mount (silencioso, não trava botões); social com `requestSignUp: false`; erro inicial de `?error=`; erros por `authFormError(errorCodeOf(erro))`/`passkeyErrorCode`.
+- **Usa:** `AuthCard`, `AuthCardFooter`, `AuthNote`, `AuthField`, `PasswordField`, `AuthErrorBlock`, `AuthButton`, `SocialButtons`, `PrivacyLink`.
+- **Histórico:** 2026-11-20 — criado na Fase 1. 2026-11-26 — Fase 6 (Tarefa 5): aviso de senha esquecida no rodapé. 2026-11-26 — Fase 6 (Tarefa 8): o rodapé termina com o `PrivacyLink` (`Privacidade e seus dados`), depois de `O acesso é só por convite.` e de `Esqueceu a senha? Peça ao administrador um link para criar outra.`. 2026-11-26 — revisão final da Fase 6: o `Usa:` passa a citar o `PrivacyLink`. 2026-12-03 — Telas de acesso refeitas (restyle do MVP): o `Card` com o `CardTitle` vira o `AuthCard`, e o título e a frase "O acesso é só por convite." vão para o `AuthHero` da página (saem do rodapé, que fica com o aviso da senha esquecida e o `PrivacyLink`); `pending` deixa de ser booleano e vira o método em curso; o `disabled` nativo passa a `aria-disabled`. Nenhuma regra de autenticação mudou.
 
 ### ResetPasswordForm
 - **Status:** ✅ pronto (2026-11-26)
 - **Local:** `src/components/auth/ResetPasswordForm.tsx` (página estática `src/app/(auth)/redefinir-senha/page.tsx`)
 - **Propósito:** a pessoa criar a senha nova com o link que o administrador mandou.
-- **Como funciona:** `"use client"`; `takeTokenFromLocation(location, history)` lê o token do **fragmento** (`#token=`, 16 a 256 caracteres `A-Za-z0-9_-`) e apaga o fragmento da barra com `history.replaceState`; o fragmento nunca chega ao servidor (fora do log e do `Referer`). Fases: lendo (cartão vazio com `aria-busy`), sem token ("Link incompleto" e o link-botão "Ir para a entrada"), formulário ("Criar uma senha nova", campo "Senha nova", `type="password"`, `autoComplete="new-password"`, 8 a 128, botão "Trocar a senha") e feito ("Senha alterada" e o link-botão "Entrar"; não entra sozinho, as sessões foram revogadas). Chama `authClient.resetPassword({ newPassword, token })`; o erro vira `authErrorMessage(errorCodeOf(error))` e a exceção de rede a mensagem genérica. Em StrictMode o segundo efeito não acha o fragmento e não zera o token.
-- **Usa:** `Card*`, `Field*`, `Input`, `Button`, `buttonVariants`, `authClient`, `authErrorMessage`, `errorCodeOf`.
-- **Histórico:** 2026-11-26 — criado na Fase 6 (Tarefa 5). 2026-11-26 — revisão final da Fase 6: a lista de `Usa:` passa a citar `errorCodeOf` (o componente já o usava).
+- **Como funciona:** `"use client"`; `takeTokenFromLocation(location, history)` lê o token do **fragmento** (`#token=`, 16 a 256 caracteres `A-Za-z0-9_-`) e apaga o fragmento da barra com `history.replaceState`; o fragmento nunca chega ao servidor (fora do log e do `Referer`). Quatro fases. **Lendo** e **formulário** são `AuthColumns` com o `AuthHero` ("Criar uma senha nova", "Use pelo menos 8 caracteres.") e o `AuthCard label="Redefinir senha"` (não "Senha nova": o rótulo do campo já é esse e o `getByLabel` por substring casaria os dois), com `aria-busy` só em "lendo" e o `AuthCardFooter` com o `AuthNote` "Ao trocar a senha, todos os acessos abertos são encerrados." nas duas. **Sem token** ("Link incompleto") e **feito** ("Senha alterada"; não entra sozinho, as sessões foram revogadas) são `AuthSingleColumn` de 720px com o tile de 64px (`rounded-[22px]`, inclinado −4°, decorativo: `warning` com `Unlink` ou `success` com `Check`), o `AuthHero` e o link-botão (`authButtonClass`: `surface` "Ir para a entrada", `primary` "Entrar"; 100% de largura no celular). "Lendo o link" é um esqueleto de quatro formas em `accent` que pulsa (1,4s; parado com movimento reduzido). Formulário: `PasswordField` "Senha nova" (com o olho; `autoComplete="new-password"`, 8 a 128; a regra dos 8 caracteres entra como `hint`: a bolinha `accent` vira `success` com `Check` e o texto passa de "N de 8 caracteres" a "8 caracteres ou mais"; o campo a recebe em `aria-describedby`) e o `AuthButton` "Trocar a senha" ("Trocando…" com spinner, `aria-disabled`, clique ignorado). Chama `authClient.resetPassword({ newPassword, token })` e `authFormError(errorCodeOf(error))` decide onde o erro aparece: o de senha (`PASSWORD_TOO_SHORT`/`PASSWORD_TOO_LONG`) fica sob o campo, com `aria-invalid`, e some ao editar a senha; o resto (`INVALID_TOKEN`, `RATE_LIMITED`, exceção de rede) vai em `AuthErrorBlock` entre o campo e o botão, e o campo só o aponta em `aria-describedby`. Em StrictMode o segundo efeito não acha o fragmento e não zera o token. Sem "Confirmar senha nova" e sem checagem de tamanho no cliente além do `minLength` nativo (P139).
+- **Usa:** `AuthColumns`, `AuthSingleColumn`, `AuthHero`, `AuthCard`, `AuthCardFooter`, `AuthNote`, `PasswordField`, `AuthErrorBlock`, `AuthButton`, `authButtonClass`, `authClient`, `authFormError`, `errorCodeOf`.
+- **Histórico:** 2026-11-26 — criado na Fase 6 (Tarefa 5). 2026-11-26 — revisão final da Fase 6: a lista de `Usa:` passa a citar `errorCodeOf` (o componente já o usava). 2026-12-03 — Telas de acesso refeitas (restyle do MVP): o `Card*` de `max-w-md` e o `Input` saem pelas peças `Auth*` e o `PasswordField` (com o olho e a regra dos 8 caracteres); o erro de tamanho passa a ficar sob o campo e o resto em bloco; `page.tsx` não mudou. O "Confirmar senha nova" do handoff e o código `PASSWORD_MISMATCH` não entraram (P139); o tile de status está duplicado com o do `InviteUnavailable` (P141).
 
 ### PasskeyOffer
 - **Status:** ✅ pronto (2026-11-20)
@@ -530,9 +632,9 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Status:** ✅ pronto (2026-11-26)
 - **Local:** `src/components/privacy/PrivacyLink.tsx`
 - **Propósito:** o link `Privacidade e seus dados` para a página pública `/privacidade`.
-- **Como funciona:** Server Component (sem estado); `<Link href="/privacidade">` com `className` opcional (`cn`). Fica sozinho numa linha, então usa o padrão do link solto (`max-md:inline-flex max-md:min-h-11 max-md:items-center`, ui-rules §1.4). Aparece em três lugares: o rodapé do `SignInPanel` (`/entrar`), o `CardFooter` do convite válido (`/convite/[token]`) e `/conta` (depois de "Sair"). Não aparece no convite inválido nem dentro do shell (`/privacidade` é pública e tem o próprio controle `Voltar`, o `BackLink`).
+- **Como funciona:** Server Component (sem estado); `<Link href="/privacidade">` com `className` opcional (`cn`). Fica sozinho numa linha, então usa o padrão do link solto (`max-md:inline-flex max-md:min-h-11 max-md:items-center`, ui-rules §1.4). Aparece em três lugares: o rodapé do `SignInPanel` (`/entrar`), o `AuthCardFooter` do convite válido (`/convite/[token]`) e `/conta` (depois de "Sair"). Não aparece no convite inválido nem dentro do shell (`/privacidade` é pública e tem o próprio controle `Voltar`, o `BackLink`).
 - **Usa:** `next/link`, `cn`.
-- **Histórico:** 2026-11-26 — criado na Fase 6 (Tarefa 8). 2026-11-26 — revisão final da Fase 6: o `Usa:` do `SignInPanel` passa a citá-lo; o controle de volta da página é o `BackLink`.
+- **Histórico:** 2026-11-26 — criado na Fase 6 (Tarefa 8). 2026-11-26 — revisão final da Fase 6: o `Usa:` do `SignInPanel` passa a citá-lo; o controle de volta da página é o `BackLink`. 2026-12-03 — Telas de acesso refeitas (restyle do MVP): na Entrar e no convite o `className` é `inline-flex min-h-11 items-center text-[14.5px]` (44px de altura em qualquer largura e 14.5px; o twMerge troca o `text-sm`), dentro do `AuthCardFooter`.
 
 ### BackLink
 - **Status:** ✅ pronto (2026-11-26)

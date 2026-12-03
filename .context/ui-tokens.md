@@ -100,6 +100,7 @@ Só em `:root` (o `.dark` herda e o guarda confere que não as redefine). Utilit
 
 **Exceção documentada, os fundos de avatar:** `b6e3f4`, `ffdfbf`, `ffd5dc` e `d1d4f9` ficam só em
 `src/lib/avatar.ts` (`.ts`, fora do guarda de cor crua). São dados da arte do DiceBear, não tokens de interface.
+**Segunda exceção documentada, os logos de marca:** as cores do Google e do Facebook ficam só em `src/components/auth/providerLogos.ts` (`.ts`, fora do guarda `rawColors`; a marca é a mesma nos dois temas). Hex novo em outro `.ts` não tem exceção.
 
 ### Contraste medido (AA, texto normal ≥ 4,5:1)
 
@@ -206,13 +207,14 @@ Base `--radius: 0.625rem`; escala `rounded-sm` … `rounded-4xl` derivada dela (
 | `Card` `panel` | raio 30, padding 26 (20 abaixo de 860), gap 14, sem anel, borda nem sombra (a página da solicitação) |
 | campo `surface` (`Input`, `Textarea`) | `tone` `accent` (sobre cartão) · `card` (dentro de bloco `accent`) · `on-danger` (dentro do bloco `danger`: fundo `--card` e, só no escuro, a borda `danger-foreground/60`, 3,5:1; sem ela o campo some, 1,01:1) · `on-pastel` (no cartão amarelo); `src/components/ui/surface-field.ts` |
 | card `feature` | 32px (padding 32px, 22px abaixo de 860px) |
+| card das telas de acesso (`AuthCard`) | 34px (padding 30px; `22px 20px` abaixo de 760px) |
 | grupo da nav | 28px |
 | card do usuário | 24px |
 | bloco interno de card colorido | 22px |
 | linha clicável de solicitação | 18px |
 | avatar 26 / 30 / 34 / 36 / 44 / 52 / 64 / 84px | moldura 9 / 10 / 11 / 12 / 15 / 17 / 21 / 26px, padding 2 / 2 / 2,5 / 2,5 / 3 / 3 / 3 / 4px, imagem interna 7 / 8 / 9 / 10 / 12 / 14 / 18 / 22px (o de 30 é o "Criada por" do preview da solicitação; o de 26 é o do cartão do Quadro e da Tabela de Solicitações; o protótipo vence a spec nesses valores; o de 64 é o do vazio "sem itens" da passagem) |
 
-Celular é **abaixo de 860px** no app inteiro (`md:` e `max-md:` valem em 860px; C-V3).
+Celular é **abaixo de 860px** no app inteiro (`md:` e `max-md:` valem em 860px; C-V3). As telas públicas sem shell (`(auth)`) cortam em **760 e 960px de viewport** (`max-[760px]:`, `min-[960px]:`), os cortes do handoff delas.
 
 ## 6. Tipografia
 
