@@ -35,7 +35,7 @@ const TWEAKS_ONLY = [
  * As sementes que a Task S2 ainda vai registrar em STATES: o teste tolera a falta delas. O controlador a esvazia
  * (`new Set<string>()`) quando a S2 entra; com ela vazia o teste passa.
  */
-const PENDING_S2 = new Set(TWEAKS_ONLY);
+const PENDING_S2 = new Set<string>();
 
 /** As sementes de STATES que o painel NÃO oferece, cada uma com o motivo (um estado novo precisa de uma decisão aqui). */
 const NOT_OFFERED: Record<string, string> = {
