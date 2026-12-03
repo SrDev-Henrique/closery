@@ -1,5 +1,5 @@
 import type { PGlite } from "@electric-sql/pglite";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
 import { passkey, session, user } from "@/db/schema/auth";
@@ -7,6 +7,7 @@ import { destination, item, shift } from "@/db/schema/catalog";
 import { invite } from "@/db/schema/invites";
 import { sector } from "@/db/schema/sectors";
 
+import { seedState } from "../../scripts/visual/seed/states/index";
 import {
   resetVariable,
   sectorIdByName,
@@ -27,7 +28,7 @@ import {
   insertShift,
   insertUser,
 } from "../fixtures";
-import { setupWorld, worldSnapshot } from "./cadastrosWorld";
+import { NOW, setupWorld, worldSnapshot } from "./cadastrosWorld";
 
 // O `resetVariable` por inteiro: apaga o que não é do mundo base e recria o que um estado "vazio" apagou,
 // por nome. A regra dos estados de cadastro (nenhum deixa nada para o próximo) mora aqui.
@@ -197,7 +198,7 @@ describe("resetVariable — o que não é do mundo base sai", () => {
     expect(await db.$count(sector, eq(sector.id, extra.id))).toBe(0);
   });
 
-  it("o nome conta sem diferença de caixa: um destino do mundo escrito em maiúsculas é o mesmo (nada se apaga nem duplica)", async () => {
+  it("o nome conta sem diferença de caixa: um destino do mundo escrito em maiúsculas é o mesmo (nada duplica) e volta à grafia do vocabulário", async () => {
     const [name = ""] = VISUAL_DESTINATIONS;
     await db
       .update(destination)
@@ -207,7 +208,7 @@ describe("resetVariable — o que não é do mundo base sai", () => {
     await resetVariable(db);
 
     expect(await db.$count(destination)).toBe(VISUAL_DESTINATIONS.length);
-    expect(await db.$count(destination, eq(destination.name, name))).toBe(0);
+    expect(await db.$count(destination, eq(destination.name, name))).toBe(1);
   });
 });
 
@@ -256,5 +257,83 @@ describe("resetVariable — o que um estado vazio apagou volta", () => {
     await resetVariable(db);
     const after = await worldSnapshot(db);
     expect(after.shifts).toEqual(before.shifts);
+  });
+});
+
+describe("resetVariable — o que foi editado na tela volta ao vocabulário", () => {
+  const idsOf = async () => ({
+    shifts: (await db.select({ id: shift.id }).from(shift))
+      .map((r) => r.id)
+      .sort(),
+    items: (await db.select({ id: item.id }).from(item))
+      .map((r) => r.id)
+      .sort(),
+    destinations: (await db.select({ id: destination.id }).from(destination))
+      .map((r) => r.id)
+      .sort(),
+  });
+
+  it("horário, ordem e grafia do nome voltam depois de um estado qualquer, sem duplicar e sem trocar o id", async () => {
+    const before = await baseline();
+    const ids = await idsOf();
+    // O que a Ana pode fazer nas telas de Turnos, Itens e Destinos: horário e nome do turno, a ordem do item
+    // (os botões de mover) e a caixa do nome do destino.
+    await db
+      .update(shift)
+      .set({
+        startsAt: "07:30",
+        endsAt: "15:30",
+        sortOrder: 9,
+        name: "TURNO 1",
+      })
+      .where(
+        and(
+          eq(shift.sectorId, world.sectors.ULD ?? ""),
+          eq(shift.name, "Turno 1"),
+        ),
+      );
+    await db
+      .update(item)
+      .set({ sortOrder: 7 })
+      .where(
+        and(
+          eq(item.sectorId, world.sectors.ULD ?? ""),
+          eq(item.name, "Stretch"),
+        ),
+      );
+    await db
+      .update(destination)
+      .set({ name: "doca norte" })
+      .where(eq(destination.name, "Doca Norte"));
+    expect(await worldSnapshot(db)).not.toEqual(before);
+
+    await seedState(db, "inicio:primeiro", { now: NOW });
+
+    const after = await worldSnapshot(db);
+    expect(after.shifts).toEqual(before.shifts);
+    expect(after.items).toEqual(before.items);
+    expect(after.destinations).toEqual(before.destinations);
+    expect(await idsOf()).toEqual(ids);
+    expect(await db.$count(shift)).toBe(12);
+    expect(await db.$count(item)).toBe(9);
+    expect(await db.$count(destination)).toBe(VISUAL_DESTINATIONS.length);
+  });
+
+  it("um turno editado e um item apagado no mesmo reset: o editado volta e o apagado é recriado", async () => {
+    const before = await baseline();
+    await db
+      .update(shift)
+      .set({ endsAt: "13:00" })
+      .where(
+        and(
+          eq(shift.sectorId, world.sectors.Carga ?? ""),
+          eq(shift.name, "Turno 2"),
+        ),
+      );
+    await db.delete(item).where(eq(item.name, "Cone"));
+
+    await resetVariable(db);
+
+    expect(await worldSnapshot(db)).toEqual(before);
   });
 });
