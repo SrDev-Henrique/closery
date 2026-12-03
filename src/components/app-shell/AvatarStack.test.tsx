@@ -85,6 +85,24 @@ describe("AvatarStack", () => {
     expect(frames[2]?.style.transform).toBe("");
   });
 
+  it("overlap 10 recua os avatares depois do primeiro em 10px em vez de 8; o primeiro segue sem recuo", () => {
+    const { container } = render(
+      <AvatarStack
+        avatars={[ENTREGOU, CONFIRMOU, TERCEIRA]}
+        size={40}
+        overlap={10}
+      />,
+    );
+
+    const frames = framesOf(container);
+    expect(frames[0]).toHaveClass("relative", "z-1");
+    expect(frames[0]).not.toHaveClass("-ml-2.5");
+    for (const frame of frames.slice(1)) {
+      expect(frame).toHaveClass("-ml-2.5");
+      expect(frame).not.toHaveClass("-ml-2");
+    }
+  });
+
   it("sem frame, a moldura é a padrão (bg-frame); o tamanho chega a todos", () => {
     const { container } = render(
       <AvatarStack avatars={[ENTREGOU, CONFIRMOU]} size={44} />,

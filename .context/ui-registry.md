@@ -395,7 +395,7 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Propósito:** topo das telas do fluxo de passagem de turno (preenchimento, resumo, corrigir e corrigir com motivo), extraído do padrão já medido do histórico e do Início; compartilhado com os handoffs seguintes.
 - **Como funciona:** Server Component com props `{ title, subtitle?, eyebrow?, context?, backHref?, backLabel?, action?, className?, children? }` (`action` à direita do `h1`, centrado na linha dele, com a descrição embaixo em largura inteira; `className` mesclado na `<section>`). `pt-6`/`max-md:pt-3` (24px/12px do handoff; o `pt-7` do Início é de outro handoff), `gap-3.5` (14px do protótipo). `h1` Satoshi 900 com a fórmula do `Greeting`: 72px, 60px com área útil abaixo de 900 (`md:@max-[899px]/main`) e 44px abaixo de 860 (`max-md`), `break-words`, `leading-[0.95]`, `tracking-[-0.04em]`. Subtítulo 17px/1,5 em `muted-foreground`; contexto Geist Mono 13px/500 com `tracking-[0.04em]`. O voltar é um `<Link>` (papel de link preservado) `bg-surface` de 36px sempre (`h-9 max-md:h-9`), Satoshi 14/700, `pl-2.5 pr-3.5`, `gap-1.5`, `border-0`, com `ChevronLeft` de 16px via `[&_svg:not([class*='size-'])]:size-4` — o `size="default"` do `Button` sobe para 44px no celular, por isso o `max-md:h-9`. Rótulo padrão "Voltar".
 - **Usa:** `Button`/`buttonVariants` (`surface`), `ChevronLeft`, `next/link`, `cn`, tokens `surface`, `card`, `muted-foreground`.
-- **Histórico:** 2026-11-29 — criado no visual de passagem de turno (Task 2), sem tocar no `Greeting` nem no cabeçalho do histórico (que já têm pares próprios no Início e em Passagens). 2026-12-01 - Fechamento de Passagens (Task 10, PA-05): o `h1` passa à fórmula do `Greeting` (corrige o título de Passagem de turno, Resumo e Solicitações: 44 abaixo de 900 e 60 de 900 a 1039 viram 60 e 72); prop `action` (linha `data-slot="page-hero-heading-row"` com o `h1` e a ação, `items-center`, `h1` com `min-w-0`) e prop `className` (o `pt-6 max-md:pt-3` segue o padrão). Os pares do passe de pixel das telas D e E rodam de novo (só o `h1`). 2026-12-01 — Passagem de turno refeita (Task 18): prop `back?: ReactNode` substitui o link de voltar (`backHref` e `backLabel` são ignorados) para a tela que protege a saída (a Corrigir com motivo); a classe do voltar sai como `PAGE_HERO_BACK_CLASS`, a mesma de antes. 2026-12-02 — Dashboard refeito (restyle do MVP): o `/dashboard` passa a usá-lo, com `action` (o `ExportCsvLink`), `subtitle` (o período escrito) e `children` (o `SectorPicker` do admin e o `DashboardPeriodPicker`), e `className` `gap-6 pt-7 pb-11 max-md:pb-8` (o `pt-7` vence o `pt-6` do hero e o `max-md:pt-3` é o dele); sem mudança no componente.
+- **Histórico:** 2026-11-29 — criado no visual de passagem de turno (Task 2), sem tocar no `Greeting` nem no cabeçalho do histórico (que já têm pares próprios no Início e em Passagens). 2026-12-01 - Fechamento de Passagens (Task 10, PA-05): o `h1` passa à fórmula do `Greeting` (corrige o título de Passagem de turno, Resumo e Solicitações: 44 abaixo de 900 e 60 de 900 a 1039 viram 60 e 72); prop `action` (linha `data-slot="page-hero-heading-row"` com o `h1` e a ação, `items-center`, `h1` com `min-w-0`) e prop `className` (o `pt-6 max-md:pt-3` segue o padrão). Os pares do passe de pixel das telas D e E rodam de novo (só o `h1`). 2026-12-01 — Passagem de turno refeita (Task 18): prop `back?: ReactNode` substitui o link de voltar (`backHref` e `backLabel` são ignorados) para a tela que protege a saída (a Corrigir com motivo); a classe do voltar sai como `PAGE_HERO_BACK_CLASS`, a mesma de antes. 2026-12-02 — Dashboard refeito (restyle do MVP): o `/dashboard` passa a usá-lo, com `action` (o `ExportCsvLink`), `subtitle` (o período escrito) e `children` (o `SectorPicker` do admin e o `DashboardPeriodPicker`), e `className` `gap-6 pt-7 pb-11 max-md:pb-8` (o `pt-7` vence o `pt-6` do hero e o `max-md:pt-3` é o dele); sem mudança no componente. 2026-12-03 — Hub da Administração (N2): `/admin` o usa sem voltar nem ação, só `title` e `subtitle`, com `className` `pt-7 pb-11 max-md:pb-8`; sem mudança no componente.
 
 ### UserAvatar
 - **Status:** ✅ pronto (2026-11-27)
@@ -403,7 +403,7 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Propósito:** avatar decorativo da pessoa (sidebar, "Passagem para confirmar", turno, solicitações vazias, convite).
 - **Como funciona:** props `{ src, size: 26 | 30 | 34 | 36 | 40 | 44 | 52 | 64 | 84, tilt?, frame?: "default" | "on-pastel", className? }`. `src` é o data URI de `avatarDataUri(userId)` (`src/lib/avatar.ts`, `server-only`, DiceBear `notionists`, semente = id do usuário, cache por semente; semente vazia lança erro) ou, nas listas (Passagens, Solicitações), a rota `avatarUrl(seed)` (`/api/avatar/v1/<semente>`, `src/lib/avatarUrl.ts`). Moldura de tamanho cheio com padding e raios do protótipo (26 → 2px e 9px; 30 → 2px e 10px; 34 → 2,5px e 11px; 36 → 2,5px e 12px; 40 → 3px e 14px; 44 → 3px e 15px; 52 → 3px e 17px; 84 → 4px e 26px), imagem com o raio que acompanha a moldura (7, 9, 10, 11, 12, 14 e 22px); `bg-frame` (padrão) ou `bg-on-pastel` sobre os cards coloridos; `tilt` em graus via `style.transform` (geometria, não cor). `<img alt="" draggable={false}>` com `width`/`height`: o nome da pessoa sempre aparece ao lado, então a imagem não entra na árvore de acessibilidade. `biome-ignore noImgElement` com motivo (SVG em data URI não passa pelo `next/image`).
 - **Usa:** tokens `frame`, `on-pastel`; `avatarDataUri` (quem chama, no servidor).
-- **Histórico:** 2026-11-27 — criado no visual novo do Início (Task 8). 2026-11-27 — Pack de correção (Task 18): também na linha de entrega do `MyShiftCard` (36 px, +3° quem entregou, −4° quem confirmou), pelo `AvatarStack`. 2026-11-29 — Visual da passagem de turno (Task 1): tamanho 40 px (moldura `rounded-[14px]` com `p-[3px]`, imagem `rounded-[11px]`, 34 px de lado) para a timeline de entrega; raios lidos do protótipo renderizado, não da spec. 2026-12-01 — Passagem de turno refeita (Task 6): tamanho 64px (moldura `rounded-[21px]` com `p-[3px]`, imagem `rounded-[18px]` de 58px de lado) para o vazio sem itens; valores lidos do protótipo renderizado. 2026-12-01 - Solicitações refeita (Task 4): tamanho 26 (moldura `rounded-[9px]` com `p-[2px]`, imagem `rounded-[7px]` de 22px) para o "Criada por" do cartão do Quadro e a coluna Quem criou da Tabela; valores do protótipo renderizado (README: padding 2, raio 9). Os outros tamanhos não mudam. 2026-12-02 — Solicitação completa refeita (Task 3, SF-E9): tamanho 30 (moldura `rounded-[10px]` com `p-[2px]`, imagem `rounded-[8px]` de 26px de lado) para o "Criada por" do preview; valores do protótipo renderizado. 2026-12-03 — Restyle do MVP da Equipe (N1): 44px com a inclinação de `avatarTilt(id)` na linha de pessoa (`PersonListRow`); a inativa vai em cinza a 50%.
+- **Histórico:** 2026-11-27 — criado no visual novo do Início (Task 8). 2026-11-27 — Pack de correção (Task 18): também na linha de entrega do `MyShiftCard` (36 px, +3° quem entregou, −4° quem confirmou), pelo `AvatarStack`. 2026-11-29 — Visual da passagem de turno (Task 1): tamanho 40 px (moldura `rounded-[14px]` com `p-[3px]`, imagem `rounded-[11px]`, 34 px de lado) para a timeline de entrega; raios lidos do protótipo renderizado, não da spec. 2026-12-01 — Passagem de turno refeita (Task 6): tamanho 64px (moldura `rounded-[21px]` com `p-[3px]`, imagem `rounded-[18px]` de 58px de lado) para o vazio sem itens; valores lidos do protótipo renderizado. 2026-12-01 - Solicitações refeita (Task 4): tamanho 26 (moldura `rounded-[9px]` com `p-[2px]`, imagem `rounded-[7px]` de 22px) para o "Criada por" do cartão do Quadro e a coluna Quem criou da Tabela; valores do protótipo renderizado (README: padding 2, raio 9). Os outros tamanhos não mudam. 2026-12-02 — Solicitação completa refeita (Task 3, SF-E9): tamanho 30 (moldura `rounded-[10px]` com `p-[2px]`, imagem `rounded-[8px]` de 26px de lado) para o "Criada por" do preview; valores do protótipo renderizado. 2026-12-03 — Restyle do MVP da Equipe (N1): 44px com a inclinação de `avatarTilt(id)` na linha de pessoa (`PersonListRow`); a inativa vai em cinza a 50%. 2026-12-03 — Hub da Administração (N2): 40px com a inclinação de `avatarTilt(id)` na pilha do cartão Equipe (pelo `AvatarStack`, `HubTeamAside`); sem mudança no componente.
 
 ### AvatarStack
 - **Status:** ✅ pronto (2026-11-27)
@@ -411,7 +411,7 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Propósito:** avatares sobrepostos de mais de uma pessoa numa linha de texto (hoje, quem entregou e quem confirmou, no `MyShiftCard`).
 - **Como funciona:** props `{ avatars: { id, src, tilt? }[], size: UserAvatarSize, frame?: "default" | "on-pastel", className? }`. Invólucro `flex flex-none items-center` (`data-slot="avatar-stack"`) com um `UserAvatar` por item, na ordem recebida: o primeiro com `relative z-1` (fica por cima, como o `z-index: 1` do protótipo) e cada um depois dele com `-ml-2` (8 px por baixo do anterior). `id` é a chave React (estável e única na pilha: o papel ou o id da pessoa). Lista vazia não desenha nada. Decorativo: as imagens têm `alt=""` e o nome das pessoas está no texto ao lado.
 - **Usa:** `UserAvatar`.
-- **Histórico:** 2026-11-27 — criado no pack de correção do Início (Task 18).
+- **Histórico:** 2026-11-27 — criado no pack de correção do Início (Task 18). 2026-12-03 — Hub da Administração (restyle do MVP, N2): prop opcional `overlap` (`8` ou `10`, padrão `8`) para a pilha de 40px do cartão Equipe (`-ml-2.5`); o padrão não muda.
 
 ### InviteTeamCard
 - **Status:** ✅ pronto (2026-11-27)
@@ -463,20 +463,24 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 
 
 ### AdminOverview
-- **Status:** ✏️ estendido (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-03)
 - **Local:** `src/components/app-shell/AdminOverview.tsx`
-- **Propósito:** visão geral de `/admin` (cartões dos cadastros) e portão de acesso.
-- **Como funciona:** Server Component assíncrono; `requireAdmin()` (operador cai em `notFound()`),
-  depois `getAdminOverviewCounts(db, new Date())` (um SELECT com subconsultas). Mostra o título
-  "Administração", o texto "Cadastros que a passagem de turno usa." e cinco cartões-link (Setores,
-  Turnos, Itens, Destinos, Equipe) com título, descrição e contagem (`{n} ativos`; Equipe:
-  `{n} pessoas ativas · {m} convites pendentes`), singular e plural por `pluralize`. Grade de uma
-  coluna no celular, duas em `sm` e três em `lg`; o cartão inteiro é o link (foco visível, hover
-  `bg-accent`, opaco). O título fica dentro do `<Suspense>` para o operador não ver "Administração"
-  antes do 404, e a página não exporta `metadata` (o `<title>` revelaria a rota; T12); enquanto
-  carrega, `page.tsx` mostra um esqueleto (título e cinco cartões).
-- **Usa:** `requireAdmin`, `getAdminOverviewCounts`, `pluralize`, `Card*`, `next/link`.
-- **Histórico:** 2026-11-20 — criado na Fase 1 (placeholder). 2026-11-21 — Fase 2: cartões dos cinco cadastros e contagens. 2026-11-27 — PR B (P83): hover do cartão em `group-hover:bg-accent`, opaco (era `bg-muted/50`, igual ao card; com `accent/50` sobre a página escura o resultado seria o próprio `--card` e o hover sumiria de novo).
+- **Propósito:** o hub de `/admin` (hero e um cartão por cadastro) e portão de acesso.
+- **Como funciona:** Server Component assíncrono que só orquestra; `requireAdmin()` (operador cai em
+  `notFound()`), depois, em paralelo, `getAdminOverviewCounts(db, new Date())` (um SELECT com subconsultas,
+  compartilhado com o Início: não cresce) e `getAdminHubExtras(db)` (`src/features/admin/hub.ts`: as cores dos
+  setores ativos e os ids das primeiras 6 pessoas ativas, por nome). Mostra o `PageHero` sem voltar (título
+  "Administração", "Cadastros que a passagem de turno usa.", `pt-7 pb-11`) e a `<ul aria-label="Cadastros">`
+  (`HUB_GRID_CLASS`: 1 coluna no celular, 2 a partir de 860, 3 com a área útil de 1060 ou mais) com cinco
+  `AdminHubCard`: Equipe (2 colunas, com `HubTeamAside`: avatares e selo de convites), Setores (com
+  `HubSectorDots`), Turnos, Itens e Destinos; nome acessível "{Título}: {N} {unidade}" (singular e plural certos).
+  Primeiro acesso (nenhum setor ATIVO, `sectors === 0`): Setores invertido com o selo "Comece aqui" e Turnos e
+  Itens com "Precisa de um setor". O título fica dentro do `<Suspense>` para o operador não ver "Administração"
+  antes do 404, e a página não exporta `metadata` (o `<title>` revelaria a rota; T12); enquanto carrega,
+  `page.tsx` mostra o `AdminHubSkeleton`. Sem "Atividade recente" (D1 da spec do lote: vira a P137).
+- **Usa:** `requireAdmin`, `getAdminOverviewCounts`, `getAdminHubExtras`, `PageHero`, `AdminHubCard`, `HubTeamAside`,
+  `HubSectorDots`, `hubGrid`, `pluralize`.
+- **Histórico:** 2026-11-20 — criado na Fase 1 (placeholder). 2026-11-21 — Fase 2: cartões dos cinco cadastros e contagens. 2026-11-27 — PR B (P83): hover do cartão em `group-hover:bg-accent`, opaco (era `bg-muted/50`, igual ao card; com `accent/50` sobre a página escura o resultado seria o próprio `--card` e o hover sumiria de novo). 2026-12-03 — Hub da Administração refeito (restyle do MVP, N2): hero `PageHero` e cartões `AdminHubCard` em `src/components/admin/hub/` (o `Card` em link, os textos de contagem e a grade de `sm`/`lg` saem); lê também `getAdminHubExtras` em paralelo; primeiro acesso com o cartão Setores invertido; sem a "Atividade recente". O `getAdminOverviewCounts` não mudou (o Início o usa).
 
 ### SessionKeepAlive
 - **Status:** ✅ pronto (2026-11-20)
@@ -1189,6 +1193,38 @@ Estes são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/destinos` e
 - **Como funciona:** com a área útil (`@container/main`) de 1000px ou mais, os convites ficam em 2 colunas (gap 12) e a tabela de pessoas em `minmax(0,1.5fr) minmax(0,1fr) 300px` (gap 20; a coluna das ações é fixa para o papel e o setor alinharem de uma linha para a outra); abaixo, 1 coluna de convites e a linha de pessoa empilhada, com o papel e as ações recuados 58 (o avatar de 44 mais o gap de 14).
 - **Usa:** container query `@container/main`.
 - **Histórico:** 2026-12-03 — criado no restyle do MVP da Equipe (N1).
+
+### AdminHubCard
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/admin/hub/AdminHubCard.tsx` (server-safe)
+- **Propósito:** o cartão de um cadastro no hub de `/admin` (`AdminOverview`): o cartão inteiro é o link para a tela.
+- **Como funciona:** props `{ href, title, description, icon, count, unit, nameSuffix?, tag?, inverted?, wide?, children? }`; renderiza um `<li>` (a grade é a `<ul aria-label="Cadastros">` de quem usa) com o `Link` como o próprio cartão (o mesmo desenho do `StatLink`: `bg-card`, hover `bg-accent` opaco de 150ms, `motion-reduce:transition-none`; foco por anel com `outline-solid`). Raio 30, padding 24, coluna com gap 28, `min-height` 230 (sem mínimo no celular). Nome acessível `{title}: {count} {unit}` (com `, {nameSuffix}` quando há: "Equipe: 6 pessoas ativas, 2 convites pendentes"); a descrição e o selo de estado vão em `aria-describedby`, porque o `aria-label` esconde o conteúdo de dentro. Topo: o ícone de 20 num círculo de 48 em `accent` e, à direita, a seta `ArrowUpRight` a 55% ou, com `tag`, o selo de estado (28px, Geist Mono 11,5, `.04em`, caixa alta só visual, `accent`/`muted-foreground`). Base (`mt-auto`, `flex-wrap`): o número em Satoshi 900 52 com `tabular-nums` e a unidade a 70% (15px), o `h2` do título (Satoshi 900 24) e a descrição (14,5 a 72%); o `children` fica à direita e desce para baixo do texto no celular. `inverted` (o "Comece aqui" do primeiro acesso): fundo `primary`, texto `primary-foreground`, ícone sobre `primary-foreground/15`, selo `background`/`foreground` e nenhum hover. `wide` = `HUB_WIDE_CLASS` (2 colunas).
+- **Usa:** `next/link`, `lucide-react`, `hubGrid`, tokens `card`, `accent`, `primary`, `background`, `muted-foreground`.
+- **Histórico:** 2026-12-03 — criado no restyle do MVP do hub da Administração (N2), no lugar do `Card` em link da `AdminOverview`. O hover opaco em `accent` (P83) continua; o guarda `themeContrast.test.ts` agora lê as classes deste `<a>` renderizado (antes lia o código da `AdminOverview`).
+
+### AdminHubAsides
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/admin/hub/AdminHubAsides.tsx` (server-safe; exporta `HubTeamAside` e `HubSectorDots`)
+- **Propósito:** o lado direito da base de dois cartões do hub de `/admin`, como `children` do `AdminHubCard`.
+- **Como funciona:** `HubTeamAside({ personIds, pendingInvites })` (Equipe): a pilha de até 6 avatares (`HUB_TEAM_AVATARS`) de 40 por `AvatarStack` com `overlap={10}`, cada um com `avatarUrl(id)` e a inclinação de `avatarTilt(id)` (a mesma da linha de pessoa da Equipe) e, abaixo, o selo `Badge` `info` `xl` de 30px com `Mail` e "N convite(s) pendente(s)", que só existe com N > 0; alinhado à direita, sem nada se não há pessoas nem convites. `HubSectorDots({ colors })` (Setores): uma bolinha de 14 por setor ativo (`SECTOR_COLOR_BG`, gap 6), com anel de 2 na cor do cartão (`ring-card`, que vira `ring-accent` no hover do grupo `hub`); decorativo (`aria-hidden`), nada sem setores. As duas são decorativas: o que dizem já está no nome acessível do cartão.
+- **Usa:** `AvatarStack`, `Badge`, `avatarUrl`, `avatarTilt`, `pluralize`, `SECTOR_COLOR_BG`, `HUB_TEAM_AVATARS` (`features/admin/hub.ts`).
+- **Histórico:** 2026-12-03 — criado no restyle do MVP do hub da Administração (N2).
+
+### AdminHubSkeleton
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/admin/hub/AdminHubSkeleton.tsx` (server-safe)
+- **Propósito:** o esqueleto de `/admin`, com a grade da tela real.
+- **Como funciona:** o hero sem voltar (`pt-7`, `pb-11`; 12 e 32 no celular; `h1` de 68, 57 com a área útil abaixo de 900 e 42 no celular) e a `<ul aria-busy aria-label="Carregando cadastros">` com os cinco cartões na `HUB_GRID_CLASS` (o da Equipe com `HUB_WIDE_CLASS`): círculo de 48, número, título e descrição. Sem título nem link: o `h1` só vem depois do portão.
+- **Usa:** `Skeleton`, `hubGrid`.
+- **Histórico:** 2026-12-03 — criado no restyle do MVP do hub da Administração (N2), no lugar do `PageSkeleton` da página.
+
+### hubGrid
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/admin/hub/hubGrid.ts` (`HUB_GRID_CLASS`, `HUB_WIDE_CLASS`)
+- **Propósito:** a grade do hub de `/admin` num lugar só, para o cartão e o esqueleto não divergirem.
+- **Como funciona:** 1 coluna no celular (abaixo de 860), 2 de 860 até a área útil (`@container/main`, que inclui o padding) de 1059px e 3 com 1060px ou mais, gap 16; `HUB_WIDE_CLASS` (`md:col-span-2`) faz a Equipe ocupar 2 colunas (a linha toda na grade de 2).
+- **Usa:** container query `@container/main`.
+- **Histórico:** 2026-12-03 — criado no restyle do MVP do hub da Administração (N2).
 
 ### Passagem de turno — `src/components/passagens/*` (Fase 3)
 

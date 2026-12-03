@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import AdminPage, * as pageModule from "./page";
 
@@ -12,11 +12,11 @@ vi.mock("@/components/app-shell/AdminOverview", () => ({
 
 describe("/admin (página)", () => {
   it("enquanto carrega, mostra o esqueleto dos 5 cartões e nenhum título", () => {
-    const { container } = render(<AdminPage />);
+    render(<AdminPage />);
 
-    expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(
-      7,
-    );
+    const skeleton = screen.getByRole("list", { name: "Carregando cadastros" });
+    expect(skeleton).toHaveAttribute("aria-busy", "true");
+    expect(within(skeleton).getAllByRole("listitem")).toHaveLength(5);
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
