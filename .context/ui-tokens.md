@@ -138,7 +138,7 @@ WCAG. Marcado com \* = hoje abaixo do piso, listado no guarda (`belowFloor`) e n
 | `Button` `ghost` no hover, sobre o rodapé do `CardFooter` | 1,11 | 1,04\* |
 | rodapé do `CardFooter` e do `DialogFooter` contra o corpo | 1,11 | 1,08\* |
 | linha da tabela e rótulo com campo no hover, dentro de cartão · sobre a página | 1,11 · 1,05\* | 1,08\* · 1,15 |
-| linha do `BarList`, `StatLink` e cartão da `AdminOverview` no hover | 1,23 | 1,18 |
+| linha do `BarList`, `StatLink` e cartão do hub da Administração (`AdminHubCard`) no hover | 1,23 | 1,18 |
 | trilho do `BarList` contra a linha, em repouso e no hover | 1,23 | 1,18 |
 | "Agora não" do `PasskeyOffer` no hover, sobre o rodapé (hover local no escuro) | 1,11 | 1,26 |
 

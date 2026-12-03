@@ -20,13 +20,14 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+import { AdminHubCard } from "@/components/admin/hub/AdminHubCard";
 import { PasskeyOffer } from "@/components/auth/PasskeyOffer";
 import { BarList } from "@/components/dashboard/BarList";
 import { StatLink } from "@/components/dashboard/StatLink";
 import { STATUS_TONE } from "@/components/passagens/HandoverStatusBlock";
 import { badgeVariants } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { Card, CardFooter } from "@/components/ui/card";
+import { CardFooter } from "@/components/ui/card";
 import { FieldLabel } from "@/components/ui/field";
 import { PILL_EYEBROW_OPACITY } from "@/components/ui/select";
 import { SURFACE_FIELD_TONE } from "@/components/ui/surface-field";
@@ -337,34 +338,22 @@ const [statLink = []] = classesWhere(
 );
 
 /**
- * O cartão da `AdminOverview` é um Server Component assíncrono (sessão e banco), que o guarda não
- * renderiza: o `className` do `<Card>` sai do código-fonte (o único com `group-hover:`), e o `Card`
- * é renderizado com ele, para o `cn` juntar as classes como na tela. O `group` é o do `<Link>`.
+ * O cartão do hub de /admin (`AdminHubCard`): o `<a>` é o próprio cartão (fundo `card`, hover `accent` opaco),
+ * renderizado no estado de repouso (o invertido do primeiro acesso não muda no hover e não entra aqui).
  */
-const adminCardClassName = (() => {
-  const source = readFileSync(
-    join(
-      import.meta.dirname,
-      "..",
-      "components",
-      "app-shell",
-      "AdminOverview.tsx",
-    ),
-    "utf8",
-  );
-  const hits = [...source.matchAll(/<Card className="([^"]*)"/g)].flatMap(
-    (hit) => (hit[1]?.includes("group-hover:") ? [hit[1]] : []),
-  );
-  if (hits.length !== 1 || !hits[0]) {
-    throw new Error(
-      `esperava um <Card className="…group-hover:…"> na AdminOverview, achei ${hits.length}`,
-    );
-  }
-  return hits[0];
-})();
-const ADMIN_CARD = slotClasses(
-  createElement(Card, { className: adminCardClassName }),
-  "card",
+const [ADMIN_CARD = []] = classesWhere(
+  renderToStaticMarkup(
+    createElement(AdminHubCard, {
+      href: "/admin/setores",
+      title: "Setores",
+      description: "Onde cada pessoa trabalha.",
+      icon: Inbox,
+      count: 1,
+      unit: "ativo",
+    }),
+  ),
+  (tag) => tag.tag === "a",
+  1,
 );
 
 /** "Agora não" do `PasskeyOffer`: o cartão, o rodapé e o link, do HTML do componente. */
@@ -1760,9 +1749,9 @@ const STATE_CASES: StateCase[] = [
     under: "--background",
   },
   {
-    name: "cartão da Administração no hover (group-hover), sobre a página",
+    name: "cartão da Administração no hover, sobre a página",
     classes: ADMIN_CARD,
-    state: "group-hover:",
+    state: "hover:",
     under: "--background",
   },
 ];
@@ -1884,7 +1873,7 @@ describe("caso negativo: o cartão da Administração com o accent/50 dos rodap�
     const token = (name: string) => solid(readToken(css, ".dark", name), name);
     const footer = fillIn(CARD_FOOTER, ".dark", "");
     expect(footer?.token).toBe("accent");
-    expect(fillIn(ADMIN_CARD, ".dark", "group-hover:")?.alpha).toBe(1);
+    expect(fillIn(ADMIN_CARD, ".dark", "hover:")?.alpha).toBe(1);
     expect(bytes(paint(footer, ".dark", token("background")))).toBe(
       bytes(token("card")),
     );

@@ -194,6 +194,8 @@ export async function insertInvite(
     usedAt?: Date | null;
     cancelledAt?: Date | null;
     expiresAt?: Date;
+    // Sem isto o created_at é o now() do banco: dois inserts no mesmo milissegundo empatam.
+    createdAt?: Date;
   } = {},
 ): Promise<{ id: string; token: string }> {
   const { token, tokenHash } = generateInviteToken();
@@ -209,6 +211,7 @@ export async function insertInvite(
       expiresAt: input.expiresAt ?? new Date(now.getTime() + INVITE_TTL_MS),
       usedAt: input.usedAt ?? null,
       cancelledAt: input.cancelledAt ?? null,
+      createdAt: input.createdAt,
     })
     .returning({ id: invite.id });
   if (!created) throw new Error("fixture: convite não criado");

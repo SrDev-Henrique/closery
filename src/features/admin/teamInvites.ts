@@ -9,6 +9,7 @@ import type { Db } from "@/db/types";
 import { ADMIN_INVITE_LABEL_MAX_LENGTH } from "@/features/invites/adminInvite";
 import { cancelInvite, createInvite } from "@/features/invites/inviteQueries";
 import { buildInviteUrl, isHttpUrl } from "@/features/invites/inviteUrl";
+import type { SectorColor } from "@/features/sectors/colors";
 import type { Role } from "@/lib/roles";
 import {
   INVITE_LABEL_TOO_LONG_MESSAGE,
@@ -26,6 +27,7 @@ export type PendingInviteRow = {
   inviteeLabel: string | null;
   role: Role;
   sectorName: string | null;
+  sectorColor: SectorColor | null;
   inviterName: string | null;
   expiresAt: Date;
   createdAt: Date;
@@ -58,6 +60,7 @@ export async function listPendingInvites(
       inviteeLabel: invite.inviteeLabel,
       role: invite.role,
       sectorName: sector.name,
+      sectorColor: sector.color,
       inviterName: user.name,
       expiresAt: invite.expiresAt,
       createdAt: invite.createdAt,

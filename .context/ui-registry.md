@@ -235,16 +235,16 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Histórico:** 2026-11-28 - Visual de Passagens (Task 6): extração do `SectorPicker`, que passa a só
   determinar opções, valor otimista e Server Action. 2026-11-28 - Task 8: `layout="fit"` com thumb
   medido por `offsetLeft`/`offsetWidth`, remedido em `document.fonts.ready`, resize e troca; o Início
-  continua `equal`. 2026-12-01 - Fechamento de Passagens (Task 8): o `fit` mede antes da pintura contra o trilho e anima por `transform` (PF-E1; PA-07, PA-08), sem `transition-[left,width]` nem `duration-[400ms]`/`cubic-bezier` em classe; a troca de cor do rótulo usa `MOTION_DURATION.base` (0,2 s) por `style` no lugar de `duration-[250ms]`, também no `equal`; o trilho ganha `data-slot="segmented-track"`. Guarda novo em `motionUsage.test.ts`. 2026-12-01 - Fechamento (Task 13): props aditivas size ('md' padrão: trilho 48 e alvo max-md:h-11; 'sm': trilho 44 e alvo -my-1 h-11), itemClassName (corpo, peso, padding; mesclado por último) e focusRing ('item' padrão: ring-inset; 'pill': anel só na pílula pelo after: do PR #16). A largura vem por className. O Início e o layout equal não mudam. 2026-12-01 - Solicitações refeita (Task 5): `mode="link"` (padrão `"radio"`, sem mudança): `nav` com `aria-label`, um `Link` por opção (`href` obrigatório, a opção sem href lança no render) com `aria-current="page"` só na atual e sem `radiogroup`; o thumb, o `fit` e o scroll leem o marcado por `[aria-current="page"]`; o clique simples cancela a navegação e chama `onValueChange(id)` só se o id mudou, com Ctrl, Meta, Shift, Alt ou botão do meio o `Link` segue sozinho, e `disabled` cancela todo clique (`aria-disabled`, `tabIndex` -1). `icon` por opção nos dois modos (16px, `strokeWidth` 2,2, `aria-hidden`, antes do rótulo, `gap` do item). O seletor de visão de Solicitações é `mode="link"` com `className="w-[390px]"` e `itemClassName="gap-2 text-[14px]"`. Passagens e Início não mudam. 2026-12-02 — Solicitações refeita (revisão final): nota, sem correção: em modo link, `disabled` cancela o clique simples mas não o botão do meio (`auxclick`), e o `aria-disabled` fica no `nav`; nenhuma tela usa `disabled` em modo link (P131). 2026-12-02 — Restyle do MVP de Itens (M4): sem mudança no componente; o "Tipo" do `ItemForm` o usa em `radio` com `icon` por opção (`Sigma`, `Package`) e `className="h-13 w-full bg-accent"` (trilho de 52 no `accent`: o `seg` é a cor do próprio painel do modal escuro e some) mais `itemClassName="max-md:my-0"` (o item de 44 já preenche o trilho por dentro: sem a margem negativa do `md`).
+  continua `equal`. 2026-12-01 - Fechamento de Passagens (Task 8): o `fit` mede antes da pintura contra o trilho e anima por `transform` (PF-E1; PA-07, PA-08), sem `transition-[left,width]` nem `duration-[400ms]`/`cubic-bezier` em classe; a troca de cor do rótulo usa `MOTION_DURATION.base` (0,2 s) por `style` no lugar de `duration-[250ms]`, também no `equal`; o trilho ganha `data-slot="segmented-track"`. Guarda novo em `motionUsage.test.ts`. 2026-12-01 - Fechamento (Task 13): props aditivas size ('md' padrão: trilho 48 e alvo max-md:h-11; 'sm': trilho 44 e alvo -my-1 h-11), itemClassName (corpo, peso, padding; mesclado por último) e focusRing ('item' padrão: ring-inset; 'pill': anel só na pílula pelo after: do PR #16). A largura vem por className. O Início e o layout equal não mudam. 2026-12-01 - Solicitações refeita (Task 5): `mode="link"` (padrão `"radio"`, sem mudança): `nav` com `aria-label`, um `Link` por opção (`href` obrigatório, a opção sem href lança no render) com `aria-current="page"` só na atual e sem `radiogroup`; o thumb, o `fit` e o scroll leem o marcado por `[aria-current="page"]`; o clique simples cancela a navegação e chama `onValueChange(id)` só se o id mudou, com Ctrl, Meta, Shift, Alt ou botão do meio o `Link` segue sozinho, e `disabled` cancela todo clique (`aria-disabled`, `tabIndex` -1). `icon` por opção nos dois modos (16px, `strokeWidth` 2,2, `aria-hidden`, antes do rótulo, `gap` do item). O seletor de visão de Solicitações é `mode="link"` com `className="w-[390px]"` e `itemClassName="gap-2 text-[14px]"`. Passagens e Início não mudam. 2026-12-02 — Solicitações refeita (revisão final): nota, sem correção: em modo link, `disabled` cancela o clique simples mas não o botão do meio (`auxclick`), e o `aria-disabled` fica no `nav`; nenhuma tela usa `disabled` em modo link (P131). 2026-12-02 — Restyle do MVP de Itens (M4): sem mudança no componente; o "Tipo" do `ItemForm` o usa em `radio` com `icon` por opção (`Sigma`, `Package`) e `className="h-13 w-full bg-accent"` (trilho de 52 no `accent`: o `seg` é a cor do próprio painel do modal escuro e some) mais `itemClassName="max-md:my-0"` (o item de 44 já preenche o trilho por dentro: sem a margem negativa do `md`). 2026-12-03 — Restyle do MVP da Equipe (N1): o "Papel" dos modais da Equipe (`RoleSectorFields`) usa `mode="radio"` com `className="h-13 w-full bg-accent"` e `itemClassName="max-md:my-0"`, como o "Tipo" do item; sem mudança no componente.
 
 ### Toggle / ToggleGroup
 - **Status:** ✅ pronto (2026-11-21)
 - **Local:** `src/components/ui/toggle.tsx`, `src/components/ui/toggle-group.tsx`
-- **Propósito:** controle segmentado para um conjunto pequeno e fechado de respostas (papel, tipo do item).
-- **Como funciona:** `@base-ui/react/toggle-group`; `ToggleGroup` (`variant`, `size`, `spacing`) + `ToggleGroupItem`; o item marcado tem `aria-pressed="true"`. No uso do projeto: `variant="outline"`, `size="lg"`. Clicar no item já marcado **desmarca** (lista vazia em `onValueChange`): quem precisa de "nunca vazio" usa o `ChoiceGroup`.
+- **Propósito:** controle segmentado para um conjunto pequeno e fechado de respostas. Hoje **sem consumidor nas telas**: o papel (Equipe) e o tipo do item passaram ao `Segmented` em `mode="radio"`; o primitivo fica, coberto só pelo `touchTargets.test.tsx`, para uma tela futura que precise de seleção desmarcável.
+- **Como funciona:** `@base-ui/react/toggle-group`; `ToggleGroup` (`variant`, `size`, `spacing`) + `ToggleGroupItem`; o item marcado tem `aria-pressed="true"`. No uso do projeto: `variant="outline"`, `size="lg"`. Clicar no item já marcado **desmarca** (lista vazia em `onValueChange`): quem precisa de "nunca vazio" usa o `Segmented` em `mode="radio"` (o `ChoiceGroup` saiu com a Equipe).
 - **Atenção:** todo tamanho tem `h-9` / `min-w-9` no desktop e `max-md:h-11` / `max-md:min-w-11` no celular. Teste: `touchTargets.test.tsx`.
-- **Usa:** tokens `primary` / `primary-foreground` (marcado), `accent` (hover), `input`, `ring`.
-- **Histórico:** 2026-11-21 — `shadcn add toggle-group` (traz `toggle`); alturas `h-8`/`h-7` viram `h-9 max-md:h-11` (P3). 2026-11-27 — Task 15 (legibilidade): marcado (`aria-pressed`) com `bg-primary text-primary-foreground` e hover `bg-accent` (eram `bg-muted`, igual ao card na paleta nova: no formulário a opção escolhida não se distinguia).
+- **Usa:** tokens `primary` / `primary-foreground` (marcado), `accent` (hover), `input`, `ring`. Consumidores: nenhum fora do `touchTargets.test.tsx`.
+- **Histórico:** 2026-11-21 — `shadcn add toggle-group` (traz `toggle`); alturas `h-8`/`h-7` viram `h-9 max-md:h-11` (P3). 2026-11-27 — Task 15 (legibilidade): marcado (`aria-pressed`) com `bg-primary text-primary-foreground` e hover `bg-accent` (eram `bg-muted`, igual ao card na paleta nova: no formulário a opção escolhida não se distinguia). 2026-12-03 — Restyle do MVP da Equipe (N1): o "Papel" do convite e da pessoa, o último uso, passa ao `Segmented`; o primitivo fica sem consumidor, sem mudança de código.
 
 ### NativeSelect
 - **Status:** ✏️ estendido (2026-12-02)
@@ -395,7 +395,7 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Propósito:** topo das telas do fluxo de passagem de turno (preenchimento, resumo, corrigir e corrigir com motivo), extraído do padrão já medido do histórico e do Início; compartilhado com os handoffs seguintes.
 - **Como funciona:** Server Component com props `{ title, subtitle?, eyebrow?, context?, backHref?, backLabel?, action?, className?, children? }` (`action` à direita do `h1`, centrado na linha dele, com a descrição embaixo em largura inteira; `className` mesclado na `<section>`). `pt-6`/`max-md:pt-3` (24px/12px do handoff; o `pt-7` do Início é de outro handoff), `gap-3.5` (14px do protótipo). `h1` Satoshi 900 com a fórmula do `Greeting`: 72px, 60px com área útil abaixo de 900 (`md:@max-[899px]/main`) e 44px abaixo de 860 (`max-md`), `break-words`, `leading-[0.95]`, `tracking-[-0.04em]`. Subtítulo 17px/1,5 em `muted-foreground`; contexto Geist Mono 13px/500 com `tracking-[0.04em]`. O voltar é um `<Link>` (papel de link preservado) `bg-surface` de 36px sempre (`h-9 max-md:h-9`), Satoshi 14/700, `pl-2.5 pr-3.5`, `gap-1.5`, `border-0`, com `ChevronLeft` de 16px via `[&_svg:not([class*='size-'])]:size-4` — o `size="default"` do `Button` sobe para 44px no celular, por isso o `max-md:h-9`. Rótulo padrão "Voltar".
 - **Usa:** `Button`/`buttonVariants` (`surface`), `ChevronLeft`, `next/link`, `cn`, tokens `surface`, `card`, `muted-foreground`.
-- **Histórico:** 2026-11-29 — criado no visual de passagem de turno (Task 2), sem tocar no `Greeting` nem no cabeçalho do histórico (que já têm pares próprios no Início e em Passagens). 2026-12-01 - Fechamento de Passagens (Task 10, PA-05): o `h1` passa à fórmula do `Greeting` (corrige o título de Passagem de turno, Resumo e Solicitações: 44 abaixo de 900 e 60 de 900 a 1039 viram 60 e 72); prop `action` (linha `data-slot="page-hero-heading-row"` com o `h1` e a ação, `items-center`, `h1` com `min-w-0`) e prop `className` (o `pt-6 max-md:pt-3` segue o padrão). Os pares do passe de pixel das telas D e E rodam de novo (só o `h1`). 2026-12-01 — Passagem de turno refeita (Task 18): prop `back?: ReactNode` substitui o link de voltar (`backHref` e `backLabel` são ignorados) para a tela que protege a saída (a Corrigir com motivo); a classe do voltar sai como `PAGE_HERO_BACK_CLASS`, a mesma de antes. 2026-12-02 — Dashboard refeito (restyle do MVP): o `/dashboard` passa a usá-lo, com `action` (o `ExportCsvLink`), `subtitle` (o período escrito) e `children` (o `SectorPicker` do admin e o `DashboardPeriodPicker`), e `className` `gap-6 pt-7 pb-11 max-md:pb-8` (o `pt-7` vence o `pt-6` do hero e o `max-md:pt-3` é o dele); sem mudança no componente.
+- **Histórico:** 2026-11-29 — criado no visual de passagem de turno (Task 2), sem tocar no `Greeting` nem no cabeçalho do histórico (que já têm pares próprios no Início e em Passagens). 2026-12-01 - Fechamento de Passagens (Task 10, PA-05): o `h1` passa à fórmula do `Greeting` (corrige o título de Passagem de turno, Resumo e Solicitações: 44 abaixo de 900 e 60 de 900 a 1039 viram 60 e 72); prop `action` (linha `data-slot="page-hero-heading-row"` com o `h1` e a ação, `items-center`, `h1` com `min-w-0`) e prop `className` (o `pt-6 max-md:pt-3` segue o padrão). Os pares do passe de pixel das telas D e E rodam de novo (só o `h1`). 2026-12-01 — Passagem de turno refeita (Task 18): prop `back?: ReactNode` substitui o link de voltar (`backHref` e `backLabel` são ignorados) para a tela que protege a saída (a Corrigir com motivo); a classe do voltar sai como `PAGE_HERO_BACK_CLASS`, a mesma de antes. 2026-12-02 — Dashboard refeito (restyle do MVP): o `/dashboard` passa a usá-lo, com `action` (o `ExportCsvLink`), `subtitle` (o período escrito) e `children` (o `SectorPicker` do admin e o `DashboardPeriodPicker`), e `className` `gap-6 pt-7 pb-11 max-md:pb-8` (o `pt-7` vence o `pt-6` do hero e o `max-md:pt-3` é o dele); sem mudança no componente. 2026-12-03 — Hub da Administração (N2): `/admin` o usa sem voltar nem ação, só `title` e `subtitle`, com `className` `pt-7 pb-11 max-md:pb-8`; sem mudança no componente.
 
 ### UserAvatar
 - **Status:** ✅ pronto (2026-11-27)
@@ -403,15 +403,15 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Propósito:** avatar decorativo da pessoa (sidebar, "Passagem para confirmar", turno, solicitações vazias, convite).
 - **Como funciona:** props `{ src, size: 26 | 30 | 34 | 36 | 40 | 44 | 52 | 64 | 84, tilt?, frame?: "default" | "on-pastel", className? }`. `src` é o data URI de `avatarDataUri(userId)` (`src/lib/avatar.ts`, `server-only`, DiceBear `notionists`, semente = id do usuário, cache por semente; semente vazia lança erro) ou, nas listas (Passagens, Solicitações), a rota `avatarUrl(seed)` (`/api/avatar/v1/<semente>`, `src/lib/avatarUrl.ts`). Moldura de tamanho cheio com padding e raios do protótipo (26 → 2px e 9px; 30 → 2px e 10px; 34 → 2,5px e 11px; 36 → 2,5px e 12px; 40 → 3px e 14px; 44 → 3px e 15px; 52 → 3px e 17px; 84 → 4px e 26px), imagem com o raio que acompanha a moldura (7, 9, 10, 11, 12, 14 e 22px); `bg-frame` (padrão) ou `bg-on-pastel` sobre os cards coloridos; `tilt` em graus via `style.transform` (geometria, não cor). `<img alt="" draggable={false}>` com `width`/`height`: o nome da pessoa sempre aparece ao lado, então a imagem não entra na árvore de acessibilidade. `biome-ignore noImgElement` com motivo (SVG em data URI não passa pelo `next/image`).
 - **Usa:** tokens `frame`, `on-pastel`; `avatarDataUri` (quem chama, no servidor).
-- **Histórico:** 2026-11-27 — criado no visual novo do Início (Task 8). 2026-11-27 — Pack de correção (Task 18): também na linha de entrega do `MyShiftCard` (36 px, +3° quem entregou, −4° quem confirmou), pelo `AvatarStack`. 2026-11-29 — Visual da passagem de turno (Task 1): tamanho 40 px (moldura `rounded-[14px]` com `p-[3px]`, imagem `rounded-[11px]`, 34 px de lado) para a timeline de entrega; raios lidos do protótipo renderizado, não da spec. 2026-12-01 — Passagem de turno refeita (Task 6): tamanho 64px (moldura `rounded-[21px]` com `p-[3px]`, imagem `rounded-[18px]` de 58px de lado) para o vazio sem itens; valores lidos do protótipo renderizado. 2026-12-01 - Solicitações refeita (Task 4): tamanho 26 (moldura `rounded-[9px]` com `p-[2px]`, imagem `rounded-[7px]` de 22px) para o "Criada por" do cartão do Quadro e a coluna Quem criou da Tabela; valores do protótipo renderizado (README: padding 2, raio 9). Os outros tamanhos não mudam. 2026-12-02 — Solicitação completa refeita (Task 3, SF-E9): tamanho 30 (moldura `rounded-[10px]` com `p-[2px]`, imagem `rounded-[8px]` de 26px de lado) para o "Criada por" do preview; valores do protótipo renderizado.
+- **Histórico:** 2026-11-27 — criado no visual novo do Início (Task 8). 2026-11-27 — Pack de correção (Task 18): também na linha de entrega do `MyShiftCard` (36 px, +3° quem entregou, −4° quem confirmou), pelo `AvatarStack`. 2026-11-29 — Visual da passagem de turno (Task 1): tamanho 40 px (moldura `rounded-[14px]` com `p-[3px]`, imagem `rounded-[11px]`, 34 px de lado) para a timeline de entrega; raios lidos do protótipo renderizado, não da spec. 2026-12-01 — Passagem de turno refeita (Task 6): tamanho 64px (moldura `rounded-[21px]` com `p-[3px]`, imagem `rounded-[18px]` de 58px de lado) para o vazio sem itens; valores lidos do protótipo renderizado. 2026-12-01 - Solicitações refeita (Task 4): tamanho 26 (moldura `rounded-[9px]` com `p-[2px]`, imagem `rounded-[7px]` de 22px) para o "Criada por" do cartão do Quadro e a coluna Quem criou da Tabela; valores do protótipo renderizado (README: padding 2, raio 9). Os outros tamanhos não mudam. 2026-12-02 — Solicitação completa refeita (Task 3, SF-E9): tamanho 30 (moldura `rounded-[10px]` com `p-[2px]`, imagem `rounded-[8px]` de 26px de lado) para o "Criada por" do preview; valores do protótipo renderizado. 2026-12-03 — Restyle do MVP da Equipe (N1): 44px com a inclinação de `avatarTilt(id)` na linha de pessoa (`PersonListRow`); a inativa vai em cinza a 50%. 2026-12-03 — Hub da Administração (N2): 40px com a inclinação de `avatarTilt(id)` na pilha do cartão Equipe (pelo `AvatarStack`, `HubTeamAside`); sem mudança no componente.
 
 ### AvatarStack
-- **Status:** ✅ pronto (2026-11-27)
+- **Status:** ✏️ estendido (2026-12-03)
 - **Local:** `src/components/app-shell/AvatarStack.tsx` (sem `"use client"`, sem `server-only`: só desenha)
 - **Propósito:** avatares sobrepostos de mais de uma pessoa numa linha de texto (hoje, quem entregou e quem confirmou, no `MyShiftCard`).
 - **Como funciona:** props `{ avatars: { id, src, tilt? }[], size: UserAvatarSize, frame?: "default" | "on-pastel", className? }`. Invólucro `flex flex-none items-center` (`data-slot="avatar-stack"`) com um `UserAvatar` por item, na ordem recebida: o primeiro com `relative z-1` (fica por cima, como o `z-index: 1` do protótipo) e cada um depois dele com `-ml-2` (8 px por baixo do anterior). `id` é a chave React (estável e única na pilha: o papel ou o id da pessoa). Lista vazia não desenha nada. Decorativo: as imagens têm `alt=""` e o nome das pessoas está no texto ao lado.
 - **Usa:** `UserAvatar`.
-- **Histórico:** 2026-11-27 — criado no pack de correção do Início (Task 18).
+- **Histórico:** 2026-11-27 — criado no pack de correção do Início (Task 18). 2026-12-03 — Hub da Administração (restyle do MVP, N2): prop opcional `overlap` (`8` ou `10`, padrão `8`) para a pilha de 40px do cartão Equipe (`-ml-2.5`); o padrão não muda.
 
 ### InviteTeamCard
 - **Status:** ✅ pronto (2026-11-27)
@@ -463,20 +463,24 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 
 
 ### AdminOverview
-- **Status:** ✏️ estendido (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-03)
 - **Local:** `src/components/app-shell/AdminOverview.tsx`
-- **Propósito:** visão geral de `/admin` (cartões dos cadastros) e portão de acesso.
-- **Como funciona:** Server Component assíncrono; `requireAdmin()` (operador cai em `notFound()`),
-  depois `getAdminOverviewCounts(db, new Date())` (um SELECT com subconsultas). Mostra o título
-  "Administração", o texto "Cadastros que a passagem de turno usa." e cinco cartões-link (Setores,
-  Turnos, Itens, Destinos, Equipe) com título, descrição e contagem (`{n} ativos`; Equipe:
-  `{n} pessoas ativas · {m} convites pendentes`), singular e plural por `pluralize`. Grade de uma
-  coluna no celular, duas em `sm` e três em `lg`; o cartão inteiro é o link (foco visível, hover
-  `bg-accent`, opaco). O título fica dentro do `<Suspense>` para o operador não ver "Administração"
-  antes do 404, e a página não exporta `metadata` (o `<title>` revelaria a rota; T12); enquanto
-  carrega, `page.tsx` mostra um esqueleto (título e cinco cartões).
-- **Usa:** `requireAdmin`, `getAdminOverviewCounts`, `pluralize`, `Card*`, `next/link`.
-- **Histórico:** 2026-11-20 — criado na Fase 1 (placeholder). 2026-11-21 — Fase 2: cartões dos cinco cadastros e contagens. 2026-11-27 — PR B (P83): hover do cartão em `group-hover:bg-accent`, opaco (era `bg-muted/50`, igual ao card; com `accent/50` sobre a página escura o resultado seria o próprio `--card` e o hover sumiria de novo).
+- **Propósito:** o hub de `/admin` (hero e um cartão por cadastro) e portão de acesso.
+- **Como funciona:** Server Component assíncrono que só orquestra; `requireAdmin()` (operador cai em
+  `notFound()`), depois, em paralelo, `getAdminOverviewCounts(db, new Date())` (um SELECT com subconsultas,
+  compartilhado com o Início: não cresce) e `getAdminHubExtras(db)` (`src/features/admin/hub.ts`: as cores dos
+  setores ativos e os ids das primeiras 6 pessoas ativas, por nome). Mostra o `PageHero` sem voltar (título
+  "Administração", "Cadastros que a passagem de turno usa.", `pt-7 pb-11`) e a `<ul aria-label="Cadastros">`
+  (`HUB_GRID_CLASS`: 1 coluna no celular, 2 a partir de 860, 3 com a área útil de 1060 ou mais) com cinco
+  `AdminHubCard`: Equipe (2 colunas, com `HubTeamAside`: avatares e selo de convites), Setores (com
+  `HubSectorDots`), Turnos, Itens e Destinos; nome acessível "{Título}: {N} {unidade}" (singular e plural certos).
+  Primeiro acesso (nenhum setor ATIVO, `sectors === 0`): Setores invertido com o selo "Comece aqui" e Turnos e
+  Itens com "Precisa de um setor". O título fica dentro do `<Suspense>` para o operador não ver "Administração"
+  antes do 404, e a página não exporta `metadata` (o `<title>` revelaria a rota; T12); enquanto carrega,
+  `page.tsx` mostra o `AdminHubSkeleton`. Sem "Atividade recente" (D1 da spec do lote: vira a P137).
+- **Usa:** `requireAdmin`, `getAdminOverviewCounts`, `getAdminHubExtras`, `PageHero`, `AdminHubCard`, `HubTeamAside`,
+  `HubSectorDots`, `hubGrid`, `pluralize`.
+- **Histórico:** 2026-11-20 — criado na Fase 1 (placeholder). 2026-11-21 — Fase 2: cartões dos cinco cadastros e contagens. 2026-11-27 — PR B (P83): hover do cartão em `group-hover:bg-accent`, opaco (era `bg-muted/50`, igual ao card; com `accent/50` sobre a página escura o resultado seria o próprio `--card` e o hover sumiria de novo). 2026-12-03 — Hub da Administração refeito (restyle do MVP, N2): hero `PageHero` e cartões `AdminHubCard` em `src/components/admin/hub/` (o `Card` em link, os textos de contagem e a grade de `sm`/`lg` saem); lê também `getAdminHubExtras` em paralelo; primeiro acesso com o cartão Setores invertido; sem a "Atividade recente". O `getAdminOverviewCounts` não mudou (o Início o usa).
 
 ### SessionKeepAlive
 - **Status:** ✅ pronto (2026-11-20)
@@ -732,31 +736,7 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 
 ### Cadastros do admin — `src/components/admin/*` (Fase 2)
 
-Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/destinos` e `/equipe`. "Server-safe" = sem `"use client"`. Antes de criar outro componente de lista ou formulário de cadastro, estenda estes.
-
-### AdminPageHeader
-- **Status:** ✅ pronto (2026-11-21)
-- **Local:** `src/components/admin/AdminPageHeader.tsx` (server-safe)
-- **Propósito:** cabeçalho de toda página de `/admin/**`: título, descrição e, nas subpáginas, o caminho de volta.
-- **Como funciona:** `<h1>` + texto; com `backHref="/admin"` mostra o link "Voltar para Administração" (`buttonVariants` ghost, ícone `ChevronLeft` `aria-hidden`). O `<h1>` fica dentro do `<Suspense>` da página (o operador não pode ver o título antes do `notFound()`).
-- **Usa:** `buttonVariants`, `next/link`.
-- **Histórico:** 2026-11-21 — criado na Fase 2.
-
-### AdminListRow
-- **Status:** ✅ pronto (2026-11-21)
-- **Local:** `src/components/admin/AdminListRow.tsx` (server-safe)
-- **Propósito:** linha de lista de cadastro (no lugar de tabela: funciona no celular).
-- **Como funciona:** `<li>` card com título, selos (`badges`), subtítulo, avisos (`notes`) e ações à direita (embaixo no celular). `inactive` esmaece o título (`text-muted-foreground`) e mostra o `InactiveBadge`.
-- **Usa:** `InactiveBadge`; tokens `card`, `border`, `muted-foreground`.
-- **Histórico:** 2026-11-21 — criado na Fase 2.
-
-### AdminListSkeleton
-- **Status:** ✅ pronto (2026-11-21)
-- **Local:** `src/components/admin/AdminListSkeleton.tsx` (server-safe)
-- **Propósito:** fallback de `<Suspense>` das listas do admin.
-- **Como funciona:** `<ul aria-busy="true" aria-label="Carregando">` com `rows` (padrão 4) `Skeleton h-16`.
-- **Usa:** `Skeleton`.
-- **Histórico:** 2026-11-21 — criado na Fase 2.
+Estes são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/destinos` e `/equipe`. "Server-safe" = sem `"use client"`. Antes de criar outro componente de lista ou formulário de cadastro, estenda estes.
 
 ### EmptyState
 - **Status:** ✅ pronto (2026-11-21)
@@ -764,7 +744,7 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Propósito:** lista vazia que explica o que é e oferece o próximo passo (ui-rules §3).
 - **Como funciona:** caixa tracejada com `<h2>`, descrição e, opcional, `action` como `<Link className={buttonVariants({ variant: "outline" })}>` (role link).
 - **Usa:** `buttonVariants`, `next/link`.
-- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-11-28 — Visual de Passagens (Task 12): `visual="card"`. 2026-12-01 — Fechamento do visual de Passagens (Task 4): a variante `card` e o `avatarSrc` saem; o cartão grande de Passagens é o `EmptyCard` (`app-shell/`). A caixa tracejada voltou à forma de antes, sem mudar o que desenha.
+- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-11-28 — Visual de Passagens (Task 12): `visual="card"`. 2026-12-01 — Fechamento do visual de Passagens (Task 4): a variante `card` e o `avatarSrc` saem; o cartão grande de Passagens é o `EmptyCard` (`app-shell/`). A caixa tracejada voltou à forma de antes, sem mudar o que desenha. 2026-12-03 — Restyle do MVP da Equipe (N1): a Equipe passa ao `CadastroEmpty`; o `EmptyState` segue no Dashboard e no Início.
 
 ### InactiveBadge
 - **Status:** ✏️ estendido (2026-12-02)
@@ -806,29 +786,13 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Usa:** `Button`, `Tooltip*`, `SortDirection`.
 - **Histórico:** 2026-11-21 — criado na Fase 2. 2026-12-02 — Restyle do MVP de Turnos (M3): restilizado no lugar (Itens herda): `outline` vira `accent`, que se separa do cartão da lista. 2026-12-02 — Restyle do MVP de Itens (M4): sem mudança; em Itens vem pelo `ItemMoveControls`, na coluna ORDEM, longe das ações.
 
-### ChoiceGroup
-- **Status:** ✅ pronto (2026-11-21)
-- **Local:** `src/components/admin/ChoiceGroup.tsx` (client)
-- **Propósito:** escolha entre poucas opções (Papel: Operador | Administrador; o Tipo do item era a outra, até o restyle de Itens).
-- **Como funciona:** `<fieldset>` com `<legend>` + `ToggleGroup` único (`outline`, `lg`); **nunca fica sem seleção**: clicar no item escolhido é ignorado. Genérico no tipo do valor (sem `as`). `description` liga ao grupo por `aria-describedby`.
-- **Usa:** `FieldSet`, `FieldLegend`, `FieldDescription`, `ToggleGroup`.
-- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-11-27 — Task 15 (legibilidade): a opção escolhida volta a aparecer (Toggle marcado em `primary`); teste novo. 2026-12-02 — Restyle do MVP de Itens (M4): o "Tipo do item" sai daqui e vai para o `Segmented`; sem mudança no componente, que segue na Equipe (Papel).
-
 ### SelectField
 - **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/SelectField.tsx` (client)
 - **Propósito:** escolha de um conjunto maior (setor, unidade) com o seletor do aparelho.
-- **Como funciona:** `Field` + `FieldLabel htmlFor` + `NativeSelect` + `FieldDescription` + `FieldError` (`role="alert"`); `aria-invalid` e `aria-describedby` ligados (descrição e erro). `id` opcional (senão `useId`). `layout="dialog"` (opcional; o padrão é `default`) é o campo do modal dos cadastros no visual novo, como o `NameForm layout="dialog"`: `NativeSelect variant="surface"` de 52px (`DIALOG_INPUT_CLASS`), rótulo Geist 14/600 que não fica vermelho com o campo e o erro com ícone (`DialogFieldError`); só a "Unidade" de `ItemForm` o usa.
+- **Como funciona:** `Field` + `FieldLabel htmlFor` + `NativeSelect` + `FieldDescription` + `FieldError` (`role="alert"`); `aria-invalid` e `aria-describedby` ligados (descrição e erro). `id` opcional (senão `useId`). `layout="dialog"` (opcional; o padrão é `default`) é o campo do modal dos cadastros no visual novo, como o `NameForm layout="dialog"`: `NativeSelect variant="surface"` de 52px (`DIALOG_INPUT_CLASS`), rótulo Geist 14/600 que não fica vermelho com o campo e o erro com ícone (`DialogFieldError`); a "Unidade" de `ItemForm` e o "Setor" do convite e da edição de pessoa (`RoleSectorFields`) o usam.
 - **Usa:** `Field*`, `NativeSelect`, `dialogField`.
-- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-12-02 — Restyle do MVP de Itens (M4): prop opcional `layout="dialog"` (52px, fundo `accent`, erro com ícone) para o modal de item; sem ela o campo é o de antes (Solicitações e Equipe não mudam).
-
-### EditDialog
-- **Status:** ✅ pronto (2026-11-21)
-- **Local:** `src/components/admin/EditDialog.tsx` (client)
-- **Propósito:** "Editar" de uma linha em diálogo.
-- **Como funciona:** gatilho `<Button variant="outline" size="sm">Editar</Button>` com `aria-label` "Editar {nome}"; o diálogo tem título e o nome como descrição; `children(close)` recebe a função que fecha (o formulário a chama ao salvar). Fechar sem salvar descarta o digitado (o conteúdo desmonta). Foco entra no diálogo e volta ao gatilho; `Esc` fecha.
-- **Usa:** `Dialog*`, `Button`.
-- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-12-02 — Solicitação completa refeita (Task 7, SF-E15): sem mudança de código; vale a casca nova do Dialog global (raio 32, 480 centrado, preso embaixo no celular, X com tooltip Fechar, P47); os botões moram nos formulários filhos. 2026-12-02 — Restyle do MVP de Destinos (M1): Destinos passa a usar o `CadastroDialog`; o `EditDialog` segue em Setores, Turnos, Itens e Equipe até migrarem. 2026-12-02 — Restyle do MVP de Setores (M2): Setores passa a usar o `CadastroDialog`; o `EditDialog` segue em Turnos, Itens e Equipe até migrarem. 2026-12-02 — Restyle do MVP de Turnos (M3): Turnos passa a usar o `CadastroDialog`; o `EditDialog` segue em Itens e Equipe até migrarem. 2026-12-02 — Restyle do MVP de Itens (M4): Itens passa a usar o `CadastroDialog`; o `EditDialog` segue só na Equipe.
+- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-12-02 — Restyle do MVP de Itens (M4): prop opcional `layout="dialog"` (52px, fundo `accent`, erro com ícone) para o modal de item; sem ela o campo é o de antes (Solicitações e Equipe não mudam). 2026-12-03 — Restyle do MVP da Equipe (N1): o "Setor" dos modais da Equipe passa a usar `layout="dialog"`; Solicitações segue no campo de antes.
 
 ### ConfirmDialog
 - **Status:** ✅ pronto (2026-11-21)
@@ -863,20 +827,20 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Histórico:** 2026-11-21 — criado na Fase 2.
 
 ### CadastroDialog
-- **Status:** ✅ pronto (2026-12-02)
+- **Status:** ✏️ estendido (2026-12-03)
 - **Local:** `src/components/admin/CadastroDialog.tsx` (client)
 - **Propósito:** o modal de criar e editar dos cadastros do admin (restyle do MVP, lote `cadastros`): o `Dialog` global controlado por quem o chama, no lugar do `EditDialog` e do formulário inline da página.
-- **Como funciona:** props `{ open, onOpenChange, title, description?, finalFocus?, children }`. `DialogContent` com `DialogHeader` (título em Satoshi 900 26px e, se vier, a descrição) e o conteúdo; o X do primitivo fica, com tooltip "Fechar". O conteúdo desmonta ao fechar: fechar sem salvar descarta o digitado e cada abertura começa do valor salvo. `finalFocus` (a ref do botão que abriu) devolve o foco ao fechar: sem `DialogTrigger`, o primitivo não conhece o gatilho. O "Editar" da linha o usa direto (estado e ref próprios); o "Novo …" vem pelo `CadastroCreateDialog`. O `EditDialog` segue nas telas ainda não migradas.
+- **Como funciona:** props `{ open, onOpenChange, title, description?, finalFocus?, locked?, children }`. `DialogContent` com `DialogHeader` (título em Satoshi 900 26px e, se vier, a descrição) e o conteúdo; o X do primitivo fica, com tooltip "Fechar". O conteúdo desmonta ao fechar: fechar sem salvar descarta o digitado e cada abertura começa do valor salvo. `finalFocus` (a ref do botão que abriu) devolve o foco ao fechar: sem `DialogTrigger`, o primitivo não conhece o gatilho. O "Editar" da linha o usa direto (estado e ref próprios); o "Novo …" vem pelo `CadastroCreateDialog`. O `EditDialog` saiu com a Equipe, a última tela migrada. `locked` (opcional) é para o modal que mostra algo que não volta (o link do convite e o da nova senha, que aparecem uma vez só): clicar fora (`disablePointerDismissal`) e Esc (o motivo `escape-key` do `onOpenChange` é ignorado) deixam de fechá-lo, e só o X e os botões do conteúdo fecham.
 - **Usa:** `Dialog`, `DialogContent`, `DialogHeader`, `DialogTitle`, `DialogDescription`.
-- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1).
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1). 2026-12-03 — Restyle do MVP da Equipe (N1): prop opcional `locked`.
 
 ### CadastroCreateDialog
-- **Status:** ✅ pronto (2026-12-02)
+- **Status:** ✏️ estendido (2026-12-03)
 - **Local:** `src/components/admin/CadastroCreateDialog.tsx` (client)
 - **Propósito:** o gatilho do "Novo …" de um cadastro e o modal de criar, num lugar só.
-- **Como funciona:** props `{ title, description?, trigger?: "hero" | "hero-mobile" | "empty", label?, children: (close) => ReactNode }` (`description` é a linha sob o título do modal; o tipo `CadastroTrigger` é exportado). `hero` (padrão) é o botão primário do cabeçalho (`pill-md`, 52px, `Plus` de 18px, `pl-[18px]` e gap 8, rótulo = `title`), para o slot `action` do `PageHero`, só acima de 860px (`max-md:hidden`); `hero-mobile` é o mesmo botão em `w-full` e `md:hidden`, para os `children` do `PageHero` (embaixo da descrição no celular, como no protótipo); como um esconde o outro por `display: none`, só um fica na árvore de acessibilidade por largura (no jsdom os dois aparecem); `empty` é o do cartão de vazio (`pill-dialog`, 48px, sem ícone, Satoshi 15/700) com `label` ("Criar o primeiro destino"). Cada gatilho leva o próprio `CadastroDialog` (só um abre por vez; o foco volta ao botão); `children(close)` recebe a função que fecha o modal quando o formulário salva. Um Server Component não consegue passar essa função: cada cadastro tem um cliente fino em cima (`DestinationCreateDialog`).
+- **Como funciona:** props `{ title, description?, trigger?: "hero" | "hero-mobile" | "empty", label?, icon?, locked?, onOpenChange?, children: (close) => ReactNode }` (`description` é a linha sob o título do modal; o tipo `CadastroTrigger` é exportado). `hero` (padrão) é o botão primário do cabeçalho (`pill-md`, 52px, `Plus` de 18px, `pl-[18px]` e gap 8, rótulo = `title`), para o slot `action` do `PageHero`, só acima de 860px (`max-md:hidden`); `hero-mobile` é o mesmo botão em `w-full` e `md:hidden`, para os `children` do `PageHero` (embaixo da descrição no celular, como no protótipo); como um esconde o outro por `display: none`, só um fica na árvore de acessibilidade por largura (no jsdom os dois aparecem); `empty` é o do cartão de vazio (`pill-dialog`, 48px, sem ícone, Satoshi 15/700) com `label` ("Criar o primeiro destino"). Cada gatilho leva o próprio `CadastroDialog` (só um abre por vez; o foco volta ao botão); `children(close)` recebe a função que fecha o modal quando o formulário salva. Um Server Component não consegue passar essa função: cada cadastro tem um cliente fino em cima (`DestinationCreateDialog`). Opcionais para o modal que muda de fase (o convite da Equipe): `icon` (padrão `Plus`) troca o ícone do botão do cabeçalho (`UserPlus`); `locked` repassa ao `CadastroDialog` (clicar fora e Esc não fecham); `onOpenChange` avisa cada abertura e fechamento, por qualquer caminho, para quem guarda o que o modal mostra (o convite gerado) voltar ao começo a cada abertura.
 - **Usa:** `CadastroDialog`, `Button`, `Plus`.
-- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1). 2026-12-02 — Correções da revisão do PR 1 (F1): trigger `hero-mobile` (o título de Destinos quebrava no meio da palavra a 375px, porque o botão dividia a linha com ele), `hero` só da área útil acima de 860px e prop opcional `description` (o setor de "Novo turno" e "Novo item").
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1). 2026-12-02 — Correções da revisão do PR 1 (F1): trigger `hero-mobile` (o título de Destinos quebrava no meio da palavra a 375px, porque o botão dividia a linha com ele), `hero` só da área útil acima de 860px e prop opcional `description` (o setor de "Novo turno" e "Novo item"). 2026-12-03 — Restyle do MVP da Equipe (N1): props opcionais `icon`, `locked` e `onOpenChange`; o padrão de hoje fica intacto.
 
 ### CadastroEmpty
 - **Status:** ✅ pronto (2026-12-02)
@@ -884,23 +848,23 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Propósito:** o vazio das listas de cadastro no visual novo (o `EmptyState` de antes serve ao Dashboard e ao Início e não mudou).
 - **Como funciona:** props `{ title, description, action? }`: `Card variant="panel"` (raio 30) com `h2` em Satoshi 900 22px (`tracking-[-0.02em]`), texto de 15px/1,5 em `muted-foreground` (`text-pretty`) e o `action` (o botão que abre o modal de criar) embaixo, `items-start`, gap 16.
 - **Usa:** `Card` (`panel`).
-- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1).
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1). 2026-12-03 — Restyle do MVP da Equipe (N1): o vazio dos convites pendentes, sem `action`.
 
 ### CadastroSkeleton
 - **Status:** ✅ pronto (2026-12-02)
 - **Local:** `src/components/admin/CadastroSkeleton.tsx` (server-safe; exporta `CadastroHeroSkeleton` e `CadastroListSkeleton`)
-- **Propósito:** o esqueleto das telas de cadastro, com a mesma grade da tela real (o `AdminListSkeleton` segue nas telas ainda não migradas).
+- **Propósito:** o esqueleto das telas de cadastro, com a mesma grade da tela real (o `AdminListSkeleton` de antes saiu com a Equipe, a última tela migrada).
 - **Como funciona:** `CadastroHeroSkeleton` espelha o `PageHero` com ação: `pt-6` (12 no celular), gap 14, voltar de 36, `h1` de 68 (57 com a área útil abaixo de 900, 42 no celular), botão de 52 à direita (no celular, na largura toda embaixo da descrição, que ocupa duas linhas), com 44 de respiro embaixo (32 no celular). `CadastroListSkeleton({ rows = 4 })` é o `Card panel` (`py-1.5`) com `<ul aria-busy="true" aria-label="Carregando">` de linhas de 76 (tile de 44, nome, duas ações; no celular as ações descem para baixo do nome). As duas são separadas para Turnos e Itens porem as abas de setor entre elas. `CadastroHeroSkeleton({ className? })` aceita o respiro de baixo da tela real (Turnos e Itens, com as abas logo abaixo, usam `pb-6 max-md:pb-5`); `SectorTabsSkeleton()` é a linha de quatro pílulas de 44 das abas (`aria-hidden`, mesma linha rolável).
 - **Usa:** `Card` (`panel`), `Skeleton`.
-- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1). 2026-12-02 — Restyle do MVP de Turnos (M3): prop opcional `className` no `CadastroHeroSkeleton` e `SectorTabsSkeleton` novo, para as abas entrarem no meio. 2026-12-02 — Correções da revisão do PR 1 (F1): no celular o botão do `CadastroHeroSkeleton` sai da linha do `h1` e desce para a largura toda embaixo da descrição, como o `hero-mobile` da tela real.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1). 2026-12-02 — Restyle do MVP de Turnos (M3): prop opcional `className` no `CadastroHeroSkeleton` e `SectorTabsSkeleton` novo, para as abas entrarem no meio. 2026-12-02 — Correções da revisão do PR 1 (F1): no celular o botão do `CadastroHeroSkeleton` sai da linha do `h1` e desce para a largura toda embaixo da descrição, como o `hero-mobile` da tela real. 2026-12-03 — Restyle do MVP da Equipe (N1): o `CadastroHeroSkeleton` abre o `TeamSkeleton`.
 
 ### rowActionStyle
-- **Status:** ✅ pronto (2026-12-02)
+- **Status:** ✏️ estendido (2026-12-03)
 - **Local:** `src/components/admin/rowActionStyle.ts` (`ROW_ACTION_CLASS`)
 - **Propósito:** o tamanho das ações de linha dos cadastros (Editar, Desativar, Reativar) sem criar `size` novo no `Button`.
-- **Como funciona:** `ROW_ACTION_CLASS = "h-10 px-4 max-md:h-11"`: soma-se ao `size="pill-sm"` (Satoshi 14/700, `border-0`); o `h-10` e o `px-4` trocam a altura e o padding dele (40px e 16), e o `max-md:h-11` devolve o alvo de toque de 44 abaixo de 860. "Editar" é `variant="accent"`; "Desativar" e "Reativar" são o `ActiveToggleButton appearance="row"`.
+- **Como funciona:** `ROW_ACTION_CLASS = "h-10 px-4 max-md:h-11"`: soma-se ao `size="pill-sm"` (Satoshi 14/700, `border-0`); o `h-10` e o `px-4` trocam a altura e o padding dele (40px e 16), e o `max-md:h-11` devolve o alvo de toque de 44 abaixo de 860. "Editar" é `variant="accent"`; "Desativar" e "Reativar" são o `ActiveToggleButton appearance="row"`. `ROW_ACTION_DANGER_CLASS` (`text-danger-foreground hover:bg-danger hover:brightness-100`) é a tinta do botão que desativa ou cancela sobre o `variant="accent"`, igual à do "Desativar" do `ActiveToggleButton appearance="row"`: os botões que abrem uma confirmação (Desativar pessoa, Cancelar convite) a usam.
 - **Usa:** `Button` (`pill-sm`).
-- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1).
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1). 2026-12-03 — Restyle do MVP da Equipe (N1): `ROW_ACTION_DANGER_CLASS`.
 
 ### DestinationCreateDialog
 - **Status:** ✅ pronto (2026-12-02)
@@ -938,7 +902,7 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/sectors/SectorColorChoice.tsx` (client)
 - **Propósito:** escolher a cor do setor entre as cinco da paleta (Lilás, Pêssego, Azul, Verde, Rosa), na criação e na edição do setor.
-- **Como funciona:** `<fieldset>` com `<legend>` "Cor" + `RadioGroup`/`Radio.Root` do Base UI (`@base-ui/react/radio-group`, `@base-ui/react/radio`; `role="radiogroup"` nomeado pela legenda, `role="radio"` por opção). Cada opção é uma pílula (`group/color`, `h-11`, `bg-accent`, sem borda, hover `brightness-[1.08]`) com a amostra de 18px (`size-[18px] rounded-full`, borda `border-foreground/20`, classe `SECTOR_COLOR_BG[cor]`, `aria-hidden`) **e o nome escrito**: a cor nunca é a única pista (`ui-rules.md §2.1`). A marcada ganha `data-checked` e vira pílula `primary` (`bg-primary text-primary-foreground`, sem brilho no hover), como o `Toggle`; a amostra dela troca a borda para `primary-foreground` (`group-data-checked/color:`), que contrasta com a pílula nos dois temas (15,26:1 claro, 14,99:1 escuro; no escuro a pílula é creme e a borda `foreground/20` sumia, com a amostra pastel a 1,46–1,92:1). O par é medido no `themeContrast.test.ts` (≥3:1). Props: `defaultValue: SectorColor` (sempre há uma marcada), `onValueChange?(cor)`, `name` (padrão `"color"`), `legend` (padrão "Cor"), `disabled`. Clicar na marcada não a desmarca. Não é controlado: quem usa guarda a escolha em `onValueChange` e remonta pela `key` para voltar ao padrão (o `SectorCreateForm` faz isso depois de criar). Por que não o `ChoiceGroup`: ele é um `ToggleGroup` com rótulo `string`, sem lugar para a amostra, e botões `aria-pressed` não são um `radiogroup`.
+- **Como funciona:** `<fieldset>` com `<legend>` "Cor" + `RadioGroup`/`Radio.Root` do Base UI (`@base-ui/react/radio-group`, `@base-ui/react/radio`; `role="radiogroup"` nomeado pela legenda, `role="radio"` por opção). Cada opção é uma pílula (`group/color`, `h-11`, `bg-accent`, sem borda, hover `brightness-[1.08]`) com a amostra de 18px (`size-[18px] rounded-full`, borda `border-foreground/20`, classe `SECTOR_COLOR_BG[cor]`, `aria-hidden`) **e o nome escrito**: a cor nunca é a única pista (`ui-rules.md §2.1`). A marcada ganha `data-checked` e vira pílula `primary` (`bg-primary text-primary-foreground`, sem brilho no hover), como o `Toggle`; a amostra dela troca a borda para `primary-foreground` (`group-data-checked/color:`), que contrasta com a pílula nos dois temas (15,26:1 claro, 14,99:1 escuro; no escuro a pílula é creme e a borda `foreground/20` sumia, com a amostra pastel a 1,46–1,92:1). O par é medido no `themeContrast.test.ts` (≥3:1). Props: `defaultValue: SectorColor` (sempre há uma marcada), `onValueChange?(cor)`, `name` (padrão `"color"`), `legend` (padrão "Cor"), `disabled`. Clicar na marcada não a desmarca. Não é controlado: quem usa guarda a escolha em `onValueChange` e remonta pela `key` para voltar ao padrão (o `SectorCreateForm` faz isso depois de criar). Por que não o antigo `ChoiceGroup`: ele é um `ToggleGroup` com rótulo `string`, sem lugar para a amostra, e botões `aria-pressed` não são um `radiogroup`.
 - **Usa:** `FieldSet`, `FieldLegend`, `RadioGroup`, `Radio`, `SECTOR_COLORS`, `SECTOR_COLOR_LABELS`, `SECTOR_COLOR_BG`, tokens `bg-sector-*`.
 - **Histórico:** 2026-11-27 — criado no visual novo (Task 6). 2026-11-27 — Revisão final (F7): a marcada passa de `border-foreground bg-muted` (muted = card na paleta nova; só a borda de 1px separava) para pílula `primary`; hover `accent`. 2026-11-27 — Segunda rodada (G3): a amostra da marcada ganha borda `primary-foreground` (`group/color` na pílula). 2026-12-02 — Restyle do MVP de Setores (M2): pílula de 44px em qualquer tela, fundo `accent` no lugar da borda `input`, amostra de 18px; a marcada continua `primary`. 2026-12-02 — Correções da revisão do PR 1 (F1): a legenda "Cor" usa `DIALOG_LABEL_CLASS` (Geist 14/600), como os outros rótulos do modal (era o `font-medium` do `FieldLegend`).
 
@@ -1052,7 +1016,7 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Propósito:** as peças dos campos do modal dos cadastros no visual novo, para o `NameForm`, o `ShiftForm`, o `ItemForm` e o `SelectField layout="dialog"` não repetirem a classe.
 - **Como funciona:** constantes `DIALOG_FIELD_CLASS` (o `Field` não pinta o rótulo de vermelho quando inválido), `DIALOG_LABEL_CLASS` (Geist 14/600), `DIALOG_INPUT_CLASS` (52px e anel de 2px em `danger-foreground` no `aria-invalid`; soma-se ao `Input variant="surface"`), `DIALOG_HINT_CLASS` (ajuda de 13,5px em `muted-foreground`) e `DialogFieldError` (o `FieldError` `role="alert"` com `CircleAlert` de 15px e `danger-foreground`).
 - **Usa:** `FieldError`, `CircleAlert`.
-- **Histórico:** 2026-12-02 — criado no restyle do MVP de Turnos (M3), extraído do `NameForm layout="dialog"` sem mudar o desenho. 2026-12-02 — Restyle do MVP de Itens (M4): também no `ItemForm` e no `SelectField layout="dialog"` (o `DIALOG_INPUT_CLASS` vai no `selectClassName` do `NativeSelect surface`).
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Turnos (M3), extraído do `NameForm layout="dialog"` sem mudar o desenho. 2026-12-02 — Restyle do MVP de Itens (M4): também no `ItemForm` e no `SelectField layout="dialog"` (o `DIALOG_INPUT_CLASS` vai no `selectClassName` do `NativeSelect surface`). 2026-12-03 — Restyle do MVP da Equipe (N1): também no `InviteForm`, no `PersonForm` e no `RoleSectorFields`.
 
 ### ItemsAdmin
 - **Status:** ✏️ estendido (2026-12-02)
@@ -1119,52 +1083,44 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Histórico:** 2026-12-02 — criado no restyle do MVP de Itens (M4).
 
 ### TeamAdmin
-- **Status:** ✅ pronto (2026-11-21)
-- **Local:** `src/components/admin/team/TeamAdmin.tsx` (+ `roleOptions.ts`: `ROLE_LABELS`, `ROLE_OPTIONS`)
+- **Status:** ✏️ estendido (2026-12-03)
+- **Local:** `src/components/admin/team/TeamAdmin.tsx` (+ `roleOptions.ts`: `ROLE_LABELS`, `ROLE_OPTIONS`; `teamGrid.ts`)
 - **Propósito:** conteúdo de `/admin/equipe`: convidar, acompanhar convites pendentes e gerir as pessoas do sistema.
-- **Como funciona:** Server Component async; chama `requireAdmin()` e lê `listPeople` (`?pagina=`), `listPendingInvites` (`?convites=`) e `listActiveSectors`. Ordem na tela: `InviteForm`, "Convites pendentes" (só válidos, com `PendingInviteActions`) e "Pessoas". A própria conta mostra o selo "Você", o texto de ajuda e **só** o `PasswordResetLinkButton` ("Nova senha": é a única ação que vale para si mesmo e dá ao admin sem e-mail um caminho de recuperação); pessoa inativa fica esmaecida (`InactiveBadge`) com "Reativar"; setor inativo aparece como "(inativo)"; duas `Pagination` independentes (cada uma preserva o parâmetro da outra); estados vazios.
-- **Usa:** `AdminPageHeader`, `AdminListRow`, `EmptyState`, `Pagination`, `Badge`, `InviteForm`, `PendingInviteActions`, `PersonRowActions`, `PasswordResetLinkButton`.
-- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 9, só Pessoas); Tarefa 10 acrescenta convites. 2026-11-26 — Fase 6 (Tarefa 5): a linha da própria conta ganha o botão "Nova senha" (antes ficava sem botões).
+- **Como funciona:** Server Component async; chama `requireAdmin()` e lê `listPeople` (`?pagina=`), `listPendingInvites` (`?convites=`) e `listActiveSectors`. Monta o `PageHero` (voltar "Administração"; "Convidar pessoa" na `action` e, no celular, nos `children` como `hero-mobile`) e duas seções com `h2` em Satoshi 32 e o contador do total (não o da página): "Convites pendentes" (só válidos: grade `INVITE_GRID_CLASS` de `InviteCard`, 2 colunas com a área útil de 1000px ou mais e 1 abaixo; vazio no `CadastroEmpty`, sem botão) e "Pessoas" (`Card panel` com o cabeçalho `aria-hidden` PESSOA, PAPEL E SETOR, AÇÕES, só com a área útil de 1000px ou mais, e a `<ul>` de `PersonListRow`; nunca vazia, porque o próprio administrador está nela). A própria conta mostra o selo "Você", a nota de ajuda e **só** o `PasswordResetLinkButton` ("Nova senha": é a única ação que vale para si mesmo e dá ao admin sem e-mail um caminho de recuperação); pessoa inativa esmaecida com "Reativar"; setor inativo aparece como "(inativo)"; duas `Pagination` independentes (cada uma preserva o parâmetro da outra, `<nav>` com nomes distintos). O formulário de convite saiu da página e virou o modal do `InviteDialog`.
+- **Usa:** `PageHero`, `InviteDialog`, `InviteCard`, `PersonListRow`, `CadastroEmpty`, `Card` (`panel`), `Pagination`, `INVITE_GRID_CLASS`, `PEOPLE_COLUMNS_CLASS`.
+- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 9, só Pessoas); Tarefa 10 acrescenta convites. 2026-11-26 — Fase 6 (Tarefa 5): a linha da própria conta ganha o botão "Nova senha" (antes ficava sem botões). 2026-12-03 — Restyle do MVP da Equipe (N1): `PageHero`, cartões de convite e tabela de pessoas no lugar do `AdminPageHeader`, do `AdminListRow` e do cartão inline "Convidar pessoa" (todos saíram). Consultas (só ganham `sectorColor`), actions e as duas `Pagination` intactas.
 
 ### PersonForm
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-03)
 - **Local:** `src/components/admin/team/PersonForm.tsx`
-- **Propósito:** editar o papel e o setor de uma pessoa num só passo (diálogo "Editar pessoa").
-- **Como funciona:** `"use client"`; formulário controlado; `ChoiceGroup` "Papel" (Operador | Administrador) e `SelectField` "Setor" só para Operador (administrador mostra "Administradores veem todos os setores."); nunca em branco (setor atual ou o primeiro ativo); valida com o mesmo `updatePersonSchema` do servidor; erro de campo no campo, o resto no pé do formulário; trava o botão enquanto salva.
-- **Usa:** `ChoiceGroup`, `SelectField`, `useAdminAction`, `FieldError`, `Button`.
-- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 9).
+- **Propósito:** editar o papel e o setor de uma pessoa num só passo (modal "Editar pessoa").
+- **Como funciona:** `"use client"`; formulário controlado, o corpo do `CadastroDialog` "Editar pessoa": `RoleSectorFields` (Papel no `Segmented`, Operador | Administrador; Setor no `SelectField layout="dialog"` só para Operador; para Administrador, a nota "Administradores veem todos os setores.") e o botão "Salvar alterações" (`pill-lg`, largura inteira); nunca em branco (setor atual ou o primeiro ativo); valida com o mesmo `updatePersonSchema` do servidor; erro de campo no campo, o resto no pé do formulário (com ícone); trava o botão enquanto salva.
+- **Usa:** `RoleSectorFields`, `dialogField`, `useAdminAction`, `Button`.
+- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 9). 2026-12-03 — Restyle do MVP da Equipe (N1): vira o corpo do modal (campos de 52, botão `pill-lg`); o "Papel" deixa de ser `aria-pressed` e vira `radio`; mesmos campos, validação, mensagens e toasts.
 
 ### PersonRowActions
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-03)
 - **Local:** `src/components/admin/team/PersonRowActions.tsx`
 - **Propósito:** ações de uma linha de pessoa: editar, gerar link de nova senha, desativar (com confirmação) e reativar.
-- **Como funciona:** `"use client"`; `EditDialog` "Editar pessoa" com `PersonForm`; "Desativar" abre `ConfirmDialog` (texto: perde o acesso agora, sessões encerradas, histórico continua) e mostra a recusa do servidor dentro do diálogo; "Reativar" age direto e leva o erro para o toast. `aria-label` com o nome da pessoa em todos os botões. Fase 6: pessoa **ativa** ganha o `PasswordResetLinkButton` entre "Editar" e "Desativar" (a inativa não: o domínio recusaria).
-- **Usa:** `EditDialog`, `ConfirmDialog`, `PersonForm`, `PasswordResetLinkButton`, `useAdminAction`, `Button`.
-- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 9). 2026-11-26 — Fase 6 (Tarefa 5): botão "Nova senha".
+- **Como funciona:** `"use client"`; "Editar" (`accent`, `ROW_ACTION_CLASS`) abre o `CadastroDialog` "Editar pessoa" (descrição "{nome} · {e-mail}") com o `PersonForm`; fechar sem salvar descarta o digitado e o foco volta ao botão; "Desativar" (`accent` com `ROW_ACTION_DANGER_CLASS`) abre o `ConfirmDialog` (texto: perde o acesso agora, sessões encerradas, histórico continua) e mostra a recusa do servidor dentro do diálogo; "Reativar" (primário) age direto e leva o erro para o toast. `aria-label` com o nome da pessoa em todos os botões. A pessoa **ativa** ganha o `PasswordResetLinkButton` entre "Editar" e "Desativar" (a inativa não: o domínio recusaria).
+- **Usa:** `CadastroDialog`, `ConfirmDialog`, `PersonForm`, `PasswordResetLinkButton`, `ROW_ACTION_CLASS`, `ROW_ACTION_DANGER_CLASS`, `useAdminAction`, `Button`.
+- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 9). 2026-11-26 — Fase 6 (Tarefa 5): botão "Nova senha". 2026-12-03 — Restyle do MVP da Equipe (N1): o `EditDialog` sai e entra o `CadastroDialog` com o botão "Editar" próprio; os botões ganham o visual das ações de linha.
 
 ### PasswordResetLinkButton
-- **Status:** ✅ pronto (2026-11-26)
+- **Status:** ✏️ estendido (2026-12-03)
 - **Local:** `src/components/admin/team/PasswordResetLinkButton.tsx`
 - **Propósito:** o admin gerar o link de nova senha de uma pessoa (sem e-mail, D-F6-2) e mandá-lo como o convite, por cópia ou WhatsApp.
-- **Como funciona:** `"use client"`; botão "Nova senha" (`variant="outline"`, `size="sm"`, `aria-label` `Gerar link de nova senha para {nome}`, desabilitado enquanto a action roda). Um clique chama `createPasswordResetLinkAction({ userId })` por `useAdminAction` (o erro vira toast, nenhum diálogo abre). No sucesso abre um `Dialog` "Link de nova senha" (descrição = o nome) com o campo somente leitura `Link para copiar` (seleciona ao focar), o texto "Válido até {data e hora}, uma vez só…", "Copiar link" e "Compartilhar" (só com `navigator.share`, pelo `useShareLink`). Fechar o diálogo descarta o link: ele aparece uma vez só e gerar outro derruba o anterior.
-- **Usa:** `useAdminAction`, `useShareLink`, `Dialog*`, `Input`, `Button`, `formatDateTimeBR`.
-- **Histórico:** 2026-11-26 — criado na Fase 6 (Tarefa 5). 2026-12-02 — Solicitação completa refeita (Task 7, SF-E15): Copiar link e Compartilhar em `pill-dialog` (48), variantes de hoje; o corpo do diálogo com `min-w-0` para o link comprido não gerar rolagem horizontal.
+- **Como funciona:** `"use client"`; botão "Nova senha" (`accent`, `ROW_ACTION_CLASS`, `aria-label` `Gerar link de nova senha para {nome}`, desabilitado enquanto a action roda). Um clique chama `createPasswordResetLinkAction({ userId })` por `useAdminAction` (o erro vira toast, nenhum diálogo abre). No sucesso abre o `CadastroDialog` "Link de nova senha" (descrição = o nome) com o `LinkShareBlock` (campo `Link para copiar`, a nota "Válido até {data às hora}, uma vez só…", "Copiar link" e "Compartilhar"). O modal é `locked`: clicar fora e Esc não o fecham (o link aparece uma vez só); só o X. Fechar descarta o link e gerar outro derruba o anterior.
+- **Usa:** `useAdminAction`, `CadastroDialog`, `LinkShareBlock`, `ROW_ACTION_CLASS`, `Button`, `formatDateAtTimeBR`.
+- **Histórico:** 2026-11-26 — criado na Fase 6 (Tarefa 5). 2026-12-02 — Solicitação completa refeita (Task 7, SF-E15): Copiar link e Compartilhar em `pill-dialog` (48), variantes de hoje; o corpo do diálogo com `min-w-0` para o link comprido não gerar rolagem horizontal. 2026-12-03 — Restyle do MVP da Equipe (N1): o `Dialog` solto vira o `CadastroDialog` `locked`, com o `LinkShareBlock`; a validade passa a "dd/mm/aaaa às HH:MM" (`formatDateAtTimeBR`).
 
 ### InviteForm
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-03)
 - **Local:** `src/components/admin/team/InviteForm.tsx`
-- **Propósito:** gerar convite de entrada (operador ou administrador) em `/admin/equipe`.
-- **Como funciona:** `"use client"`; cartão com o título "Convidar pessoa" (`h2`); formulário controlado e nunca em branco (papel Operador, setor = primeiro ativo, nome de referência opcional); `ChoiceGroup` "Papel", `SelectField` "Setor" só para Operador; valida com `createInviteSchema`; erro de campo no campo, o resto no pé; sem setor ativo e papel Operador mostra o aviso e o link "Ir para Setores" no lugar do botão; no sucesso troca o formulário por `InviteLinkCard`; "Gerar outro convite" limpa só o nome (mantém papel e setor) e devolve o foco ao campo "Nome de referência (opcional)".
-- **Usa:** `Card`, `Field*`, `Input`, `ChoiceGroup`, `SelectField`, `InviteLinkCard`, `useAdminAction`, `buttonVariants`.
-- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 10). 2026-11-24 — Fase 4 (Tarefa 3, P29): título em `h2` e foco devolvido ao campo depois de "Gerar outro convite".
-
-### InviteLinkCard
-- **Status:** ✅ pronto (2026-11-21)
-- **Local:** `src/components/admin/team/InviteLinkCard.tsx`
-- **Propósito:** mostrar o link do convite **uma vez** (só o hash fica no banco) para copiar ou compartilhar.
-- **Como funciona:** `"use client"`; campo somente leitura "Link do convite" (seleciona ao focar); "Copiar link" usa `navigator.clipboard` e avisa por toast (falha ou contexto sem clipboard = toast com instrução de copiar à mão); "Compartilhar" só aparece se `navigator.share` existir (detectado depois de montar, sem divergir do HTML do servidor), `AbortError` é silencioso e qualquer outra falha cai em copiar; mostra a validade em horário de Brasília e o aviso de que o link não volta; "Gerar outro convite" chama `onReset`; ao montar, o foco vai ao título "Convite gerado" (`h3`, `tabIndex={-1}`).
-- **Usa:** `Button`, `Input`, `useShareLink`, `formatDateTimeBR`.
-- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 10). 2026-11-24 — Fase 4 (Tarefa 3, P29): foco no título ao montar. 2026-11-26 — Fase 6 (Tarefa 5): copiar e compartilhar passaram para o `useShareLink` (refatoração, o comportamento e o teste não mudaram).
+- **Propósito:** o corpo do modal "Convidar pessoa", nas duas fases (o formulário e o link gerado), em `/admin/equipe`.
+- **Como funciona:** `"use client"`; props `{ sectors, created, onCreated, onReset, onPendingChange? }` (o `created` é do `InviteDialog`, porque o título do modal muda com a fase). Fase 1: formulário controlado e nunca em branco (papel Operador, setor = primeiro ativo, "Nome de referência (opcional)" com o placeholder "Ex.: Eva, turno da noite" e a ajuda "Só para você reconhecer o convite na lista."); `RoleSectorFields`; valida com `createInviteSchema`; erro de campo no campo, o resto no pé; sem setor ativo e papel Operador mostra o aviso e o link "Ir para Setores" no lugar do botão; "Gerar convite" (`pill-lg`, largura inteira). Fase 2 (com `created`): o resumo "Operador · Carga · Eva" (chip com a bolinha do setor), o `LinkShareBlock` (campo "Link do convite", validade, "Copiar link", "Compartilhar") e "Gerar outro convite", que limpa só o nome (mantém papel e setor) e devolve o foco ao campo do nome; ao gerar, o foco vai ao "Copiar link". O estado do formulário sobrevive à fase do link.
+- **Usa:** `RoleSectorFields`, `LinkShareBlock`, `dialogField`, `Field*`, `Input`, `useAdminAction`, `buttonVariants`.
+- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 10). 2026-11-24 — Fase 4 (Tarefa 3, P29): título em `h2` e foco devolvido ao campo depois de "Gerar outro convite". 2026-12-03 — Restyle do MVP da Equipe (N1): sai do cartão inline da página e vira o corpo do modal do `InviteDialog`, que guarda o `created`; o link passa a vir do `LinkShareBlock` (o `InviteLinkCard` saiu) e o foco vai ao "Copiar link" (antes, ao título "Convite gerado"). O "Papel" deixa de ser `aria-pressed` e vira `radio`. 2026-12-03 — Acabamento da revisão do PR 2 (F2): prop opcional `onPendingChange(pending)` (avisa o envio em andamento e `false` ao desmontar), para o `InviteDialog` travar o modal enquanto espera o servidor.
 
 ### useShareLink
 - **Status:** ✅ pronto (2026-11-26)
@@ -1172,15 +1128,103 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Propósito:** copiar e compartilhar um link que aparece uma vez só (convite e, a partir da Tarefa 5 da Fase 6, nova senha), sem repetir a lógica em cada cartão.
 - **Como funciona:** `"use client"`; `useShareLink({ url, shareTitle, shareText })` devolve `{ canShare, copy, share }`. `canShare` é falso no servidor e antes de montar e só vira `true` num `useEffect` quando `navigator.share` existe (o HTML do servidor não diverge do cliente). `copy` usa `navigator.clipboard.writeText` e avisa por toast (`Link copiado.`; falha ou contexto sem clipboard = `Não foi possível copiar. Selecione o link e copie.`). `share` chama `navigator.share({ title, text, url })`; `AbortError` (fechar a folha) é silencioso e qualquer outra falha cai em `copy`.
 - **Usa:** `sonner`.
-- **Histórico:** 2026-11-26 — extraído do `InviteLinkCard` na Fase 6 (Tarefa 5, commit de refatoração).
+- **Histórico:** 2026-11-26 — extraído do `InviteLinkCard` na Fase 6 (Tarefa 5, commit de refatoração). 2026-12-03 — Restyle do MVP da Equipe (N1): quem o usa agora é o `LinkShareBlock` (convite e nova senha); a API não mudou.
 
 ### PendingInviteActions
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-03)
 - **Local:** `src/components/admin/team/PendingInviteActions.tsx`
 - **Propósito:** cancelar um convite pendente na lista da Equipe.
-- **Como funciona:** `"use client"`; botão "Cancelar convite" (`aria-label` `Cancelar convite {nome ou "sem nome"}`) abre `ConfirmDialog` ("O link deixa de funcionar. Não dá para desfazer."); sucesso = toast "Convite cancelado." e diálogo fechado; recusa (convite que já não está pendente) aparece no diálogo, que fica aberto.
-- **Usa:** `ConfirmDialog`, `useAdminAction`, `Button`.
-- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 10).
+- **Como funciona:** `"use client"`; botão "Cancelar convite" (`accent` com `ROW_ACTION_DANGER_CLASS`, `ROW_ACTION_CLASS`, `aria-label` `Cancelar convite {nome ou "sem nome"}`) abre `ConfirmDialog` ("O link deixa de funcionar. Não dá para desfazer."); sucesso = toast "Convite cancelado." e diálogo fechado; recusa (convite que já não está pendente) aparece no diálogo, que fica aberto.
+- **Usa:** `ConfirmDialog`, `useAdminAction`, `Button`, `ROW_ACTION_CLASS`, `ROW_ACTION_DANGER_CLASS`.
+- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 10). 2026-12-03 — Restyle do MVP da Equipe (N1): o botão ganha o visual das ações de linha; a confirmação e os textos não mudam.
+
+### InviteDialog
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/admin/team/InviteDialog.tsx` (client)
+- **Propósito:** o "Convidar pessoa" do cabeçalho da Equipe e o modal de duas fases dele (o formulário e o link gerado).
+- **Como funciona:** `trigger?: CadastroTrigger` (`"hero"` na `action` do `PageHero`, `"hero-mobile"` nos `children`). `CadastroCreateDialog` com o botão `UserPlus` "Convidar pessoa" e o título que muda com a fase ("Convidar pessoa", depois "Convite gerado"); guarda o `created` e o passa ao `InviteForm`; volta ao formulário a cada abertura (e não ao fechar, para a saída do modal não piscar o formulário). Com o link na tela, e também enquanto o "Gerar convite" espera o servidor (`pending`, avisado pelo `InviteForm`), o modal é `locked`: clicar fora e Esc não o fecham, porque o link aparece uma vez só (desvio consciente do protótipo, que fecha); só o X e o "Gerar outro convite". Cliente próprio porque o `children(close)` do modal é uma função e não atravessa a fronteira a partir do `TeamAdmin`.
+- **Usa:** `CadastroCreateDialog`, `InviteForm`, `UserPlus`.
+- **Histórico:** 2026-12-03 — criado no restyle do MVP da Equipe (N1), no lugar do cartão "Convidar pessoa" inline. 2026-12-03 — Acabamento da revisão do PR 2 (F2): o modal também fica `locked` enquanto o envio está pendente (o convite já pode existir no servidor, e fechar perderia o link); se o servidor recusar, volta a fechar por clique fora e Esc.
+
+### LinkShareBlock
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/admin/team/LinkShareBlock.tsx` (client)
+- **Propósito:** mostrar um link que aparece uma vez só (o do convite e o da nova senha) para copiar ou compartilhar, dentro de um modal.
+- **Como funciona:** props `{ url, fieldLabel, note, shareTitle, shareText, autoFocusCopy?, children? }`. O campo somente leitura (bloco `accent` de 60px, raio 18, Geist Mono, seleciona tudo ao focar; `aria-label` = `fieldLabel`: "Link do convite" ou "Link para copiar") com o botão de ícone de 44px "Copiar o link" (tooltip "Copiar"; o nome difere do "Copiar link" do texto para este continuar único na tela); a nota; "Copiar link" (primário, `pill-md`) e "Compartilhar" (`accent`, só com `navigator.share`, detectado depois de montar pelo `useShareLink`); `children` entram depois ("Gerar outro convite"). `autoFocusCopy` leva o foco ao "Copiar link" ao montar (o convite troca o formulário, que tinha o foco, por este bloco).
+- **Usa:** `useShareLink`, `Input`, `Button`, `Tooltip*`, `Copy`.
+- **Histórico:** 2026-12-03 — criado no restyle do MVP da Equipe (N1), unificando o `InviteLinkCard` e o corpo do diálogo do link de nova senha (os dois saíram); copiar, compartilhar e os avisos de falha são os de antes.
+
+### RoleSectorFields
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/admin/team/RoleSectorFields.tsx` (client)
+- **Propósito:** o "Papel" e o "Setor" dos dois modais da Equipe (convidar e editar pessoa), com os mesmos controles.
+- **Como funciona:** props `{ role, onRoleChange, sectors, sectorId, onSectorChange, sectorError?, disabled?, noSectorSlot? }`. O Papel no `Segmented` (`mode="radio"`, `className="h-13 w-full bg-accent"`, como o "Tipo" do item; Operador primeiro; nunca fica sem marcado); o Setor no `SelectField layout="dialog"` só para Operador; para Administrador, a nota "Administradores veem todos os setores." (bloco `accent` com `Info`). `noSectorSlot` aparece no lugar do Setor quando o papel é Operador e não há setor ativo (o convite explica e leva a Setores); sem ele o select aparece vazio e o formulário recusa ao enviar (a edição). `sectorId` já chega resolvido por quem chama.
+- **Usa:** `Segmented`, `SelectField`, `dialogField`, `Info`.
+- **Histórico:** 2026-12-03 — criado no restyle do MVP da Equipe (N1), no lugar do `ChoiceGroup` e do `SelectField` que o `InviteForm` e o `PersonForm` repetiam.
+
+### InviteCard
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/admin/team/InviteCard.tsx` (server-safe)
+- **Propósito:** o cartão de um convite pendente na Equipe.
+- **Como funciona:** `<li>` (`bg-card`, raio 26, padding `18 18 18 20`, `flex-wrap`): ícone redondo de 44 em `info`/`info-foreground` com `Mail`; o nome de referência (16/600) ou "Sem nome de referência" em `muted-foreground`; o chip do papel (24px, `accent`, Geist Mono 11: "Operador · {setor}" com a bolinha da cor do setor, ou "Administrador"); "Válido até {dd/mm/aaaa às HH:MM} · Convidado por {nome}" (13,5px; "Convidado pelo sistema" sem convidante); e o `PendingInviteActions`, que no celular desce para baixo do texto. Vem numa `<ul>` com `INVITE_GRID_CLASS`.
+- **Usa:** `PendingInviteActions`, `formatDateAtTimeBR`, `SECTOR_COLOR_BG`, `Mail`.
+- **Histórico:** 2026-12-03 — criado no restyle do MVP da Equipe (N1), no lugar do `AdminListRow` dos convites.
+
+### PersonListRow
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/admin/team/PersonListRow.tsx` (server-safe)
+- **Propósito:** a linha de uma pessoa na tabela da Equipe.
+- **Como funciona:** props `{ person, isSelf, sectors }`; `<li>` em grade (`PEOPLE_COLUMNS_CLASS`): PESSOA (`UserAvatar` de 44 com a inclinação de `avatarTilt(id)`, nome 16/600, e-mail 13,5 com reticências, selos "Você" em `primary` e `InactiveBadge`), PAPEL E SETOR (chip do papel de 26, Geist Mono 11,5; o setor com a bolinha de 9px na cor dele, com "(inativo)" se o setor foi desativado, ou "Todos os setores" para o administrador) e AÇÕES (`PersonRowActions`; a própria conta mostra só o `PasswordResetLinkButton` e a nota "Peça a outro administrador para mudar a sua conta."). Com a área útil de 1000px ou mais são três colunas (ações em 300px fixos, à direita); abaixo, a linha empilha e o papel e as ações ficam recuados 58 (`PERSON_INDENT_CLASS`). Inativa: avatar em cinza a 50%; nome, papel e setor em `muted-foreground`, sem opacidade (o contraste fica).
+- **Usa:** `UserAvatar`, `InactiveBadge`, `Badge`, `PersonRowActions`, `PasswordResetLinkButton`, `avatarTilt`, `avatarUrl`, `SECTOR_COLOR_BG`.
+- **Histórico:** 2026-12-03 — criado no restyle do MVP da Equipe (N1), no lugar do `AdminListRow` das pessoas.
+
+### TeamSkeleton
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/admin/team/TeamSkeleton.tsx` (server-safe)
+- **Propósito:** o esqueleto de `/admin/equipe`, com a grade da tela real.
+- **Como funciona:** `CadastroHeroSkeleton`, dois títulos de seção com o contador, a grade de dois cartões de convite (`INVITE_GRID_CLASS`) e o `Card panel` com quatro linhas de pessoa na mesma `PEOPLE_COLUMNS_CLASS`; as duas listas são `aria-busy` com nomes próprios ("Carregando convites", "Carregando pessoas"). Sem título nem botão: o `h1` só vem depois do portão.
+- **Usa:** `CadastroHeroSkeleton`, `Card`, `Skeleton`, `teamGrid`.
+- **Histórico:** 2026-12-03 — criado no restyle do MVP da Equipe (N1), no lugar do `AdminListSkeleton` da página.
+
+### teamGrid
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/admin/team/teamGrid.ts` (`INVITE_GRID_CLASS`, `PEOPLE_COLUMNS_CLASS`, `PERSON_INDENT_CLASS`)
+- **Propósito:** as grades da Equipe num lugar só, para a linha, o cabeçalho e o esqueleto não divergirem.
+- **Como funciona:** com a área útil (`@container/main`) de 1000px ou mais, os convites ficam em 2 colunas (gap 12) e a tabela de pessoas em `minmax(0,1.5fr) minmax(0,1fr) 300px` (gap 20; a coluna das ações é fixa para o papel e o setor alinharem de uma linha para a outra); abaixo, 1 coluna de convites e a linha de pessoa empilhada, com o papel e as ações recuados 58 (o avatar de 44 mais o gap de 14).
+- **Usa:** container query `@container/main`.
+- **Histórico:** 2026-12-03 — criado no restyle do MVP da Equipe (N1).
+
+### AdminHubCard
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/admin/hub/AdminHubCard.tsx` (server-safe)
+- **Propósito:** o cartão de um cadastro no hub de `/admin` (`AdminOverview`): o cartão inteiro é o link para a tela.
+- **Como funciona:** props `{ href, title, description, icon, count, unit, nameSuffix?, tag?, inverted?, wide?, children? }`; renderiza um `<li>` (a grade é a `<ul aria-label="Cadastros">` de quem usa) com o `Link` como o próprio cartão (o mesmo desenho do `StatLink`: `bg-card`, hover `bg-accent` opaco de 150ms, `motion-reduce:transition-none`; foco por anel com `outline-solid`). Raio 30, padding 24, coluna com gap 28, `min-height` 230 (sem mínimo no celular). Nome acessível `{title}: {count} {unit}` (com `, {nameSuffix}` quando há: "Equipe: 6 pessoas ativas, 2 convites pendentes"); a descrição e o selo de estado vão em `aria-describedby`, porque o `aria-label` esconde o conteúdo de dentro. Topo: o ícone de 20 num círculo de 48 em `accent` e, à direita, a seta `ArrowUpRight` a 55% ou, com `tag`, o selo de estado (28px, Geist Mono 11,5, `.04em`, caixa alta só visual, `accent`/`muted-foreground`). Base (`mt-auto`, `flex-wrap`): o número em Satoshi 900 52 com `tabular-nums` e a unidade a 70% (15px), o `h2` do título (Satoshi 900 24) e a descrição (14,5 a 72%); o `children` fica à direita e desce para baixo do texto no celular. `inverted` (o "Comece aqui" do primeiro acesso): fundo `primary`, texto `primary-foreground`, ícone sobre `primary-foreground/15`, selo `background`/`foreground` e nenhum hover. `wide` = `HUB_WIDE_CLASS` (2 colunas).
+- **Usa:** `next/link`, `lucide-react`, `hubGrid`, tokens `card`, `accent`, `primary`, `background`, `muted-foreground`.
+- **Histórico:** 2026-12-03 — criado no restyle do MVP do hub da Administração (N2), no lugar do `Card` em link da `AdminOverview`. O hover opaco em `accent` (P83) continua; o guarda `themeContrast.test.ts` agora lê as classes deste `<a>` renderizado (antes lia o código da `AdminOverview`).
+
+### AdminHubAsides
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/admin/hub/AdminHubAsides.tsx` (server-safe; exporta `HubTeamAside` e `HubSectorDots`)
+- **Propósito:** o lado direito da base de dois cartões do hub de `/admin`, como `children` do `AdminHubCard`.
+- **Como funciona:** `HubTeamAside({ personIds, pendingInvites })` (Equipe): a pilha de até 6 avatares (`HUB_TEAM_AVATARS`) de 40 por `AvatarStack` com `overlap={10}`, cada um com `avatarUrl(id)` e a inclinação de `avatarTilt(id)` (a mesma da linha de pessoa da Equipe) e, abaixo, o selo `Badge` `info` `xl` de 30px com `Mail` e "N convite(s) pendente(s)", que só existe com N > 0; alinhado à direita, sem nada se não há pessoas nem convites. `HubSectorDots({ colors })` (Setores): uma bolinha de 14 por setor ativo (`SECTOR_COLOR_BG`, gap 6), com anel de 2 na cor do cartão (`ring-card`, que vira `ring-accent` no hover do grupo `hub`); decorativo (`aria-hidden`), nada sem setores. As duas são decorativas: o que dizem já está no nome acessível do cartão.
+- **Usa:** `AvatarStack`, `Badge`, `avatarUrl`, `avatarTilt`, `pluralize`, `SECTOR_COLOR_BG`, `HUB_TEAM_AVATARS` (`features/admin/hubLimits.ts`, sem `server-only`; a consulta `hub.ts` o importa de lá).
+- **Histórico:** 2026-12-03 — criado no restyle do MVP do hub da Administração (N2).
+
+### AdminHubSkeleton
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/admin/hub/AdminHubSkeleton.tsx` (server-safe)
+- **Propósito:** o esqueleto de `/admin`, com a grade da tela real.
+- **Como funciona:** o hero sem voltar (`pt-7`, `pb-11`; 12 e 32 no celular; `h1` de 68, 57 com a área útil abaixo de 900 e 42 no celular) e a `<ul aria-busy aria-label="Carregando cadastros">` com os cinco cartões na `HUB_GRID_CLASS` (o da Equipe com `HUB_WIDE_CLASS`): círculo de 48, número, título e descrição. Sem título nem link: o `h1` só vem depois do portão.
+- **Usa:** `Skeleton`, `hubGrid`.
+- **Histórico:** 2026-12-03 — criado no restyle do MVP do hub da Administração (N2), no lugar do `PageSkeleton` da página.
+
+### hubGrid
+- **Status:** ✅ pronto (2026-12-03)
+- **Local:** `src/components/admin/hub/hubGrid.ts` (`HUB_GRID_CLASS`, `HUB_WIDE_CLASS`)
+- **Propósito:** a grade do hub de `/admin` num lugar só, para o cartão e o esqueleto não divergirem.
+- **Como funciona:** 1 coluna no celular (abaixo de 860), 2 de 860 até a área útil (`@container/main`, que inclui o padding) de 1059px e 3 com 1060px ou mais, gap 16; `HUB_WIDE_CLASS` (`md:col-span-2`) faz a Equipe ocupar 2 colunas (a linha toda na grade de 2).
+- **Usa:** container query `@container/main`.
+- **Histórico:** 2026-12-03 — criado no restyle do MVP do hub da Administração (N2).
 
 ### Passagem de turno — `src/components/passagens/*` (Fase 3)
 

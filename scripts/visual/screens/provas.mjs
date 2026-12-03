@@ -2,8 +2,9 @@
 // os hovers que antes sumiam dentro de cartão (bg-muted = card). Sem cópia do protótipo (proto: null):
 // rodam no interact.mjs e no probe.mjs --app-only. Alvos escolhidos lendo as telas:
 // - falha-de-rede: o "Agora não" do cartão "Convide sua equipe" (InviteTeamCard, uma Server Action);
-// - hover-outline-em-cartao: o "Editar" (Button outline do EditDialog) de uma linha de destino, que é
-//   um cartão (AdminListRow, bg-card), em /admin/destinos;
+// - hover-outline-em-cartao: o "Editar" (Button accent do DestinationRowActions; o nome do estado vem do
+//   outline que ele tinha antes) de uma linha de destino, dentro do Card panel (bg-card) do
+//   DestinationsAdmin, em /admin/destinos;
 // - hover-ghost-em-cartao: o ↗ "Abrir página completa" (buttonVariants ghost) de um cartão do Quadro
 //   (RequestCard, bg-card);
 // - hover-statlink: o número "Abertas agora" do Dashboard (StatLink).

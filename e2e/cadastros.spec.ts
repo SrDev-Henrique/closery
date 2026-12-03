@@ -235,6 +235,8 @@ test("(b) convite de operador para o setor novo: ele se cadastra e a Equipe most
 
   await page.goto("/admin/equipe");
   await expect(page.getByRole("heading", { name: "Equipe" })).toBeVisible();
+  // O formulário saiu da página e virou o modal "Convidar pessoa".
+  await page.getByRole("button", { name: "Convidar pessoa" }).click();
   await page.getByLabel("Nome de referência (opcional)").fill("Davi da ULD");
   // Papel já vem em Operador; o setor é escolhido pelo nome, não pelo id.
   await page.getByLabel("Setor", { exact: true }).selectOption({
@@ -411,7 +413,7 @@ test("(f) setor com operador ativo não se desativa e mostra o motivo", async ({
   ).toBeVisible();
 });
 
-test("(g) o EditDialog leva a casca nova: 480 no desktop, preso embaixo no celular com a janela baixa, X com tooltip 'Fechar' e os nomes de hoje", async ({
+test("(g) o diálogo de editar (CadastroDialog) leva a casca nova: 480 no desktop, preso embaixo no celular com a janela baixa, X com tooltip 'Fechar' e os nomes de hoje", async ({
   page,
 }) => {
   await registerAdmin(page, "Ana Teste", uniqueEmail());

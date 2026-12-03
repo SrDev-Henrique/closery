@@ -39,6 +39,7 @@ function person(overrides: Partial<PersonRow> = {}): PersonRow {
     role: "operator",
     sectorId: SECTOR_A.id,
     sectorName: SECTOR_A.name,
+    sectorColor: SECTOR_A.color,
     sectorActive: true,
     active: true,
     ...overrides,
@@ -69,13 +70,10 @@ describe("PersonForm", () => {
   it("começa com o papel e o setor atuais, nunca em branco", () => {
     setup();
 
-    expect(screen.getByRole("button", { name: "Operador" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("radio", { name: "Operador" })).toBeChecked();
     expect(
-      screen.getByRole("button", { name: "Administrador" }),
-    ).toHaveAttribute("aria-pressed", "false");
+      screen.getByRole("radio", { name: "Administrador" }),
+    ).not.toBeChecked();
     expect(screen.getByLabelText("Setor")).toHaveValue(SECTOR_A.id);
     expect(
       screen.getByRole("button", { name: "Salvar alterações" }),
@@ -114,7 +112,7 @@ describe("PersonForm", () => {
   it("virar Administrador esconde o setor, explica e envia setor nulo", async () => {
     const { user } = setup();
 
-    await user.click(screen.getByRole("button", { name: "Administrador" }));
+    await user.click(screen.getByRole("radio", { name: "Administrador" }));
 
     expect(screen.queryByLabelText("Setor")).not.toBeInTheDocument();
     expect(
@@ -137,11 +135,12 @@ describe("PersonForm", () => {
         role: "admin",
         sectorId: null,
         sectorName: null,
+        sectorColor: null,
         sectorActive: null,
       }),
     });
 
-    await user.click(screen.getByRole("button", { name: "Operador" }));
+    await user.click(screen.getByRole("radio", { name: "Operador" }));
 
     expect(screen.getByLabelText("Setor")).toHaveValue(SECTOR_A.id);
   });
@@ -156,12 +155,9 @@ describe("PersonForm", () => {
   it("clicar no papel já escolhido não o desmarca", async () => {
     const { user } = setup();
 
-    await user.click(screen.getByRole("button", { name: "Operador" }));
+    await user.click(screen.getByRole("radio", { name: "Operador" }));
 
-    expect(screen.getByRole("button", { name: "Operador" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("radio", { name: "Operador" })).toBeChecked();
   });
 
   it("operador sem nenhum setor ativo: recusa no cliente e não chama a action", async () => {
@@ -223,11 +219,12 @@ describe("PersonForm", () => {
         role: "admin",
         sectorId: null,
         sectorName: null,
+        sectorColor: null,
         sectorActive: null,
       }),
     });
 
-    await user.click(screen.getByRole("button", { name: "Operador" }));
+    await user.click(screen.getByRole("radio", { name: "Operador" }));
     await user.click(screen.getByRole("button", { name: "Salvar alterações" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(

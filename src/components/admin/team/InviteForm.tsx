@@ -4,27 +4,36 @@ import Link from "next/link";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 
 import { createInviteAction } from "@/app/(app)/admin/equipe/actions";
-import { ChoiceGroup } from "@/components/admin/ChoiceGroup";
-import { SelectField } from "@/components/admin/SelectField";
+import {
+  DIALOG_FIELD_CLASS,
+  DIALOG_HINT_CLASS,
+  DIALOG_INPUT_CLASS,
+  DIALOG_LABEL_CLASS,
+  DialogFieldError,
+} from "@/components/admin/dialogField";
 import { useAdminAction } from "@/components/admin/useAdminAction";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { FieldErrors } from "@/features/admin/result";
 import { createInviteSchema, firstFieldErrors } from "@/features/admin/schemas";
 import type { SectorChoice } from "@/features/admin/sectors";
+import { formatDateAtTimeBR } from "@/features/handovers/saoPaulo";
+import { SECTOR_COLOR_BG, type SectorColor } from "@/features/sectors/colors";
 import type { Role } from "@/lib/roles";
-import { InviteLinkCard } from "./InviteLinkCard";
-import { ROLE_OPTIONS } from "./roleOptions";
+import { cn } from "@/lib/utils";
+import { LinkShareBlock } from "./LinkShareBlock";
+import { RoleSectorFields } from "./RoleSectorFields";
+import { ROLE_LABELS } from "./roleOptions";
 
-type CreatedInvite = { url: string; expiresAt: Date };
+// O convite recém-gerado: o link (que só aparece agora), a validade e o resumo do que foi pedido ("Operador ·
+// Carga · Eva"), com a cor do setor para a bolinha do resumo.
+export type CreatedInvite = {
+  url: string;
+  expiresAt: Date;
+  summary: string;
+  sectorColor: SectorColor | null;
+};
 
 const RENDERED_FIELDS = ["inviteeLabel", "sectorId"] as const;
 
@@ -32,18 +41,39 @@ function hasRenderedFieldError(errors: FieldErrors | undefined): boolean {
   return RENDERED_FIELDS.some((field) => Boolean(errors?.[field]));
 }
 
-export function InviteForm({ sectors }: { sectors: readonly SectorChoice[] }) {
+// O corpo do modal "Convidar pessoa", nas duas fases: o formulário (nome de referência opcional, papel e setor) e,
+// depois de gerar, o link para copiar ou compartilhar. Quem guarda o `created` é o `InviteDialog`, porque o título
+// do modal muda com a fase; o resto do estado (nome, papel, setor, erros) é daqui e sobrevive à fase do link, então
+// "Gerar outro convite" limpa só o nome e mantém papel e setor. Nunca em branco: papel Operador e o primeiro setor.
+// `onPendingChange` avisa o `InviteDialog` do envio em andamento: entre o clique e a resposta o convite já pode
+// existir no servidor, então o modal não pode fechar por clique fora ou Esc (o link se perderia). Ao desmontar
+// (o X fecha o modal no meio do envio) avisa `false`, para a próxima abertura não nascer travada.
+export function InviteForm({
+  sectors,
+  created,
+  onCreated,
+  onReset,
+  onPendingChange,
+}: {
+  sectors: readonly SectorChoice[];
+  created: CreatedInvite | null;
+  onCreated: (invite: CreatedInvite) => void;
+  onReset: () => void;
+  onPendingChange?: (pending: boolean) => void;
+}) {
   const uid = useId();
   const { pending, run } = useAdminAction();
-  // Nunca em branco: papel Operador (o mais comum) e o primeiro setor ativo.
+  useEffect(() => {
+    onPendingChange?.(pending);
+  }, [pending, onPendingChange]);
+  useEffect(() => () => onPendingChange?.(false), [onPendingChange]);
   const [label, setLabel] = useState("");
   const [role, setRole] = useState<Role>("operator");
   const [sectorId, setSectorId] = useState(sectors[0]?.id ?? "");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
-  const [created, setCreated] = useState<CreatedInvite | null>(null);
   // Depois de "Gerar outro convite" o campo volta a existir: o foco volta a ele
-  // (o foco estava no cartão do link, que acabou de sumir).
+  // (o foco estava no bloco do link, que acabou de sumir).
   const labelRef = useRef<HTMLInputElement>(null);
   const [refocusLabel, setRefocusLabel] = useState(false);
   useEffect(() => {
@@ -55,9 +85,9 @@ export function InviteForm({ sectors }: { sectors: readonly SectorChoice[] }) {
 
   // O setor guardado pode ter saído da lista (desativado, ou a lista chegou
   // depois): o select mostra o primeiro, então é ele que vale e que se envia.
-  const effectiveSectorId = sectors.some((sector) => sector.id === sectorId)
-    ? sectorId
-    : (sectors[0]?.id ?? "");
+  const chosenSector = sectors.find((sector) => sector.id === sectorId);
+  const effectiveSector = chosenSector ?? sectors[0];
+  const effectiveSectorId = effectiveSector?.id ?? "";
   const needsSector = role === "operator";
   const noSector = needsSector && sectors.length === 0;
 
@@ -84,7 +114,15 @@ export function InviteForm({ sectors }: { sectors: readonly SectorChoice[] }) {
       showError: false,
     });
     if (result.ok) {
-      setCreated({ url: result.url, expiresAt: result.expiresAt });
+      const sector = needsSector ? effectiveSector : undefined;
+      onCreated({
+        url: result.url,
+        expiresAt: result.expiresAt,
+        summary: [ROLE_LABELS[role], sector?.name, label.trim() || undefined]
+          .filter(Boolean)
+          .join(" · "),
+        sectorColor: sector?.color ?? null,
+      });
       return;
     }
     setFieldErrors(result.fieldErrors ?? {});
@@ -95,103 +133,124 @@ export function InviteForm({ sectors }: { sectors: readonly SectorChoice[] }) {
   }
 
   function handleReset() {
-    setCreated(null);
     setRefocusLabel(true);
     setLabel("");
     setFieldErrors({});
     setFormError(null);
+    onReset();
   }
 
+  if (created) {
+    return (
+      <div className="flex min-w-0 flex-col gap-4">
+        <p className="inline-flex h-[30px] w-fit max-w-full min-w-0 items-center gap-2 rounded-full bg-accent px-3 font-mono text-xs leading-[normal] font-medium">
+          {created.sectorColor && (
+            <span
+              aria-hidden="true"
+              className={cn(
+                "size-[7px] flex-none rounded-full",
+                SECTOR_COLOR_BG[created.sectorColor],
+              )}
+            />
+          )}
+          <span className="min-w-0 truncate">{created.summary}</span>
+        </p>
+        <LinkShareBlock
+          url={created.url}
+          fieldLabel="Link do convite"
+          note={`Válido até ${formatDateAtTimeBR(created.expiresAt)}. O link aparece só agora: se perder, cancele o convite e gere outro.`}
+          shareTitle="Convite para o Closery"
+          shareText="Você foi convidado para o Closery."
+          autoFocusCopy
+        >
+          <Button
+            type="button"
+            variant="outline"
+            size="pill-md"
+            className="w-full border"
+            onClick={handleReset}
+          >
+            Gerar outro convite
+          </Button>
+        </LinkShareBlock>
+      </div>
+    );
+  }
+
+  const labelError = fieldErrors.inviteeLabel;
+  const hintId = `${uid}-label-hint`;
+  const errorId = `${uid}-label-error`;
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h2>Convidar pessoa</h2>
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {created ? (
-          <InviteLinkCard
-            url={created.url}
-            expiresAt={created.expiresAt}
-            onReset={handleReset}
-          />
-        ) : (
-          <form onSubmit={handleSubmit} noValidate>
-            <FieldGroup>
-              <Field data-invalid={fieldErrors.inviteeLabel ? true : undefined}>
-                <FieldLabel htmlFor={`${uid}-label`}>
-                  Nome de referência (opcional)
-                </FieldLabel>
-                <Input
-                  id={`${uid}-label`}
-                  ref={labelRef}
-                  value={label}
-                  disabled={pending}
-                  autoComplete="off"
-                  aria-invalid={fieldErrors.inviteeLabel ? true : undefined}
-                  aria-describedby={
-                    fieldErrors.inviteeLabel ? `${uid}-label-error` : undefined
-                  }
-                  onChange={(event) => setLabel(event.target.value)}
-                />
-                <FieldDescription>
-                  Só para você reconhecer o convite na lista.
-                </FieldDescription>
-                {fieldErrors.inviteeLabel && (
-                  <FieldError id={`${uid}-label-error`}>
-                    {fieldErrors.inviteeLabel}
-                  </FieldError>
-                )}
-              </Field>
-
-              <ChoiceGroup
-                legend="Papel"
-                value={role}
-                onValueChange={setRole}
-                options={ROLE_OPTIONS}
-                disabled={pending}
-              />
-
-              {needsSector && !noSector && (
-                <SelectField
-                  label="Setor"
-                  value={effectiveSectorId}
-                  onValueChange={setSectorId}
-                  options={sectors.map((sector) => ({
-                    value: sector.id,
-                    label: sector.name,
-                  }))}
-                  error={fieldErrors.sectorId}
-                  disabled={pending}
-                />
-              )}
-
-              {noSector && (
-                <div className="flex flex-col items-start gap-2">
-                  <p className="text-sm text-muted-foreground">
-                    Cadastre um setor antes de convidar um operador.
-                  </p>
-                  <Link
-                    href="/admin/setores"
-                    className={buttonVariants({ variant: "outline" })}
-                  >
-                    Ir para Setores
-                  </Link>
-                </div>
-              )}
-
-              {formError && <FieldError>{formError}</FieldError>}
-
-              {!noSector && (
-                <Button type="submit" size="lg" disabled={pending}>
-                  Gerar convite
-                </Button>
-              )}
-            </FieldGroup>
-          </form>
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="flex flex-col gap-[22px]"
+    >
+      <Field
+        data-invalid={labelError ? true : undefined}
+        className={DIALOG_FIELD_CLASS}
+      >
+        <FieldLabel htmlFor={`${uid}-label`} className={DIALOG_LABEL_CLASS}>
+          Nome de referência{" "}
+          <span className="font-normal text-muted-foreground">(opcional)</span>
+        </FieldLabel>
+        <Input
+          id={`${uid}-label`}
+          ref={labelRef}
+          variant="surface"
+          className={DIALOG_INPUT_CLASS}
+          value={label}
+          disabled={pending}
+          autoComplete="off"
+          placeholder="Ex.: Eva, turno da noite"
+          aria-invalid={labelError ? true : undefined}
+          aria-describedby={labelError ? `${errorId} ${hintId}` : hintId}
+          onChange={(event) => setLabel(event.target.value)}
+        />
+        {labelError && (
+          <DialogFieldError id={errorId}>{labelError}</DialogFieldError>
         )}
-      </CardContent>
-    </Card>
+        <p id={hintId} className={DIALOG_HINT_CLASS}>
+          Só para você reconhecer o convite na lista.
+        </p>
+      </Field>
+
+      <RoleSectorFields
+        role={role}
+        onRoleChange={setRole}
+        sectors={sectors}
+        sectorId={effectiveSectorId}
+        onSectorChange={setSectorId}
+        sectorError={fieldErrors.sectorId}
+        disabled={pending}
+        noSectorSlot={
+          <div className="flex flex-col items-start gap-3">
+            <p className="text-[14.5px] leading-[1.45] text-muted-foreground">
+              Cadastre um setor antes de convidar um operador.
+            </p>
+            <Link
+              href="/admin/setores"
+              className={buttonVariants({ variant: "accent", size: "pill-sm" })}
+            >
+              Ir para Setores
+            </Link>
+          </div>
+        }
+      />
+
+      {formError && <DialogFieldError>{formError}</DialogFieldError>}
+
+      {!noSector && (
+        <Button
+          type="submit"
+          size="pill-lg"
+          className="w-full"
+          disabled={pending}
+        >
+          Gerar convite
+        </Button>
+      )}
+    </form>
   );
 }

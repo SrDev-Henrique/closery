@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { UserPlus } from "lucide-react";
+import { describe, expect, it, vi } from "vitest";
 
 import { CadastroCreateDialog } from "./CadastroCreateDialog";
 
@@ -100,5 +101,56 @@ describe("CadastroCreateDialog", () => {
     await userEvent.click(trigger);
 
     expect(await screen.findByLabelText("Nome do destino")).toHaveValue("");
+  });
+
+  it("avisa cada abertura e cada fechamento, por qualquer caminho", async () => {
+    const onOpenChange = vi.fn();
+    setup({ onOpenChange });
+
+    await userEvent.click(screen.getByRole("button", { name: "Novo destino" }));
+    await screen.findByRole("dialog", { name: "Novo destino" });
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+
+    await userEvent.click(screen.getByRole("button", { name: "Novo destino" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Criar destino" }),
+    );
+    await waitFor(() => expect(onOpenChange).toHaveBeenLastCalledWith(false));
+  });
+
+  it("com `locked`, Esc não fecha, e o botão do conteúdo (`close`) fecha", async () => {
+    setup({ locked: true });
+    await userEvent.click(screen.getByRole("button", { name: "Novo destino" }));
+    await screen.findByRole("dialog", { name: "Novo destino" });
+
+    await userEvent.keyboard("{Escape}");
+    expect(
+      screen.getByRole("dialog", { name: "Novo destino" }),
+    ).toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Criar destino" }),
+    );
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+  });
+
+  it("o botão do cabeçalho aceita outro ícone e outro rótulo que o título", async () => {
+    setup({ icon: UserPlus, label: "Convidar pessoa", title: "Convite" });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Convidar pessoa" }),
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: "Convite" }),
+    ).toBeInTheDocument();
   });
 });

@@ -3,18 +3,18 @@
 import { type FormEvent, useState } from "react";
 
 import { updatePersonAction } from "@/app/(app)/admin/equipe/actions";
-import { ChoiceGroup } from "@/components/admin/ChoiceGroup";
-import { SelectField } from "@/components/admin/SelectField";
+import { DialogFieldError } from "@/components/admin/dialogField";
 import { useAdminAction } from "@/components/admin/useAdminAction";
 import { Button } from "@/components/ui/button";
-import { FieldError, FieldGroup } from "@/components/ui/field";
 import type { PersonRow } from "@/features/admin/people";
 import type { FieldErrors } from "@/features/admin/result";
 import { firstFieldErrors, updatePersonSchema } from "@/features/admin/schemas";
 import type { SectorChoice } from "@/features/admin/sectors";
 import type { Role } from "@/lib/roles";
-import { ROLE_OPTIONS } from "./roleOptions";
+import { RoleSectorFields } from "./RoleSectorFields";
 
+// O corpo do modal "Editar pessoa": o papel e o setor, com os mesmos controles do convite, e o botão de largura
+// inteira. Nunca em branco: quem já tem setor ativo o mantém; senão, o primeiro da lista.
 export function PersonForm({
   person,
   sectors,
@@ -25,7 +25,6 @@ export function PersonForm({
   onDone: () => void;
 }) {
   const { pending, run } = useAdminAction();
-  // Nunca em branco: quem já tem setor ativo o mantém; senão, o primeiro da lista.
   const [role, setRole] = useState<Role>(person.role);
   const [sectorId, setSectorId] = useState(
     sectors.some((sector) => sector.id === person.sectorId)
@@ -68,40 +67,31 @@ export function PersonForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
-      <FieldGroup>
-        <ChoiceGroup
-          legend="Papel"
-          value={role}
-          onValueChange={setRole}
-          options={ROLE_OPTIONS}
-          disabled={pending}
-        />
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="flex flex-col gap-[22px]"
+    >
+      <RoleSectorFields
+        role={role}
+        onRoleChange={setRole}
+        sectors={sectors}
+        sectorId={sectorId}
+        onSectorChange={setSectorId}
+        sectorError={fieldErrors.sectorId}
+        disabled={pending}
+      />
 
-        {role === "operator" ? (
-          <SelectField
-            label="Setor"
-            value={sectorId}
-            onValueChange={setSectorId}
-            options={sectors.map((sector) => ({
-              value: sector.id,
-              label: sector.name,
-            }))}
-            error={fieldErrors.sectorId}
-            disabled={pending}
-          />
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            Administradores veem todos os setores.
-          </p>
-        )}
+      {formError && <DialogFieldError>{formError}</DialogFieldError>}
 
-        {formError && <FieldError>{formError}</FieldError>}
-
-        <Button type="submit" size="lg" disabled={pending}>
-          Salvar alterações
-        </Button>
-      </FieldGroup>
+      <Button
+        type="submit"
+        size="pill-lg"
+        className="w-full"
+        disabled={pending}
+      >
+        Salvar alterações
+      </Button>
     </form>
   );
 }

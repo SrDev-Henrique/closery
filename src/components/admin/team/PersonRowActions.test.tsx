@@ -38,6 +38,7 @@ function person(overrides: Partial<PersonRow> = {}): PersonRow {
     role: "operator",
     sectorId: SECTOR.id,
     sectorName: SECTOR.name,
+    sectorColor: SECTOR.color,
     sectorActive: true,
     active: true,
     ...overrides,
@@ -130,7 +131,7 @@ describe("PersonRowActions", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("Editar abre o diálogo com o nome da pessoa e o formulário", async () => {
+  it("Editar abre o diálogo com o nome e o e-mail da pessoa e o formulário", async () => {
     const { user } = setup();
 
     await user.click(
@@ -138,10 +139,59 @@ describe("PersonRowActions", () => {
     );
 
     const dialog = await screen.findByRole("dialog", { name: "Editar pessoa" });
-    expect(within(dialog).getByText("Bruno Fictício")).toBeInTheDocument();
+    expect(dialog).toHaveAccessibleDescription(
+      "Bruno Fictício · bruno@example.test",
+    );
     expect(
       within(dialog).getByRole("button", { name: "Salvar alterações" }),
     ).toBeInTheDocument();
+  });
+
+  it("Editar e salvar chama a action com o papel e o setor escolhidos", async () => {
+    const { user } = setup(person({ role: "admin", sectorId: null }));
+    await user.click(
+      screen.getByRole("button", { name: "Editar Bruno Fictício" }),
+    );
+
+    const dialog = await screen.findByRole("dialog", { name: "Editar pessoa" });
+    await user.click(within(dialog).getByRole("radio", { name: "Operador" }));
+    await user.click(
+      within(dialog).getByRole("button", { name: "Salvar alterações" }),
+    );
+
+    await waitFor(() =>
+      expect(mocks.updatePersonAction).toHaveBeenCalledWith({
+        userId: "pessoa-1",
+        role: "operator",
+        sectorId: SECTOR.id,
+      }),
+    );
+    expect(mocks.toastSuccess).toHaveBeenCalledWith("Alterações salvas.");
+  });
+
+  it("fechar o diálogo sem salvar devolve o foco ao Editar e descarta o que foi mexido", async () => {
+    const { user } = setup();
+    const edit = screen.getByRole("button", { name: "Editar Bruno Fictício" });
+    await user.click(edit);
+    const dialog = await screen.findByRole("dialog", { name: "Editar pessoa" });
+    await user.click(
+      within(dialog).getByRole("radio", { name: "Administrador" }),
+    );
+
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    await waitFor(() => expect(edit).toHaveFocus());
+    await user.click(edit);
+
+    const reopened = await screen.findByRole("dialog", {
+      name: "Editar pessoa",
+    });
+    expect(
+      within(reopened).getByRole("radio", { name: "Operador" }),
+    ).toBeChecked();
+    expect(mocks.updatePersonAction).not.toHaveBeenCalled();
   });
 
   it("salvar a edição fecha o diálogo", async () => {

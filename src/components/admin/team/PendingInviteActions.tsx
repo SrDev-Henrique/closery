@@ -2,9 +2,16 @@
 
 import { cancelInviteAction } from "@/app/(app)/admin/equipe/actions";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
+import {
+  ROW_ACTION_CLASS,
+  ROW_ACTION_DANGER_CLASS,
+} from "@/components/admin/rowActionStyle";
 import { useAdminAction } from "@/components/admin/useAdminAction";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
+// "Cancelar convite" do cartão do convite pendente: `accent` com a tinta `danger-foreground` (a mesma do
+// "Desativar" das linhas) que abre a confirmação de hoje.
 export function PendingInviteActions({
   id,
   label,
@@ -19,8 +26,9 @@ export function PendingInviteActions({
       trigger={
         <Button
           type="button"
-          variant="outline"
-          size="sm"
+          variant="accent"
+          size="pill-sm"
+          className={cn(ROW_ACTION_CLASS, ROW_ACTION_DANGER_CLASS)}
           aria-label={`Cancelar convite ${label}`}
         >
           Cancelar convite
