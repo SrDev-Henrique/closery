@@ -1,5 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import {
   afterEach,
   beforeAll,
@@ -99,7 +100,32 @@ describe("DashboardPassages", () => {
     ).toBeInTheDocument();
   });
 
-  it("o anel: legenda com as 4 situações na ordem, cada uma um link com o valor", async () => {
+  it("o donut: o centro mostra o total do bloco e a situação da linha em foco, com a parte do total", async () => {
+    const user = userEvent.setup();
+    const region = await renderBlock(
+      world.people.ana,
+      worldScope(world, "operator"),
+    );
+
+    const center = within(region).getByRole("status");
+    expect(center).toHaveTextContent("21");
+    const legend = within(region).getByRole("list", {
+      name: "Legenda da situação das passagens",
+    });
+    await user.hover(
+      within(legend).getByRole("link", { name: /Aguardando recebimento/ }),
+    );
+    // 1 de 21 = 5%.
+    expect(center).toHaveTextContent("Aguardando recebimento");
+    expect(center).toHaveTextContent("5% do total");
+    await user.unhover(
+      within(legend).getByRole("link", { name: /Aguardando recebimento/ }),
+    );
+    expect(center).toHaveTextContent("21");
+    expect(center).not.toHaveTextContent("do total");
+  });
+
+  it("o donut: legenda com as 4 situações na ordem, cada uma um link com o valor", async () => {
     const region = await renderBlock(
       world.people.ana,
       worldScope(world, "operator"),

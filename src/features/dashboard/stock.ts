@@ -23,8 +23,9 @@ const EMPTY: StockData = { items: [], totalItems: 0 };
 
 /**
  * Itens de estoque: a última contagem até o fim do período (mesmo anterior ao
- * início) e, por dia do período, a última contagem do dia (`null` sem contagem).
- * Duas consultas, as duas agregadas no SQL.
+ * início) e, por dia do período, a última contagem do dia (`null` sem contagem)
+ * e a média exata dos dias contados (`null` sem nenhuma). Duas consultas, as
+ * duas agregadas no SQL.
  */
 export async function getStockData(
   db: Db,
@@ -109,6 +110,7 @@ export async function getStockData(
       itemId: sql<string>`c.item_id`,
       date: sql<string>`c.day`,
       quantity: sql<number | null>`c.quantity`.mapWith(Number),
+      average: sql<number | null>`c.average`.mapWith(Number),
     })
     .from(
       sql`(
@@ -123,7 +125,8 @@ export async function getStockData(
             and h.operational_date between ${period.from}::date and ${period.to}::date
           order by hi.item_id, ${chronologyOrderSql()}
         )
-        select x.item_id, d.day::text as day, p.quantity
+        select x.item_id, d.day::text as day, p.quantity,
+          avg(p.quantity) over (partition by x.item_id) as average
         from (select unnest(array[${idList}]) as item_id) x
         cross join (
           select g::date as day
@@ -135,10 +138,13 @@ export async function getStockData(
     .orderBy(sql`c.item_id`, sql`c.day`);
 
   const pointsOf = new Map<string, StockPoint[]>();
+  const averageOf = new Map<string, number | null>();
   for (const row of pointRows) {
     const list = pointsOf.get(row.itemId) ?? [];
     list.push({ date: row.date, quantity: row.quantity });
     pointsOf.set(row.itemId, list);
+    // A média do item repete em todas as linhas dele: basta ler uma.
+    averageOf.set(row.itemId, row.average);
   }
 
   const items: StockItemMetric[] = rows.map((row) => ({
@@ -163,6 +169,7 @@ export async function getStockData(
     lastBeforePeriod:
       row.operationalDate !== null && row.operationalDate < period.from,
     points: pointsOf.get(row.itemId) ?? [],
+    average: averageOf.get(row.itemId) ?? null,
   }));
   return { items, totalItems: rows[0]?.totalItems ?? 0 };
 }

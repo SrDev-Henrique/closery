@@ -9,9 +9,10 @@
  * @website: https://kokonutui.com
  * @github: https://github.com/kokonut-labs/kokonutui
  *
- * Adaptado ao Closery (Fase 5, D17): só tokens de cor, pt-BR, período por prop (sem pílulas),
- * série diária de 2N dias com os totais vindos do SQL (o cartão nunca soma), um segmento por turno
- * com link, escala rotulada a partir de 0, variação neutra e leitura de um dia por vez.
+ * Adaptado ao Closery (Fase 5, D17; desenho do handoff do Dashboard, §3): só tokens de cor, pt-BR,
+ * período por prop (sem pílulas), série diária de 2N dias com os totais vindos do SQL (o cartão nunca
+ * soma), um segmento por turno com link, escala rotulada a partir de 0, variação neutra e leitura de
+ * um dia por vez.
  */
 
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
@@ -20,7 +21,6 @@ import {
   type KeyboardEvent,
   type PointerEvent,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
@@ -43,6 +43,7 @@ export type MetricSegment = {
   label: string;
   swatchClass: string;
   strokeClass: string;
+  fillClass: string;
   total: number;
   previousTotal: number;
   href: string;
@@ -69,10 +70,11 @@ export type MetricCardProps = {
   className?: string;
 };
 
-// A caixa do gráfico: estica até a largura do cartão. O PAD_Y deixa espaço para os rótulos da escala.
+// A caixa do gráfico: estica até a largura do cartão. O PAD_Y põe o topo (o maior valor) e a base (o 0)
+// nas linhas de 14 e 106 da caixa de 120.
 const W = 400;
 const H = 120;
-const PAD_Y = 18;
+const PAD_Y = 14;
 // Todo período é reamostrado neste número de pontos, para uma forma virar a outra.
 const SAMPLES = 90;
 const MORPH_MS = 420;
@@ -130,8 +132,8 @@ function toPath(heights: readonly number[]): string {
   return `M${points[0][0].toFixed(2)} ${points[0][1].toFixed(2)}${curves.join("")}`;
 }
 
-/** A linha fechada até a base. */
-const toArea = (line: string) => `${line}L${W} ${H}L0 ${H}Z`;
+/** A linha fechada até o pé da caixa (sem linha não há área). */
+const toArea = (line: string) => (line ? `${line}L${W} ${H}L0 ${H}Z` : "");
 
 /**
  * Os números e a forma de um período, do total ou de um turno. A escala vai de 0 ao maior valor
@@ -223,17 +225,28 @@ function RollingNumber({ value }: { value: string }) {
   );
 }
 
-/** A variação é neutra (sem verde nem vermelho): o ícone e o texto dizem o que houve. */
+/**
+ * A variação é neutra (sem verde nem vermelho): o ícone e o texto dizem o que houve. Sem período anterior
+ * o texto já abre com o travessão: um ícone ao lado repetiria o traço.
+ */
 function DeltaBadge({ delta }: { delta: Delta }) {
   const Icon =
-    delta.kind === "up" ? ArrowUp : delta.kind === "down" ? ArrowDown : Minus;
+    delta.kind === "up"
+      ? ArrowUp
+      : delta.kind === "down"
+        ? ArrowDown
+        : delta.kind === "same"
+          ? Minus
+          : null;
   return (
     <span
       aria-label={deltaAriaLabel(delta)}
-      className="inline-flex shrink-0 items-center gap-1.5 font-semibold text-muted-foreground"
+      className="inline-flex shrink-0 items-center gap-[5px] font-semibold text-muted-foreground"
       role="img"
     >
-      <Icon aria-hidden className="size-3.5" />
+      {Icon ? (
+        <Icon aria-hidden className="size-3.5" strokeWidth={2.4} />
+      ) : null}
       {deltaText(delta)}
     </span>
   );
@@ -322,7 +335,6 @@ function MetricCardBody({
   href,
   className,
 }: MetricCardProps) {
-  const clipId = `${useId().replace(/[^a-zA-Z0-9_-]/g, "")}-lit`;
   // O turno em foco (índice em `segments`) e o dia sob o ponteiro ou o teclado.
   const [focus, setFocus] = useState<number | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
@@ -332,7 +344,6 @@ function MetricCardBody({
   );
 
   const currentRef = useRef<SVGPathElement>(null);
-  const currentDimRef = useRef<SVGPathElement>(null);
   const areaRef = useRef<SVGPathElement>(null);
   const previousRef = useRef<SVGPathElement>(null);
   const chartRef = useRef<HTMLDivElement>(null);
@@ -347,7 +358,6 @@ function MetricCardBody({
     cancelAnimationFrame(m.raf);
     const paint = (paths: Paths) => {
       currentRef.current?.setAttribute("d", paths.current);
-      currentDimRef.current?.setAttribute("d", paths.current);
       areaRef.current?.setAttribute("d", toArea(paths.current));
       previousRef.current?.setAttribute("d", paths.previous);
     };
@@ -449,14 +459,15 @@ function MetricCardBody({
   const valueText = read
     ? `${formatDateBR(read.day.date)}: ${withUnit}`
     : `${withUnit} no período`;
-  const linesClass = focusSegment
+  // A cor é a do turno em foco (a da entidade); sem foco, o foreground.
+  const lineClass = focusSegment
     ? focusSegment.strokeClass
     : "stroke-foreground";
+  const areaClass = focusSegment ? focusSegment.fillClass : "fill-foreground";
+  const dotClass = focusSegment ? focusSegment.swatchClass : "bg-foreground";
 
   const xOf = (i: number) => (last > 0 ? (i / last) * W : W);
   const pct = (i: number) => (xOf(i) / W) * 100;
-  // A parte acesa da linha vai até o dia lido; sem leitura, vai até o fim.
-  const litTo = cursor === null || !read ? W : xOf(cursor);
   const endValue = info.now.at(-1) ?? 0;
   const endY = yOf(info.norm(endValue));
   const firstDay = info.current[0];
@@ -554,14 +565,9 @@ function MetricCardBody({
           preserveAspectRatio="none"
           viewBox={`0 0 ${W} ${H}`}
         >
-          <defs>
-            <clipPath id={clipId}>
-              <rect height={H + 20} width={litTo} x={0} y={-10} />
-            </clipPath>
-          </defs>
           <line
             className="stroke-border"
-            strokeDasharray="2 4"
+            strokeDasharray="2 5"
             vectorEffect="non-scaling-stroke"
             x1={0}
             x2={W}
@@ -577,51 +583,39 @@ function MetricCardBody({
             y2={yOf(0)}
           />
           <path
-            className="fill-none stroke-muted-foreground/50"
+            className="fill-none stroke-muted-foreground/55"
             d={info.paths.previous}
             ref={previousRef}
-            strokeDasharray="3 4"
-            strokeWidth={1.25}
+            strokeDasharray="3 5"
+            strokeWidth={1.5}
             vectorEffect="non-scaling-stroke"
           />
-          {/* A área só preenche a parte lida. */}
           <path
-            className="fill-foreground/5"
-            clipPath={`url(#${clipId})`}
+            className={areaClass}
             d={toArea(info.paths.current)}
+            fillOpacity={0.08}
             ref={areaRef}
           />
           <path
-            className={cn("fill-none opacity-25", linesClass)}
-            d={info.paths.current}
-            ref={currentDimRef}
-            strokeLinecap="round"
-            strokeWidth={2}
-            vectorEffect="non-scaling-stroke"
-          />
-          <path
-            className={cn("fill-none", linesClass)}
-            clipPath={`url(#${clipId})`}
+            className={cn("fill-none", lineClass)}
             d={info.paths.current}
             ref={currentRef}
             strokeLinecap="round"
-            strokeWidth={2}
+            strokeWidth={2.25}
             vectorEffect="non-scaling-stroke"
           />
         </svg>
 
-        {/* A escala: 0 na base e o maior valor desenhado no topo, com a unidade. */}
+        {/* A escala: o maior valor desenhado (com a unidade) acima da linha do topo e o 0 sobre a da base. */}
         <span
           aria-hidden
-          className="pointer-events-none absolute left-0 font-medium font-mono text-[11.5px] text-muted-foreground leading-[normal] tabular-nums"
-          style={{ bottom: `${100 - (yOf(1) / H) * 100}%` }}
+          className="pointer-events-none absolute -top-1.5 left-0 whitespace-nowrap font-medium font-mono text-[11.5px] text-muted-foreground leading-[normal] tabular-nums"
         >
           {formatInteger(info.max)} {unit}
         </span>
         <span
           aria-hidden
-          className="pointer-events-none absolute left-0 font-medium font-mono text-[11.5px] text-muted-foreground leading-[normal] tabular-nums"
-          style={{ top: `${(yOf(0) / H) * 100}%` }}
+          className="pointer-events-none absolute bottom-1.5 left-0 font-medium font-mono text-[11.5px] text-muted-foreground leading-[normal] tabular-nums"
         >
           0
         </span>
@@ -636,7 +630,7 @@ function MetricCardBody({
             {read.twinValue === undefined ? null : (
               <div
                 aria-hidden
-                className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-muted-foreground bg-card"
+                className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] border-muted-foreground bg-card"
                 style={{
                   left: `${pct(cursor)}%`,
                   top: `${(yOf(info.norm(read.twinValue)) / H) * 100}%`,
@@ -645,7 +639,10 @@ function MetricCardBody({
             )}
             <div
               aria-hidden
-              className="pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground ring-4 ring-card"
+              className={cn(
+                "pointer-events-none absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-4 ring-card",
+                dotClass,
+              )}
               style={{
                 left: `${pct(cursor)}%`,
                 top: `${(yOf(info.norm(read.value)) / H) * 100}%`,
@@ -658,35 +655,33 @@ function MetricCardBody({
         <div
           aria-hidden
           className={cn(
-            "pointer-events-none absolute right-0 size-2 translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground ring-4 ring-card transition-[top,opacity] duration-[420ms] ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none",
+            "pointer-events-none absolute -right-1 size-2.25 -translate-y-1/2 rounded-full ring-4 ring-card transition-[top,opacity] duration-[420ms] ease-[cubic-bezier(0.65,0,0.35,1)] motion-reduce:transition-none",
+            dotClass,
             read ? "opacity-0" : "opacity-100",
           )}
           style={{ top: `${(endY / H) * 100}%` }}
         />
       </div>
 
-      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 font-medium font-mono text-[11.5px] text-muted-foreground leading-[normal] tabular-nums">
+      <div className="mt-2.5 flex justify-between gap-2.5 font-medium font-mono text-[11.5px] text-muted-foreground leading-[normal] tabular-nums">
         <span>{firstDay ? shortDate(firstDay.date) : ""}</span>
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="flex items-center gap-1.5">
-            <span
-              aria-hidden
-              className={cn(
-                "h-0.5 w-3 rounded-full",
-                focusSegment ? focusSegment.swatchClass : "bg-foreground",
-              )}
-            />
-            Período atual
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span
-              aria-hidden
-              className="h-px w-3 border-muted-foreground/50 border-t border-dashed"
-            />
-            Período anterior
-          </span>
-        </span>
         <span>{lastDay ? shortDate(lastDay.date) : ""}</span>
+      </div>
+      <div className="mt-2 flex flex-wrap gap-x-3.5 gap-y-1.5 font-medium font-mono text-[11.5px] text-muted-foreground leading-[normal]">
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <span
+            aria-hidden
+            className={cn("h-[2.5px] w-3.5 rounded-full", dotClass)}
+          />
+          Período atual
+        </span>
+        <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+          <span
+            aria-hidden
+            className="h-0 w-3.5 border-muted-foreground border-t-[1.5px] border-dashed"
+          />
+          Período anterior
+        </span>
       </div>
 
       <p className="sr-only">
@@ -706,7 +701,7 @@ function MetricCardBody({
             {segments.map((segment, i) => (
               <span
                 className={cn(
-                  "min-w-0 rounded-full transition-[flex-grow,opacity] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
+                  "min-w-1 rounded-full transition-[flex-grow,opacity] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
                   segment.swatchClass,
                 )}
                 key={segment.key}
@@ -724,7 +719,7 @@ function MetricCardBody({
                   "flex items-center rounded-xl transition-[background-color,opacity] duration-150 ease-out motion-reduce:transition-none",
                   // accent, não muted: na paleta nova muted = card e o destaque sumia.
                   focus === i && "bg-accent",
-                  focus !== null && focus !== i && "opacity-50",
+                  focus !== null && focus !== i && "opacity-55",
                 )}
                 key={segment.key}
               >
@@ -742,7 +737,7 @@ function MetricCardBody({
                   <span
                     aria-hidden
                     className={cn(
-                      "size-2 shrink-0 rounded-full",
+                      "size-2.25 shrink-0 rounded-full",
                       segment.swatchClass,
                     )}
                   />

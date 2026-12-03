@@ -402,6 +402,10 @@ describe("números esperados do mundo (C-6): oráculos em JS sobre os leitores c
       3,
       12,
     ]);
+    // (9 + 7 + 6 + 5 + 3 + 12) / 6 dias contados; o dia sem contagem não entra.
+    expect(stretch?.average).toBe(7);
+    expect(film?.average).toBeNull();
+    expect(box?.average).toBeNull();
     expect(film?.last).toBeNull();
     expect(film?.points.every((point) => point.quantity === null)).toBe(true);
     expect(film?.points).toHaveLength(7);

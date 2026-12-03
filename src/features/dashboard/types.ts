@@ -80,6 +80,9 @@ export type StockItemMetric = {
   last: StockLastCount | null;
   lastBeforePeriod: boolean;
   points: StockPoint[];
+  // Média exata (sem arredondar) das contagens do período: os dias com
+  // `quantity` não nulo. null quando nenhum dia do período foi contado.
+  average: number | null;
 };
 
 export type StockData = { items: StockItemMetric[]; totalItems: number };

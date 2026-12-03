@@ -1,5 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import {
   afterEach,
   beforeAll,
@@ -149,6 +150,30 @@ describe("DashboardControls", () => {
     );
     // Nenhum agregado "Outros turnos".
     expect(screen.queryByText(/Outros turnos/)).not.toBeInTheDocument();
+  });
+
+  it("o turno em foco pinta a linha e a área com a cor do slot dele, e o 4º turno não pega a do 1º", async () => {
+    const user = userEvent.setup();
+    const region = await renderBlock(
+      world.people.ana,
+      worldScope(world, "operator"),
+    );
+    const card = within(region).getAllByRole("listitem")[0];
+    if (!card) throw new Error("o cartão da Rede de proteção não renderizou");
+
+    // Manhã é o 1º turno do setor, Noite o 3º: cada um com a cor própria (nunca ciclada).
+    await user.click(
+      within(card).getByRole("button", { name: "Mostrar só Manhã" }),
+    );
+    expect(card.querySelector("path.stroke-chart-1")).not.toBeNull();
+    expect(card.querySelector("path.fill-chart-1")).not.toBeNull();
+
+    await user.click(
+      within(card).getByRole("button", { name: "Mostrar só Noite" }),
+    );
+    expect(card.querySelector("path.stroke-chart-3")).not.toBeNull();
+    expect(card.querySelector("path.fill-chart-3")).not.toBeNull();
+    expect(card.querySelector("path.stroke-chart-1")).toBeNull();
   });
 
   it("operador não leva ?setor= em nenhum link", async () => {

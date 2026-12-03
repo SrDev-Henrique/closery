@@ -104,7 +104,8 @@
   com `m.div` (§23); a saída tem opacidade, então o Base UI espera por ela. O toast fica acima do véu e do painel
   (z-index). Tela nenhuma escreve largura, raio ou posição própria no `DialogContent`; o `ConfirmDialog` aceita
   `confirmVariant` (`destructive`, o padrão, ou `danger-solid`, só nas Solicitações).
-- **`chart` (Fase 5).** A linha do Estoque usa o primitivo `chart` (recharts 3.8.0, exato). O comando é
+- **`chart` (Fase 5).** O primitivo `chart` (recharts 3.8.0, exato) entrou para a linha do Estoque; desde 2026-12-03
+  nenhuma tela o usa (o Estoque virou barras em HTML e CSS, DB-D2) e tirar a dependência é a P147. O comando é
   `echo n | bunx shadcn@latest add chart --yes`: o `--yes` sozinho aborta no prompt "The file card.tsx already
   exists. Would you like to overwrite?" e não grava nada (não existe `--skip-existing`); o `n` recusa, o CLI grava só
   `src/components/ui/chart.tsx` e relata `Skipped 1 file: card.tsx`. Depois, `git diff --quiet -- src/components/ui/card.tsx`
@@ -241,10 +242,11 @@
   Sem essa chave, `bunx shadcn@latest add @kokonutui/<nome>` falha (registry não configurado).
 - Entram **pelo CLI**: `bunx shadcn@latest view @kokonutui/<nome>` mostra o código e
   `bunx shadcn@latest add @kokonutui/metric-card @kokonutui/spending-ring --yes` grava em
-  `src/components/kokonutui/` (os dois não trazem dependência nova). Depois de todo `add`, rode
+  `src/components/kokonutui/` (os dois não trazem dependência nova; o `spending-ring` foi
+  substituído pelo `SituationDonut` e removido em 2026-12-03, e só o `metric-card` segue lá). Depois de todo `add`, rode
   `git status` e restaure (`git checkout -- src/components/ui/<arquivo>.tsx`) qualquer primitivo
   que o CLI tenha tocado: o CLI nunca decide sozinho sobre um arquivo que já existe.
-- O primitivo `chart` (recharts) puxa o `card.tsx`, que já existe: `echo n | bunx shadcn@latest add chart --yes`.
+- O primitivo `chart` (recharts; sem uso nas telas desde 2026-12-03, P147) puxa o `card.tsx`, que já existe: `echo n | bunx shadcn@latest add chart --yes`.
   O `--yes` **não** responde o prompt "overwrite?" (sem stdin o CLI aborta e não grava nada; não
   existe `--skip-existing`); o `n` recusa e o CLI grava só `src/components/ui/chart.tsx`,
   acrescenta `"recharts": "3.8.0"` ao `package.json` e relata `Skipped 1 file: card.tsx`.
@@ -258,7 +260,7 @@
      a cor pertence à entidade (turno, situação) e nunca cicla; `chart-5` e acima são proibidos
      (guarda em `chartPalette.test.ts`);
   2. textos e `Intl.NumberFormat`/datas em **pt-BR** (`formatInteger`, `formatDecimal`, `formatDateBR`);
-  3. número com unidade, sem moeda; `export default` vira export nomeado (`MetricCard`, `SpendingRing`);
+  3. número com unidade, sem moeda; `export default` vira export nomeado (`MetricCard`; o `SpendingRing` virou o `SituationDonut`);
   4. `metric-card`: período **controlado** pelo dashboard (prop), sem as pílulas internas; os
      dados cobrem **2× o período** (ele compara com o período anterior); o cartão **nunca soma**:
      o total, o total anterior, o total de cada dia e o de cada turno vêm do SQL;
@@ -338,7 +340,9 @@
   (`rawHandovers`, `oracle*`: nunca a mesma SQL do painel) antes de os blocos e o CSV dependerem deles; `criterioDePronto.test.ts` tem um
   `describe` por bloco (Passagens, Controles e Estoque, Solicitações, CSV). Caso que precisa de dado fora do mundo (5º turno, fim do turno
   == agora, outro `now`) semeia o próprio cenário no próprio arquivo.
-- **Gráficos no jsdom.** O recharts 3.8 com o `ChartContainer` renderiza sem `ResizeObserver` (usa `initialDimension`): não substitua; só
+- **Gráficos no jsdom.** Os gráficos do dashboard (o `StockTrendChart` em barras de HTML e CSS, o `MetricCard` e o `SituationDonut` em SVG
+  escrito à mão) renderizam no jsdom sem preparo. O recharts 3.8 com o `ChartContainer` (hoje só no teste de `ui/chart.tsx`, P147)
+  renderiza sem `ResizeObserver` (usa `initialDimension`): não substitua; só
   um teste que precise medir largura faz `vi.stubGlobal` no próprio arquivo, nunca em `test/setup-dom.ts`. O limite de erro de bloco
   (`catchError` de `next/error`) roda no jsdom (só lê contextos que valem `null` fora do App Router): teste o limite real, com
   `console.error` espionado e silenciado. Componente servidor async (`DashboardScreen`, os quatro blocos): `render(await Componente(props))`.
@@ -369,7 +373,7 @@
   antigos continuam com as cópias deles (P55). `seedSector({ shiftCreatedAt: ago(10 * DAY_MS) })` cria o turno 00:00–23:59 no passado, para os
   dias do período terem pares encerrados e virarem "Sem passagem"; nunca se afirma o par de hoje (só encerra às 23:59). Números se acham
   **dentro da lista ou da região dele**: `getByRole("list", { name: "Números das passagens" })` e `getByRole("region", { name: "Solicitações" })`
-  (cada situação aparece duas vezes nas Passagens, no número e na legenda do anel, e `/Entregues/` também casa `Entregues no período`).
+  (cada situação aparece duas vezes nas Passagens, no número e na legenda do donut, e `/Entregues/` também casa `Entregues no período`).
   **Download:** `const downloading = page.waitForEvent("download")`, o clique em `Exportar CSV`, `download.path()` e `readFileSync` para
   conferir os bytes do BOM (`EF BB BF`); o navegador sugere o nome do `filename*` (UTF-8, o setor como está), não o ASCII. Para o CSV de
   outro escopo use `page.request.get("/api/dashboard/export?…")` (leva os cookies e o `x-forwarded-for` da página). Dentro de `(app)`, "Página não
@@ -386,7 +390,7 @@
   animação medem 43 px) e lista todo controle visível com menos de 44 px. Isenta só o link `inline` dentro de `p`/`li`/`label` com mais texto
   que ele (sem esse ancestral não há isenção: um `<a>` em `div`, `td` ou `span` é medido) e o link esticado (`after:inset-0`). `expect.soft` por
   tela: o relatório lista todos os achados de uma vez. O operador precisa de uma passagem entregue **ontem** com contagem (sem ela o
-  `/dashboard` mostra o estado vazio e nem o link da última contagem nem o total do anel aparecem) e de uma solicitação; o admin abre o
+  `/dashboard` mostra o estado vazio e nem o link da última contagem nem o total do donut aparecem) e de uma solicitação; o admin abre o
   diálogo `Link de nova senha`. Tela nova entra na lista do spec.
 - **`e2e/hydration.spec.ts` (PR B, guarda de hidratação).** No `next start`, antes de qualquer interação: cada página abre
   com `page.goto` (documento novo: depois de uma navegação no cliente a `Activity` deixa a página anterior escondida no
@@ -404,9 +408,11 @@
   e gera `_r_` entra na lista fechada `CLIENT_ONLY_IDS` do spec (página, seletor, motivo), nunca num filtro genérico.
   A entrada que não acha mais um id do cliente reprova, então a página dela tem que mostrar o elemento em toda rodada:
   o próprio caso semeia o dado e fixa o setor na URL (no E2E os nomes de setor são sorteados, e sem `?setor=` o admin
-  abre o primeiro em ordem alfabética). Hoje a lista tem uma entrada, o gráfico do Estoque: o recharts 3.8 não
-  renderiza o `<svg>` no servidor (o tamanho do gráfico no store começa em 0 e só é gravado num `useEffect`), então o
-  `<Line>` monta depois da hidratação e o id dele é sempre `_r_` (P119).
+  abre o primeiro em ordem alfabética). Desde 2026-12-03 a lista está vazia (`CLIENT_ONLY_IDS = {}`): a única entrada
+  era o gráfico do Estoque, em que o recharts 3.8 não renderizava o `<svg>` no servidor (o tamanho do gráfico no store
+  começava em 0 e só era gravado num `useEffect`), então o `<Line>` montava depois da hidratação e o id dele era sempre
+  `_r_` (P119). O gráfico agora é HTML e CSS (`StockTrendChart`), vem pronto do servidor e não gera id: a entrada saiu,
+  porque manter um seletor que não acha nada reprovaria, e qualquer `_r_` em `/dashboard` volta a reprovar.
   Página principal nova entra na tabela do spec, com o `h1` conferido no código.
 - **`e2e/prefetch.spec.ts` (PR B, laço de prefetch).** Logado como admin, pede pelo router
   (`window.next.router.prefetch`) duas URLs do mesmo caminho com buscas diferentes, uma depois da outra, para cada rota
@@ -509,11 +515,11 @@
 
 ## 15. Dashboard (Fase 5)
 
-- **Onde:** domínio em `src/features/dashboard/*` (`server-only`: `scope`, `sql`, `passages`, `controls`, `stock`, `requests`, `exportCsv`; recebe `db: Db`, o escopo e, quando o tempo importa, `now: Date`); lógica pura sem I/O (`limits`, `types`, `period`, `delta`, `format`, `links`, `csv`, `src/lib/numberFormat.ts`) que o cliente importa; componentes em `src/components/dashboard/*` (blocos, `StatLink`, `BarList`, `StockTrendChart`, `chartColors`) e `src/components/kokonutui/*` (`MetricCard`, `SpendingRing`); o CSV em `src/app/api/dashboard/export/route.ts`.
+- **Onde:** domínio em `src/features/dashboard/*` (`server-only`: `scope`, `sql`, `passages`, `controls`, `stock`, `requests`, `exportCsv`; recebe `db: Db`, o escopo e, quando o tempo importa, `now: Date`); lógica pura sem I/O (`limits`, `types`, `period`, `delta`, `format`, `links`, `csv`, `src/lib/numberFormat.ts`) que o cliente importa; componentes em `src/components/dashboard/*` (blocos, `StatLink`, `BarList`, `StockTrendChart`, `SituationDonut`, `ringSpans`, `chartColors`) e `src/components/kokonutui/*` (`MetricCard`); o CSV em `src/app/api/dashboard/export/route.ts`.
 - **Escopo e período numa função só.** `resolveDashboardScope(db, actor, params, now)` serve a página **e** o CSV; cada função de domínio refaz o escopo com `sectorScopeOf(actor, sectorId)` e exige setor ativo (nunca confia na tela). Operador que monta o `?setor=` de outro setor vê o próprio.
 - **Todo número é um `<Link>` gerado por `links.ts`** (nunca uma query montada à mão) para a lista que conta exatamente aquilo; o CSV é `<a href download>` comum, nunca `next/link`. Teste de paridade: o número do painel é o total da lista, **depois da mesma validação que a tela faz** (`itemId` em `listHistoryItems`/`listFilterItems`, `destinationId` em `listFilterDestinations`), senão a tela descartaria o filtro e a paridade mentiria.
 - **Agregação no SQL** (`§5`): o cliente só recebe números e strings; o total, o total anterior e o dos segmentos de um turno em foco vêm do servidor (o cartão nunca soma partes).
-- **KokonutUI e chart:** `components.json` registra `@kokonutui`; o CLI baixa e o conteúdo final é o código adaptado do plano (tokens, pt-BR, período por prop, estado vazio, `motion-reduce`, alvo de 44 px, número exato acessível, sem dados de demonstração). **React Compiler:** o `spending-ring` cru faz o Compiler desistir do componente inteiro, em silêncio (`bun run build` não avisa); `bun scripts/rc-check.mjs <arquivos>` confere que os arquivos compilam.
+- **KokonutUI e chart:** `components.json` registra `@kokonutui`; o CLI baixa e o conteúdo final é o código adaptado do plano (tokens, pt-BR, período por prop, estado vazio, `motion-reduce`, alvo de 44 px, número exato acessível, sem dados de demonstração). **React Compiler:** o `spending-ring` cru fazia o Compiler desistir do componente inteiro, em silêncio (`bun run build` não avisa); `bun scripts/rc-check.mjs <arquivos>` confere que os arquivos compilam. Desde 2026-12-03 só o `metric-card` vem do KokonutUI: o anel virou o `SituationDonut` (sem giro, DB-D3) e o gráfico do Estoque são barras em HTML e CSS com a média vinda do SQL (DB-D5), sem recharts (DB-D2).
 - **Cores por entidade**, num módulo só (`chartColors.ts`): turno no slot 1–4 = `chart-1..4`, do 5º em diante `foreground`; situação = o `-foreground` do token do selo, `muted-foreground` para "sem passagem"; série única = `foreground`. Nunca `chart-5` ou acima, nunca cor crua; o guarda `chartPalette.test.ts` mede o que a tela pinta.
 - **Blocos que não se derrubam:** `<Suspense>` externa na página (sessão e `searchParams`) e, por bloco, `catchError` de `next/error` com `key` do período e do setor no limite e a `<Suspense>` com esqueleto dentro dele (o `catchError` só limpa o erro quando muda o pathname). Carregando é esqueleto, nunca zero.
 - **Teto em toda lista:** 30 cartões por bloco, 8 barras de destino, 12 itens pedidos, 10.000 linhas no CSV, período de até 93 dias; o que passa do teto mostra "Mostrando {n} de {total} …" com o total do SQL.
@@ -845,7 +851,7 @@ valores: `ui-tokens.md §8` (a fonte é `src/lib/motion.ts`).
   movimento reduzido), o Enter dispara `pointerdown` e `pointerup` sintéticos, que sobem pela árvore, e um blur no meio
   do aperto dispara `pointercancel` (`motion-dom/dist/es/gestures/press/utils/keyboard.mjs`): é assim que o aperto
   responde ao teclado. Um `onPointerDown` num ancestral de um `Button` ouviria o Enter; hoje nenhum ouve (os dois de
-  `src/`, no `metric-card` e no `spending-ring` da kokonutui, não têm `Button` dentro). O Motion também põe
+  `src/`, no `metric-card` da kokonutui e no `StockTrendChart`, não têm `Button` dentro). O Motion também põe
   `tabIndex={0}` em quem tem `whileTap` sem `tabIndex` (`framer-motion/dist/es/render/html/use-props.mjs`), mas no
   `Button` isso não muda nada: o Base UI já passa `tabIndex: 0` a todo botão fora de um composto
   (`useFocusableWhenDisabled`), e o `renderToStaticMarkup` dá `tabindex="0"` com e sem o provider, com e sem
