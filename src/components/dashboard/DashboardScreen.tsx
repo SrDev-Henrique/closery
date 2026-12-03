@@ -1,6 +1,7 @@
-import { type ReactNode, Suspense } from "react";
+import { Suspense } from "react";
 
 import { EmptyState } from "@/components/admin/EmptyState";
+import { PageHero } from "@/components/app-shell/PageHero";
 import { DashboardBlockBoundary } from "@/components/dashboard/DashboardBlockBoundary";
 import { DashboardBlockSkeleton } from "@/components/dashboard/DashboardBlockSkeleton";
 import { DashboardControls } from "@/components/dashboard/DashboardControls";
@@ -27,23 +28,10 @@ type DashboardScreenProps = {
 
 const TITLE = "Dashboard";
 
-function Header({
-  children,
-  action,
-}: {
-  children?: ReactNode;
-  action?: ReactNode;
-}) {
-  return (
-    <header className="flex flex-wrap items-start justify-between gap-3">
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{TITLE}</h1>
-        {children}
-      </div>
-      {action}
-    </header>
-  );
-}
+// O topo do protótipo: padding 28/44 (12/32 no celular) e 24 entre as partes (o período escrito, o setor e o
+// período). O `pt-7` e o `max-md:pt-3` (este vem do PageHero) dão o 28 e o 12 de cima. Os estados sem bloco
+// usam o mesmo topo, para a tela não pular ao trocar de estado.
+const HERO_CLASS = "gap-6 pt-7 pb-11 max-md:pb-8";
 
 export async function DashboardScreen({ searchParams }: DashboardScreenProps) {
   const actor = await requireUser();
@@ -53,8 +41,8 @@ export async function DashboardScreen({ searchParams }: DashboardScreenProps) {
 
   if (resolved.kind === "none") {
     return (
-      <div className="flex flex-col gap-6">
-        <Header />
+      <div className="flex flex-col">
+        <PageHero title={TITLE} className={HERO_CLASS} />
         <EmptyState
           title="Nenhum setor ativo."
           description="Cadastre ou reative um setor para ver o dashboard."
@@ -65,8 +53,8 @@ export async function DashboardScreen({ searchParams }: DashboardScreenProps) {
   }
   if (resolved.kind === "inactive") {
     return (
-      <div className="flex flex-col gap-6">
-        <Header />
+      <div className="flex flex-col">
+        <PageHero title={TITLE} className={HERO_CLASS} />
         <EmptyState
           title="Seu setor está inativo."
           description="Peça a um administrador para reativá-lo."
@@ -83,54 +71,57 @@ export async function DashboardScreen({ searchParams }: DashboardScreenProps) {
   const blockKey = buildDashboardHref(scope.period, extras);
 
   return (
-    <div className="flex flex-col gap-6">
-      <Header
+    <div className="flex flex-col">
+      <PageHero
+        title={TITLE}
+        subtitle={formatPeriodLabel(scope.period, scope.today)}
         action={
           <ExportCsvLink href={dashboardExportHref(scope.period, extras)} />
         }
+        className={HERO_CLASS}
       >
-        <p className="text-muted-foreground">
-          {formatPeriodLabel(scope.period, scope.today)}
-        </p>
-      </Header>
-      {scope.sectorParam !== null && sectors.length > 0 && (
-        <SectorPicker
-          sectors={sectors}
-          selectedId={scope.sectorParam}
-          path="/dashboard"
-          allowAll
-          query={hrefQuery(buildDashboardHref(scope.period))}
+        {scope.sectorParam !== null && sectors.length > 0 && (
+          <SectorPicker
+            sectors={sectors}
+            selectedId={scope.sectorParam}
+            path="/dashboard"
+            allowAll
+            query={hrefQuery(buildDashboardHref(scope.period))}
+            layout="fit"
+          />
+        )}
+        <DashboardPeriodPicker
+          key={blockKey}
+          period={scope.period}
+          today={scope.today}
+          sectorParam={scope.sectorParam}
         />
-      )}
-      <DashboardPeriodPicker
-        key={blockKey}
-        period={scope.period}
-        today={scope.today}
-        sectorParam={scope.sectorParam}
-      />
-      <DashboardBlockBoundary key={`Passagens:${blockKey}`} title="Passagens">
-        <Suspense fallback={<DashboardBlockSkeleton title="Passagens" />}>
-          <DashboardPassages actor={actor} scope={scope} now={now} />
-        </Suspense>
-      </DashboardBlockBoundary>
-      <DashboardBlockBoundary key={`Controles:${blockKey}`} title="Controles">
-        <Suspense fallback={<DashboardBlockSkeleton title="Controles" />}>
-          <DashboardControls actor={actor} scope={scope} />
-        </Suspense>
-      </DashboardBlockBoundary>
-      <DashboardBlockBoundary key={`Estoque:${blockKey}`} title="Estoque">
-        <Suspense fallback={<DashboardBlockSkeleton title="Estoque" />}>
-          <DashboardStock actor={actor} scope={scope} />
-        </Suspense>
-      </DashboardBlockBoundary>
-      <DashboardBlockBoundary
-        key={`Solicitações:${blockKey}`}
-        title="Solicitações"
-      >
-        <Suspense fallback={<DashboardBlockSkeleton title="Solicitações" />}>
-          <DashboardRequests actor={actor} scope={scope} now={now} />
-        </Suspense>
-      </DashboardBlockBoundary>
+      </PageHero>
+      <div className="flex flex-col gap-14">
+        <DashboardBlockBoundary key={`Passagens:${blockKey}`} title="Passagens">
+          <Suspense fallback={<DashboardBlockSkeleton title="Passagens" />}>
+            <DashboardPassages actor={actor} scope={scope} now={now} />
+          </Suspense>
+        </DashboardBlockBoundary>
+        <DashboardBlockBoundary key={`Controles:${blockKey}`} title="Controles">
+          <Suspense fallback={<DashboardBlockSkeleton title="Controles" />}>
+            <DashboardControls actor={actor} scope={scope} />
+          </Suspense>
+        </DashboardBlockBoundary>
+        <DashboardBlockBoundary key={`Estoque:${blockKey}`} title="Estoque">
+          <Suspense fallback={<DashboardBlockSkeleton title="Estoque" />}>
+            <DashboardStock actor={actor} scope={scope} />
+          </Suspense>
+        </DashboardBlockBoundary>
+        <DashboardBlockBoundary
+          key={`Solicitações:${blockKey}`}
+          title="Solicitações"
+        >
+          <Suspense fallback={<DashboardBlockSkeleton title="Solicitações" />}>
+            <DashboardRequests actor={actor} scope={scope} now={now} />
+          </Suspense>
+        </DashboardBlockBoundary>
+      </div>
     </div>
   );
 }
