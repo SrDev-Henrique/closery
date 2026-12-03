@@ -11,7 +11,7 @@ import { indexRegistry } from "../../scripts/visual/tweaksCore.mjs";
 // rotas reais do app e batem com as telas de scripts/visual/screens/*.mjs, e só aparece o que a Ana (admin) vê.
 
 /**
- * Os estados que só existem para o painel (Task S2: vazio e cheio das telas de cadastro e da Conta): nenhuma tela de
+ * Os estados que só existem para o painel (vazio e cheio das telas de cadastro e da Conta): nenhuma tela de
  * scripts/visual/screens/*.mjs os usa.
  */
 const TWEAKS_ONLY = [
@@ -30,12 +30,6 @@ const TWEAKS_ONLY = [
   "conta:vazio",
   "conta:cheio",
 ];
-
-/**
- * As sementes que a Task S2 ainda vai registrar em STATES: o teste tolera a falta delas. O controlador a esvazia
- * (`new Set<string>()`) quando a S2 entra; com ela vazia o teste passa.
- */
-const PENDING_S2 = new Set<string>();
 
 /** As sementes de STATES que o painel NÃO oferece, cada uma com o motivo (um estado novo precisa de uma decisão aqui). */
 const NOT_OFFERED: Record<string, string> = {
@@ -128,16 +122,9 @@ describe("a forma do registro", () => {
 });
 
 describe("as sementes", () => {
-  it("toda semente do registro existe em STATES (as da S2 podem faltar até ela entrar)", () => {
+  it("toda semente do registro existe em STATES, sem exceção", () => {
     for (const seed of registrySeeds) {
-      if (PENDING_S2.has(seed)) continue;
       expect(Object.keys(STATES), seed).toContain(seed);
-    }
-  });
-
-  it("PENDING_S2 só tem sementes do registro (nenhuma sobra depois que a S2 entra)", () => {
-    for (const seed of PENDING_S2) {
-      expect(registrySeeds, seed).toContain(seed);
     }
   });
 

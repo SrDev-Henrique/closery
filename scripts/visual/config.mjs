@@ -36,7 +36,7 @@ function parseUrl(url, label) {
 }
 
 /**
- * Confere a URL do banco visual: só `postgres://…@127.0.0.1:54332`. A mensagem nunca traz a senha.
+ * Confere a URL do banco visual: só `postgres://…@127.0.0.1:54332`, sem query nem fragmento. A mensagem nunca traz a senha.
  * @param {string} url
  * @returns {string} a própria URL
  */
@@ -52,6 +52,12 @@ export function assertVisualDbUrl(url) {
     const where = `${parsed.hostname}:${parsed.port || "(sem porta)"}`;
     throw new Error(
       `banco visual recusado: ${where} (só ${VISUAL_DB_HOST}:${VISUAL_DB_PORT})`,
+    );
+  }
+  // O `pg-connection-string` deixa a query vencer a autoridade (`?host=…&port=…` troca o destino): nenhuma query.
+  if (parsed.search !== "" || parsed.hash !== "") {
+    throw new Error(
+      "banco visual recusado: a URL não pode ter query nem fragmento",
     );
   }
   return url;

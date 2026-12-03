@@ -8,7 +8,7 @@
 // Toda requisição leva `x-tweaks-token`. Ordem das conferências, da mais barata à que toca no banco: Host (403), Origin
 // (403), método OPTIONS, token (401), rota (404) e método (405), tamanho do corpo (413), corpo e seed (400). O `seed`
 // precisa estar no REGISTRO E no STATES: qualquer outro é recusado sem tocar no banco. Os estados são aplicados um por
-// vez (fila). As respostas são mensagens curtas: nunca SQL, parâmetros nem caminho de disco.
+// vez (fila, com prazo de 60 s por estado: 504 e a fila segue). As respostas são mensagens curtas: nunca SQL, parâmetros nem caminho de disco.
 import { createHash, timingSafeEqual } from "node:crypto";
 
 import { VISUAL_APP_PORT, VISUAL_TWEAKS_PORT } from "./config.mjs";
@@ -21,6 +21,9 @@ export const MAX_BODY_BYTES = 1024;
 const TOKEN_PATTERN = /^[0-9a-f]{32}$/;
 const SEED_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*:[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_SEED_LENGTH = 80;
+/** O prazo de um `seedState`: passou dele, o pedido responde 504 e a fila segue (o `seedState` não se cancela). */
+export const APPLY_TIMEOUT_MS = 60_000;
+const TIMEOUT_MESSAGE = "Tempo esgotado ao aplicar o estado.";
 
 /**
  * Os `Host` aceitos de um processo local na porta dada (a defesa contra o DNS rebinding).
@@ -280,6 +283,33 @@ export function describeApplyError(error) {
 }
 
 /**
+ * Rejeita com 504 se a promessa não termina no prazo. O `seedState` em si não se cancela: ele segue no banco (a
+ * transação dele termina ou cai sozinha), mas a fila não espera mais por ele.
+ * @template T
+ * @param {Promise<T>} promise
+ * @param {number} ms
+ * @returns {Promise<T>}
+ */
+function withTimeout(promise, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new TweaksError(504, TIMEOUT_MESSAGE)),
+      ms,
+    );
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}
+
+/**
  * A primeira linha de um erro, curta, para o terminal do processo local (nunca vai na resposta).
  * @param {unknown} error
  * @returns {string}
@@ -339,6 +369,7 @@ const ROUTES = Object.freeze({
  * @param {readonly string[]} [options.origins]
  * @param {readonly string[]} [options.sectors] os nomes de setor aceitos em `sector`
  * @param {number} [options.maxBodyBytes]
+ * @param {number} [options.applyTimeoutMs] o prazo de cada `applyState` (padrão 60 s)
  * @param {(message: string) => void} [options.log]
  * @returns {(request: TweaksRequest) => Promise<TweaksResponse>}
  */
@@ -351,10 +382,14 @@ export function createTweaksHandler({
   origins = TWEAKS_ORIGINS,
   sectors = VISUAL_SECTORS.map((sector) => sector.name),
   maxBodyBytes = MAX_BODY_BYTES,
+  applyTimeoutMs = APPLY_TIMEOUT_MS,
   log = () => {},
 }) {
   if (!TOKEN_PATTERN.test(token)) {
     throw new Error("token dos tweaks inválido (32 hexadecimais)");
+  }
+  if (!Number.isFinite(applyTimeoutMs) || applyTimeoutMs <= 0) {
+    throw new Error("prazo do apply inválido (milissegundos > 0)");
   }
   const index = indexRegistry(registry);
   const enqueue = createSerialQueue();
@@ -381,9 +416,12 @@ export function createTweaksHandler({
     /** @type {Record<string, unknown>} */
     let file;
     try {
-      file = await enqueue(() => applyState(seed, sector));
+      file = await enqueue(() =>
+        withTimeout(applyState(seed, sector), applyTimeoutMs),
+      );
     } catch (error) {
       log(`falhou ${seed}: ${logLine(error)}`);
+      if (error instanceof TweaksError) throw error;
       const { status, message } = describeApplyError(error);
       throw new TweaksError(status, message);
     }

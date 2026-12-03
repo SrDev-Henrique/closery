@@ -102,6 +102,28 @@ describe("portas e URLs", () => {
     );
   });
 
+  it("recusa a URL com query ou fragmento (o pg deixa o ?host= e o ?port= vencerem a autoridade), sem mostrar a senha", () => {
+    const base =
+      "postgres://postgres:segredo-de-teste@127.0.0.1:54332/postgres";
+    for (const suffix of [
+      "?host=ep-exemplo.neon.tech&port=5432",
+      "?host=ep-exemplo.neon.tech",
+      "?port=5432",
+      "?sslmode=require",
+      "?dbname=outro",
+      "#fragmento",
+      "?host=ep-exemplo.neon.tech#fragmento",
+    ]) {
+      const message = messageOf(() => assertVisualDbUrl(`${base}${suffix}`));
+      expect(message, suffix).toContain("banco visual recusado");
+      expect(message, suffix).toContain("query");
+      expect(message, suffix).not.toContain("segredo-de-teste");
+      expect(message, suffix).not.toContain("neon");
+    }
+    expect(assertVisualDbUrl(base)).toBe(base);
+    expect(assertVisualDbUrl(VISUAL_DB_URL)).toBe(VISUAL_DB_URL);
+  });
+
   it("a chave do tema e o cookie do convite são os mesmos do app", () => {
     expect(THEME_STORAGE_KEY).toBe(APP_THEME_STORAGE_KEY);
     expect(VISUAL_INVITE_COOKIE).toBe(INVITE_COOKIE);

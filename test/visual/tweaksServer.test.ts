@@ -100,6 +100,10 @@ describe("o arranque só abre o banco visual", () => {
     ["a porta do E2E", "postgres://postgres:postgres@127.0.0.1:54329/postgres"],
     ["sem porta", "postgres://postgres:postgres@127.0.0.1/postgres"],
     ["outro protocolo", "mysql://root@127.0.0.1:54332/x"],
+    [
+      "uma query que troca o host e a porta",
+      "postgres://postgres:postgres@127.0.0.1:54332/postgres?host=ep-exemplo.neon.tech&port=5432",
+    ],
     ["uma URL que não é URL", "não é url"],
   ])("recusa %s sem criar o pool, sem escutar e sem mostrar a senha", async (_name, dbUrl) => {
     const { deps, seedState } = fakes();

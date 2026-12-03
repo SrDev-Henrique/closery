@@ -34,7 +34,7 @@ const ANONYMOUS = "Abra numa janela anônima";
 
 /**
  * Os dois estados de uma tela de cadastro (a lista vazia e a lista cheia, com nomes longos e páginas cheias); o
- * rótulo diz o que cada um faz na tela (a Task S2 os cria: seed/states/cadastros.ts e conta.ts).
+ * rótulo diz o que cada um faz na tela (seed/states/cadastros.ts e conta.ts).
  * @param {string} screen o prefixo da semente (`destinos`)
  * @param {string} path
  * @param {string} emptyLabel

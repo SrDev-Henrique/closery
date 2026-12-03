@@ -642,6 +642,80 @@ describe("POST /apply: a fila", () => {
     expect(b.status).toBe(200);
   });
 
+  it("um estado que trava estoura o prazo com 504, libera a fila e o pedido seguinte roda", async () => {
+    const log = vi.fn();
+    let calls = 0;
+    const applyState = vi.fn<Applier>(async () => {
+      calls += 1;
+      // O primeiro nunca termina (o seedState travado); o segundo responde.
+      if (calls === 1) return new Promise<never>(() => {});
+      return FILE;
+    });
+    const handle = createTweaksHandler({
+      token: TOKEN,
+      registry: REGISTRY,
+      hasSeed: () => true,
+      applyState,
+      applyTimeoutMs: 30,
+      log,
+    });
+    const [stuck, next] = await Promise.all([
+      call(handle, post({ seed: "inicio:admin" })),
+      call(handle, post({ seed: "inicio:primeiro" })),
+    ]);
+    expect(stuck.status).toBe(504);
+    expect(stuck.json).toEqual({
+      ok: false,
+      error: "Tempo esgotado ao aplicar o estado.",
+    });
+    expect(next.status).toBe(200);
+    expect(next.json.path).toBe("/?setor=setor-1");
+    expect(applyState).toHaveBeenCalledTimes(2);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("Tempo esgotado"));
+    // O processo segue de pé: um terceiro pedido também roda.
+    expect((await call(handle, post({ seed: "inicio:admin" }))).status).toBe(
+      200,
+    );
+  });
+
+  it("o prazo vale para cada estado, não para a fila: dois estados lentos mas dentro do prazo passam", async () => {
+    const handle = createTweaksHandler({
+      token: TOKEN,
+      registry: REGISTRY,
+      hasSeed: () => true,
+      applyState: async () => {
+        await new Promise((resolve) => setTimeout(resolve, 40));
+        return FILE;
+      },
+      applyTimeoutMs: 100,
+    });
+    const results = await Promise.all([
+      call(handle, post({ seed: "inicio:admin" })),
+      call(handle, post({ seed: "inicio:primeiro" })),
+      call(handle, post({ seed: "inicio:continuar" })),
+    ]);
+    expect(results.map((result) => result.status)).toEqual([200, 200, 200]);
+  });
+
+  it("o prazo precisa ser um número de milissegundos maior que zero", () => {
+    for (const applyTimeoutMs of [
+      0,
+      -1,
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+    ]) {
+      expect(() =>
+        createTweaksHandler({
+          token: TOKEN,
+          registry: REGISTRY,
+          hasSeed: () => true,
+          applyState: async () => FILE,
+          applyTimeoutMs,
+        }),
+      ).toThrow("prazo do apply inválido");
+    }
+  });
+
   it("createSerialQueue devolve o resultado de cada tarefa e segue depois de uma que rejeita", async () => {
     const enqueue = createSerialQueue();
     const order: number[] = [];
