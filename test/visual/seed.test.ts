@@ -862,9 +862,21 @@ describe("dashboard:vazio — não depende da ordem dos estados", () => {
       .select({ id: shift.id, createdAt: shift.createdAt })
       .from(shift)
       .orderBy(shift.id);
+    const items = await db
+      .select({
+        id: item.id,
+        kind: item.kind,
+        unit: item.unit,
+        active: item.active,
+      })
+      .from(item)
+      .orderBy(item.id);
     return {
       shifts: shifts.map((s) => `${s.id}@${s.createdAt.toISOString()}`),
+      // Os itens que o "Com dados" cria ou converte em estoque não ficam para o vazio.
+      items: items.map((i) => `${i.id}|${i.kind}|${i.unit}|${i.active}`),
       handovers: await db.$count(handover),
+      handoverItems: await db.$count(handoverItem),
       requests: await db.$count(request),
     };
   }
@@ -873,10 +885,13 @@ describe("dashboard:vazio — não depende da ordem dos estados", () => {
     await seedState(db, "dashboard:vazio-admin-escuro", { now: NOW });
     const alone = await snapshot();
     expect(alone.handovers).toBe(0);
+    expect(alone.handoverItems).toBe(0);
     expect(alone.requests).toBe(0);
+    expect(alone.items).toHaveLength(9);
 
     for (const before of [
       "dashboard:dados-admin-escuro",
+      "dashboard:dados-colega-escuro",
       "passagens:varias-admin-escuro",
       "passagens:poucas-admin-claro",
       "passagens:vazio-admin-escuro",

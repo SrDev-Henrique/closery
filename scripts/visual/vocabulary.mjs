@@ -606,3 +606,20 @@ export const TWEAKS_TEXTS = freeze({
     "Celular de trabalho do supervisor",
   ],
 });
+
+/**
+ * O que o estado "Com dados" do Dashboard acrescenta ao catálogo do setor para o `/dashboard` ter as duas famílias de
+ * item (controle e estoque): a unidade em que o segundo item base do setor vira estoque (no ULD, o Stretch) e os dois
+ * itens que o estado cria (o de estoque sempre; o de controle só no setor que fica com menos de dois). Nomes
+ * inventados e genéricos, fora do mundo base e do `TWEAKS_TEXTS`; o `resetVariable` apaga os dois no estado seguinte.
+ * @type {Readonly<{
+ *   stockUnit: string,
+ *   extraStock: Readonly<{ name: string, unit: string }>,
+ *   extraControl: Readonly<{ name: string, unit: string }>,
+ * }>}
+ */
+export const DASHBOARD_ITEMS = freeze({
+  stockUnit: "rolo",
+  extraStock: { name: "Caixa térmica", unit: "caixa" },
+  extraControl: { name: "Fita de selagem", unit: "unidade" },
+});

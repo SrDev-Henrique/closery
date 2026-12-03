@@ -12,6 +12,7 @@ import { SECTOR_COLORS } from "@/features/sectors/colors";
 import { REQUEST_STATUSES } from "@/lib/requestStatuses";
 import { findForbidden, loadNamesList } from "../../scripts/visual/names.mjs";
 import {
+  DASHBOARD_ITEMS,
   DETAIL_REQUESTS,
   REQUEST_COMMENTS,
   REQUEST_DESCRIPTIONS,
@@ -53,6 +54,7 @@ const VOCABULARY = {
   REQUEST_REASONS,
   DETAIL_REQUESTS,
   TWEAKS_TEXTS,
+  DASHBOARD_ITEMS,
 };
 
 describe("pessoas", () => {
@@ -533,6 +535,34 @@ describe("textos dos estados cheio dos cadastros e da Conta (TWEAKS_TEXTS)", () 
     expect(Object.isFrozen(TWEAKS_TEXTS.items.units)).toBe(true);
     expect(Object.isFrozen(TWEAKS_TEXTS.people)).toBe(true);
     expect(Object.isFrozen(TWEAKS_TEXTS.people[0])).toBe(true);
+  });
+});
+
+describe("itens do estado Com dados do Dashboard (DASHBOARD_ITEMS)", () => {
+  const { stockUnit, extraStock, extraControl } = DASHBOARD_ITEMS;
+
+  it("os dois itens do estado não repetem nenhum do mundo nem do Tweaks, e cabem nos limites do app", () => {
+    const taken = [
+      ...Object.values(VISUAL_ITEMS).flat(),
+      ...TWEAKS_TEXTS.items.names,
+    ].map((name) => name.toLowerCase());
+    for (const entry of [extraStock, extraControl]) {
+      expect(taken).not.toContain(entry.name.toLowerCase());
+      expect(entry.name.trim()).toBe(entry.name);
+      expect([...entry.name].length).toBeLessThanOrEqual(NAME_MAX_LENGTH);
+      expect([...entry.unit].length).toBeLessThanOrEqual(UNIT_MAX_LENGTH);
+    }
+    expect(extraStock.name.toLowerCase()).not.toBe(
+      extraControl.name.toLowerCase(),
+    );
+    expect([...stockUnit].length).toBeLessThanOrEqual(UNIT_MAX_LENGTH);
+  });
+
+  it("a unidade do estoque é a mesma em que o Stretch aparece nas solicitações, e é imutável", () => {
+    expect(stockUnit).toBe("rolo");
+    expect(Object.isFrozen(DASHBOARD_ITEMS)).toBe(true);
+    expect(Object.isFrozen(DASHBOARD_ITEMS.extraStock)).toBe(true);
+    expect(Object.isFrozen(DASHBOARD_ITEMS.extraControl)).toBe(true);
   });
 });
 
