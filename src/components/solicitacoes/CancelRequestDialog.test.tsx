@@ -65,6 +65,18 @@ describe("CancelRequestDialog", () => {
     ).toBeEnabled();
   });
 
+  // Só o tamanho: a variante e o gatilho mudam nas Tasks 12 e 13 (accent e danger-solid; danger-soft), e este
+  // caso continua valendo nelas (os dois botões do rodapé seguem em `pill-dialog`).
+  it("os botões do rodapé usam a pílula de 48 (pill-dialog)", async () => {
+    const dialog = await openDialog();
+
+    expect(within(dialog).getByRole("button", { name: "Voltar" })).toHaveClass(
+      "h-12",
+      "px-5",
+    );
+    expect(confirm(dialog)).toHaveClass("h-12", "px-5");
+  });
+
   it("sem motivo: erro no campo e a action não é chamada", async () => {
     const dialog = await openDialog();
 
@@ -210,5 +222,23 @@ describe("CancelRequestDialog", () => {
     );
     await screen.findByRole("dialog", { name: "Cancelar solicitação" });
     expect(reasonField()).toHaveValue("");
+  });
+
+  it("durante o envio o Esc não fecha o diálogo e o motivo continua lá", async () => {
+    const pending = deferred<ReturnType<typeof ok>>();
+    mocks.cancelRequestAction.mockReturnValue(pending.promise);
+    const dialog = await openDialog();
+
+    await userEvent.type(reasonField(), "texto");
+    await userEvent.click(confirm(dialog));
+    await vi.waitFor(() => expect(confirm(dialog)).toBeDisabled());
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(reasonField()).toHaveValue("texto");
+
+    pending.resolve(ok());
+    await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 });

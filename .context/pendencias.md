@@ -20,7 +20,7 @@
 
 **Severidade:** 🔴 Crítico · 🟠 Alto · 🟡 Médio · ⚪ Baixo (o emoji do título é só severidade).
 
-**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P133.**
+**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P137.**
 
 ```markdown
 #### P999 — Título que nomeia o defeito, não a área 🟠
@@ -83,14 +83,14 @@
 | P44 | Detalhe rápido das solicitações depende do cabeçalho next-url | ⚪ | Aberto, não triado |
 | P45 | Trocar de setor em /solicitacoes perde os filtros da URL | 🟡 | Resolvido |
 | P46 | Cartão movido para uma coluna aberta e truncada some até a revalidação | ⚪ | Resolvido |
-| P47 | X só com ícone do EditDialog continua sem tooltip | ⚪ | Aberto, não triado |
+| P47 | X só com ícone do EditDialog continua sem tooltip | ⚪ | Resolvido |
 | P48 | Refatorações da Fase 4 para o início da Fase 5 | 🟡 | Resolvido |
 | P49 | Higiene de testes da Fase 4 | ⚪ | Aberto, não triado |
 | P50 | UX das solicitações: intervalo vazio, "Carregar mais" como link e contrato das escolhas | ⚪ | Resolvido |
 | P51 | Defesa em profundidade no banco das solicitações | ⚪ | Aberto, não triado |
 | P52 | Desempenho: a CTE `last` das abertas na entrega varre todo o histórico do setor | ⚪ | Aberto, não triado |
 | P53 | Item que muda de unidade ou de tipo no período não é tratado pelo dashboard | 🟡 | Aberto, não triado |
-| P54 | Erro do detalhe rápido aparece fora do Sheet | ⚪ | Aberto, não triado |
+| P54 | Erro do detalhe rápido aparece fora do Sheet | ⚪ | Resolvido |
 | P55 | Helpers do E2E repetidos nos quatro specs antigos e em helpers.ts | ⚪ | Aberto, não triado |
 | P56 | Destino além do teto de 200 escolhas cai do filtro de /solicitacoes | ⚪ | Resolvido |
 | P57 | Índices do dashboard só sob medição no Neon | ⚪ | Aberto, não triado |
@@ -169,6 +169,10 @@
 | P130 | Observação do recebimento: sair da tela descarta o texto digitado sem confirmação | 🟡 | Aberto, não triado |
 | P131 | Pontas soltas da Solicitações refeita | 🟡 | Aberto, não triado |
 | P132 | E2E (y) de Solicitações: a coluna do Quadro sai sem `--column` em algumas execuções do CI | 🟠 | Aberto, não triado |
+| P133 | No preview, sair por um link com o motivo ou um comentário digitado descarta o texto sem confirmação | 🟡 | Aberto, não triado |
+| P134 | O app oferece "Cancelar solicitação" numa solicitação Entregue e o protótipo do handoff não | ⚪ | Aberto, não triado |
+| P135 | A F fechou sem o passe de pixel consolidado | 🟡 | Aberto, não triado |
+| P136 | Pontas soltas da Solicitação completa refeita | 🟡 | Aberto, não triado |
 
 ---
 
@@ -321,13 +325,7 @@
 **Correção:** — (opção: conferir na Vercel, na Fase 6, que o `Vary: next-url` passa; se não passar, aceitar a página completa como fallback)
 **Registrado em:** 2026-11-24
 **Atualização (2026-11-27):** o PR B trocou o `@detalhe/[...catchAll]` pelo espelho por segmento (P81, `library-docs.md §14`). A interceptação `(.)solicitacoes/[id]` não mudou e continua dependendo do cabeçalho `next-url`: a pendência segue aberta.
-
-#### P47 — X só com ícone do EditDialog continua sem tooltip ⚪
-**Estado:** Aberto, não triado
-**Arquivos:** `src/components/ui/dialog.tsx` · `src/components/admin/EditDialog.tsx`
-**Impacto:** o botão X (só ícone) do `DialogContent` não tem tooltip, contra a regra "todo controle só com ícone ganha tooltip"; a Fase 4 resolveu nos diálogos e no Sheet novos com `showCloseButton={false}` e botão com texto, mas o `EditDialog` da Fase 2 (único uso restante) continua assim.
-**Correção:** — (opção: `EditDialog` com `showCloseButton={false}` e botão "Voltar", ou tooltip no X do primitivo)
-**Registrado em:** 2026-11-24
+**Atualização (2026-12-02):** a F (branch `feat/visual-solicitacao-detalhe-refeita`) refez o preview (painel solto no desktop e bottom sheet no celular, `RequestSheet`, `RequestSheetDetail`, `error.tsx` do slot) e **não** mexeu na interceptação: a rota `@detalhe/(.)solicitacoes/[id]` continua dependendo do cabeçalho `next-url`, e a página completa continua o fallback sem perda de dados. A pendência segue aberta; a conferência do `Vary: next-url` na Vercel continua devida.
 
 #### P49 — Higiene de testes da Fase 4 ⚪
 **Estado:** Aberto, não triado
@@ -357,13 +355,6 @@
 **Arquivos:** `src/features/dashboard/controls.ts` · `src/features/dashboard/stock.ts` · `src/features/dashboard/requests.ts` · `src/features/dashboard/exportCsv.ts`
 **Impacto:** o dashboard agrupa por `item_id` e mostra o nome e a unidade do snapshot mais recente do período. Um item cuja unidade mudou no meio do período soma "12 rolos" e "30 peças" no mesmo cartão (o número perde o sentido); um item que passou de controle para estoque entra pelo tipo do snapshot nas linhas e pelo tipo do cadastro na lista de itens ativos. A quantidade pedida das solicitações (`request_item.item_unit_snapshot`) e a coluna do CSV têm a mesma lacuna.
 **Correção:** — (opção: agrupar por `(item_id, unidade)` e mostrar uma linha por unidade, ou impedir a troca de unidade e de tipo de um item que já tem histórico)
-**Registrado em:** 2026-11-25
-
-#### P54 — Erro do detalhe rápido aparece fora do Sheet ⚪
-**Estado:** Aberto, não triado
-**Arquivos:** `src/app/(app)/error.tsx` · `src/app/(app)/@detalhe/`
-**Impacto:** o `(app)/error.tsx` (P19) também envolve o slot `@detalhe` (o `not-found.tsx` só envolve `children`): um erro dentro do Sheet do detalhe rápido mostra "Algo deu errado" no lugar do slot, fora do Sheet, e "Tentar de novo" re-renderiza o slot. Sem perda de dados; a página completa continua certa.
-**Correção:** — (opção: um `error.tsx` próprio em `@detalhe`, com o fallback dentro do Sheet)
 **Registrado em:** 2026-11-25
 
 #### P55 — Helpers do E2E repetidos nos quatro specs antigos e em helpers.ts ⚪
@@ -812,6 +803,7 @@
 **Atualização (2026-12-01):** continua aberta. A Etapa 0 de cada tela refaz as configurações de cópia do protótipo e as de tela (para a E: `?setor`, `visao` e os estados além do Quadro, R-17); o `visual:proto` recusa as cópias antigas com a lista de nomes nova (P124). Na G, medir de novo o par "vazio", porque o seed do vazio mudou (P123).
 **Atualização (2026-12-01):** o fechamento de Passagens deixou prontas, para a E: `OPERATION_PAGE_SIZE` na Tabela (Solicitações segue com 50 por página até lá, PF-E7), o `SwitchRow`, o modo link do `Segmented` e `filters/`; para a E e a G: trocar as cópias do campo de data pelo `DateRangeField` (as cópias do Dashboard e de Solicitações migram nelas).
 **Atualização (2026-12-02):** a parte da E (Solicitações) foi refeita pela skill `handoff-visual` na branch `feat/visual-solicitacoes-refeita` (aguarda o merge do dono): busca sempre visível e filtros num sheet que aplica na hora, com pílulas removíveis (`RequestsScope` otimista); seletor de visão em `Segmented` por links; Quadro com trilho e arrastar e soltar (só um atalho, com "Desfazer"); Lista em grupos; Tabela numerada de 20 em 20; vazios e esqueleto no layout novo. Entraram as peças compartilhadas `StatusCircle`, `SwitchRow`, `SheetSection`, o modo link do `Segmented`, a pele `wide` do `FilterSheet`, `ChipGroup size`, `UserAvatar` 26 e os tokens `--column` e `--shadow-card`. As pontas soltas estão na P131. **Correção da Atualização de 2026-12-01 acima:** o `SwitchRow` e o modo link do `Segmented` **não** existiam depois do fechamento de Passagens; nasceram nesta branch (Tasks 5 e 6). A linha antiga fica, por ser histórico; vale esta. A F (Solicitação completa) e a G (Dashboard) seguem.
+**Atualização (2026-12-02):** a parte da F (Solicitação completa, o preview e o Dialog global) foi refeita pela skill `handoff-visual` na branch `feat/visual-solicitacao-detalhe-refeita` (aguarda o merge do dono): a página `/solicitacoes/[id]` em duas colunas com cartões `panel`, cabeçalho próprio (`RequestPageHeader`), Dados e Itens, "Mudar status", linha do tempo e comentários nas duas peles por `layout`; o preview em painel solto e bottom sheet, com a barra fixa e os selos por portal (`RequestSheetStatus`); o `CancelReasonForm` (`dialog` e `inline`); o Dialog global com a casca nova, `dialogMotion` e o X com tooltip (P47); o `error.tsx` do slot (P54); o "Nova solicitação" com só a casca (SF-D1; o desenho do diálogo não chegou). Entraram `Card panel`, `Badge 2xl`, `Button` `danger-solid`/`accent`/`pill-sm`/`pill-dialog`, `UserAvatar` 30, os tokens `--shadow-dialog` e `--shadow-preview` e o tom `on-danger` do campo `surface`. Ficou de fora, por decisão do dono (SF-D4), o passe de pixel consolidado (P135); as pontas soltas estão na P136 e as decisões de regra na P133 e na P134. Resta a G (Dashboard).
 
 #### P126 — O avatar de quem está logado vai embutido em toda página do shell 🟡
 **Estado:** Aberto, não triado
@@ -828,6 +820,7 @@
 **Registrado em:** 2026-12-01
 **Atualização (2026-12-01):** o item (7) saiu no portão do fechamento: o caso do chevron em `select.test.tsx` espera a mola assentar (`waitFor`) em vez de cronometrar 700 ms; a suíte de componentes inteira passou (2010 de 2010). Os outros itens seguem abertos.
 **Atualização (2026-12-01):** a Passagem de turno refeita (D) fechou o item (10): as cópias do protótipo do Início foram regeneradas com `processo/proto.config.mjs` e as regressões de Início e Passagens saíram limpas no pixel. O item (11) vale também para o menu do turno do Preenchendo (a opção marcada vem destacada; resíduo de 0,06% a 1440 e 0,36% a 390 no `pixel.md`). Os itens (5) e (9) seguem como estavam: a D não mudou o `useDebouncedCommit` nem o `DateRangeField` (o `HandoverHeader` continua chamando `commitDate()` direto). Os demais seguem abertos.
+**Atualização (2026-12-02):** o item (7) voltou com o outro caso: no portão da Solicitação completa refeita (F), "a opção levada pelo teclado leva o anel de foco (focus-visible, inset), sem anel no hover do mouse" falhou uma vez na rodada de `src/components` (3216 de 3217) e passou sozinho três vezes e na rodada inteira seguinte (3217 de 3217). A F não toca no `Select`; o caso ainda cronometra a espera em vez de esperar o estado.
 
 #### P128 — Corrigir com motivo: a saída pelo shell e pelo voltar do navegador descarta a correção sem confirmação 🟡
 **Estado:** Aberto, não triado
@@ -865,6 +858,34 @@
 - **O que não explica:** na segunda execução, com o mesmo `.next/cache` restaurado por `restore-keys` (de outra versão do `src`), o caso passou. Nas execuções sem cache restaurado (o PR #19 e o push da `main` depois dele), também passou. A causa não está confirmada.
 - **Por que importa:** uma falha dessas deixa a `main` vermelha e trava todo PR (`library-docs.md §11`).
 **Correção:** — (pista: na próxima falha, abrir o `trace.zip` do relatório do Playwright e ver qual arquivo CSS a página carregou e se ele tem `--column`; o PR #21 tirou o `restore-keys` do cache do Next como precaução, sem prova de que resolve; ver também o item (6) da P131, os `waitForTimeout` fixos do mesmo spec)
+**Registrado em:** 2026-12-02
+
+#### P133 — No preview, sair por um link com o motivo ou um comentário digitado descarta o texto sem confirmação 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/solicitacoes/RequestSheetDetail.tsx` · `src/components/solicitacoes/RequestComments.tsx` · `src/components/solicitacoes/CommentComposer.tsx` · `src/components/solicitacoes/CancelReasonForm.tsx` · `src/components/solicitacoes/RequestStatusActions.tsx`
+**Impacto:** SF-E24. No preview da solicitação, a pessoa que digitou o motivo do cancelamento (bloco inline) ou um comentário e sai pelo "Abrir página completa" (navegação de documento) perde o texto sem aviso; o mesmo vale para o "Ver comentários anteriores" na página (recarrega). Fechar o painel (Esc, véu, "Fechar") também descarta, de propósito, como o X da D (`ui-rules.md §2.7`); só o primeiro Esc com o bloco de cancelamento ou o "Apagar comentário?" aberto preserva o texto. Mesma família da P128 e da P130. Sem perda de dado já gravado.
+**Correção:** — (opção: `beforeunload` enquanto houver texto no compositor ou no motivo, ou rascunho em memória por solicitação, que é escopo novo)
+**Registrado em:** 2026-12-02
+
+#### P134 — O app oferece "Cancelar solicitação" numa solicitação Entregue e o protótipo do handoff não ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/features/requests/access.ts` (`canCancel`) · `src/components/solicitacoes/RequestStatusActions.tsx`
+**Impacto:** Regra de negócio da Fase 4: `canCancel` é `canMove` e o status diferente de Cancelada, então a solicitação Entregue também mostra "Cancelar solicitação". O protótipo do handoff #5 não oferece o botão nesse status. A F não mudou a regra e o app segue mostrando; a decisão é do dono.
+**Correção:** — (opção: manter, ou `canCancel` só até Em trânsito, com teste de `access.ts` e do `RequestStatusActions`; decisão do dono)
+**Registrado em:** 2026-12-02
+
+#### P135 — A F fechou sem o passe de pixel consolidado 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `.git/sdd/visual-solicitacao-detalhe/pixel-cabecalho.md` · `pixel-corpo.md` · `pixel-comentarios.md` · `pixel-dialogos.md` (fora do git) · `src/components/solicitacoes/RequestSheet.tsx` · `src/components/solicitacoes/RequestSheetDetail.tsx`
+**Impacto:** SF-D4: por decisão do dono, depois do diagnóstico de ritmo, o pixel parou na área do preview. Cinco commits de pixel entraram (`be13ae5`, `9b82053`, `3baf524`, `8c75e99`, `f2f778f`; o último sem revisão de área). Não rodaram a área do preview inteira nem a rodada final dos pares (protótipo × app, as três larguras e o estado a 1100), e não há `pixel.md` consolidado com as regiões explicadas; os relatórios por área ficam em `.git/sdd/visual-solicitacao-detalhe/pixel-*.md`. A conferência visual da F é a da legibilidade (C5, 126 capturas), da revisão por tarefa e do E2E.
+**Correção:** — (opção: rodar `visual:pairs` do preview e da página na próxima sessão visual e corrigir só a classe 1 da trilha enxuta; ou aceitar o resíduo)
+**Registrado em:** 2026-12-02
+
+#### P136 — Pontas soltas da Solicitação completa refeita 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/ui/dialog.tsx` · `src/components/solicitacoes/RequestSheet.tsx` · `src/components/solicitacoes/RequestDetailBody.tsx` · `src/components/solicitacoes/RequestSheetDetail.tsx` · `src/components/solicitacoes/MoveStatusButton.tsx` · `src/app/(app)/@detalhe/(.)solicitacoes/[id]/error.tsx` · `src/components/admin/team/PasswordResetLinkButton.tsx` · `src/components/ui/card.tsx` · `src/components/ui/badge.tsx` · `src/components/ui/button.tsx`
+**Impacto:** Sem defeito de dados nem de regra; o que as revisões por tarefa deixaram de fora do PR. (1) O X absoluto do Dialog rola junto com o conteúdo quando o painel tem `overflow`, não conferido no navegador. (2) O `KeyedSheetBody` do `RequestSheet` (a `key` por id dentro do `Suspense`, `498f535`) não tem teste de unidade; só o E2E o cobre. (3) Provas só por classe, sem efeito medido: `Card panel`, `Badge 2xl`, as variantes e tamanhos novos do `Button`, o `py-0` do `MoveStatusButton`, a geometria da linha do `TimelineStep`, o 44 e o título do `error.tsx`, a página e o preview do `MoveStatusButton`. (4) A lateral sticky com `overflow` pode cortar o anel de foco e a sombra dos cartões (pixel e E2E não conferiram). (5) Falta um E2E do link longo do `PasswordResetLinkButton` dentro do Dialog novo. (6) Salto de cerca de 8px na troca do esqueleto para o conteúdo real do preview, e o `h2` do título do preview, sem medida (o pixel foi pulado, P135).
+**Correção:** — (triar item a item; (2) e (3) cabem num commit só de testes; (1), (4) e (6) pedem a medida no navegador, junto com a P135)
 **Registrado em:** 2026-12-02
 
 ## 2. Triado, plano pronto
@@ -955,6 +976,14 @@ usuário sem conta (deve voltar com "Conta não encontrada. Peça um convite.").
 **Registrado em:** 2026-11-24
 **Atualização (2026-12-02):** resolvida na branch `feat/visual-solicitacoes-refeita` (aguarda o merge do dono). Decisão do dono (SD-D1): o `applyMove` (`boardMove.ts`) põe o cartão no fim da coluna aberta truncada, na hora, e a revalidação do servidor reordena (a contagem e a origem seguem como antes). Entregue e Cancelada continuam no topo, como sempre. O arrasto entre colunas (Task 15) usa o mesmo caminho do botão "Mover para…" (`useRequestMove`), então a regra vale para os dois.
 
+#### P47 — X só com ícone do EditDialog continua sem tooltip ⚪
+**Estado:** Resolvido
+**Arquivos:** `src/components/ui/dialog.tsx` · `src/components/admin/EditDialog.tsx`
+**Impacto:** o botão X (só ícone) do `DialogContent` não tem tooltip, contra a regra "todo controle só com ícone ganha tooltip"; a Fase 4 resolveu nos diálogos e no Sheet novos com `showCloseButton={false}` e botão com texto, mas o `EditDialog` da Fase 2 (único uso restante) continua assim.
+**Correção:** — (opção: `EditDialog` com `showCloseButton={false}` e botão "Voltar", ou tooltip no X do primitivo)
+**Registrado em:** 2026-11-24
+**Atualização (2026-12-02):** resolvida na branch `feat/visual-solicitacao-detalhe-refeita` (aguarda o merge do dono). O Dialog global (commit `f6328fc`, SF-E15) deu ao X do primitivo o `aria-label` e o tooltip "Fechar", então o `EditDialog` e o `PasswordResetLinkButton`, os únicos lugares que ainda mostram o X, cumprem a regra "todo controle só com ícone ganha tooltip"; a opção de trocar o X por um botão "Voltar" não foi necessária. Coberto por `dialog.test.tsx`, `EditDialog.test.tsx` e `PasswordResetLinkButton.test.tsx`.
+
 #### P50 — UX das solicitações: intervalo vazio, "Carregar mais" como link e contrato das escolhas ⚪
 **Estado:** Resolvido
 **Arquivos:** `src/components/solicitacoes/RequestFiltersForm.tsx` · `src/components/solicitacoes/LoadMoreButton.tsx` · `src/features/requests/choices.ts`
@@ -962,6 +991,14 @@ usuário sem conta (deve voltar com "Conta não encontrada. Peça um convite.").
 **Correção:** — (opção: validar as duas datas antes de enviar, ou avisar; trocar o botão por `Link`; escrever a nota de contrato no JSDoc das funções de escolha)
 **Registrado em:** 2026-11-24
 **Atualização (2026-12-02):** resolvida na branch `feat/visual-solicitacoes-refeita` (aguarda o merge do dono). Item 1: o Intervalo só navega com as duas datas; o sheet de filtros usa o `DateRangeField` com `maxDays={null}` (sem o corte de 93 dias de Passagens), e os intervalos abrem com a última semana. Item 2 **recusado**: o "Carregar mais" continua botão com `router.replace` dentro do `RequestsScope`, porque um `Link` não entraria na transição do escopo (a coluna a .6 até a resposta). Item 3: o JSDoc do contrato das funções de escolha, que recebem `sectorIds` crus, está em `choices.ts` (Task 7). O `RequestFiltersForm.tsx` citado em "Arquivos" saiu na Task 13 (o conteúdo virou o `RequestFiltersSheet`); a linha fica como estava, por ser histórico.
+
+#### P54 — Erro do detalhe rápido aparece fora do Sheet ⚪
+**Estado:** Resolvido
+**Arquivos:** `src/app/(app)/error.tsx` · `src/app/(app)/@detalhe/`
+**Impacto:** o `(app)/error.tsx` (P19) também envolve o slot `@detalhe` (o `not-found.tsx` só envolve `children`): um erro dentro do Sheet do detalhe rápido mostra "Algo deu errado" no lugar do slot, fora do Sheet, e "Tentar de novo" re-renderiza o slot. Sem perda de dados; a página completa continua certa.
+**Correção:** — (opção: um `error.tsx` próprio em `@detalhe`, com o fallback dentro do Sheet)
+**Registrado em:** 2026-11-25
+**Atualização (2026-12-02):** resolvida na branch `feat/visual-solicitacao-detalhe-refeita` (aguarda o merge do dono; decisão SF-D3 e commit `ab84a92`). Um `error.tsx` próprio em `src/app/(app)/@detalhe/(.)solicitacoes/[id]/` (não na raiz do slot, que cobriria as outras rotas espelho) monta o próprio `RequestSheet` aberto, com o "Fechar", o título "Não foi possível abrir a solicitação." e "Tentar de novo" chamando o `retry` do Next; registra o erro com `logServerError`. O erro agora aparece dentro do painel. O `(app)/error.tsx` segue valendo para o resto. Coberto por `error.test.tsx` e pelo E2E da Solicitação completa (`3c8aae9`).
 
 #### P56 — Destino além do teto de 200 escolhas cai do filtro de /solicitacoes ⚪
 **Estado:** Resolvido

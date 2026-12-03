@@ -448,6 +448,62 @@ describe("comentários das solicitações", () => {
       expect(page.rows.at(-1)?.body).toBe("Comentário 50");
     });
 
+    it("cada linha traz o authorId de quem comentou (o avatar da tela)", async () => {
+      const { anaAuthz, ana, bia, requestId } = await setup();
+      await insertRequestComment(db, {
+        requestId,
+        authorId: bia.id,
+        body: "Do colega",
+        createdAt: spDate("2026-11-21", "11:00"),
+      });
+      await insertRequestComment(db, {
+        requestId,
+        authorId: ana.id,
+        body: "Meu",
+        createdAt: spDate("2026-11-21", "12:00"),
+      });
+
+      const page = await listRequestComments(db, anaAuthz, {
+        requestId,
+        limit: 50,
+        sectorActive: true,
+      });
+
+      expect(page.rows.map((row) => [row.body, row.authorId])).toEqual([
+        ["Do colega", bia.id],
+        ["Meu", ana.id],
+      ]);
+    });
+
+    it("o comentário do motivo do cancelamento traz o authorId de quem cancelou, e o apagado não aparece", async () => {
+      const { anaAuthz, uld, ana, bia } = await setup();
+      const cancelled = await insertRequest(db, {
+        sectorId: uld.id,
+        createdBy: ana.id,
+        createdAt: T0,
+        status: "cancelled",
+        statusChangedAt: T0,
+        statusChangedBy: bia.id,
+      });
+      await insertRequestComment(db, {
+        requestId: cancelled.id,
+        authorId: ana.id,
+        body: "Apagado",
+        createdAt: spDate("2026-11-21", "13:00"),
+        deletedAt: NOW,
+      });
+
+      const page = await listRequestComments(db, anaAuthz, {
+        requestId: cancelled.id,
+        limit: 50,
+        sectorActive: true,
+      });
+
+      expect(
+        page.rows.map((row) => [row.isCancelReason, row.authorId]),
+      ).toEqual([[true, bia.id]]);
+    });
+
     it("canDelete e isCancelReason por linha; setor inativo tira o Apagar de todos", async () => {
       const { anaAuthz, uld, ana, bia } = await setup();
       const cancelled = await insertRequest(db, {

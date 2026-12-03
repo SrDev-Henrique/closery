@@ -122,7 +122,9 @@ describe("detalhe da solicitação", () => {
         destinationName: "Doca 3",
         destinationIsOther: false,
         status: "requested",
+        createdById: ana.id,
         createdByName: "Ana Teste",
+        sectorColor: "lilac",
         createdAt: T0,
         statusChangedAt: T0,
         origin: null,
@@ -412,6 +414,92 @@ describe("detalhe da solicitação", () => {
       expect(detail).toMatchObject({ stale: false, daysInStatus: 16 });
     });
 
+    it("sectorColor é a cor do setor dono; o admin vê a do setor da solicitação", async () => {
+      const { ana, adminAuthz } = await setup();
+      const carga = await insertSector(db, "Carga", { color: "pink" });
+      const created = await insertRequest(db, {
+        sectorId: carga.id,
+        createdBy: ana.id,
+      });
+
+      const detail = await detailOf(adminAuthz, created.id);
+
+      expect(detail).toMatchObject({
+        sectorId: carga.id,
+        sectorColor: "pink",
+        createdById: ana.id,
+      });
+    });
+
+    it("createdById é de quem criou, não de quem olha", async () => {
+      const { uld, bia, anaAuthz } = await setup();
+      const created = await insertRequest(db, {
+        sectorId: uld.id,
+        createdBy: bia.id,
+      });
+
+      const detail = await detailOf(anaAuthz, created.id);
+
+      expect(detail.createdById).toBe(bia.id);
+      expect(detail.createdById).not.toBe(anaAuthz.userId);
+    });
+
+    it("setor inativo continua legível, com a cor e o criador, e sem nenhuma ação", async () => {
+      const { uld, ana, anaAuthz } = await setup();
+      const created = await insertRequest(db, {
+        sectorId: uld.id,
+        createdBy: ana.id,
+      });
+      await deactivateSector(db, uld.id);
+
+      const detail = await detailOf(anaAuthz, created.id);
+
+      expect(detail).toMatchObject({
+        sectorActive: false,
+        sectorColor: "lilac",
+        createdById: ana.id,
+      });
+      expect(detail.capabilities).toEqual({
+        canView: true,
+        canMove: false,
+        canCancel: false,
+        canComment: false,
+      });
+    });
+
+    it("os comentários do detalhe trazem o authorId, e o canDelete só no próprio", async () => {
+      const { uld, ana, bia, anaAuthz } = await setup();
+      const created = await insertRequest(db, {
+        sectorId: uld.id,
+        createdBy: ana.id,
+      });
+      await insertRequestComment(db, {
+        requestId: created.id,
+        authorId: ana.id,
+        body: "a",
+        createdAt: new Date(T0.getTime() + 1000),
+      });
+      await insertRequestComment(db, {
+        requestId: created.id,
+        authorId: bia.id,
+        body: "b",
+        createdAt: new Date(T0.getTime() + 2000),
+      });
+
+      const detail = await detailOf(anaAuthz, created.id);
+
+      expect(
+        detail.comments.rows.map((row) => [
+          row.body,
+          row.authorId,
+          row.canDelete,
+        ]),
+      ).toEqual([
+        ["a", ana.id, true],
+        ["b", bia.id, false],
+      ]);
+    });
+
     it("comentários respeitam commentsLimit e trazem o total", async () => {
       const { uld, ana, anaAuthz } = await setup();
       const created = await insertRequest(db, {
@@ -484,6 +572,24 @@ describe("detalhe da solicitação", () => {
         canCancel: false,
         canComment: true,
       });
+    });
+
+    it("operador de outro setor não recebe nada do detalhe: nem o criador nem a cor do setor", async () => {
+      const { uld, ana, caioAuthz } = await setup();
+      const created = await insertRequest(db, {
+        sectorId: uld.id,
+        createdBy: ana.id,
+      });
+
+      const stranger = await getRequestDetail(
+        db,
+        caioAuthz,
+        { id: created.id, commentsLimit: 50 },
+        T0,
+      );
+
+      expect(stranger.ok).toBe(false);
+      expect(stranger).not.toHaveProperty("detail");
     });
 
     it("operador de outro setor e id inexistente: NOT_FOUND", async () => {

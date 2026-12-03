@@ -27,9 +27,9 @@ import { STATUS_TONE } from "@/components/passagens/HandoverStatusBlock";
 import { badgeVariants } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardFooter } from "@/components/ui/card";
-import { DialogFooter } from "@/components/ui/dialog";
 import { FieldLabel } from "@/components/ui/field";
 import { PILL_EYEBROW_OPACITY } from "@/components/ui/select";
+import { SURFACE_FIELD_TONE } from "@/components/ui/surface-field";
 import { TableRow } from "@/components/ui/table";
 
 // O PasskeyOffer é renderizado só para ler as classes (P109): sem cliente de
@@ -278,7 +278,6 @@ const OUTLINE = classesOfVariant(buttonVariants({ variant: "outline" }));
 const GHOST = classesOfVariant(buttonVariants({ variant: "ghost" }));
 const BADGE_GHOST = classesOfVariant(badgeVariants({ variant: "ghost" }));
 const CARD_FOOTER = slotClasses(createElement(CardFooter), "card-footer");
-const DIALOG_FOOTER = slotClasses(createElement(DialogFooter), "dialog-footer");
 const TABLE_ROW = slotClasses(
   createElement(
     "table",
@@ -387,9 +386,9 @@ const [passkeySkip = []] = classesWhere(
 );
 
 /**
- * Onde a peça fica: o nome que vai no título e o fundo opaco embaixo dela. Os rodapés são o fundo
- * do `CardFooter` (sobre o card) e do `DialogFooter` (sobre o popover), com o token e o alfa lidos
- * da classe de cada um.
+ * Onde a peça fica: o nome que vai no título e o fundo opaco embaixo dela. O rodapé é o fundo
+ * do `CardFooter` (sobre o card), com o token e o alfa lidos da classe dele; o `DialogFooter` não tem
+ * fundo desde o Dialog global (SF-E15).
  */
 const UNDER = {
   "--background": (selector: string) =>
@@ -403,12 +402,6 @@ const UNDER = {
       fillIn(CARD_FOOTER, selector, ""),
       selector,
       solid(readToken(css, selector, "card"), "card"),
-    ),
-  "rodapé do DialogFooter": (selector: string) =>
-    paint(
-      fillIn(DIALOG_FOOTER, selector, ""),
-      selector,
-      solid(readToken(css, selector, "popover"), "popover"),
     ),
 } satisfies Record<string, (selector: string) => Rgb>;
 
@@ -577,6 +570,28 @@ describe("estrutura do globals.css", () => {
     );
     expect(theme).toMatch(
       /--shadow-toast:\s*0 16px 40px rgba\(0, 0, 0, 0?\.35\)\s*;/,
+    );
+  });
+
+  it("o @theme tem --shadow-dialog e --shadow-preview (SF-E18): os valores do protótipo, literais só aqui", () => {
+    const theme = blockOf(css, "@theme");
+    expect(theme).toMatch(
+      /--shadow-dialog:\s*0 30px 80px rgba\(0, 0, 0, 0?\.45\)\s*;/,
+    );
+    expect(theme).toMatch(
+      /--shadow-preview:\s*0 30px 80px rgba\(0, 0, 0, 0?\.4\)\s*;/,
+    );
+    // O véu continua o `--color-scrim` de .45 (SC-D9) e a sombra da folha de filtros não mudou.
+    expect(theme).toMatch(/--color-scrim:\s*rgba\(0, 0, 0, 0?\.45\)\s*;/);
+    expect(theme).toMatch(
+      /--shadow-sheet:\s*0 -20px 60px rgba\(0, 0, 0, 0?\.35\)\s*;/,
+    );
+  });
+
+  it("--shadow-dialog e --shadow-preview são as mesmas nos dois temas: o .dark não as redefine", () => {
+    expect(blockOf(css, ".dark")).not.toMatch(/--shadow-(?:dialog|preview):/);
+    expect(blockOf(css, "@theme inline")).not.toMatch(
+      /--shadow-(?:dialog|preview):/,
     );
   });
 
@@ -821,6 +836,14 @@ const SURFACE_PAIRS: [string, string][] = [
   // "Últimos 30 dias" e o vazio da coluna (`muted-foreground`, 6,48 e 4,84) sobre `--column`.
   ["foreground", "column"],
   ["muted-foreground", "column"],
+  // A Solicitação completa (handoff #5, spec §4.1): a mensagem de erro do motivo no painel do diálogo
+  // (`card`: 7,00 e 6,91) e sobre o textarea (`accent`: 5,93 e 5,60). O "Apagar" em hover
+  // (`danger-foreground` sobre `danger`), o contador (`muted-foreground` sobre `card` e `accent`) e o
+  // texto do bloco `--danger` com o textarea `--card` (`foreground` sobre `card`) já estão acima.
+  ["danger-foreground", "card"],
+  ["danger-foreground", "accent"],
+  // O rótulo "Motivo do cancelamento" do bloco `--danger` do preview (F, SF-E14, `contraste.md` §2.1).
+  ["foreground", "danger"],
 ];
 
 for (const [theme, selector] of THEMES) {
@@ -958,6 +981,57 @@ for (const [theme, selector] of THEMES) {
   });
 }
 
+// ---------------------------------------------------------------- contraste: campo sobre o bloco danger
+/**
+ * O motivo do cancelamento inline do preview (F, SF-E14) é um campo `surface` `--card` dentro do bloco
+ * `--danger`. No escuro os dois têm a mesma luminância (1,01:1): sem borda o campo some no bloco (a
+ * auditoria de legibilidade da F o achou). O tom `on-danger` desenha a fronteira com
+ * `dark:border-danger-foreground/N`; o alfa sai da classe do próprio tom. A borda translúcida pinta
+ * sobre o fundo do próprio campo (`background-clip: border-box`, o padrão), então ela se compõe sobre
+ * `--card` e tem de separar o campo do bloco e do próprio preenchimento (≥3:1, WCAG 1.4.11).
+ */
+function onDangerBorderAlpha() {
+  const hits = SURFACE_FIELD_TONE["on-danger"]
+    .split(/\s+/)
+    .flatMap(
+      (name) => /^dark:border-danger-foreground\/(\d+)$/.exec(name)?.[1] ?? [],
+    );
+  if (hits.length !== 1) {
+    throw new Error(
+      `esperava uma classe dark:border-danger-foreground/N no tom on-danger, achei ${hits.length}`,
+    );
+  }
+  return Number(hits[0]) / 100;
+}
+
+describe("borda do campo on-danger — tema escuro", () => {
+  const dark = ".dark";
+  const danger = solid(readToken(css, dark, "danger"), "danger");
+  const card = solid(readToken(css, dark, "card"), "card");
+  const border = over(
+    {
+      rgb: solid(
+        readToken(css, dark, "danger-foreground"),
+        "danger-foreground",
+      ),
+      alpha: onDangerBorderAlpha(),
+    },
+    card,
+  );
+
+  it("sem borda o campo some: card sobre danger fica abaixo de 1,1:1", () => {
+    expect(contrast(card, danger)).toBeLessThan(1.1);
+  });
+
+  it.each([
+    ["danger (o bloco)", danger],
+    ["card (o preenchimento)", card],
+  ] as const)("a borda composta sobre %s (≥3:1)", (_name, base) => {
+    const ratio = contrast(border, base);
+    expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(NON_TEXT_MIN);
+  });
+});
+
 // ---------------------------------------------------------------- contraste: botão destructive
 /**
  * O fundo do botão `destructive` é o próprio `--destructive` translúcido (`bg-destructive/N`, que o
@@ -965,8 +1039,8 @@ for (const [theme, selector] of THEMES) {
  * N%). Os percentuais vêm da classe da própria variante (`buttonVariants`), em repouso e no hover,
  * nos dois temas: mudar o botão sem passar aqui não é possível. O botão aparece sobre o fundo da
  * página (`/solicitacoes/[id]`, "Cancelar solicitação" direto no `SidebarInset`) e sobre o card ou o
- * diálogo (`popover` tem o valor do card) e, no `DialogFooter` e no `CardFooter`, sobre o fundo do
- * rodapé composto no popover e no card (o alfa do rodapé sai da classe dele).
+ * diálogo (`popover` tem o valor do card) e, no `CardFooter`, sobre o fundo do rodapé composto no
+ * card (o alfa do rodapé sai da classe dele).
  */
 function destructiveButtonAlphas() {
   const names = buttonVariants({ variant: "destructive" }).split(/\s+/);
@@ -991,7 +1065,6 @@ const DESTRUCTIVE_BUTTON_SURFACES = [
   "--background",
   "--card",
   "rodapé do CardFooter",
-  "rodapé do DialogFooter",
 ] as const satisfies readonly (keyof typeof UNDER)[];
 type ButtonState = "repouso" | "hover";
 
@@ -1092,6 +1165,167 @@ for (const [theme, selector] of THEMES) {
     });
   });
 }
+
+// ---------------------------------------------------------------- botões danger-solid e accent (handoff #5, SF-E7)
+/**
+ * `danger-solid` (fundo `--danger-foreground`, tinta `--card`) e `accent` (fundo `--accent`, tinta
+ * `--foreground`), lidos das classes das variantes (nenhum token escrito à mão aqui). O hover das duas é
+ * `filter: brightness(1.08)`, que multiplica os canais sRGB do elemento inteiro (fundo e tinta) e corta
+ * em 255: `brighten` faz o mesmo nos dois antes de medir. O desabilitado (opacidade .45 no
+ * `danger-solid`) é isento (WCAG 1.4.3 e 1.4.11: componente inativo): o atributo `disabled` fica e o
+ * texto de ajuda do formulário ("Obrigatório.", o contador) diz o motivo.
+ */
+const DANGER_SOLID = classesOfVariant(
+  buttonVariants({ variant: "danger-solid" }),
+);
+const ACCENT_BUTTON = classesOfVariant(buttonVariants({ variant: "accent" }));
+
+/** O fator do `hover:brightness-[N]` das classes: `null` sem a classe, lança com duas. */
+function hoverBrightness(classes: readonly string[]): number | null {
+  const hits = classes.flatMap((name) => {
+    const hit = /^hover:brightness-\[(\d+(?:\.\d+)?)\]$/.exec(name);
+    return hit?.[1] ? [Number(hit[1])] : [];
+  });
+  if (hits.length > 1) {
+    throw new Error(
+      `mais de um hover:brightness nas classes: ${classes.join(" ")}`,
+    );
+  }
+  return hits[0] ?? null;
+}
+
+/** `filter: brightness(f)` sobre uma cor opaca: cada canal sRGB vezes `f`, cortado em 1. */
+function brighten(rgb: Rgb, factor: number): Rgb {
+  const channel = (value: number) => Math.min(1, value * factor);
+  return [channel(rgb[0]), channel(rgb[1]), channel(rgb[2])];
+}
+
+describe("brighten e hoverBrightness — o guarda do hover em filtro", () => {
+  it("o fator 1 não muda a cor e um fator alto corta em 1 (255)", () => {
+    expect(brighten([0.2, 0.5, 0.8], 1)).toEqual([0.2, 0.5, 0.8]);
+    expect(brighten([0.5, 0.9, 1], 1.5)).toEqual([0.75, 1, 1]);
+    expect(brighten([0, 0, 0], 1.08)).toEqual([0, 0, 0]);
+  });
+
+  it("lê o fator da classe, devolve null sem ela e lança com duas", () => {
+    expect(hoverBrightness(["hover:brightness-[1.08]", "rounded-full"])).toBe(
+      1.08,
+    );
+    expect(hoverBrightness(["rounded-full", "hover:bg-accent"])).toBeNull();
+    expect(() =>
+      hoverBrightness(["hover:brightness-[1.08]", "hover:brightness-[1.1]"]),
+    ).toThrow("mais de um hover:brightness");
+  });
+});
+
+describe("botões danger-solid e accent — o guarda mede o que a variante desenha", () => {
+  it("danger-solid: fundo danger-foreground, tinta card, hover só em filtro de 1,08 e desabilitado a .45", () => {
+    expect(fillWith(DANGER_SOLID, "")).toEqual({
+      token: "danger-foreground",
+      alpha: 1,
+    });
+    expect(fillWith(DANGER_SOLID, "", "text")).toEqual({
+      token: "card",
+      alpha: 1,
+    });
+    expect(fillWith(DANGER_SOLID, "hover:")).toBeNull();
+    expect(hoverBrightness(DANGER_SOLID)).toBe(1.08);
+    expect(DANGER_SOLID).toContain("disabled:opacity-45");
+  });
+
+  it("accent: fundo accent, tinta foreground e hover só em filtro de 1,08", () => {
+    expect(fillWith(ACCENT_BUTTON, "")).toEqual({ token: "accent", alpha: 1 });
+    expect(fillWith(ACCENT_BUTTON, "", "text")).toEqual({
+      token: "foreground",
+      alpha: 1,
+    });
+    expect(fillWith(ACCENT_BUTTON, "hover:")).toBeNull();
+    expect(hoverBrightness(ACCENT_BUTTON)).toBe(1.08);
+  });
+
+  it("nenhuma das duas redefine fundo ou tinta para o tema escuro (os tokens já mudam com o tema)", () => {
+    for (const classes of [DANGER_SOLID, ACCENT_BUTTON]) {
+      expect(
+        classes.filter((name) => /^dark:(?:hover:)?(?:bg|text)-/.test(name)),
+      ).toEqual([]);
+    }
+  });
+
+  it("os pares da F continuam em SURFACE_PAIRS (o guarda das superfícies os mede nos dois temas)", () => {
+    for (const pair of [
+      ["foreground", "accent"],
+      ["foreground", "card"],
+      ["muted-foreground", "card"],
+      ["muted-foreground", "accent"],
+      ["danger-foreground", "danger"],
+      ["danger-foreground", "card"],
+      ["danger-foreground", "accent"],
+    ] as const) {
+      expect(SURFACE_PAIRS).toContainEqual([...pair]);
+    }
+  });
+});
+
+/** O contraste medido de cada botão, por tema e estado (`contraste.md` §2.1, 2 casas). */
+const SOLID_BUTTON_RATIOS = {
+  "danger-solid": {
+    ".dark": { repouso: 7.0, hover: 7.3 },
+    ":root": { repouso: 6.91, hover: 6.14 },
+  },
+  accent: {
+    ".dark": { repouso: 11.01, hover: 11.87 },
+    ":root": { repouso: 13.95, hover: 16.07 },
+  },
+} as const;
+
+for (const [theme, selector] of THEMES) {
+  describe(`contraste dos botões danger-solid e accent — tema ${theme}`, () => {
+    const token = (name: string) => solid(readToken(css, selector, name), name);
+    const measure = (
+      classes: readonly string[],
+      state: "repouso" | "hover",
+    ): number => {
+      const fill = fillIn(classes, selector, "");
+      const ink = fillIn(classes, selector, "", "text");
+      if (!fill || !ink) throw new Error("botão sem fundo ou sem tinta");
+      const factor = state === "hover" ? (hoverBrightness(classes) ?? 1) : 1;
+      const background = brighten(paint(fill, selector, token("card")), factor);
+      const text = brighten(token(ink.token), factor);
+      return contrast(text, background);
+    };
+
+    for (const [name, classes] of [
+      ["danger-solid", DANGER_SOLID],
+      ["accent", ACCENT_BUTTON],
+    ] as const) {
+      it.each([
+        "repouso",
+        "hover",
+      ] as const)(`${name}: a tinta sobre o fundo em %s (≥4,5:1)`, (state) => {
+        const ratio = measure(classes, state);
+        expect(ratio, `${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(TEXT_MIN);
+      });
+
+      it.each([
+        "repouso",
+        "hover",
+      ] as const)(`${name}: o valor medido de %s é o do contraste.md (a troca de token ou de fator aparece aqui)`, (state) => {
+        expect(measure(classes, state)).toBeCloseTo(
+          SOLID_BUTTON_RATIOS[name][selector][state],
+          1,
+        );
+      });
+    }
+  });
+}
+
+describe("caso negativo: o guarda reprova o par errado do danger-solid (texto muted sobre danger-foreground)", () => {
+  it.each(THEMES)("tema %s", (_theme, selector) => {
+    const muted = solid(readToken(css, selector, "muted-foreground"), "muted");
+    const fill = solid(readToken(css, selector, "danger-foreground"), "danger");
+    expect(contrast(muted, fill)).toBeLessThan(TEXT_MIN);
+  });
+});
 
 // ---------------------------------------------------------------- pares da D que já moram em SURFACE_PAIRS
 describe("pares da spec §4.1 que as peças da passagem refeita usam", () => {
@@ -1444,13 +1678,6 @@ const STATE_CASES: StateCase[] = [
     belowFloor: BOTH_THEMES,
   },
   {
-    name: "Button outline no hover, sobre o rodapé do DialogFooter (o Cancelar dos diálogos)",
-    classes: OUTLINE,
-    state: "hover:",
-    under: "rodapé do DialogFooter",
-    belowFloor: [":root"],
-  },
-  {
     name: "Button ghost no hover, dentro de cartão",
     classes: GHOST,
     state: "hover:",
@@ -1490,13 +1717,6 @@ const STATE_CASES: StateCase[] = [
     classes: CARD_FOOTER,
     state: null,
     under: "--card",
-    belowFloor: [".dark"],
-  },
-  {
-    name: "rodapé do DialogFooter, dentro do diálogo",
-    classes: DIALOG_FOOTER,
-    state: null,
-    under: "--popover",
     belowFloor: [".dark"],
   },
   {

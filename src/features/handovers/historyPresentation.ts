@@ -1,5 +1,5 @@
-// Apresentação pura do histórico (spec §5.2): agrupamento por dia, janela de páginas,
-// contagem de filtros ativos e inclinação estável do avatar. Sem I/O e sem relógio escondido:
+// Apresentação pura do histórico (spec §5.2): agrupamento por dia, janela de páginas e
+// contagem de filtros ativos. Sem I/O e sem relógio escondido:
 // `now` entra por parâmetro, para que a hidratação e o pixel vejam o mesmo resultado.
 
 import type { HistoryRow } from "./history";
@@ -80,14 +80,4 @@ export function activeFilterCount(filters: HistoryFilters): number {
     (filters.itemId === null ? 0 : 1) +
     (filters.situation === "all" ? 0 : 1)
   );
-}
-
-/** Inclinação estável por linha (−4° a 4°), derivada da chave: nunca `Math.random()`. */
-export function avatarTilt(key: string): string {
-  let hash = 0;
-  for (let index = 0; index < key.length; index++) {
-    hash = (hash * 31 + key.charCodeAt(index)) | 0;
-  }
-  const tenths = (hash >>> 0) % 81;
-  return `${(tenths - 40) / 10}deg`;
 }

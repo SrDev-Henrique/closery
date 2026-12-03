@@ -20,6 +20,7 @@ function parts(container: HTMLElement): {
 describe("UserAvatar — tamanhos, padding e raios (protótipo Inicio.dc.html)", () => {
   it.each([
     [26, "size-[26px]", "p-[2px]", "rounded-[9px]", "rounded-[7px]", 22],
+    [30, "size-[30px]", "p-[2px]", "rounded-[10px]", "rounded-[8px]", 26],
     [34, "size-[34px]", "p-[2.5px]", "rounded-[11px]", "rounded-[9px]", 29],
     [36, "size-[36px]", "p-[2.5px]", "rounded-[12px]", "rounded-[10px]", 31],
     [40, "size-[40px]", "p-[3px]", "rounded-[14px]", "rounded-[11px]", 34],
@@ -85,6 +86,53 @@ describe("UserAvatar — 26px (o cartão do Quadro e a Tabela de Solicitações,
     const { frame } = parts(container);
     expect(frame.style.transform).toBe("");
     expect(frame).toHaveClass("mt-px", "size-[26px]", "bg-frame");
+  });
+});
+
+describe("UserAvatar — 30px (o 'Criada por' do preview, handoff #4 §8)", () => {
+  it("a moldura de 30 tem 2px de padding e a imagem 26px: 30 = 2 + 26 + 2, com raios 10 e 8", () => {
+    const { container } = render(<UserAvatar src={SRC} size={30} />);
+    const { frame, img } = parts(container);
+    expect(frame).toHaveClass(
+      "size-[30px]",
+      "p-[2px]",
+      "rounded-[10px]",
+      "bg-frame",
+      "flex-none",
+    );
+    expect(img).toHaveClass("rounded-[8px]", "size-full");
+    expect(Number(img.getAttribute("width")) + 2 * 2).toBe(30);
+    expect(img).toHaveAttribute("height", "26");
+  });
+
+  it.each([
+    [-4, "rotate(-4deg)"],
+    [3, "rotate(3deg)"],
+    [4, "rotate(4deg)"],
+  ])("a inclinação estável de %s° (o avatarTilt do cartão, de -4° a 4°) gira a moldura", (tilt, transform) => {
+    const { container } = render(
+      <UserAvatar src={SRC} size={30} tilt={tilt} />,
+    );
+    expect(parts(container).frame.style.transform).toBe(transform);
+  });
+
+  it("sem inclinação (ou com 0) não escreve transform e a className de quem usa entra sem perder as classes fixas", () => {
+    const { container, rerender } = render(
+      <UserAvatar src={SRC} size={30} className="mt-px" />,
+    );
+    expect(parts(container).frame.style.transform).toBe("");
+    expect(parts(container).frame).toHaveClass("mt-px", "size-[30px]");
+    rerender(<UserAvatar src={SRC} size={30} tilt={0} />);
+    expect(parts(container).frame.style.transform).toBe("");
+  });
+
+  it("os vizinhos 26 e 34 não mudam: cada tamanho tem uma moldura só", () => {
+    const { container, rerender } = render(<UserAvatar src={SRC} size={26} />);
+    expect(parts(container).frame).toHaveClass("size-[26px]");
+    expect(parts(container).frame).not.toHaveClass("size-[30px]");
+    rerender(<UserAvatar src={SRC} size={34} />);
+    expect(parts(container).frame).toHaveClass("size-[34px]");
+    expect(parts(container).frame).not.toHaveClass("size-[30px]");
   });
 });
 

@@ -7,9 +7,9 @@ import { SectorChip } from "@/components/app-shell/SectorChip";
 import { UserAvatar } from "@/components/app-shell/UserAvatar";
 import { HandoverStatusBadge } from "@/components/passagens/HandoverStatusBadge";
 import type { HistoryRow } from "@/features/handovers/history";
-import { avatarTilt } from "@/features/handovers/historyPresentation";
 import { formatDateBR, formatTimeBR } from "@/features/handovers/saoPaulo";
 import { handoverHref, newHandoverHref } from "@/features/handovers/urls";
+import { avatarTilt } from "@/lib/avatarTilt";
 import { avatarUrl } from "@/lib/avatarUrl";
 
 // Uma linha da lista agrupada por dia. `sectorParam` é o que o admin está vendo

@@ -95,8 +95,8 @@ Só em `:root` (o `.dark` herda e o guarda confere que não as redefine). Utilit
 (`0 2px 8px rgba(0,0,0,.18), 0 0 0 .5px rgba(0,0,0,.06)`, só o thumb do seletor), `shadow-drawer`
 (`20px 0 60px rgba(0,0,0,.35)`, só o drawer do celular), `shadow-menu`
 (`0 20px 50px rgba(0,0,0,.35), 0 0 0 1px var(--border)`, o popover dos filtros de Passagens; o `--line` do protótipo é o `--border` do app),
-`shadow-sheet` (`0 -20px 60px rgba(0,0,0,.35)`, a folha de filtros), `shadow-bar` (`0 16px 40px rgba(0,0,0,.3), 0 0 0 1px var(--border)`, a barra fixa da passagem), `shadow-toast` (`0 16px 40px rgba(0,0,0,.35)`, o toast em pílula) e `bg-scrim`
-(`rgba(0,0,0,.45)`, o véu do drawer e da folha). `shadow-card` (claro `0 1px 2px rgba(28,27,25,.06)`, escuro nenhuma; os cartões do Quadro de Solicitações; o valor mora em `--card-shadow`, em `:root` e `.dark`, e a ponte `@theme inline` o expõe como `shadow-card`: um `--shadow-card` no `@theme` comum seria copiado para dentro da classe e o tema escuro não o mudaria; "nenhuma" é `0 0 #0000`, nunca `none`, para não invalidar o anel na lista de `box-shadow`). Fora isso nada usa sombra: os cards se separam pela cor.
+`shadow-sheet` (`0 -20px 60px rgba(0,0,0,.35)`, a folha de filtros), `shadow-bar` (`0 16px 40px rgba(0,0,0,.3), 0 0 0 1px var(--border)`, a barra fixa da passagem), `shadow-toast` (`0 16px 40px rgba(0,0,0,.35)`, o toast em pílula), `shadow-dialog` (`0 30px 80px rgba(0,0,0,.45)`, o painel do Dialog global; Solicitação completa refeita, SF-E18) e `shadow-preview` (`0 30px 80px rgba(0,0,0,.4)`, o painel do preview da solicitação no desktop); os dois painéis levam também o `ring-1 ring-foreground/10`, porque no escuro o painel fica a 1,28:1 contra o véu. `bg-scrim`
+(`rgba(0,0,0,.45)`, o véu do drawer, da folha, do Dialog e do preview). `shadow-card` (claro `0 1px 2px rgba(28,27,25,.06)`, escuro nenhuma; os cartões do Quadro de Solicitações; o valor mora em `--card-shadow`, em `:root` e `.dark`, e a ponte `@theme inline` o expõe como `shadow-card`: um `--shadow-card` no `@theme` comum seria copiado para dentro da classe e o tema escuro não o mudaria; "nenhuma" é `0 0 #0000`, nunca `none`, para não invalidar o anel na lista de `box-shadow`). Fora isso nada usa sombra: os cards se separam pela cor.
 
 **Exceção documentada, os fundos de avatar:** `b6e3f4`, `ffdfbf`, `ffd5dc` e `d1d4f9` ficam só em
 `src/lib/avatar.ts` (`.ts`, fora do guarda de cor crua). São dados da arte do DiceBear, não tokens de interface.
@@ -198,16 +198,19 @@ Base `--radius: 0.625rem`; escala `rounded-sm` … `rounded-4xl` derivada dela (
 | Elemento | Raio |
 |---|---|
 | botão, badge, seletor, thumb, switch de tema | pílula (`rounded-full`), **no app inteiro** (C-V2) |
-| `Badge` | escala de altura: `default` 20 · `sm` 22 (padding 9, 11,5px/600, gap 5, ícone de 11px) · `md` 24 · `lg` 26 (padding 11, 12,5px/600, gap 6, ícone de 13px) · `xl` 28 (padding 12, 13px/600, gap 6, ícone de 14px); todos menos o `default` sem borda. Variante `on-pastel` (`bg-on-pastel-secondary text-on-pastel`): selo dentro de cartão colorido |
+| `Badge` | escala de altura: `default` 20 · `sm` 22 (padding 9, 11,5px/600, gap 5, ícone de 11px) · `md` 24 · `lg` 26 (padding 11, 12,5px/600, gap 6, ícone de 13px) · `xl` 28 (padding 12, 13px/600, gap 6, ícone de 14px) · `2xl` 30 (padding `10 13`, 13,5px/600, gap 7, ícone de 15px; o selo de status da página da solicitação); todos menos o `default` sem borda. Variante `on-pastel` (`bg-on-pastel-secondary text-on-pastel`): selo dentro de cartão colorido |
 | `StatusCircle` (círculo do status com o ícone) | 24 (o padrão: ícone de 14; a linha do tempo do preview, em `accent`) · 28 (a coluna do Quadro) · 30 (o grupo da Lista), os dois com ícone de 15 e `shrink-0`. `neutral="card"` põe o círculo da Solicitada em `card` (o `accent` some sobre `--column` e sobre a página no claro, 1,00:1); o ícone carrega o sentido (13:1 e 17:1) |
 | `ChipGroup` | `md` 44 (Passagens) · `sm` 40 de 860px em diante e 44 visuais abaixo (`max-md:h-11 max-md:min-w-11`; os chips do sheet de Solicitações, T7) |
-| selos de status e de parada (`RequestStatusBadge`, `StaleBadge`) | `md` 24 (o padrão: o Início e a passagem) · `lg` 26 (Quadro, Lista e Tabela, escala `lg` do `Badge`) |
+| selos de status e de parada (`RequestStatusBadge`, `StaleBadge`) | `md` 24 (o padrão: o Início e a passagem) · `lg` 26 (Quadro, Lista e Tabela, escala `lg` do `Badge`) · `xl` 28 (o preview, com `pl-[9px] pr-3`) · `2xl` 30 (a página da solicitação) |
+| `Button` da Solicitação completa | variantes `danger-solid` (fundo `--danger-foreground`, texto `--card`, hover `brightness(1.08)`, desabilitado a .45; 7,00 no escuro e 6,91 no claro) e `accent` (fundo `--accent`, texto `--foreground`, hover `brightness(1.08)`); tamanhos `pill-sm` (44, Satoshi 700 14, padding 18, gap 8) e `pill-dialog` (48, Satoshi 700 15, padding 20, gap 8; o rodapé do Dialog); `pill` 48, `pill-md` 52 e `pill-lg` 56 seguem |
+| `Card` `panel` | raio 30, padding 26 (20 abaixo de 860), gap 14, sem anel, borda nem sombra (a página da solicitação) |
+| campo `surface` (`Input`, `Textarea`) | `tone` `accent` (sobre cartão) · `card` (dentro de bloco `accent`) · `on-danger` (dentro do bloco `danger`: fundo `--card` e, só no escuro, a borda `danger-foreground/60`, 3,5:1; sem ela o campo some, 1,01:1) · `on-pastel` (no cartão amarelo); `src/components/ui/surface-field.ts` |
 | card `feature` | 32px (padding 32px, 22px abaixo de 860px) |
 | grupo da nav | 28px |
 | card do usuário | 24px |
 | bloco interno de card colorido | 22px |
 | linha clicável de solicitação | 18px |
-| avatar 26 / 34 / 36 / 44 / 52 / 64 / 84px | moldura 9 / 11 / 12 / 15 / 17 / 21 / 26px, padding 2 / 2,5 / 2,5 / 3 / 3 / 3 / 4px, imagem interna 7 / 9 / 10 / 12 / 14 / 18 / 22px (o de 26 é o do cartão do Quadro e da Tabela de Solicitações; o protótipo vence a spec nesses valores; o de 64 é o do vazio "sem itens" da passagem) |
+| avatar 26 / 30 / 34 / 36 / 44 / 52 / 64 / 84px | moldura 9 / 10 / 11 / 12 / 15 / 17 / 21 / 26px, padding 2 / 2 / 2,5 / 2,5 / 3 / 3 / 3 / 4px, imagem interna 7 / 8 / 9 / 10 / 12 / 14 / 18 / 22px (o de 30 é o "Criada por" do preview da solicitação; o de 26 é o do cartão do Quadro e da Tabela de Solicitações; o protótipo vence a spec nesses valores; o de 64 é o do vazio "sem itens" da passagem) |
 
 Celular é **abaixo de 860px** no app inteiro (`md:` e `max-md:` valem em 860px; C-V3).
 
@@ -248,6 +251,7 @@ A fonte única é `src/lib/motion.ts` (o guarda `src/app/motionUsage.test.ts` re
 | `PRESS_SCALE_ICON` | 0,94 | aperto do botão só de ícone (o de filtros do celular, 48px): mais fundo, porque o alvo é pequeno |
 | `PRESS_SCALE_COUNTER` | 0,9 | aperto dos botões − e + do contador de quantidade (o mais fundo dos três: o alvo é só o número) |
 | `popupMotion(reduce)` | entra de escala 0,96 a partir de `--transform-origin`, com fade, pela mola `panel` (opacidade em `ENTER_FADE`); sai levando a opacidade a 0 em `EXIT` (0,18 s), que é por onde o Base UI espera antes de desmontar. Reduzido: só o fade curto, sem escala nem mola | popup do `Select` (`ui/select`) |
+| `dialogMotion(reduce)` | o painel do Dialog global entra com fade e 8px de subida (mola `panel`, opacidade em `ENTER_FADE`), sai levando a opacidade a 0 em `EXIT`; reduzido: só o fade. O véu usa o `overlayMotion` | `Dialog` (SF-E15) |
 | `chevronMotion(open, reduce)` | gira 180° com o popup aberto, pela mola `panel`. Reduzido: troca na hora (`duration: 0`) | chevron do `Select` |
 | `CARD_PENDING` · `CARD_DRAG_OPACITY` | opacidade .55 e escala .98 do cartão em voo · opacidade .4 do cartão arrastado | cartão do Quadro (`RequestCard`); a Lista usa só a opacidade (`PENDING_OPACITY` é a da área, .6) |
 | `knobTransition(reduce)` | a mola `knob`; reduzido: troca na hora (`duration: 0`) | botão do `SwitchRow` |

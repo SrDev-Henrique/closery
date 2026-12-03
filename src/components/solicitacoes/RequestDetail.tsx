@@ -1,34 +1,25 @@
-import { SquareArrowOutUpRight } from "lucide-react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { ReadOnlySectorNotice } from "@/components/passagens/ReadOnlySectorNotice";
-import { buttonVariants } from "@/components/ui/button";
 import { SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { db } from "@/db";
 import { idSchema } from "@/features/admin/schemas";
 import { isAdmin } from "@/features/authz/authz";
-import { formatQuantity } from "@/features/handovers/quantity";
-import {
-  formatDateAtTimeBR,
-  formatDateBR,
-} from "@/features/handovers/saoPaulo";
-import { handoverHref } from "@/features/handovers/urls";
 import { getRequestDetail } from "@/features/requests/detail";
 import {
   COMMENTS_MAX_LIMIT,
   COMMENTS_PAGE_SIZE,
 } from "@/features/requests/limits";
-import { destinationLabel } from "@/features/requests/text";
 import { requestHref, requestsHref } from "@/features/requests/urls";
 import { requireUser } from "@/lib/auth/session";
-import { cn } from "@/lib/utils";
 
 import { RequestComments } from "./RequestComments";
+import { RequestData } from "./RequestData";
+import { PanelSection, RequestDetailBody } from "./RequestDetailBody";
+import { RequestItems } from "./RequestItems";
+import { RequestPageHeader } from "./RequestPageHeader";
+import { RequestSheetDetail } from "./RequestSheetDetail";
 import { RequestStatusActions } from "./RequestStatusActions";
-import { RequestStatusBadge } from "./RequestStatusBadge";
 import { RequestTimeline } from "./RequestTimeline";
-import { StaleBadge } from "./StaleBadge";
 
 type RequestDetailProps = {
   id: string;
@@ -59,132 +50,68 @@ export async function RequestDetail({
   }
 
   const { detail } = result;
+
+  // O preview tem o próprio corpo (barra, cabeçalho de 30, blocos de 44): não divide ramos com a página.
+  if (variant === "sheet") {
+    return <RequestSheetDetail detail={detail} admin={isAdmin(actor)} />;
+  }
+
   const { capabilities } = detail;
   const admin = isAdmin(actor);
   const title = `Solicitação para ${detail.destinationName}`;
-  const Section = variant === "page" ? "h2" : "h3";
-  const headingLevel = variant === "page" ? 2 : 3;
   const earlierHref =
     detail.comments.hasEarlier && detail.comments.limit < COMMENTS_MAX_LIMIT
       ? requestHref(detail.id, {
           comments: detail.comments.limit + COMMENTS_PAGE_SIZE,
+          anchor: "comentarios",
         })
       : null;
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
-        {variant === "page" ? (
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
-        ) : (
-          <SheetTitle className="text-xl font-semibold tracking-tight">
-            {title}
-          </SheetTitle>
-        )}
-        <p className="text-sm whitespace-pre-wrap">{detail.description}</p>
-        {variant === "sheet" ? (
-          <a
-            href={requestHref(detail.id)}
-            className={cn(
-              buttonVariants({ variant: "outline", size: "sm" }),
-              "w-fit",
-            )}
+    <div className="flex flex-col">
+      <RequestPageHeader
+        backHref={requestsHref(admin ? detail.sectorId : null)}
+        status={detail.status}
+        stale={detail.stale}
+        daysInStatus={detail.daysInStatus}
+        title={title}
+        description={detail.description}
+        readOnly={!detail.sectorActive}
+      />
+      <RequestDetailBody
+        actions={
+          capabilities.canMove ? (
+            <PanelSection id="request-actions-title" title="Mudar status">
+              <RequestStatusActions
+                requestId={detail.id}
+                status={detail.status}
+                description={detail.description}
+                canCancel={capabilities.canCancel}
+                layout="page"
+              />
+            </PanelSection>
+          ) : null
+        }
+        data={<RequestData detail={detail} showSector={admin} layout="page" />}
+        items={<RequestItems items={detail.items} layout="page" />}
+        timeline={
+          <PanelSection
+            id="request-timeline-title"
+            title="Linha do tempo"
+            className="gap-4"
           >
-            <SquareArrowOutUpRight aria-hidden="true" />
-            Abrir página completa
-          </a>
-        ) : (
-          <Link
-            href={requestsHref(admin ? detail.sectorId : null)}
-            className="w-fit text-sm underline underline-offset-4 max-md:inline-flex max-md:min-h-11 max-md:items-center"
-          >
-            Ver todas as solicitações
-          </Link>
-        )}
-      </header>
-
-      {!detail.sectorActive && <ReadOnlySectorNotice />}
-
-      <dl className="grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2 text-sm">
-        <dt className="text-muted-foreground">Status</dt>
-        <dd className="flex flex-wrap items-center gap-2">
-          <RequestStatusBadge status={detail.status} />
-          {detail.stale && <StaleBadge days={detail.daysInStatus} />}
-        </dd>
-        {admin && (
-          <>
-            <dt className="text-muted-foreground">Setor</dt>
-            <dd>{detail.sectorName}</dd>
-          </>
-        )}
-        <dt className="text-muted-foreground">Destino</dt>
-        <dd>
-          {destinationLabel(detail.destinationName, detail.destinationIsOther)}
-        </dd>
-        <dt className="text-muted-foreground">Criada por</dt>
-        <dd>
-          {detail.createdByName} em {formatDateAtTimeBR(detail.createdAt)}
-        </dd>
-        {detail.origin && (
-          <>
-            <dt className="text-muted-foreground">Origem</dt>
-            <dd>
-              <Link
-                href={handoverHref(detail.origin.handoverId)}
-                className="underline underline-offset-4"
-              >
-                Criada na passagem de {detail.origin.shiftName} de{" "}
-                {formatDateBR(detail.origin.operationalDate)}
-              </Link>
-            </dd>
-          </>
-        )}
-      </dl>
-
-      <section className="flex flex-col gap-2">
-        <Section className="text-base font-medium">Itens</Section>
-        {detail.items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhum item.</p>
-        ) : (
-          <ul className="flex flex-col divide-y rounded-lg border">
-            {detail.items.map((line) => (
-              <li
-                key={line.itemId}
-                className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
-              >
-                <span>{line.name}</span>
-                <span className="tabular-nums">
-                  {formatQuantity(line.quantity)} {line.unit}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      {capabilities.canMove && (
-        <section className="flex flex-col gap-2">
-          <Section className="text-base font-medium">Mudar status</Section>
-          <RequestStatusActions
+            <RequestTimeline entries={detail.timeline} layout="page" />
+          </PanelSection>
+        }
+        comments={
+          <RequestComments
             requestId={detail.id}
-            status={detail.status}
-            description={detail.description}
-            canCancel={capabilities.canCancel}
+            comments={detail.comments}
+            canComment={capabilities.canComment}
+            earlierHref={earlierHref}
+            layout="page"
           />
-        </section>
-      )}
-
-      <section className="flex flex-col gap-3">
-        <Section className="text-base font-medium">Linha do tempo</Section>
-        <RequestTimeline entries={detail.timeline} />
-      </section>
-
-      <RequestComments
-        requestId={detail.id}
-        comments={detail.comments}
-        canComment={capabilities.canComment}
-        earlierHref={earlierHref}
-        headingLevel={headingLevel}
+        }
       />
     </div>
   );

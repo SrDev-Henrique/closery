@@ -3,12 +3,12 @@ import Link from "next/link";
 import { Pagination } from "@/components/admin/Pagination";
 import { UserAvatar } from "@/components/app-shell/UserAvatar";
 import { OPERATION_PAGE_SIZE, type Page } from "@/features/admin/pagination";
-import { avatarTilt } from "@/features/handovers/historyPresentation";
 import { formatDateBR, saoPauloParts } from "@/features/handovers/saoPaulo";
 import { destinationLabel } from "@/features/requests/text";
 import type { RequestListItem } from "@/features/requests/types";
 import { REQUESTS_PATH, requestHref } from "@/features/requests/urls";
 import { SECTOR_COLOR_BG } from "@/features/sectors/colors";
+import { avatarTilt } from "@/lib/avatarTilt";
 import { avatarUrl } from "@/lib/avatarUrl";
 import { cn } from "@/lib/utils";
 

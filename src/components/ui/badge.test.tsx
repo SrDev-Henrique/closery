@@ -98,13 +98,71 @@ describe("Badge — forma", () => {
     }
   });
 
+  it("size=2xl tem 30px, padding 10px e 13px, 13,5px/600, gap de 7px e ícone de 15px (o selo de status da página)", () => {
+    render(<Badge size="2xl">Em separação</Badge>);
+    const el = badge("Em separação");
+    expect(el).toHaveClass(
+      "h-[30px]",
+      "gap-[7px]",
+      "pl-[10px]",
+      "pr-[13px]",
+      "text-[13.5px]",
+      "font-semibold",
+      "border-0",
+      "leading-[normal]",
+      "[&>svg]:size-[15px]!",
+    );
+    for (const name of [
+      "h-5",
+      "h-6",
+      "h-7",
+      "h-[26px]",
+      "px-2",
+      "px-2.5",
+      "px-3",
+      "text-xs",
+      "text-[13px]",
+      "gap-1",
+      "gap-1.5",
+    ]) {
+      expect(el, name).not.toHaveClass(name);
+    }
+  });
+
+  it("size=2xl tem o padding assimétrico em pl e pr: nenhum px-* na string crua (sem twMerge)", () => {
+    const names = badgeVariants({ size: "2xl" }).split(/\s+/);
+    expect(names.filter((name) => /^px-/.test(name))).toEqual([]);
+    expect(names.filter((name) => /^p[lr]-/.test(name)).sort()).toEqual([
+      "pl-[10px]",
+      "pr-[13px]",
+    ]);
+  });
+
+  it("className de quem usa troca a altura do 2xl sem somar duas", () => {
+    render(
+      <Badge size="2xl" className="h-8">
+        Parada há 4 dias
+      </Badge>,
+    );
+    const el = badge("Parada há 4 dias");
+    expect(el).toHaveClass("h-8");
+    expect(el).not.toHaveClass("h-[30px]");
+  });
+
+  it("o xl continua o selo 'Corrigida' de 28px: o 2xl não mexe nele", () => {
+    render(<Badge size="xl">Corrigida</Badge>);
+    expect(badge("Corrigida")).toHaveClass("h-7", "px-3", "text-[13px]");
+    expect(badge("Corrigida")).not.toHaveClass("h-[30px]", "pl-[10px]");
+  });
+
   it.each([
     ["default", "h-5"],
     ["sm", "h-[22px]"],
     ["md", "h-6"],
     ["lg", "h-[26px]"],
     ["xl", "h-7"],
-  ] as const)("a escala 20 · 22 · 24 · 26 · 28: size=%s tem uma altura só (%s), mesmo sem twMerge", (size, height) => {
+    ["2xl", "h-[30px]"],
+  ] as const)("a escala 20 · 22 · 24 · 26 · 28 · 30: size=%s tem uma altura só (%s), mesmo sem twMerge", (size, height) => {
     expect(
       badgeVariants({ size })
         .split(/\s+/)
@@ -118,12 +176,13 @@ describe("Badge — forma", () => {
   });
 
   it("no sm o leading-[normal] vem depois do text-[11.5px]; no xl, depois do text-[13px]", () => {
-    const order = (size: "sm" | "xl", text: string) => {
+    const order = (size: "sm" | "xl" | "2xl", text: string) => {
       const names = badgeVariants({ size }).split(/\s+/);
       return names.indexOf("leading-[normal]") > names.indexOf(text);
     };
     expect(order("sm", "text-[11.5px]")).toBe(true);
     expect(order("xl", "text-[13px]")).toBe(true);
+    expect(order("2xl", "text-[13.5px]")).toBe(true);
   });
 
   it("className de quem usa troca a altura do sm sem somar duas", () => {
@@ -142,7 +201,7 @@ describe("Badge — forma", () => {
     expect(base).not.toContain("text-xs");
     expect(base).not.toContain("gap-1");
     expect(base).not.toContain("[&>svg]:size-3!");
-    for (const size of ["sm", "xl"] as const) {
+    for (const size of ["sm", "xl", "2xl"] as const) {
       const names = badgeVariants({ size }).split(/\s+/);
       expect(names).not.toContain("text-xs");
       expect(names).not.toContain("gap-1");

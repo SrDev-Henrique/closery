@@ -154,6 +154,7 @@ export async function listRequestComments(
 
   const rows = latest.reverse().map((row) => ({
     id: row.id,
+    authorId: row.authorId,
     authorName: row.authorName,
     body: row.body,
     createdAt: row.createdAt,

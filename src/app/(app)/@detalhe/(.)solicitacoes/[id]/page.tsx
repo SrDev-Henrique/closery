@@ -19,7 +19,7 @@ export default function InterceptedRequestPage({
         fallback={
           <>
             <SheetTitle className="sr-only">Carregando solicitação</SheetTitle>
-            <RequestDetailSkeleton />
+            <RequestDetailSkeleton layout="sheet" />
           </>
         }
       >

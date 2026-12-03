@@ -44,6 +44,18 @@ const buttonVariants = cva(
         // `themeContrast.test.ts`; nunca `bg-destructive/10`, que fica abaixo do AA.
         "danger-soft":
           "border-transparent bg-danger text-danger-foreground hover:bg-danger-hover",
+        // Ação perigosa sólida (handoff #5, SF-E7): o "Cancelar solicitação" do diálogo e o "Apagar
+        // comentário". Fundo `--danger-foreground`, tinta `--card` (7,00 no escuro, 6,91 no claro) e hover em
+        // `brightness(1.08)` (7,30 e 6,14): o filtro age no botão inteiro, então o guarda de contraste
+        // (`themeContrast.test.ts`) lê o fator desta classe e o aplica nos dois. Desabilitado a .45 (isento do
+        // contraste: componente inativo). `--danger*` só em Solicitações (SC-D4); o admin segue no `destructive`.
+        "danger-solid":
+          "border-transparent bg-danger-foreground text-card hover:brightness-[1.08] disabled:opacity-45",
+        // Ação neutra sobre o cartão ou o painel (o "Voltar" dos diálogos, o "Fechar" e o "Abrir página
+        // completa" do preview, o "Ver comentários anteriores"): `--accent`, que se separa do `--card` (o
+        // `surface` é o próprio `--card` e some sobre o painel). Hover em `brightness(1.08)`, medido no guarda.
+        accent:
+          "border-transparent bg-accent text-foreground hover:brightness-[1.08]",
         link: "border-transparent text-primary underline-offset-4 hover:underline",
         // Sobre o fundo da página (ex.: "Ver o dashboard"): card, hover accent.
         surface:
@@ -86,6 +98,16 @@ const buttonVariants = cva(
           "h-[52px] gap-2.5 border-0 px-[22px] font-heading text-base font-bold [&_svg:not([class*='size-'])]:size-[18px]",
         "pill-lg":
           "h-14 gap-2.5 border-0 px-[22px] font-heading text-base font-bold [&_svg:not([class*='size-'])]:size-[18px]",
+        // Pílula de 44px da Solicitação completa (handoff #5): "Ver todas as solicitações", os botões do
+        // cancelamento inline do preview. Satoshi 14/700, padding 18, gap 8; o ícone de 16px é o da base.
+        // Já é alvo de toque (44px) em qualquer tela. `border-0`, como as outras pílulas. Quem tem ícone à
+        // esquerda troca o padding por `pl-3` no `className`.
+        "pill-sm":
+          "h-11 gap-2 border-0 px-[18px] font-heading text-sm font-bold",
+        // Botões do rodapé do Dialog global (handoff #5): 48px, Satoshi 15/700, padding 20, gap 8 entre os
+        // botões. O 48 está acima do alvo de toque. Sem a borda da base, como as outras pílulas.
+        "pill-dialog":
+          "h-12 gap-2 border-0 px-5 font-heading text-[15px] font-bold",
         // Controle redondo de 44px (botão do menu, etc.), também sem a borda.
         "icon-pill":
           "size-11 border-0 text-sm font-medium [&_svg:not([class*='size-'])]:size-[18px]",

@@ -585,3 +585,29 @@ Rotas públicas: `/entrar`, `/convite/[token]`, `/redefinir-senha`, `/privacidad
 - **O que ficou de fora:** empilhar PRs (abrir a próxima branch antes do merge), documentos uma vez por lote, cortar a
   lista "Leia antes de qualquer coisa" do AGENTS.md, implementar em duas worktrees ao mesmo tempo e sessões em paralelo.
   Nada disso foi aprovado.
+
+### 2026-12-02 — Solicitação completa e preview refeitos (F) (branch `feat/visual-solicitacao-detalhe-refeita`)
+
+- **Decisão:** refazer `/solicitacoes/[id]`, o preview (a rota interceptada `@detalhe`) e o Dialog global pelos handoffs #4 §8 e #5, sem mudar regra de negócio nem schema (nenhuma migração). Fonte: spec `docs/superpowers/specs/2026-12-02-visual-solicitacao-detalhe-refeita-design.md` (§2 tem todas as decisões; a lista abaixo é o resumo) e o plano de mesma data.
+- **Decisões do dono (2026-12-02):**
+  - **SF-D1:** o "Nova solicitação" ganha só a casca do Dialog global; o desenho não chegou (T19, opção b).
+  - **SF-D2:** o aviso "Setor inativo: só leitura." continua o da D nas duas telas; a página só limita a largura a 880.
+  - **SF-D3:** a P54 é corrigida na F: `error.tsx` próprio em `@detalhe/(.)solicitacoes/[id]/` (não na raiz do slot), com o próprio `RequestSheet`.
+  - **SF-D4:** o passe de pixel foi **pulado por decisão do dono**, depois do diagnóstico de ritmo (`.git/sdd/roadmap/diagnostico-ritmo-2026-12-02.json`). O fluxo de pixel parou na área do preview; ficam os cinco commits de pixel já feitos e os relatórios por área (`.git/sdd/visual-solicitacao-detalhe/pixel-*.md`), sem `pixel.md` consolidado. Legibilidade, revisão final, documentos e portão seguiram. A trilha enxuta da skill (entrada anterior) vale dali em diante. A diferença que o pixel não fechou é a P135.
+- **Decisões de engenharia (SF-E1 a SF-E25, resumo):**
+  - **Pele por prop, nunca por contêiner (SF-E1):** `layout: "page" | "sheet"` em cada filho do detalhe; o `CancelReasonForm` tem o eixo próprio `"dialog" | "inline"` (SF-E14). Nada de CSS por contêiner nem `useIsSheet`.
+  - **Peças novas locais:** `RequestPageHeader` (o `PageHero` não tem o espaço entre o voltar e o `h1`; SF-E2, SF-E3), `RequestDetailBody` (grade própria de container query, corte em 940, lateral sticky; SF-E4), `RequestData`, `RequestItems`, `RequestSheetDetail`, `RequestSheetStatus` (portal dos selos para a barra do preview; SF-E17) e `ScrollToHash`.
+  - **Fundação:** `Card panel`, `Badge 2xl`, `Button` `danger-solid` e `accent` e os tamanhos `pill-sm` e `pill-dialog`, `UserAvatar` 30, `MoveStatusButton size="page" | "sheet"`, `TimelineStep spacing`, tokens `--shadow-dialog` e `--shadow-preview`, o tom `on-danger` do campo `surface` (C5, legibilidade: no escuro `--card` e `--danger` têm 1,01:1), `confirmVariant` no `ConfirmDialog`.
+  - **Dialog global (SF-E15):** uma casca só, véu `bg-scrim` sem blur, `dialogMotion` em `lib/motion.ts`, X só onde existia e com tooltip (fecha a P47), toast acima do véu.
+  - **Preview (SF-E16, SF-E17):** painel solto no desktop e bottom sheet no celular num `SheetContent` só, posição por CSS e direção da entrada por `useIsMobile()`; o "Fechar" continua no `RequestSheet`, os selos vêm do detalhe por portal. A `key` por id do corpo mora num `KeyedSheetBody` dentro de `Suspense` (commit `498f535`: `useParams` fora de `Suspense` derrubou o build de produção).
+  - **Dados (SF-E10, SF-E11):** `RequestDetailView` ganha `createdById` e `sectorColor`, `RequestComment` ganha `authorId`, `statusAgeLabel` em `stale.ts`; sem consulta nova. `avatarTilt` vai para `src/lib/avatarTilt.ts` num `refactor` (SF-E21).
+  - **Rascunho no preview (SF-E24):** o primeiro Esc fecha só o bloco de cancelamento ou o "Apagar comentário?" e mantém o texto; fechar o painel descarta de propósito; sair por um link com rascunho descarta sem aviso (P133).
+  - **Voltar ao topo depois de mover (SF-E12)** só na página; **terceira largura do pixel**, 1200, e um estado a 1100 (SF-E22); esqueletos por `layout` (SF-E23).
+- **Por quê:** a página e o preview do detalhe eram o resto do desenho antigo de Solicitações (a E refez a lista, o preview ficou para a F), e o `Dialog` ainda não tinha a casca dos handoffs #4 e #5.
+- **Trade-offs aceitos:**
+  1. Sem passe de pixel consolidado (SF-D4, P135): a conferência visual é a da legibilidade, da revisão final e do E2E.
+  2. Cores de status do código, `--danger*` do projeto, véu de .45 e o anel de 1px nos painéis, não os valores do protótipo (spec §2.4).
+  3. O app oferece "Cancelar solicitação" numa solicitação Entregue (`canCancel` da Fase 4) e o protótipo não; a regra não muda na F (P134).
+  4. As pontas soltas das revisões estão na P136.
+- **Pendências:** P47 e P54 resolvidas; P44 e P122 com a parte da F feita (resta a G na P122); novas: P133 a P136.
+

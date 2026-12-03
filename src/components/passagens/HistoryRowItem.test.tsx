@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import type { HistoryRow } from "@/features/handovers/history";
-import { avatarTilt } from "@/features/handovers/historyPresentation";
+import { avatarTilt } from "@/lib/avatarTilt";
 import { spDate } from "../../../test/clock";
 import { HistoryRowItem } from "./HistoryRowItem";
 

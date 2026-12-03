@@ -4,6 +4,7 @@ import {
   type Browser,
   test as base,
   expect,
+  type Locator,
   type Page,
 } from "@playwright/test";
 import type { Pool } from "pg";
@@ -19,6 +20,7 @@ import {
   insertUser,
   openE2eDb,
 } from "./db";
+import { tokenColor } from "./estilo";
 
 const PASSWORD = "senha-de-teste-123";
 
@@ -113,6 +115,13 @@ async function chooseSector(page: Page, sectorName: string) {
     .getByRole("link", { name: sectorName })
     .click();
   await expect(page).toHaveURL(/setor=/);
+}
+
+// Espera a animação de entrada do diálogo terminar (o estado, não um tempo fixo).
+async function expectNoAnimations(target: Locator) {
+  await expect
+    .poll(() => target.evaluate((element) => element.getAnimations().length))
+    .toBe(0);
 }
 
 test("(a) admin cria setor, turno, item e destino e os vê nas listas", async ({
@@ -283,7 +292,20 @@ test("(c) admin desativa o operador: as sessões caem e a próxima navegação v
   await expect(
     dialog.getByRole("heading", { name: "Desativar Eduardo Operador?" }),
   ).toBeVisible();
-  await dialog.getByRole("button", { name: "Desativar", exact: true }).click();
+  // O Dialog global: botões de 48 no rodapé. O admin mantém o botão suave (`destructive`), não o sólido da Solicitações (SC-D4).
+  const confirm = dialog.getByRole("button", {
+    name: "Desativar",
+    exact: true,
+  });
+  const keep = dialog.getByRole("button", { name: "Voltar", exact: true });
+  expect(Math.round((await confirm.boundingBox())?.height ?? 0)).toBe(48);
+  expect(Math.round((await keep.boundingBox())?.height ?? 0)).toBe(48);
+  expect(
+    await confirm.evaluate(
+      (element) => getComputedStyle(element).backgroundColor,
+    ),
+  ).not.toBe(await tokenColor(page, "--danger-foreground"));
+  await confirm.click();
   await expect(page.getByText("Pessoa desativada.")).toBeVisible();
   await expect(rowWith(page, operatorEmail)).toContainText("Inativo");
 
@@ -378,5 +400,107 @@ test("(f) setor com operador ativo não se desativa e mostra o motivo", async ({
   await expect(row).not.toContainText("Inativo");
   await expect(
     row.getByRole("button", { name: `Desativar ${sector.name}` }),
+  ).toBeVisible();
+});
+
+test("(g) o EditDialog leva a casca nova: 480 no desktop, preso embaixo no celular com a janela baixa, X com tooltip 'Fechar' e os nomes de hoje", async ({
+  page,
+}) => {
+  await registerAdmin(page, "Ana Teste", uniqueEmail());
+  const sector = await insertSector(db, `Setor ${unique()}`);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/admin/setores");
+  const edit = rowWith(page, sector.name).getByRole("button", {
+    name: `Editar ${sector.name}`,
+  });
+  await edit.click();
+
+  // Os nomes de hoje: o diálogo "Editar setor", a descrição com o nome do setor e o "Salvar alterações".
+  const dialog = page.getByRole("dialog", { name: "Editar setor" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText(sector.name, { exact: true })).toBeVisible();
+  await expect(
+    dialog.getByRole("button", { name: "Salvar alterações" }),
+  ).toBeVisible();
+
+  // Desktop: 480 centrado, raio 32.
+  await expectNoAnimations(dialog);
+  const box = await dialog.boundingBox();
+  if (!box) throw new Error("o diálogo não tem caixa");
+  expect(Math.abs(box.width - 480)).toBeLessThanOrEqual(1);
+  expect(Math.abs(box.x + box.width / 2 - 720)).toBeLessThanOrEqual(2);
+  await expect(dialog).toHaveCSS("border-top-left-radius", "32px");
+
+  // O X: só ícone, com o nome "Fechar" e o tooltip "Fechar" (P47).
+  const close = dialog.getByRole("button", { name: "Fechar" });
+  await close.hover();
+  await expect(
+    page.locator('[data-slot="tooltip-content"]', { hasText: "Fechar" }),
+  ).toBeVisible();
+
+  // Esc fecha e o foco volta ao "Editar".
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(edit).toBeFocused();
+
+  // Celular com a janela baixa (o teclado): preso embaixo a 12 das bordas, nunca mais alto que a janela menos 24, rolando por dentro.
+  await page.setViewportSize({ width: 390, height: 420 });
+  await edit.click();
+  const phone = page.getByRole("dialog", { name: "Editar setor" });
+  await expect(phone).toBeVisible();
+  await expectNoAnimations(phone);
+  const phoneBox = await phone.boundingBox();
+  if (!phoneBox) throw new Error("o diálogo não tem caixa");
+  expect(Math.abs(phoneBox.x - 12)).toBeLessThanOrEqual(1);
+  expect(Math.abs(phoneBox.width - 366)).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(phoneBox.y + phoneBox.height - (420 - 12)),
+  ).toBeLessThanOrEqual(1);
+  expect(phoneBox.height).toBeLessThanOrEqual(420 - 24 + 1);
+  await expect(phone).toHaveCSS("max-height", "396px");
+  await expect(phone).toHaveCSS("overflow-y", "auto");
+  await expect(phone).toHaveCSS("border-top-left-radius", "32px");
+});
+
+test("(h) o diálogo do link de nova senha cabe a 390 sem rolagem horizontal e o X tem tooltip", async ({
+  page,
+}) => {
+  const email = uniqueEmail();
+  await registerAdmin(page, "Ana Teste", email);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/admin/equipe");
+  await rowWith(page, email)
+    .getByRole("button", { name: /^Gerar link de nova senha para / })
+    .click();
+
+  const dialog = page.getByRole("dialog", { name: "Link de nova senha" });
+  await expect(dialog).toBeVisible();
+  const link = dialog.getByLabel("Link para copiar");
+  await expect(link).toHaveValue(/\/redefinir-senha/);
+  await expectNoAnimations(dialog);
+  // A URL longa vive dentro do campo: o diálogo e a página não ganham rolagem horizontal.
+  const overflow = await dialog.evaluate((element) => ({
+    scroll: element.scrollWidth,
+    client: element.clientWidth,
+    page:
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth,
+  }));
+  expect(overflow.scroll).toBeLessThanOrEqual(overflow.client);
+  expect(overflow.page).toBeLessThanOrEqual(0);
+  const dialogBox = await dialog.boundingBox();
+  const linkBox = await link.boundingBox();
+  if (!dialogBox || !linkBox) throw new Error("sem caixa");
+  expect(linkBox.x + linkBox.width).toBeLessThanOrEqual(
+    dialogBox.x + dialogBox.width,
+  );
+
+  // O X com tooltip; o "Copiar link" de hoje continua.
+  await expect(
+    dialog.getByRole("button", { name: "Copiar link" }),
+  ).toBeVisible();
+  await dialog.getByRole("button", { name: "Fechar" }).hover();
+  await expect(
+    page.locator('[data-slot="tooltip-content"]', { hasText: "Fechar" }),
   ).toBeVisible();
 });

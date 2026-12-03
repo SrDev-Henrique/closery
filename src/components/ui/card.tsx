@@ -14,6 +14,18 @@ const CARD_DEFAULT =
 const CARD_FEATURE =
   "gap-0 rounded-[32px] p-(--card-spacing) [--card-spacing:--spacing(8)] max-md:[--card-spacing:--spacing(5.5)]";
 
+// Cartões da Solicitação completa (handoff #5): raio 30px, padding 26px (20px abaixo de 860px), gap 14px,
+// sem anel, borda nem sombra (separam-se da página pela cor). O padding mora todo no `--card-spacing`
+// (um dono por propriedade): quem usa só empilha os filhos, sem CardHeader/CardContent.
+const CARD_PANEL =
+  "gap-3.5 rounded-[30px] p-(--card-spacing) [--card-spacing:--spacing(6.5)] max-md:[--card-spacing:--spacing(5)]";
+
+const CARD_BY_VARIANT = {
+  default: CARD_DEFAULT,
+  feature: CARD_FEATURE,
+  panel: CARD_PANEL,
+} as const;
+
 function Card({
   className,
   size = "default",
@@ -21,18 +33,14 @@ function Card({
   ...props
 }: React.ComponentProps<"div"> & {
   size?: "default" | "sm";
-  variant?: "default" | "feature";
+  variant?: "default" | "feature" | "panel";
 }) {
   return (
     <div
       data-slot="card"
       data-size={size}
       data-variant={variant}
-      className={cn(
-        CARD_SHARED,
-        variant === "feature" ? CARD_FEATURE : CARD_DEFAULT,
-        className,
-      )}
+      className={cn(CARD_SHARED, CARD_BY_VARIANT[variant], className)}
       {...props}
     />
   );

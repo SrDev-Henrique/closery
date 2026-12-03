@@ -7,6 +7,7 @@ import {
   CARD_PENDING,
   COLOR_FADE,
   chevronMotion,
+  dialogMotion,
   knobTransition,
   MOTION_DEFAULT_TRANSITION,
   MOTION_DURATION,
@@ -180,6 +181,47 @@ describe("overlayMotion", () => {
 
   it("com movimento reduzido, o fade curto", () => {
     expect(overlayMotion(true)).toEqual(FADE_ONLY);
+  });
+});
+
+describe("dialogMotion", () => {
+  it("o painel sobe 8px com fade: entra pela mola do painel (a opacidade num fade curto) e sai pela opacidade", () => {
+    const preset = dialogMotion(false);
+    expect(preset.initial).toEqual({ opacity: 0, y: 8 });
+    expect(preset.open).toEqual({
+      opacity: 1,
+      y: 0,
+      transition: {
+        default: MOTION_SPRING.panel,
+        opacity: { duration: MOTION_DURATION.fast, ease: MOTION_EASE.out },
+      },
+    });
+    expect(preset.closed).toEqual({ opacity: 0, y: 8, transition: EXIT });
+  });
+
+  it("só anda no y e pouco: nada de x nem de escala", () => {
+    const { initial, open, closed } = dialogMotion(false);
+    for (const target of [initial, open, closed]) {
+      expect(target).not.toHaveProperty("x");
+      expect(target).not.toHaveProperty("scale");
+    }
+    expect(Math.abs(initial.y as number)).toBeLessThanOrEqual(8);
+  });
+
+  it("a saída é mais curta que a entrada e as duas cabem no teto (o Base UI espera a opacidade para desmontar)", () => {
+    const { open, closed } = dialogMotion(false);
+    const enter = (open.transition as { opacity: { duration: number } }).opacity
+      .duration;
+    const exit = (closed.transition as { duration: number }).duration;
+    expect(exit).toBeGreaterThan(0);
+    expect(exit).toBeLessThanOrEqual(MOTION_MAX_SECONDS);
+    expect(enter).toBeLessThanOrEqual(MOTION_MAX_SECONDS);
+  });
+
+  it("com movimento reduzido, só o fade curto (sem y)", () => {
+    const preset = dialogMotion(true);
+    expect(preset).toEqual(FADE_ONLY);
+    expect(preset.initial).not.toHaveProperty("y");
   });
 });
 

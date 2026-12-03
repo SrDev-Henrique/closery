@@ -48,6 +48,11 @@ const badgeVariants = cva(
         sm: "h-[22px] gap-[5px] border-0 px-[9px] text-[11.5px] leading-[normal] font-semibold [&>svg]:size-[11px]!",
         // Selo "Corrigida" do cartão do setor: 28px, padding 0 12px, gap 6, Geist 13/600 e ícone de 14px.
         xl: "h-7 gap-1.5 border-0 px-3 text-[13px] leading-[normal] font-semibold [&>svg]:size-[14px]!",
+        // Selo de status da página da Solicitação (handoff #5): 30px, padding 10px à esquerda e 13px à direita
+        // (o ícone aproxima o lado esquerdo), gap 7, Geist 13,5/600 e ícone de 15px; sem a borda da base e com
+        // o `leading-[normal]` depois do `text-*`. O padding vai em `pl`/`pr` (nenhum `px-*` na string).
+        "2xl":
+          "h-[30px] gap-[7px] border-0 pr-[13px] pl-[10px] text-[13.5px] leading-[normal] font-semibold [&>svg]:size-[15px]!",
       },
     },
     defaultVariants: {

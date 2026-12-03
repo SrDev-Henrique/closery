@@ -22,6 +22,10 @@ import {
 
 // Confirmação de ação sem volta fácil. Só fecha no sucesso: se o servidor
 // recusar, a mensagem aparece aqui dentro e a pessoa decide o que fazer.
+// `confirmVariant` escolhe a pele do botão de confirmar: sem ela vale o
+// `destructive` de hoje (o admin, SC-D4: o `--danger` só existe em Solicitações);
+// `danger-solid` é o vermelho sólido do "Apagar comentário" e leva o "Voltar" em
+// `accent` (SF-E7). Os dois botões são a pílula de 48 do diálogo (SF-E15).
 export function ConfirmDialog({
   trigger,
   title,
@@ -29,6 +33,7 @@ export function ConfirmDialog({
   confirmLabel,
   cancelLabel = "Voltar",
   destructive = false,
+  confirmVariant,
   onConfirm,
 }: {
   trigger: ReactElement;
@@ -37,11 +42,17 @@ export function ConfirmDialog({
   confirmLabel: string;
   cancelLabel?: string;
   destructive?: boolean;
+  confirmVariant?: "destructive" | "danger-solid";
   onConfirm: () => Promise<AdminResult>;
 }) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const confirmButtonVariant =
+    confirmVariant ?? (destructive ? "destructive" : "default");
+  const cancelButtonVariant =
+    confirmVariant === "danger-solid" ? "accent" : "outline";
 
   function handleOpenChange(next: boolean) {
     if (pending) return;
@@ -79,13 +90,23 @@ export function ConfirmDialog({
         <DialogFooter>
           <DialogClose
             disabled={pending}
-            render={<Button type="button" variant="outline" />}
+            render={
+              <Button
+                type="button"
+                variant={cancelButtonVariant}
+                size="pill-dialog"
+                className={
+                  cancelButtonVariant === "outline" ? "border" : undefined
+                }
+              />
+            }
           >
             {cancelLabel}
           </DialogClose>
           <Button
             type="button"
-            variant={destructive ? "destructive" : "default"}
+            variant={confirmButtonVariant}
+            size="pill-dialog"
             disabled={pending}
             onClick={handleConfirm}
           >

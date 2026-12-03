@@ -2,11 +2,7 @@ import { describe, expect, it } from "vitest";
 import { spDate } from "../../../test/clock";
 import type { HistoryRow } from "./history";
 import type { HistoryFilters } from "./historyFilters";
-import {
-  activeFilterCount,
-  avatarTilt,
-  groupHistoryByDay,
-} from "./historyPresentation";
+import { activeFilterCount, groupHistoryByDay } from "./historyPresentation";
 
 const NOW = spDate("2026-11-21", "14:30");
 
@@ -113,26 +109,5 @@ describe("activeFilterCount", () => {
         }),
       ),
     ).toBe(4);
-  });
-});
-
-describe("avatarTilt", () => {
-  it("é estável para a mesma chave e muda entre chaves diferentes", () => {
-    expect(avatarTilt("sector:shift:2026-11-20")).toBe(
-      avatarTilt("sector:shift:2026-11-20"),
-    );
-    expect(avatarTilt("outra:chave:2026-11-20")).not.toBe(
-      avatarTilt("sector:shift:2026-11-20"),
-    );
-  });
-
-  it("fica entre -4 e 4 graus, com uma casa decimal", () => {
-    for (let i = 0; i < 200; i++) {
-      const value = Number.parseFloat(avatarTilt(`linha-${i}`));
-      expect(Number.isFinite(value)).toBe(true);
-      expect(value).toBeGreaterThanOrEqual(-4);
-      expect(value).toBeLessThanOrEqual(4);
-      expect(avatarTilt(`linha-${i}`)).toMatch(/^-?\d(\.\d)?deg$/);
-    }
   });
 });

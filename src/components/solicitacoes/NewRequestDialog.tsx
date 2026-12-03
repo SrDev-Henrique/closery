@@ -105,7 +105,6 @@ export function NewRequestDialog({
       <DialogContent
         showCloseButton={false}
         finalFocus={trigger === "hero" ? heroRef : undefined}
-        className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg"
       >
         <DialogHeader>
           <DialogTitle>Nova solicitação</DialogTitle>

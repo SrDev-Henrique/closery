@@ -119,6 +119,7 @@ export type RequestTimelineEntry = {
 };
 export type RequestComment = {
   id: string;
+  authorId: string; // o avatar do comentário (avatarUrl) e o tilt
   authorName: string;
   body: string;
   createdAt: Date;
@@ -142,11 +143,13 @@ export type RequestDetailView = {
   id: string;
   sectorId: string;
   sectorName: string;
+  sectorColor: SectorColor; // a bolinha do setor em "Dados" (admin)
   sectorActive: boolean;
   description: string;
   destinationName: string;
   destinationIsOther: boolean;
   status: RequestStatus;
+  createdById: string; // o avatar de "Criada por" (avatarUrl)
   createdByName: string;
   createdAt: Date;
   statusChangedAt: Date;

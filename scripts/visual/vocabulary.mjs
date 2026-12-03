@@ -17,7 +17,6 @@
  * @property {{ occurrences: string, nextShift: string, note: string, correctionOld: string, correctionReason: string, receiptNote: string, countReason: string }} history
  * @property {readonly VisualHistoryRequest[]} historyRequests
  * @property {string} cancelReason
- * @property {{ description: string, comments: readonly string[] }} completeRequest
  */
 
 /**
@@ -142,14 +141,6 @@ export const VISUAL_TEXTS = freeze({
     },
   ],
   cancelReason: "Aberta por engano, sem necessidade",
-  // A solicitação do detalhe (estados de solicitacao-completa): descrição e comentários, em ordem.
-  completeRequest: {
-    description: "Reposição de lacres para o terminal B",
-    comments: [
-      "Separando agora, sai em 20 minutos.",
-      "Combinado com a doca, pode seguir.",
-    ],
-  },
 });
 
 /**
@@ -205,3 +196,145 @@ export const REQUEST_REASONS = freeze([
   VISUAL_TEXTS.cancelReason,
   "O material apareceu no próprio setor.",
 ]);
+
+/** @typedef {"requested" | "in_transit" | "delivered" | "cancelled"} VisualRequestStatus */
+/** @typedef {"separacao" | "parada" | "entregue" | "cancelada"} VisualDetailKey */
+/** @typedef {{ name: string, quantity: number, unit: string }} VisualDetailItem */
+/** @typedef {{ to: VisualRequestStatus, by: VisualPersonKey, at: string, reason?: string }} VisualDetailEvent */
+/** @typedef {{ by: VisualPersonKey, at: string, body: string }} VisualDetailComment */
+/**
+ * @typedef {Object} VisualDetailRequest
+ * @property {VisualRequestStatus} status
+ * @property {number} daysInStatus          os "N dias neste status" que o protótipo mostra (`dis`)
+ * @property {string} sector
+ * @property {string | null} destination    o destino da lista, ou null quando é o "Outro"
+ * @property {string | null} destinationOther
+ * @property {VisualPersonKey} createdBy
+ * @property {string} createdAt             "AAAA-MM-DD HH:MM", hora de São Paulo
+ * @property {string} description
+ * @property {{ shift: string, date: string } | null} origin   a passagem em que foi criada (turno do setor e dia operacional)
+ * @property {readonly VisualDetailItem[]} items     na ordem do cadastro do setor (a que o app lista)
+ * @property {readonly VisualDetailEvent[]} events   depois da criação (a criação é implícita: `createdBy` em `createdAt`)
+ * @property {readonly VisualDetailComment[]} comments  comentários comuns; o motivo do cancelamento nasce do `reason` do evento
+ */
+
+/**
+ * As quatro solicitações do detalhe (handoff #5): o seed `solicitacao-detalhe:*` as grava e as cópias do protótipo mostram
+ * as mesmas, em textos inventados. Os instantes são absolutos (a página mostra "25/11/2026 às 09:56"); o relógio visual
+ * parte de 27/11/2026 18:00. O `inativo` é a de separação com o setor ULD desligado e não tem linha aqui.
+ * @type {Readonly<Record<VisualDetailKey, Readonly<VisualDetailRequest>>>}
+ */
+export const DETAIL_REQUESTS = freeze({
+  separacao: {
+    status: "in_transit",
+    daysInStatus: 2,
+    sector: "ULD",
+    destination: "Doca Norte",
+    destinationOther: null,
+    createdBy: "bruno",
+    createdAt: "2026-11-25 09:56",
+    description:
+      "Separar as redes de proteção recolhidas na doca norte para conferência.\nDuas estão rasgadas na borda e precisam de troca antes do voo da noite; as outras voltam para o estoque.",
+    origin: { shift: "Turno 3", date: "2026-11-25" },
+    items: [
+      { name: "Rede de proteção", quantity: 12, unit: "unidade" },
+      { name: "Stretch", quantity: 2, unit: "rolo" },
+      { name: "Cinta azul", quantity: 4, unit: "unidade" },
+    ],
+    events: [{ to: "in_transit", by: "diego", at: "2026-11-25 14:20" }],
+    comments: [
+      {
+        by: "bruno",
+        at: "2026-11-25 10:02",
+        body: "Separei as redes no box 2; falta conferir as duas da posição 6.",
+      },
+      {
+        by: "diego",
+        at: "2026-11-25 14:18",
+        body: "Peguei as redes, sigo para a doca norte.",
+      },
+      {
+        by: "carla",
+        at: "2026-11-25 16:40",
+        body: "Confirmem a quantidade de cintas, por favor.",
+      },
+      { by: "bruno", at: "2026-11-26 07:15", body: "Cintas conferidas." },
+      {
+        by: "carla",
+        at: "2026-11-26 09:30",
+        body: "O stretch chegou molhado; separei um rolo para secar hoje.",
+      },
+      {
+        by: "diego",
+        at: "2026-11-26 10:05",
+        body: "Levo o restante no fim do Turno 1.",
+      },
+      {
+        by: "ana",
+        at: "2026-11-26 11:48",
+        body: "Combinado. Aviso a doca norte quando chegar.",
+      },
+    ],
+  },
+  parada: {
+    status: "requested",
+    daysInStatus: 4,
+    sector: "ULD",
+    destination: "Armazém 3",
+    destinationOther: null,
+    createdBy: "carla",
+    createdAt: "2026-11-23 08:10",
+    description: "Repor stretch para o fechamento das ULDs.",
+    origin: null,
+    items: [{ name: "Stretch", quantity: 6, unit: "rolo" }],
+    events: [],
+    comments: [],
+  },
+  entregue: {
+    status: "delivered",
+    daysInStatus: 4,
+    sector: "ULD",
+    destination: null,
+    destinationOther: REQUEST_OTHER_DESTINATIONS[0],
+    createdBy: "bruno",
+    createdAt: "2026-11-19 11:35",
+    description: "Levar redes de proteção extras para o hangar.",
+    origin: null,
+    items: [
+      { name: "Rede de proteção", quantity: 10, unit: "unidade" },
+      { name: "Cinta azul", quantity: 5, unit: "unidade" },
+    ],
+    events: [
+      { to: "in_transit", by: "carla", at: "2026-11-21 16:22" },
+      { to: "delivered", by: "ana", at: "2026-11-23 21:45" },
+    ],
+    comments: [
+      {
+        by: "bruno",
+        at: "2026-11-19 12:08",
+        body: "Deixar com a equipe da noite, por favor.",
+      },
+    ],
+  },
+  cancelada: {
+    status: "cancelled",
+    daysInStatus: 6,
+    sector: "Carga",
+    destination: "Terminal B",
+    destinationOther: null,
+    createdBy: "carla",
+    createdAt: "2026-11-20 07:40",
+    description: "Capas plásticas para os paletes da manhã.",
+    origin: { shift: "Turno 1", date: "2026-11-20" },
+    items: [],
+    events: [
+      {
+        to: "cancelled",
+        by: "ana",
+        at: "2026-11-21 10:12",
+        reason: REQUEST_REASONS[1],
+      },
+    ],
+    comments: [],
+  },
+});

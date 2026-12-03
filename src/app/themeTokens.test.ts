@@ -178,6 +178,21 @@ describe("regra (a): utilitário de cor que gera CSS", () => {
     ).toEqual([]);
   });
 
+  it("aceita as sombras do Dialog e do preview (SF-E18) e recusa o nome do protótipo, que não existe no app", () => {
+    expect(
+      deadColorClasses(
+        `<i className="shadow-dialog shadow-preview" />`,
+        generatesCss,
+      ),
+    ).toEqual([]);
+    expect(
+      deadColorClasses(
+        `<i className="shadow-dlgSh shadow-previewSh" />`,
+        generatesCss,
+      ),
+    ).toEqual(["shadow-dlgSh", "shadow-previewSh"]);
+  });
+
   it("aceita os tokens do Quadro de Solicitações: a coluna e a sombra do cartão", () => {
     expect(
       deadColorClasses(

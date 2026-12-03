@@ -35,6 +35,7 @@ import {
   openE2eDb,
   requestByDescription,
   requestOf,
+  userIdByEmail,
 } from "./db";
 import {
   contrastOf,
@@ -42,7 +43,12 @@ import {
   setStoredTheme,
   tokenColor,
 } from "./estilo";
-import { seedRequestBatch, signUpAdmin } from "./helpers";
+import {
+  seedComments,
+  seedRequestBatch,
+  seedTimelineEvents,
+  signUpAdmin,
+} from "./helpers";
 
 const PASSWORD = "senha-de-teste-123";
 const HOUR_MS = 3_600_000;
@@ -149,12 +155,18 @@ async function signUpWithInviteToken(
   await expect(page).toHaveURL(/\/bem-vindo$/);
 }
 
-// Cadastra um operador do setor pelo convite e deixa a sessão aberta no Início.
-async function signUpOperator(page: Page, sectorId: string, name: string) {
+// Cadastra um operador do setor pelo convite e deixa a sessão aberta no Início. Devolve o e-mail usado.
+async function signUpOperator(
+  page: Page,
+  sectorId: string,
+  name: string,
+): Promise<string> {
   const { token } = await insertInvite(db, { role: "operator", sectorId });
-  await signUpWithInviteToken(page, token, { name, email: uniqueEmail() });
+  const email = uniqueEmail();
+  await signUpWithInviteToken(page, token, { name, email });
   await page.getByRole("link", { name: "Agora não" }).click();
   await expect(page).toHaveURL(/\/$/);
+  return email;
 }
 
 // Setor com um turno 00:00–23:59, um item de estoque (Stretch, em rolo), um de
@@ -285,19 +297,20 @@ test("(a) operador cria pelo Quadro, o cartão nasce em Solicitada e anda até E
   await expect(text(page, "12 rolo", { exact: true })).toBeVisible();
 });
 
-test("(b) o detalhe abre em Sheet sobre o Quadro: comenta, move, fecha, volta e recarrega", async ({
+test("(b) o detalhe abre em painel sobre o Quadro: comenta, move, cancela no próprio painel, fecha, volta e recarrega", async ({
   page,
 }) => {
+  test.slow();
   const world = await seedSector();
-  const caio = await insertUser(db, {
+  const bruno = await insertUser(db, {
     role: "operator",
     sectorId: world.sector.id,
-    name: "Caio Teste",
+    name: "Bruno Teste",
   });
   const description = `Repor stretch ${unique()}`;
   const seeded = await insertRequest(db, {
     sectorId: world.sector.id,
-    createdBy: caio.id,
+    createdBy: bruno.id,
     destinationId: world.destination.id,
     description,
     createdAt: ago(2 * HOUR_MS),
@@ -308,30 +321,43 @@ test("(b) o detalhe abre em Sheet sobre o Quadro: comenta, move, fecha, volta e 
     quantity: 12,
   });
   await signUpOperator(page, world.sector.id, "Ana Teste");
+  await page.setViewportSize(DESKTOP);
   const detailUrl = new RegExp(`/solicitacoes/${seeded.id}$`);
   const cardLink = () =>
     page.getByRole("link", { name: description, exact: true });
+  const panel = () => page.getByRole("dialog", { name: /^Solicitação para / });
 
-  // Abrir pelo cartão: a URL vira a da solicitação e o Sheet aparece sobre o Quadro.
+  // Abrir pelo cartão: a URL vira a da solicitação e o painel aparece sobre o Quadro, com o "Fechar" no foco.
   await page.goto(BOARD_PATH);
   await cardLink().click();
   await expect(page).toHaveURL(detailUrl);
-  const sheet = page.getByRole("dialog");
+  const sheet = panel();
+  await expect(sheet).toBeVisible();
   await expect(
     sheet.getByText(`Solicitação para ${world.destination.name}`, {
       exact: true,
     }),
   ).toBeVisible();
   await expect(page.locator("h1", { hasText: "Solicitações" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Fechar" })).toBeFocused();
+  await expect(sheet.getByText("12 rolo", { exact: true })).toBeVisible();
 
-  // Comentar sem sair da tela.
+  // Comentar sem sair da tela: "Comentar" só liga com texto de verdade, e o painel não tem contador.
+  const composer = sheet.getByLabel("Novo comentário");
+  const submit = sheet.getByRole("button", { name: "Comentar" });
+  await expect(submit).toBeDisabled();
+  await composer.fill("   ");
+  await expect(submit).toBeDisabled();
   const comment = `Separar na doca ${unique()}`;
-  await sheet.getByLabel("Novo comentário").fill(comment);
-  await sheet.getByRole("button", { name: "Comentar" }).click();
+  await composer.fill(comment);
+  await expect(submit).toBeEnabled();
+  await expect(sheet.getByText(/\/2000$/)).toHaveCount(0);
+  await submit.click();
   await expect(sheet.getByText(comment, { exact: true })).toBeVisible();
-  await expect(sheet.getByLabel("Novo comentário")).toHaveValue("");
+  await expect(composer).toHaveValue("");
+  await expect(submit).toBeDisabled();
 
-  // Mover pelo Sheet: o selo muda, o Sheet e a URL ficam, e o Quadro por baixo atualiza.
+  // Mover pelo painel: o selo muda, o painel e a URL ficam, e o Quadro por baixo atualiza.
   await sheet
     .getByRole("button", { name: "Mover para Em separação / Trânsito" })
     .click();
@@ -354,24 +380,54 @@ test("(b) o detalhe abre em Sheet sobre o Quadro: comenta, move, fecha, volta e 
   await expect(page).toHaveURL(BOARD_URL);
   await expect(cardOf(transit, description)).toBeVisible();
 
-  // Reabrir e fechar de novo com "Fechar": o Sheet some e a URL volta à do Quadro.
+  // Reabrir: agora em Em separação, com "Cancelar solicitação". Cancelar não abre diálogo: o bloco é do próprio painel
+  // e toma o lugar dos botões de mover.
   await cardLink().click();
   await expect(page).toHaveURL(detailUrl);
-  const reopened = page.getByRole("dialog", { name: /^Solicitação para / });
+  const reopened = panel();
   await expect(reopened).toBeVisible();
-
-  // Escape num diálogo de dentro do Sheet fecha só o diálogo de dentro: o
-  // Sheet e a URL ficam.
   await reopened.getByRole("button", { name: "Cancelar solicitação" }).click();
-  const cancelDialog = page.getByRole("dialog", {
+  const reason = reopened.getByLabel("Motivo do cancelamento");
+  await expect(reason).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(1);
+  await expect(
+    reopened.getByRole("button", { name: /^Mover para / }),
+  ).toHaveCount(0);
+  await expect(reopened.getByText("Obrigatório.", { exact: true })).toHaveCount(
+    0,
+  );
+  await expect(reopened.getByText(/\/500$/)).toHaveCount(0);
+
+  // Sem texto (ou só espaços) o botão fica desligado; com texto liga. Nada é gravado enquanto o bloco não for confirmado.
+  const confirmCancel = reopened.getByRole("button", {
     name: "Cancelar solicitação",
   });
-  await expect(cancelDialog).toBeVisible();
+  await expect(confirmCancel).toBeDisabled();
+  await reason.fill("   ");
+  await expect(confirmCancel).toBeDisabled();
+  const draftReason = `Rascunho do motivo ${unique()}`;
+  await reason.fill(draftReason);
+  await expect(confirmCancel).toBeEnabled();
+
+  // O primeiro Esc fecha só o bloco: o painel e a URL ficam e os botões de mover voltam.
   await page.keyboard.press("Escape");
-  await expect(cancelDialog).toHaveCount(0);
+  await expect(reopened.getByLabel("Motivo do cancelamento")).toBeHidden();
   await expect(reopened).toBeVisible();
   await expect(page).toHaveURL(detailUrl);
+  await expect(
+    reopened.getByRole("button", { name: "Mover para Entregue" }),
+  ).toBeVisible();
 
+  // O motivo digitado fica enquanto o painel estiver aberto; "Voltar" também fecha o bloco.
+  await reopened.getByRole("button", { name: "Cancelar solicitação" }).click();
+  await expect(reopened.getByLabel("Motivo do cancelamento")).toHaveValue(
+    draftReason,
+  );
+  await reopened.getByRole("button", { name: "Voltar" }).click();
+  await expect(reopened.getByLabel("Motivo do cancelamento")).toBeHidden();
+  await expect(page).toHaveURL(detailUrl);
+
+  // "Apagar comentário?" é um diálogo de dentro do painel: o primeiro Esc fecha só ele.
   await reopened
     .getByRole("button", { name: /^Apagar comentário de / })
     .click();
@@ -381,27 +437,38 @@ test("(b) o detalhe abre em Sheet sobre o Quadro: comenta, move, fecha, volta e 
   await expect(deleteDialog).toHaveCount(0);
   await expect(reopened).toBeVisible();
   await expect(reopened.getByText(comment, { exact: true })).toBeVisible();
-  // Usar o Sheet depois do Escape: se o Escape tivesse vazado para o Sheet, o
-  // router.back() assíncrono o tiraria daqui e o campo não aceitaria o texto.
+  // Usar o painel depois do Esc: se o Esc tivesse vazado para o painel, o router.back() o tiraria daqui.
   const draft = `Rascunho ${unique()}`;
   await reopened.getByLabel("Novo comentário").fill(draft);
   await expect(reopened.getByLabel("Novo comentário")).toHaveValue(draft);
   await expect(page).toHaveURL(detailUrl);
 
-  await reopened.getByRole("button", { name: "Fechar" }).click();
+  // Com o bloco aberto: o primeiro Esc fecha o bloco, o segundo fecha o painel e a URL volta à do Quadro.
+  await reopened.getByRole("button", { name: "Cancelar solicitação" }).click();
+  await reopened.getByLabel("Motivo do cancelamento").fill("Só para fechar");
+  await page.keyboard.press("Escape");
+  await expect(reopened.getByLabel("Motivo do cancelamento")).toBeHidden();
+  await expect(reopened).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page).toHaveURL(BOARD_URL);
+  expect((await requestOf(db, seeded.id))?.status).toBe("in_transit");
+
+  // Fechar o painel descarta de propósito o rascunho do comentário e o bloco de cancelamento.
+  await cardLink().click();
+  const again = panel();
+  await expect(again).toBeVisible();
+  await expect(again.getByLabel("Novo comentário")).toHaveValue("");
+  await expect(again.getByLabel("Motivo do cancelamento")).toBeHidden();
 
   // Voltar no histórico também fecha, com o Quadro intacto.
-  await cardLink().click();
-  await expect(page.getByRole("dialog")).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page).toHaveURL(BOARD_URL);
   await expect(page.locator("h1", { hasText: "Solicitações" })).toBeVisible();
   await expect(cardOf(transit, description)).toBeVisible();
 
-  // Recarregar com o Sheet aberto abre a página completa (sem Sheet), com o comentário.
+  // Recarregar com o painel aberto abre a página completa (sem painel), com o comentário.
   await cardLink().click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await page.reload();
@@ -480,24 +547,26 @@ test("(c) outra pessoa do mesmo setor abre a página completa e vê o comentári
   ).toBeVisible();
 });
 
-test("(d) cancelar exige o motivo; o motivo vai para a linha do tempo e a solicitação para o grupo Cancelada", async ({
+test("(d) cancelar na página exige o motivo no diálogo novo: o erro toma o lugar do 'Obrigatório.', o contador conta pontos de código e o motivo vai para a linha do tempo e para o grupo Cancelada", async ({
   page,
 }) => {
+  test.slow();
   const world = await seedSector();
-  const caio = await insertUser(db, {
+  const bruno = await insertUser(db, {
     role: "operator",
     sectorId: world.sector.id,
-    name: "Caio Teste",
+    name: "Bruno Teste",
   });
   const description = `Pedido duplicado ${unique()}`;
   const seeded = await insertRequest(db, {
     sectorId: world.sector.id,
-    createdBy: caio.id,
+    createdBy: bruno.id,
     destinationId: world.destination.id,
     description,
     createdAt: ago(2 * HOUR_MS),
   });
   await signUpOperator(page, world.sector.id, "Ana Teste");
+  await page.setViewportSize(DESKTOP);
   const reason = `Já tinha sido pedido ${unique()}`;
 
   await page.goto(`/solicitacoes/${seeded.id}`);
@@ -506,16 +575,41 @@ test("(d) cancelar exige o motivo; o motivo vai para a linha do tempo e a solici
   await expect(
     dialog.getByRole("heading", { name: "Cancelar solicitação" }),
   ).toBeVisible();
-
-  // Sem motivo: o erro fica no campo e nada é gravado.
-  await dialog.getByRole("button", { name: "Cancelar solicitação" }).click();
   await expect(
-    dialog.getByText("Informe o motivo do cancelamento."),
+    dialog.getByText("O motivo fica na linha do tempo e nos comentários."),
   ).toBeVisible();
+  const field = dialog.getByLabel("Motivo do cancelamento");
+  await expect(field).toHaveValue("");
+  await expect(dialog.getByText("Obrigatório.", { exact: true })).toBeVisible();
+  await expect(dialog.getByText("0/500", { exact: true })).toBeVisible();
+
+  // Sem motivo: a mensagem do schema toma o lugar do "Obrigatório.", o contador fica, o campo vira inválido e nada é gravado.
+  await dialog.getByRole("button", { name: "Cancelar solicitação" }).click();
+  const error = dialog.getByText("Informe o motivo do cancelamento.");
+  await expect(error).toBeVisible();
+  await expect(dialog.getByText("Obrigatório.", { exact: true })).toHaveCount(
+    0,
+  );
+  await expect(dialog.getByText("0/500", { exact: true })).toBeVisible();
+  await expect(field).toHaveAttribute("aria-invalid", "true");
   expect((await requestOf(db, seeded.id))?.status).toBe("requested");
 
+  // Só espaços também não passa; o contador conta pontos de código (3 emoji = 3), não unidades UTF-16.
+  await field.fill("   ");
+  await dialog.getByRole("button", { name: "Cancelar solicitação" }).click();
+  await expect(error).toBeVisible();
+  await field.fill("👍👍👍");
+  await expect(dialog.getByText("3/500", { exact: true })).toBeVisible();
+
+  // O teto de 500 vale: digitar mais do que isso para no 500.
+  await expect(field).toHaveAttribute("maxlength", "500");
+  await field.fill("");
+  await field.pressSequentially("x".repeat(510));
+  expect((await field.inputValue()).length).toBe(500);
+  await expect(dialog.getByText("500/500", { exact: true })).toBeVisible();
+
   // Com motivo: cancela, e a linha do tempo mostra quem e por quê.
-  await dialog.getByLabel("Motivo do cancelamento").fill(reason);
+  await field.fill(reason);
   await dialog.getByRole("button", { name: "Cancelar solicitação" }).click();
   await expect(text(page, "Solicitação cancelada.")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -2067,4 +2161,1187 @@ test("(y) estilo computado: o Quadro tem contraste sobre a coluna nos dois temas
     page.getByRole("button", { name: FILTERS_BUTTON }),
     "pílula Filtros",
   );
+});
+
+// ------------------------------------------------------------------ apoio da Solicitação completa, do preview e do Dialog global (F)
+
+const PHONE_SHORT = { width: 390, height: 360 } as const; // celular com o teclado aberto: a janela perde mais da metade da altura
+
+type PanelInfo = {
+  name: string;
+  order: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  steps: number;
+};
+
+/**
+ * Os cartões `panel` (raio 30) da página, na ordem do DOM: o nome do `h2`, o `order` computado, a caixa (y já com a rolagem) e quantos
+ * passos da linha do tempo ele tem. É assim que o teste enxerga a grade sem depender da marcação: o cartão é o primeiro ancestral do
+ * `h2` com raio 30.
+ */
+async function panelsOf(page: Page): Promise<PanelInfo[]> {
+  return page.evaluate(() => {
+    const out: PanelInfo[] = [];
+    for (const heading of Array.from(document.querySelectorAll("main h2"))) {
+      let node: Element | null = heading.parentElement;
+      while (node && getComputedStyle(node).borderTopLeftRadius !== "30px") {
+        node = node.parentElement;
+      }
+      if (!node) continue;
+      const box = node.getBoundingClientRect();
+      out.push({
+        name: (heading.textContent ?? "").replace(/\s*\(\d+\)\s*$/, "").trim(),
+        order: Number(getComputedStyle(node).order),
+        x: box.x,
+        y: box.y + window.scrollY,
+        width: box.width,
+        height: box.height,
+        steps: node.querySelectorAll('[data-slot="timeline-step"]').length,
+      });
+    }
+    return out;
+  });
+}
+
+function panelNamed(panels: PanelInfo[], name: string): PanelInfo {
+  const found = panels.find((panel) => panel.name === name);
+  if (!found) throw new Error(`o cartão "${name}" não está na página`);
+  return found;
+}
+
+/** A largura do `@container/main` (a tela menos a sidebar, com o padding): o que os cortes da página medem. */
+async function mainContainerWidth(page: Page): Promise<number> {
+  return page
+    .locator('[class~="@container/main"]')
+    .first()
+    .evaluate((element) => element.getBoundingClientRect().width);
+}
+
+type Lateral = {
+  top: string;
+  maxHeight: string;
+  overflowY: string;
+  clientHeight: number;
+  scrollHeight: number;
+  scrollTop: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+};
+
+/** A lateral da página: o primeiro ancestral `position: sticky` do `h2` "Mudar status" (null se não há). */
+async function readLateral(page: Page): Promise<Lateral | null> {
+  return page
+    .getByRole("heading", { level: 2, name: "Mudar status" })
+    .evaluate((heading) => {
+      for (
+        let node: HTMLElement | null = heading.parentElement;
+        node;
+        node = node.parentElement
+      ) {
+        const style = getComputedStyle(node);
+        if (style.position !== "sticky") continue;
+        const box = node.getBoundingClientRect();
+        return {
+          top: style.top,
+          maxHeight: style.maxHeight,
+          overflowY: style.overflowY,
+          clientHeight: node.clientHeight,
+          scrollHeight: node.scrollHeight,
+          scrollTop: node.scrollTop,
+          x: box.x,
+          y: box.y,
+          width: box.width,
+          height: box.height,
+        };
+      }
+      return null;
+    });
+}
+
+function px(value: string): number {
+  return Number.parseFloat(value);
+}
+
+test("(z) depois de mover na página a tela volta ao topo e mostra o selo novo; com movimento reduzido a rolagem é na hora", async ({
+  page,
+}) => {
+  test.slow();
+  const world = await seedSector();
+  const bruno = await insertUser(db, {
+    role: "operator",
+    sectorId: world.sector.id,
+    name: "Bruno Teste",
+  });
+  const first = await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: bruno.id,
+    destinationId: world.destination.id,
+    description: `Primeira ${unique()}`,
+    createdAt: ago(2 * HOUR_MS),
+  });
+  const second = await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: bruno.id,
+    destinationId: world.destination.id,
+    description: `Segunda ${unique()}`,
+    createdAt: ago(2 * HOUR_MS),
+  });
+  for (const request of [first, second]) {
+    await seedComments(db, {
+      requestId: request.id,
+      authorId: bruno.id,
+      count: 40,
+      prefix: `Coment ${unique()}`,
+    });
+  }
+  await signUpOperator(page, world.sector.id, "Ana Teste");
+  await page.setViewportSize(DESKTOP);
+  // Registra o que a tela pede ao `window.scrollTo` (o teste lê o `behavior` do pedido de volta ao topo).
+  await page.addInitScript(() => {
+    const calls: unknown[] = [];
+    Object.assign(window, { __scrolls: calls });
+    const original = window.scrollTo.bind(window) as (
+      ...args: unknown[]
+    ) => void;
+    window.scrollTo = ((...args: unknown[]) => {
+      calls.push(args[0]);
+      original(...args);
+    }) as typeof window.scrollTo;
+  });
+  const scrollY = () => page.evaluate(() => window.scrollY);
+  const topRequests = () =>
+    page.evaluate(() => {
+      const calls =
+        (window as unknown as { __scrolls?: unknown[] }).__scrolls ?? [];
+      return calls.filter(
+        (call): call is { top: number; behavior?: string } =>
+          typeof call === "object" &&
+          call !== null &&
+          (call as { top?: number }).top === 0,
+      );
+    });
+
+  async function moveFromScrolledPage(requestId: string) {
+    await page.goto(`/solicitacoes/${requestId}`);
+    await expect(
+      page.locator("h1", {
+        hasText: `Solicitação para ${world.destination.name}`,
+      }),
+    ).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await page.evaluate(() => window.scrollTo({ top: 900 }));
+    await expect.poll(scrollY).toBeGreaterThan(400);
+    // A lateral é sticky: o botão continua à vista com a página rolada, e é ele que a pessoa clica.
+    const move = page.getByRole("button", {
+      name: "Mover para Em separação / Trânsito",
+    });
+    await expect(move).toBeInViewport();
+    await move.click();
+    await expect(text(page, /movida para Em separação/)).toBeVisible();
+    await expect.poll(scrollY).toBe(0);
+    // O selo novo está à vista no cabeçalho.
+    await expect(
+      page.getByText("Em separação / Trânsito", { exact: true }).first(),
+    ).toBeInViewport();
+  }
+
+  // Com movimento: pede o topo (não "auto", que é o ramo reduzido).
+  await moveFromScrolledPage(first.id);
+  const withMotion = await topRequests();
+  expect(withMotion.length).toBeGreaterThan(0);
+  expect(withMotion.at(-1)?.behavior).not.toBe("auto");
+  expect((await requestOf(db, first.id))?.status).toBe("in_transit");
+
+  // Com movimento reduzido: nada de rolagem suave.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await moveFromScrolledPage(second.id);
+  const reduced = await topRequests();
+  expect(reduced.length).toBeGreaterThan(0);
+  expect(reduced.at(-1)?.behavior).toBe("auto");
+  expect((await requestOf(db, second.id))?.status).toBe("in_transit");
+});
+
+test("(aa) 'Ver comentários anteriores' abre a página completa nos comentários, com a âncora, e sai do painel", async ({
+  page,
+}) => {
+  test.slow();
+  const world = await seedSector();
+  const bruno = await insertUser(db, {
+    role: "operator",
+    sectorId: world.sector.id,
+    name: "Bruno Teste",
+  });
+  const description = `Muitos comentários ${unique()}`;
+  const seeded = await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: bruno.id,
+    destinationId: world.destination.id,
+    description,
+    createdAt: ago(3 * HOUR_MS),
+  });
+  const prefix = `Nota ${unique()}`;
+  await seedComments(db, {
+    requestId: seeded.id,
+    authorId: bruno.id,
+    count: 60,
+    prefix,
+  });
+  await signUpOperator(page, world.sector.id, "Ana Teste");
+  await page.setViewportSize(DESKTOP);
+  const detailPath = `/solicitacoes/${seeded.id}`;
+  const anchoredUrl = new RegExp(
+    `${detailPath}\\?comentarios=100#comentarios$`,
+  );
+
+  // Na página: os 50 mais novos (11 a 60); o 10 e os mais velhos ficam atrás do link, que leva ao próximo passo de 50 com a âncora.
+  await page.goto(detailPath);
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Comentários (60)" }),
+  ).toBeVisible();
+  await expect(text(page, `${prefix} 11`, { exact: true })).toBeVisible();
+  await expect(text(page, `${prefix} 10`, { exact: true })).toHaveCount(0);
+  const earlier = page.getByRole("link", {
+    name: "Ver comentários anteriores",
+  });
+  await expect(earlier).toHaveAttribute(
+    "href",
+    `${detailPath}?comentarios=100#comentarios`,
+  );
+  await earlier.click();
+  await expect(page).toHaveURL(anchoredUrl);
+  await expect(
+    page.getByRole("heading", { level: 2, name: "Comentários (60)" }),
+  ).toBeVisible();
+  // Todos aparecem (60 ≤ 100), o link some, a âncora é única e a tela parou nos comentários, não no topo.
+  await expect(text(page, `${prefix} 01`, { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Ver comentários anteriores" }),
+  ).toHaveCount(0);
+  await expect(page.locator('[id="comentarios"]')).toHaveCount(1);
+  await expect
+    .poll(async () => (await boxOf(page.locator("#comentarios"))).y)
+    .toBeLessThan(200);
+
+  // No painel o mesmo link sai da interceptação de propósito: documento novo, sem painel, nos comentários.
+  await page.goto(BOARD_PATH);
+  await page.getByRole("link", { name: description, exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: /^Solicitação para / });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("link", { name: "Ver comentários anteriores" }).click();
+  await expect(page).toHaveURL(anchoredUrl);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(
+    page.locator("h1", {
+      hasText: `Solicitação para ${world.destination.name}`,
+    }),
+  ).toBeVisible();
+});
+
+test("(ab) no celular a ordem na tela é Mudar status, Dados, Itens, Linha do tempo, Comentários; no DOM e no foco, Itens e Comentários vêm antes da lateral; nenhum id se repete", async ({
+  page,
+}) => {
+  test.slow();
+  const world = await seedSector();
+  const bruno = await insertUser(db, {
+    role: "operator",
+    sectorId: world.sector.id,
+    name: "Bruno Teste",
+  });
+  const cinta = await insertItem(db, {
+    sectorId: world.sector.id,
+    name: "Cinta azul",
+    unit: "unidade",
+    kind: "stock",
+  });
+  const origin = await insertHandover(db, {
+    sectorId: world.sector.id,
+    shiftId: world.shift.id,
+    operationalDate: world.today,
+    status: "draft",
+    updatedBy: bruno.id,
+  });
+  const seeded = await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: bruno.id,
+    destinationId: world.destination.id,
+    description: `Ordem do celular ${unique()}`,
+    createdAt: ago(2 * HOUR_MS),
+    originHandoverId: origin.id,
+  });
+  await insertRequestItem(db, {
+    requestId: seeded.id,
+    itemId: world.stretch.id,
+    quantity: 12,
+  });
+  await insertRequestItem(db, {
+    requestId: seeded.id,
+    itemId: cinta.id,
+    quantity: 3,
+  });
+  await seedComments(db, {
+    requestId: seeded.id,
+    authorId: bruno.id,
+    count: 3,
+    prefix: `Nota ${unique()}`,
+  });
+  await signUpOperator(page, world.sector.id, "Ana Teste");
+  await page.setViewportSize(PHONE);
+
+  await page.goto(`/solicitacoes/${seeded.id}`);
+  await expect(
+    page.locator("h1", {
+      hasText: `Solicitação para ${world.destination.name}`,
+    }),
+  ).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  // Uma coluna só: todos os cartões com a largura toda (a janela menos os 16 de cada lado).
+  const panels = await panelsOf(page);
+  for (const panel of panels) {
+    near(panel.width, PHONE.width - 32, `largura de "${panel.name}"`);
+    near(panel.x, 16, `margem de "${panel.name}"`);
+  }
+
+  // A ordem do DOM (e do foco): a coluna principal, depois a lateral.
+  expect(panels.map((panel) => panel.name)).toEqual([
+    "Itens",
+    "Comentários",
+    "Mudar status",
+    "Dados",
+    "Linha do tempo",
+  ]);
+  // A ordem na tela: a do `order` computado, e as duas leituras (posição e `order`) concordam.
+  const visual = [...panels].sort((a, b) => a.y - b.y).map((p) => p.name);
+  expect(visual).toEqual([
+    "Mudar status",
+    "Dados",
+    "Itens",
+    "Linha do tempo",
+    "Comentários",
+  ]);
+  expect(
+    [...panels].sort((a, b) => a.order - b.order).map((p) => p.name),
+  ).toEqual(visual);
+
+  // Nenhum id repetido (os wrappers com `display: contents` não duplicam nada).
+  const repeated = await page.evaluate(() => {
+    const ids = Array.from(document.querySelectorAll("[id]"))
+      .map((element) => element.id)
+      .filter((id) => id !== "");
+    return ids.filter((id, index) => ids.indexOf(id) !== index);
+  });
+  expect(repeated).toEqual([]);
+
+  // O foco segue o DOM: o campo de comentário (coluna principal) vem antes de "Mover para…" (lateral).
+  await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
+  const order: string[] = [];
+  for (let press = 0; press < 60; press++) {
+    await page.keyboard.press("Tab");
+    order.push(
+      await page.evaluate(() => {
+        const element = document.activeElement as HTMLElement | null;
+        if (!element) return "";
+        const label =
+          element.getAttribute("aria-label") ??
+          (element as HTMLInputElement).labels?.[0]?.textContent ??
+          element.textContent ??
+          "";
+        return `${element.tagName}:${label.trim().slice(0, 40)}`;
+      }),
+    );
+    if (
+      order.some((entry) => entry.startsWith("TEXTAREA")) &&
+      order.some((entry) => entry.includes("Mover para"))
+    ) {
+      break;
+    }
+  }
+  const composerAt = order.findIndex((entry) => entry.startsWith("TEXTAREA"));
+  const moveAt = order.findIndex((entry) => entry.includes("Mover para"));
+  expect(
+    composerAt,
+    `o campo de comentário no foco: ${order.join(" | ")}`,
+  ).toBeGreaterThanOrEqual(0);
+  expect(
+    moveAt,
+    `"Mover para" no foco: ${order.join(" | ")}`,
+  ).toBeGreaterThanOrEqual(0);
+  expect(composerAt).toBeLessThan(moveAt);
+});
+
+test("(ac) a lateral acompanha a rolagem e rola por dentro quando a linha do tempo tem 200 passos", async ({
+  page,
+}) => {
+  test.slow();
+  const world = await seedSector();
+  const bruno = await insertUser(db, {
+    role: "operator",
+    sectorId: world.sector.id,
+    name: "Bruno Teste",
+  });
+  const seeded = await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: bruno.id,
+    destinationId: world.destination.id,
+    description: `Linha do tempo longa ${unique()}`,
+    createdAt: ago(5 * HOUR_MS),
+  });
+  await insertRequestItem(db, {
+    requestId: seeded.id,
+    itemId: world.stretch.id,
+    quantity: 12,
+  });
+  // A criação + 199 mudanças = 200 passos (o `TIMELINE_LIMIT`), e comentários para a coluna principal passar da janela.
+  await seedTimelineEvents(db, {
+    requestId: seeded.id,
+    changedBy: bruno.id,
+    extra: 199,
+  });
+  await seedComments(db, {
+    requestId: seeded.id,
+    authorId: bruno.id,
+    count: 40,
+    prefix: `Nota ${unique()}`,
+  });
+  await signUpOperator(page, world.sector.id, "Ana Teste");
+  await page.setViewportSize(DESKTOP);
+
+  await page.goto(`/solicitacoes/${seeded.id}`);
+  await expect(
+    page.locator("h1", {
+      hasText: `Solicitação para ${world.destination.name}`,
+    }),
+  ).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  const panels = await panelsOf(page);
+  expect(panelNamed(panels, "Linha do tempo").steps).toBe(200);
+  // Duas colunas: a lateral de 380 à direita, a 16 da principal.
+  const main = panelNamed(panels, "Itens");
+  const side = panelNamed(panels, "Mudar status");
+  expect(side.x).toBeGreaterThanOrEqual(main.x + main.width);
+  near(side.width, 380, "largura da lateral");
+  near(side.x - (main.x + main.width), 16, "vão entre as colunas");
+
+  // A lateral é sticky a 24 do topo, com no máximo a janela menos 48 de altura e rolagem por dentro (SC-D12).
+  const lateral = await readLateral(page);
+  if (!lateral) throw new Error("nenhum ancestral sticky do 'Mudar status'");
+  expect(lateral.top).toBe("24px");
+  near(px(lateral.maxHeight), DESKTOP.height - 48, "max-height da lateral");
+  expect(["auto", "scroll"]).toContain(lateral.overflowY);
+  expect(lateral.clientHeight).toBeLessThanOrEqual(DESKTOP.height - 48 + 1);
+  expect(lateral.scrollHeight).toBeGreaterThan(lateral.clientHeight);
+
+  // A roda sobre a lateral rola a lateral, não a página.
+  await page.mouse.move(lateral.x + lateral.width / 2, lateral.y + 120);
+  await page.mouse.wheel(0, 700);
+  await expect
+    .poll(async () => (await readLateral(page))?.scrollTop ?? 0)
+    .toBeGreaterThan(0);
+
+  // Com a página rolada, a lateral fica a 24 do topo e dentro da janela.
+  await page.evaluate(() => window.scrollTo({ top: 1500 }));
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(1000);
+  const stuck = await readLateral(page);
+  if (!stuck) throw new Error("a lateral sumiu depois da rolagem");
+  near(stuck.y, 24, "topo da lateral com a página rolada", 1.5);
+  expect(stuck.y + stuck.height).toBeLessThanOrEqual(DESKTOP.height);
+});
+
+test("(ad) o 'Nova solicitação' leva só a casca nova: no celular com o teclado aberto fica preso embaixo, rola por dentro e o fundo não rola; no desktop o Esc devolve o foco ao gatilho", async ({
+  page,
+}) => {
+  test.slow();
+  const world = await seedSector();
+  const bruno = await insertUser(db, {
+    role: "operator",
+    sectorId: world.sector.id,
+    name: "Bruno Teste",
+  });
+  // Uma Lista comprida: o fundo teria por onde rolar se o diálogo não o travasse.
+  await seedRequestBatch(db, world, {
+    createdBy: bruno.id,
+    count: 14,
+    prefix: `Lote ${unique()}`,
+    status: "delivered",
+  });
+  await signUpOperator(page, world.sector.id, "Ana Teste");
+  await page.setViewportSize(PHONE_SHORT);
+  await page.goto("/solicitacoes?visao=lista");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Solicitações" }),
+  ).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollHeight - window.innerHeight,
+    ),
+    "a Lista precisa rolar para o teste do fundo valer",
+  ).toBeGreaterThan(200);
+
+  const create = page.getByRole("button", { name: "Nova solicitação" }).first();
+  await create.click();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("heading", { name: "Nova solicitação" }),
+  ).toBeVisible();
+
+  // Preso embaixo a 12 das bordas, nunca mais alto que a janela menos 24, com rolagem por dentro (SF-E15, SF-E19).
+  const box = await settledBox(dialog);
+  near(box.x, 12, "margem esquerda");
+  near(box.width, PHONE_SHORT.width - 24, "largura");
+  near(box.y + box.height, PHONE_SHORT.height - 12, "colado embaixo, a 12");
+  expect(box.height).toBeLessThanOrEqual(PHONE_SHORT.height - 24 + 1);
+  await expect(dialog).toHaveCSS("border-top-left-radius", "32px");
+  await expect(dialog).toHaveCSS("overflow-y", "auto");
+  await expect(dialog).toHaveCSS("max-height", `${PHONE_SHORT.height - 24}px`);
+  const overflow = await dialog.evaluate((element) => ({
+    scroll: element.scrollHeight,
+    client: element.clientHeight,
+  }));
+  expect(overflow.scroll).toBeGreaterThan(overflow.client);
+
+  // O fundo não rola: a roda sobre o véu (acima do diálogo) não mexe na página.
+  const before = await page.evaluate(() => window.scrollY);
+  await page.mouse.move(PHONE_SHORT.width / 2, 5);
+  await page.mouse.wheel(0, 400);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.scrollY)).toBe(before);
+
+  // Por dentro rola até o fim: o botão do rodapé fica à vista.
+  await dialog.evaluate((element) => {
+    element.scrollTop = element.scrollHeight;
+  });
+  await expect(
+    dialog.getByRole("button", { name: "Criar solicitação" }),
+  ).toBeInViewport({ ratio: 0.99 });
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // No desktop: 480 centrado e o foco volta ao gatilho depois do Esc.
+  await page.setViewportSize(DESKTOP);
+  const trigger = page
+    .getByRole("button", { name: "Nova solicitação" })
+    .first();
+  await trigger.click();
+  const wide = page.getByRole("dialog");
+  await expect(
+    wide.getByRole("heading", { name: "Nova solicitação" }),
+  ).toBeVisible();
+  const wideBox = await settledBox(wide);
+  near(wideBox.width, 480, "largura no desktop");
+  near(wideBox.x + wideBox.width / 2, DESKTOP.width / 2, "centrado", 2);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+});
+
+test("(ae) o toast aparece acima do diálogo preso embaixo no celular", async ({
+  page,
+}) => {
+  test.slow();
+  const world = await seedSector();
+  const bruno = await insertUser(db, {
+    role: "operator",
+    sectorId: world.sector.id,
+    name: "Bruno Teste",
+  });
+  const seeded = await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: bruno.id,
+    destinationId: world.destination.id,
+    description: `Toast acima ${unique()}`,
+    createdAt: ago(2 * HOUR_MS),
+  });
+  await signUpOperator(page, world.sector.id, "Ana Teste");
+  await page.setViewportSize(PHONE);
+  const detailPath = `/solicitacoes/${seeded.id}`;
+  await page.goto(detailPath);
+  await expect(
+    page.locator("h1", {
+      hasText: `Solicitação para ${world.destination.name}`,
+    }),
+  ).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  // Um comentário meu, para ter o que apagar (e esperar o toast dele sair, para não confundir com o do segundo).
+  const composer = page.getByLabel("Novo comentário");
+  await composer.fill(`Primeiro ${unique()}`);
+  await page.getByRole("button", { name: "Comentar" }).click();
+  const toasts = page.locator("[data-sonner-toast]", {
+    hasText: "Comentário adicionado.",
+  });
+  await expect(toasts).toHaveCount(1);
+  await expect(toasts).toHaveCount(0, { timeout: 8_000 });
+
+  // O servidor "demora" na action do segundo comentário: o diálogo abre antes de o toast nascer.
+  let release: () => void = () => undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(
+    (url) => url.pathname === detailPath,
+    async (route) => {
+      const request = route.request();
+      if (request.method() === "POST" && request.headers()["next-action"]) {
+        await gate;
+      }
+      await route.continue();
+    },
+  );
+  await composer.fill(`Segundo ${unique()}`);
+  await page.getByRole("button", { name: "Comentar" }).click();
+  await page
+    .getByRole("button", { name: /^Apagar comentário de / })
+    .first()
+    .click();
+  const confirm = page.getByRole("dialog", { name: "Apagar comentário?" });
+  await expect(confirm).toBeVisible();
+  const box = await settledBox(confirm);
+  near(box.x, 12, "margem esquerda");
+  near(box.width, PHONE.width - 24, "largura");
+  near(box.y + box.height, PHONE.height - 12, "colado embaixo, a 12");
+
+  // O toast nasce com o diálogo aberto e cobre parte dele: o que está no ponto do toast é o toast.
+  release();
+  const toast = toasts.first();
+  await expect(toast).toBeVisible();
+  const toastBox = await settledBox(toast);
+  expect(toastBox.y).toBeGreaterThan(box.y);
+  expect(toastBox.y + toastBox.height).toBeLessThanOrEqual(box.y + box.height);
+  const topmostIsToast = await page.evaluate(
+    ([x, y]) =>
+      document
+        .elementFromPoint(x ?? 0, y ?? 0)
+        ?.closest("[data-sonner-toast]") !== null,
+    [toastBox.x + toastBox.width / 2, toastBox.y + toastBox.height / 2],
+  );
+  expect(topmostIsToast, "o toast fica sobre o diálogo, não debaixo dele").toBe(
+    true,
+  );
+  await page.keyboard.press("Escape");
+  await expect(confirm).toHaveCount(0);
+});
+
+test("(af) estilo computado do Dialog nos dois temas: casca, véu, título, rodapé sem faixa, 'Voltar' e o 'Cancelar solicitação' sólido, e o erro no lugar do 'Obrigatório.'", async ({
+  page,
+}) => {
+  test.slow();
+  const world = await seedSector();
+  const bruno = await insertUser(db, {
+    role: "operator",
+    sectorId: world.sector.id,
+    name: "Bruno Teste",
+  });
+  const seeded = await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: bruno.id,
+    destinationId: world.destination.id,
+    description: `Estilo do diálogo ${unique()}`,
+    createdAt: ago(2 * HOUR_MS),
+  });
+  await signUpOperator(page, world.sector.id, "Ana Teste");
+  await page.setViewportSize(DESKTOP);
+
+  for (const theme of ["dark", "light"] as const) {
+    await setStoredTheme(page, theme);
+    await page.goto(`/solicitacoes/${seeded.id}`);
+    await expect(
+      page.locator("h1", {
+        hasText: `Solicitação para ${world.destination.name}`,
+      }),
+    ).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await page.getByRole("button", { name: "Cancelar solicitação" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(
+      dialog.getByRole("heading", { name: "Cancelar solicitação" }),
+    ).toBeVisible();
+
+    // A casca: 480 centrado, raio 32, padding 24, gap 18, a sombra do token e o anel de 1px.
+    const box = await settledBox(dialog);
+    near(box.width, 480, `largura (${theme})`);
+    near(box.x + box.width / 2, DESKTOP.width / 2, `centro x (${theme})`, 2);
+    near(box.y + box.height / 2, DESKTOP.height / 2, `centro y (${theme})`, 3);
+    await expect(dialog).toHaveCSS("border-top-left-radius", "32px");
+    await expect(dialog).toHaveCSS("padding-top", "24px");
+    await expect(dialog).toHaveCSS("row-gap", "18px");
+    const shadow = await dialog.evaluate(
+      (element) => getComputedStyle(element).boxShadow,
+    );
+    expect(shadow, `sombra do Dialog (${theme})`).toContain(
+      "rgba(0, 0, 0, 0.45) 0px 30px 80px 0px",
+    );
+    expect(shadow, `anel do Dialog (${theme})`).toContain("0px 0px 0px 1px");
+
+    // O véu: o token do scrim, sem desfoque.
+    const overlay = page.locator('[data-slot="dialog-overlay"]');
+    await expect(overlay).toHaveCSS(
+      "background-color",
+      await tokenColor(page, "--color-scrim"),
+    );
+    await expect(overlay).toHaveCSS("backdrop-filter", "none");
+
+    // Título (Satoshi 900 26, -0.02em) e descrição (15, muted).
+    const title = dialog.getByRole("heading", { name: "Cancelar solicitação" });
+    await expect(title).toHaveCSS("font-size", "26px");
+    await expect(title).toHaveCSS("font-weight", "900");
+    await expect(title).toHaveCSS("letter-spacing", "-0.52px");
+    const description = dialog.getByText(
+      "O motivo fica na linha do tempo e nos comentários.",
+    );
+    await expect(description).toHaveCSS("font-size", "15px");
+    await expect(description).toHaveCSS(
+      "color",
+      await tokenColor(page, "--muted-foreground"),
+    );
+
+    // O campo: bloco `accent`, raio 16, no mínimo 96 de altura; rótulo mono 11 maiúsculo; contador e "Obrigatório." legíveis.
+    const field = dialog.getByLabel("Motivo do cancelamento");
+    await expect(field).toHaveCSS("border-radius", "16px");
+    await expect(field).toHaveCSS(
+      "background-color",
+      await tokenColor(page, "--accent"),
+    );
+    expect((await boxOf(field)).height).toBeGreaterThanOrEqual(95.5);
+    const label = dialog.getByText("Motivo do cancelamento", { exact: true });
+    await expect(label).toHaveCSS("font-size", "11px");
+    await expect(label).toHaveCSS("text-transform", "uppercase");
+    const counter = dialog.getByText("0/500", { exact: true });
+    await expect(counter).toHaveCSS("font-size", "12px");
+    expect(
+      await contrastOf(counter),
+      `contador (${theme})`,
+    ).toBeGreaterThanOrEqual(4.5);
+    const required = dialog.getByText("Obrigatório.", { exact: true });
+    await expect(required).toHaveCSS("font-size", "13px");
+    expect(
+      await contrastOf(required),
+      `"Obrigatório." (${theme})`,
+    ).toBeGreaterThanOrEqual(4.5);
+
+    // O rodapé sem faixa: fundo transparente e nenhuma borda em cima; os dois botões de 48, à direita, a 8 um do outro.
+    const footer = dialog.locator('[data-slot="dialog-footer"]');
+    await expect(footer).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(footer).toHaveCSS("border-top-width", "0px");
+    const back = dialog.getByRole("button", { name: "Voltar" });
+    const cancel = dialog.getByRole("button", { name: "Cancelar solicitação" });
+    const backBox = await boxOf(back);
+    const cancelBox = await boxOf(cancel);
+    near(backBox.height, 48, `altura do "Voltar" (${theme})`);
+    near(cancelBox.height, 48, `altura do "Cancelar solicitação" (${theme})`);
+    near(
+      cancelBox.x + cancelBox.width,
+      box.x + box.width - 24,
+      "o rodapé encosta no padding da direita",
+    );
+    near(cancelBox.x - (backBox.x + backBox.width), 8, "vão entre os botões");
+
+    // "Voltar" é `accent`; "Cancelar solicitação" é o sólido (`--danger-foreground` com texto `--card`) e escurece no hover.
+    await expect(back).toHaveCSS(
+      "background-color",
+      await tokenColor(page, "--accent"),
+    );
+    await expect(back).toHaveCSS(
+      "color",
+      await tokenColor(page, "--foreground"),
+    );
+    expect(
+      await contrastOf(back),
+      `"Voltar" (${theme})`,
+    ).toBeGreaterThanOrEqual(4.5);
+    await expect(cancel).toHaveCSS(
+      "background-color",
+      await tokenColor(page, "--danger-foreground"),
+    );
+    await expect(cancel).toHaveCSS("color", await tokenColor(page, "--card"));
+    expect(
+      await contrastOf(cancel),
+      `"Cancelar solicitação" sólido (${theme})`,
+    ).toBeGreaterThanOrEqual(4.5);
+    await cancel.hover();
+    await expect(cancel).toHaveCSS("filter", "brightness(1.08)");
+
+    // O erro: a mensagem toma o lugar do "Obrigatório.", na mesma linha do contador (à esquerda dele), em `--danger-foreground`;
+    // o campo ganha o contorno interno de 2px na mesma cor.
+    await cancel.click();
+    const error = dialog.getByText("Informe o motivo do cancelamento.");
+    await expect(error).toBeVisible();
+    await expect(dialog.getByText("Obrigatório.", { exact: true })).toHaveCount(
+      0,
+    );
+    const danger = await tokenColor(page, "--danger-foreground");
+    await expect(error).toHaveCSS("color", danger);
+    expect(await contrastOf(error), `erro (${theme})`).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    const errorBox = await boxOf(error);
+    const counterBox = await boxOf(counter);
+    near(
+      errorBox.y + errorBox.height / 2,
+      counterBox.y + counterBox.height / 2,
+      "erro e contador na mesma linha",
+      3,
+    );
+    expect(errorBox.x).toBeLessThan(counterBox.x);
+    const ring = await field.evaluate(
+      (element) => getComputedStyle(element).boxShadow,
+    );
+    expect(ring, `contorno de erro (${theme})`).toContain(
+      `${danger} 0px 0px 0px 2px inset`,
+    );
+
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+});
+
+test("(ag) estilo computado do preview: painel flutuante no desktop, bottom sheet no celular, véu, 'Fechar' e o lugar dos selos", async ({
+  page,
+}) => {
+  test.slow();
+  const world = await seedSector();
+  const bruno = await insertUser(db, {
+    role: "operator",
+    sectorId: world.sector.id,
+    name: "Bruno Teste",
+  });
+  const description = `Estilo do preview ${unique()}`;
+  await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: bruno.id,
+    destinationId: world.destination.id,
+    description,
+    createdAt: ago(5 * DAY_MS + HOUR_MS),
+  });
+  await signUpOperator(page, world.sector.id, "Ana Teste");
+  const cardLink = () =>
+    page.getByRole("link", { name: description, exact: true });
+  const panel = () => page.getByRole("dialog", { name: /^Solicitação para / });
+
+  // Desktop: painel com 12 de cada borda (menos a esquerda), 540 de largura, raio 32, a sombra do token e o véu do scrim.
+  await page.setViewportSize(DESKTOP);
+  await page.goto(BOARD_PATH);
+  await cardLink().click();
+  const sheet = panel();
+  await expect(sheet).toBeVisible();
+  const box = await settledBox(sheet);
+  near(box.x + box.width, DESKTOP.width - 12, "borda direita a 12");
+  near(box.y, 12, "topo a 12");
+  near(box.y + box.height, DESKTOP.height - 12, "base a 12");
+  near(box.width, 540, "largura do painel");
+  await expect(sheet).toHaveCSS("border-top-left-radius", "32px");
+  await expect(sheet).toHaveCSS("border-bottom-right-radius", "32px");
+  const shadow = await sheet.evaluate(
+    (element) => getComputedStyle(element).boxShadow,
+  );
+  expect(shadow).toContain("rgba(0, 0, 0, 0.4) 0px 30px 80px 0px");
+  expect(shadow).toContain("0px 0px 0px 1px");
+  await expect(page.locator('[data-slot="sheet-overlay"]')).toHaveCSS(
+    "background-color",
+    await tokenColor(page, "--color-scrim"),
+  );
+
+  // O "Fechar": 40, `accent`, contraste de texto, é o primeiro foco e tem anel; os selos ficam à esquerda dele, na mesma barra.
+  const close = sheet.getByRole("button", { name: "Fechar" });
+  await expect(close).toBeFocused();
+  const closeBox = await boxOf(close);
+  near(closeBox.height, 40, "altura do Fechar");
+  await expect(close).toHaveCSS("font-size", "14px");
+  await expect(close).toHaveCSS(
+    "background-color",
+    await tokenColor(page, "--accent"),
+  );
+  expect(await contrastOf(close), "Fechar").toBeGreaterThanOrEqual(4.5);
+  await expectFocusRing(page, close, "Fechar do preview");
+  const statuses = sheet.locator('[data-slot="request-sheet-status"]');
+  await expect(statuses).toBeVisible();
+  const statusBox = await boxOf(statuses);
+  expect(statusBox.x + statusBox.width).toBeLessThanOrEqual(closeBox.x + 1);
+  near(
+    statusBox.y + statusBox.height / 2,
+    closeBox.y + closeBox.height / 2,
+    "selos e Fechar na mesma barra",
+    14,
+  );
+  await expect(
+    statuses.getByText("Parada há 5 dias", { exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // Celular: bottom sheet a 5% do topo, raio 32 em cima e 0 embaixo, colado nas bordas; o "Fechar" de 44.
+  await page.setViewportSize(PHONE);
+  await page.goto(BOARD_PATH);
+  await cardLink().click();
+  const mobile = panel();
+  await expect(mobile).toBeVisible();
+  const mobileBox = await settledBox(mobile);
+  near(mobileBox.x, 0, "colado na esquerda");
+  near(mobileBox.width, PHONE.width, "largura toda");
+  near(mobileBox.y, PHONE.height * 0.05, "topo a 5%", 1.5);
+  near(mobileBox.y + mobileBox.height, PHONE.height, "colado embaixo");
+  await expect(mobile).toHaveCSS("border-top-left-radius", "32px");
+  await expect(mobile).toHaveCSS("border-top-right-radius", "32px");
+  await expect(mobile).toHaveCSS("border-bottom-left-radius", "0px");
+  near(
+    (await boxOf(mobile.getByRole("button", { name: "Fechar" }))).height,
+    44,
+    "Fechar no celular",
+  );
+});
+
+test("(ah) o h1 da página mede 60 com área útil de 900 em diante, 48 abaixo e 36 no celular, e as duas colunas começam em 940", async ({
+  page,
+}) => {
+  test.slow();
+  const world = await seedSector();
+  const bruno = await insertUser(db, {
+    role: "operator",
+    sectorId: world.sector.id,
+    name: "Bruno Teste",
+  });
+  const seeded = await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: bruno.id,
+    destinationId: world.destination.id,
+    description: `Cortes da página ${unique()}`,
+    createdAt: ago(2 * HOUR_MS),
+  });
+  await insertRequestItem(db, {
+    requestId: seeded.id,
+    itemId: world.stretch.id,
+    quantity: 12,
+  });
+  await signUpOperator(page, world.sector.id, "Ana Teste");
+  await page.setViewportSize(DESKTOP);
+  await page.goto(`/solicitacoes/${seeded.id}`);
+  const h1 = page.locator("h1", {
+    hasText: `Solicitação para ${world.destination.name}`,
+  });
+  await expect(h1).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  // A área útil é medida, não suposta: a janela menos a sidebar.
+  const chrome = DESKTOP.width - (await mainContainerWidth(page));
+
+  async function readH1() {
+    return h1.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return {
+        size: Number.parseFloat(style.fontSize),
+        spacing: Number.parseFloat(style.letterSpacing),
+        line: Number.parseFloat(style.lineHeight),
+        weight: style.fontWeight,
+        width: element.getBoundingClientRect().width,
+      };
+    });
+  }
+
+  const cases = [
+    { area: DESKTOP.width - chrome, size: 60, columns: 2 },
+    { area: 940, size: 60, columns: 2 },
+    { area: 939, size: 60, columns: 1 },
+    { area: 900, size: 60, columns: 1 },
+    { area: 899, size: 48, columns: 1 },
+    { area: 820, size: 48, columns: 1 },
+  ];
+  for (const { area, size, columns } of cases) {
+    await page.setViewportSize({ width: area + chrome, height: 900 });
+    await expect.poll(() => mainContainerWidth(page)).toBe(area);
+    const font = await readH1();
+    const label = `área útil ${area}`;
+    near(font.size, size, `h1 (${label})`, 0.1);
+    near(font.line, size, `line-height do h1 (${label})`, 0.1);
+    near(font.spacing, -0.035 * size, `letter-spacing do h1 (${label})`, 0.05);
+    expect(font.weight).toBe("900");
+    expect(
+      font.width,
+      `o bloco do cabeçalho tem no máximo 880 (${label})`,
+    ).toBeLessThanOrEqual(880.5);
+    const panels = await panelsOf(page);
+    const main = panelNamed(panels, "Itens");
+    const side = panelNamed(panels, "Mudar status");
+    const twoColumns = side.x >= main.x + main.width;
+    expect(twoColumns, `${columns} coluna(s) (${label})`).toBe(columns === 2);
+    if (twoColumns) {
+      near(side.width, 380, `lateral (${label})`);
+      near(side.x - (main.x + main.width), 16, `vão (${label})`);
+    }
+  }
+
+  // Abaixo de 860 de janela: 36, qualquer que seja a área útil (a de 859 é maior que 820 e ainda assim é celular).
+  for (const width of [860, 859, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect.poll(() => page.evaluate(() => window.innerWidth)).toBe(width);
+    const font = await readH1();
+    const size = width < 860 ? 36 : 48;
+    near(font.size, size, `h1 (janela ${width})`, 0.1);
+    near(font.spacing, -0.035 * size, `letter-spacing (janela ${width})`, 0.05);
+  }
+});
+
+test("(ai) estilo computado da página nos dois temas: alvos, cores e contraste dos controles, o 'Comentar' desabilitado sem texto e os alvos de 44 no celular", async ({
+  page,
+}) => {
+  test.slow();
+  const world = await seedSector();
+  const bruno = await insertUser(db, {
+    role: "operator",
+    sectorId: world.sector.id,
+    name: "Bruno Teste",
+  });
+  // Parada há 5 dias (o selo âmbar e "5 dias neste status") e com um comentário do Bruno e outro da Ana (o "Apagar").
+  const stuckSince = ago(5 * DAY_MS + HOUR_MS);
+  const seeded = await insertRequest(db, {
+    sectorId: world.sector.id,
+    createdBy: bruno.id,
+    destinationId: world.destination.id,
+    description: `Estilo da página ${unique()}`,
+    createdAt: stuckSince,
+    statusChangedAt: stuckSince,
+  });
+  await insertRequestItem(db, {
+    requestId: seeded.id,
+    itemId: world.stretch.id,
+    quantity: 12,
+  });
+  const email = await signUpOperator(page, world.sector.id, "Ana Teste");
+  const ana = await userIdByEmail(db, email);
+  await insertRequestComment(db, {
+    requestId: seeded.id,
+    authorId: bruno.id,
+    body: `Nota do Bruno ${unique()}`,
+    createdAt: ago(2 * HOUR_MS),
+  });
+  await insertRequestComment(db, {
+    requestId: seeded.id,
+    authorId: ana,
+    body: `Nota da Ana ${unique()}`,
+    createdAt: ago(HOUR_MS),
+  });
+  await page.setViewportSize(DESKTOP);
+
+  for (const theme of ["dark", "light"] as const) {
+    await setStoredTheme(page, theme);
+    await page.goto(`/solicitacoes/${seeded.id}`);
+    await expect(
+      page.locator("h1", {
+        hasText: `Solicitação para ${world.destination.name}`,
+      }),
+    ).toBeVisible();
+    await page.waitForLoadState("networkidle");
+
+    // Cabeçalho: o voltar em pílula de 44, a parada e a idade no status legíveis.
+    const back = page.getByRole("link", { name: "Ver todas as solicitações" });
+    near((await boxOf(back)).height, 44, `"Ver todas" (${theme})`);
+    expect(
+      await contrastOf(back),
+      `"Ver todas" (${theme})`,
+    ).toBeGreaterThanOrEqual(4.5);
+    const stale = text(page, "Parada há 5 dias", { exact: true });
+    await expect(stale).toBeVisible();
+    expect(await contrastOf(stale), `parada (${theme})`).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    const age = text(page, "5 dias neste status", { exact: true });
+    await expect(age).toBeVisible();
+    expect(await contrastOf(age), `idade (${theme})`).toBeGreaterThanOrEqual(
+      4.5,
+    );
+
+    // Mudar status: blocos de pelo menos 52, com contraste e o hover que escurece; "Cancelar solicitação" no mesmo formato.
+    const move = page.getByRole("button", {
+      name: "Mover para Em separação / Trânsito",
+    });
+    expect((await boxOf(move)).height).toBeGreaterThanOrEqual(51.5);
+    expect(
+      await contrastOf(move),
+      `Mover para (${theme})`,
+    ).toBeGreaterThanOrEqual(4.5);
+    await move.hover();
+    await expect(move).toHaveCSS("filter", "brightness(1.08)");
+    const cancel = page.getByRole("button", { name: "Cancelar solicitação" });
+    expect((await boxOf(cancel)).height).toBeGreaterThanOrEqual(51.5);
+    expect(
+      await contrastOf(cancel),
+      `Cancelar solicitação (${theme})`,
+    ).toBeGreaterThanOrEqual(4.5);
+
+    // "Apagar" (só no comentário da Ana): 32 de altura, legível sobre o bloco `accent`, e em hover vira o par `danger`.
+    const erase = page.getByRole("button", { name: /^Apagar comentário de / });
+    await expect(erase).toHaveCount(1);
+    near((await boxOf(erase)).height, 32, `"Apagar" (${theme})`);
+    expect(
+      await contrastOf(erase),
+      `"Apagar" (${theme})`,
+    ).toBeGreaterThanOrEqual(4.5);
+    await erase.hover();
+    await expect(erase).toHaveCSS(
+      "color",
+      await tokenColor(page, "--danger-foreground"),
+    );
+    expect(
+      await contrastOf(erase),
+      `"Apagar" em hover (${theme})`,
+    ).toBeGreaterThanOrEqual(4.5);
+
+    // O ponteiro sai de cima dos controles (o `fill` rola a página e um botão pode parar sob ele: seria o estado de hover).
+    await page.mouse.move(0, 0);
+
+    // Compositor: "Comentar" de 46, desligado a .45 sem texto; com texto liga, vira `--primary`, e o contador acompanha e é legível.
+    const submit = page.getByRole("button", { name: "Comentar" });
+    near((await boxOf(submit)).height, 46, `"Comentar" (${theme})`);
+    await expect(submit).toBeDisabled();
+    await expect(submit).toHaveCSS("opacity", "0.45");
+    const field = page.getByLabel("Novo comentário");
+    await field.fill("abc");
+    await expect(submit).toBeEnabled();
+    await expect(submit).toHaveCSS("opacity", "1");
+    await expect(submit).toHaveCSS(
+      "background-color",
+      await tokenColor(page, "--primary"),
+    );
+    const counter = page.getByText("3/2000", { exact: true });
+    await expect(counter).toBeVisible();
+    expect(
+      await contrastOf(counter),
+      `contador (${theme})`,
+    ).toBeGreaterThanOrEqual(4.5);
+    await field.fill("");
+    await expect(page.getByText("0/2000", { exact: true })).toBeVisible();
+  }
+
+  // No celular todo controle tem 44 (T7) e os botões de mover ocupam a largura toda do cartão (358 - 2 x 20).
+  await page.setViewportSize(PHONE);
+  await page.goto(`/solicitacoes/${seeded.id}`);
+  await expect(
+    page.locator("h1", {
+      hasText: `Solicitação para ${world.destination.name}`,
+    }),
+  ).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  const phoneMove = page.getByRole("button", {
+    name: "Mover para Em separação / Trânsito",
+  });
+  near(
+    (await boxOf(phoneMove)).width,
+    PHONE.width - 32 - 40,
+    "Mover para no celular",
+  );
+  for (const target of [
+    page.getByRole("link", { name: "Ver todas as solicitações" }),
+    phoneMove,
+    page.getByRole("button", { name: "Cancelar solicitação" }),
+    page.getByRole("button", { name: /^Apagar comentário de / }),
+    page.getByRole("button", { name: "Comentar" }),
+  ]) {
+    expect((await boxOf(target)).height).toBeGreaterThanOrEqual(43.5);
+  }
 });

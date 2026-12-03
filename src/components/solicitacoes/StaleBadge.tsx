@@ -5,7 +5,8 @@ import { staleLabel } from "@/features/requests/stale";
 
 // "Parada há N dias": o texto sempre, o ícone por padrão (nunca só cor).
 // `showIcon={false}` só nas linhas do cartão do Início, como no protótipo.
-// `size` (SE-E22): `md` (24, o de hoje) ou `lg` (26: Quadro, Lista e Tabela).
+// `size` (SE-E22, SF-E6): `md` (24, o de hoje), `lg` (26: Quadro, Lista e
+// Tabela), `xl` (28: o preview) ou `2xl` (30: o cabeçalho da página).
 export function StaleBadge({
   days,
   showIcon = true,
@@ -14,7 +15,7 @@ export function StaleBadge({
 }: {
   days: number;
   showIcon?: boolean;
-  size?: "md" | "lg";
+  size?: "md" | "lg" | "xl" | "2xl";
   className?: string;
 }) {
   return (

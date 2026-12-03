@@ -23,6 +23,7 @@ import {
   type HistoryFilters,
   parseHistoryFilters,
 } from "@/features/handovers/historyFilters";
+import { formatDateAtTimeBR } from "@/features/handovers/saoPaulo";
 import { getHandoverSummary } from "@/features/handovers/summary";
 import { STALE_AFTER_MS } from "@/features/requests/limits";
 import { listOpenRequestsAtDelivery } from "@/features/requests/open";
@@ -47,6 +48,7 @@ import {
   type WorldFile,
 } from "../../scripts/visual/seed/world";
 import {
+  DETAIL_REQUESTS,
   REQUEST_COMMENTS,
   REQUEST_DESCRIPTIONS,
   REQUEST_OTHER_DESTINATIONS,
@@ -196,10 +198,11 @@ describe("seedState", () => {
       "passagens:vazio-admin-escuro",
       "passagens:vazio-operador-claro",
       "passagens:vazio-operador-escuro",
-      "solicitacao-completa:cancelada",
-      "solicitacao-completa:entregue",
-      "solicitacao-completa:parada",
-      "solicitacao-completa:separacao",
+      "solicitacao-detalhe:cancelada",
+      "solicitacao-detalhe:entregue",
+      "solicitacao-detalhe:inativo",
+      "solicitacao-detalhe:parada",
+      "solicitacao-detalhe:separacao",
       "solicitacoes:poucas",
       "solicitacoes:varias",
       "solicitacoes:vazio",
@@ -496,7 +499,41 @@ function saoPauloAtTime(value: Date | null): string {
   return `${hour === "24" ? "00" : hour}:${minute}`;
 }
 
-describe("solicitacao-completa — cada estado é o que o nome diz", () => {
+// O relógio visual: 27/11/2026 às 18:00 em São Paulo, o dia que o protótipo congela. O relógio corre depois do seed:
+// até 17 h 59 min sem virar o dia, os dias no status e a parada não mudam.
+const VISUAL_NOW = new Date("2026-11-27T21:00:00Z");
+const DRIFT_MS = (17 * 60 + 59) * 60 * 1000;
+const DETAIL_KEYS = ["separacao", "parada", "entregue", "cancelada"] as const;
+// O que a página mostra, como no protótipo (os instantes do vocabulário passam pelo formatador do app).
+const PROTO_STAMPS = {
+  separacao: {
+    timeline: ["25/11/2026 às 09:56", "25/11/2026 às 14:20"],
+    comments: [
+      "25/11/2026 às 10:02",
+      "25/11/2026 às 14:18",
+      "25/11/2026 às 16:40",
+      "26/11/2026 às 07:15",
+      "26/11/2026 às 09:30",
+      "26/11/2026 às 10:05",
+      "26/11/2026 às 11:48",
+    ],
+  },
+  parada: { timeline: ["23/11/2026 às 08:10"], comments: [] },
+  entregue: {
+    timeline: [
+      "19/11/2026 às 11:35",
+      "21/11/2026 às 16:22",
+      "23/11/2026 às 21:45",
+    ],
+    comments: ["19/11/2026 às 12:08"],
+  },
+  cancelada: {
+    timeline: ["20/11/2026 às 07:40", "21/11/2026 às 10:12"],
+    comments: [],
+  },
+} as const;
+
+describe("solicitacao-detalhe — cada estado é a solicitação do vocabulário", () => {
   async function onlyRequest() {
     const rows = await db
       .select()
@@ -508,72 +545,300 @@ describe("solicitacao-completa — cada estado é o que o nome diz", () => {
     return row;
   }
 
-  it("separacao: em separação (in_transit), recente, não parada", async () => {
-    await seedState(db, "solicitacao-completa:separacao", { now: NOW });
-    const row = await onlyRequest();
-    expect(row.status).toBe("in_transit");
-    expect(isStale(row.status, row.statusChangedAt, NOW)).toBe(false);
-  });
+  async function timelineOf(id: string) {
+    return db
+      .select({
+        from: requestStatusEvent.fromStatus,
+        to: requestStatusEvent.toStatus,
+        by: user.name,
+        at: requestStatusEvent.changedAt,
+      })
+      .from(requestStatusEvent)
+      .innerJoin(user, eq(user.id, requestStatusEvent.changedBy))
+      .where(eq(requestStatusEvent.requestId, id))
+      .orderBy(requestStatusEvent.changedAt, requestStatusEvent.seq);
+  }
 
-  it("parada: aberta há mais de 72 h no mesmo status, parada de verdade", async () => {
-    await seedState(db, "solicitacao-completa:parada", { now: NOW });
-    const row = await onlyRequest();
-    expect(["requested", "in_transit"]).toContain(row.status);
-    expect(NOW.getTime() - row.statusChangedAt.getTime()).toBeGreaterThan(
-      STALE_AFTER_MS,
-    );
-    expect(isStale(row.status, row.statusChangedAt, NOW)).toBe(true);
-  });
-
-  it("entregue e cancelada gravam o status do nome (e o motivo, na cancelada)", async () => {
-    await seedState(db, "solicitacao-completa:entregue", { now: NOW });
-    expect((await onlyRequest()).status).toBe("delivered");
-    await seedState(db, "solicitacao-completa:cancelada", { now: NOW });
-    expect((await onlyRequest()).status).toBe("cancelled");
-    const comments = await db
-      .select({ body: requestComment.body })
+  async function commentsOf(id: string) {
+    return db
+      .select({
+        body: requestComment.body,
+        author: user.name,
+        at: requestComment.createdAt,
+        eventId: requestComment.statusEventId,
+        deletedAt: requestComment.deletedAt,
+      })
       .from(requestComment)
+      .innerJoin(user, eq(user.id, requestComment.authorId))
+      .where(eq(requestComment.requestId, id))
       .orderBy(requestComment.createdAt, requestComment.id);
-    expect(comments.map((c) => c.body)).toContain(VISUAL_TEXTS.cancelReason);
+  }
+
+  it.each(
+    DETAIL_KEYS,
+  )("%s: status, setor, destino, quem criou e texto são os do vocabulário, e o campo request aponta para ela", async (key) => {
+    const spec = DETAIL_REQUESTS[key];
+    const file = await seedState(db, `solicitacao-detalhe:${key}`, {
+      now: VISUAL_NOW,
+    });
+    const row = await onlyRequest();
+    expect(file.request).toBe(row.id);
+    expect(row.status).toBe(spec.status);
+    expect(row.description).toBe(spec.description);
+    expect(row.sectorId).toBe(sectorOf(spec.sector));
+    expect(row.createdBy).toBe(
+      await userIdByEmail(db, VISUAL_PEOPLE[spec.createdBy].email),
+    );
+    expect(row.createdAt.toISOString()).toBe(
+      new Date(`${spec.createdAt.replace(" ", "T")}:00-03:00`).toISOString(),
+    );
+    if (spec.destination !== null) {
+      const [dest] = await db
+        .select({ name: destination.name })
+        .from(destination)
+        .where(eq(destination.id, row.destinationId ?? ""));
+      expect(dest?.name).toBe(spec.destination);
+      expect(row.destinationOther).toBeNull();
+    } else {
+      expect(row.destinationId).toBeNull();
+      expect(row.destinationOther).toBe(spec.destinationOther);
+    }
+    // Nenhum status cru no texto que a pessoa lê.
+    for (const raw of ["requested", "in_transit", "delivered", "cancelled"]) {
+      expect(row.description).not.toContain(raw);
+    }
+  });
+
+  it.each(
+    DETAIL_KEYS,
+  )("%s: os dias no status e a parada são os do protótipo, também com o relógio correndo até 17 h 59 min", async (key) => {
+    const spec = DETAIL_REQUESTS[key];
+    await seedState(db, `solicitacao-detalhe:${key}`, { now: VISUAL_NOW });
+    const row = await onlyRequest();
+    const open = spec.status === "requested" || spec.status === "in_transit";
+    for (const now of [VISUAL_NOW, new Date(VISUAL_NOW.getTime() + DRIFT_MS)]) {
+      expect(daysInStatus(row.statusChangedAt, now)).toBe(spec.daysInStatus);
+      expect(isStale(row.status, row.statusChangedAt, now)).toBe(
+        open && spec.daysInStatus >= 3,
+      );
+    }
+    // 12:00 de São Paulo, nunca antes da criação.
+    expect(saoPauloAt("12:00", row.statusChangedAt).getTime()).toBe(
+      row.statusChangedAt.getTime(),
+    );
+    expect(row.statusChangedAt.getTime()).toBeGreaterThanOrEqual(
+      row.createdAt.getTime(),
+    );
+  });
+
+  it("parada: aberta há mais de 72 h no mesmo status, parada de verdade; separação: aberta e não parada", async () => {
+    await seedState(db, "solicitacao-detalhe:parada", { now: VISUAL_NOW });
+    const stale = await onlyRequest();
+    expect(
+      VISUAL_NOW.getTime() - stale.statusChangedAt.getTime(),
+    ).toBeGreaterThan(STALE_AFTER_MS);
+    await seedState(db, "solicitacao-detalhe:separacao", { now: VISUAL_NOW });
+    const fresh = await onlyRequest();
+    expect(isStale(fresh.status, fresh.statusChangedAt, VISUAL_NOW)).toBe(
+      false,
+    );
+  });
+
+  it.each(
+    DETAIL_KEYS,
+  )("%s: a linha do tempo tem a criação, os eventos do vocabulário, quem moveu e as datas do protótipo", async (key) => {
+    const spec = DETAIL_REQUESTS[key];
+    await seedState(db, `solicitacao-detalhe:${key}`, { now: VISUAL_NOW });
+    const row = await onlyRequest();
+    const timeline = await timelineOf(row.id);
+    const to = ["requested", ...spec.events.map((event) => event.to)];
+    expect(timeline.map((entry) => entry.to)).toEqual(to);
+    expect(timeline.map((entry) => entry.from)).toEqual([
+      null,
+      ...to.slice(0, -1),
+    ]);
+    expect(timeline.map((entry) => entry.by)).toEqual([
+      VISUAL_PEOPLE[spec.createdBy].name,
+      ...spec.events.map((event) => VISUAL_PEOPLE[event.by].name),
+    ]);
+    expect(timeline.map((entry) => formatDateAtTimeBR(entry.at))).toEqual([
+      ...PROTO_STAMPS[key].timeline,
+    ]);
+  });
+
+  it.each(
+    DETAIL_KEYS,
+  )("%s: os itens (nome, quantidade e unidade) na ordem do cadastro, que é a que o app lista", async (key) => {
+    const spec = DETAIL_REQUESTS[key];
+    await seedState(db, `solicitacao-detalhe:${key}`, { now: VISUAL_NOW });
+    const row = await onlyRequest();
+    const lines = await db
+      .select({
+        name: requestItem.itemNameSnapshot,
+        unit: requestItem.itemUnitSnapshot,
+        quantity: requestItem.quantity,
+      })
+      .from(requestItem)
+      .innerJoin(item, eq(item.id, requestItem.itemId))
+      .where(eq(requestItem.requestId, row.id))
+      .orderBy(item.sortOrder, item.id);
+    expect(lines).toEqual(
+      spec.items.map((line) => ({
+        name: line.name,
+        unit: line.unit,
+        quantity: line.quantity,
+      })),
+    );
+  });
+
+  it("o Stretch em rolo vale só para o item da solicitação: o cadastro volta a 'unidade' e o item segue de controle", async () => {
+    await seedState(db, "solicitacao-detalhe:separacao", { now: VISUAL_NOW });
+    const [stretch] = await db
+      .select({ unit: item.unit, kind: item.kind })
+      .from(item)
+      .where(and(eq(item.sectorId, sectorOf("ULD")), eq(item.name, "Stretch")));
+    expect(stretch).toEqual({ unit: "unidade", kind: "control" });
+    const [line] = await db
+      .select({ unit: requestItem.itemUnitSnapshot })
+      .from(requestItem)
+      .where(eq(requestItem.itemNameSnapshot, "Stretch"));
+    expect(line?.unit).toBe("rolo");
+  });
+
+  it.each(
+    DETAIL_KEYS,
+  )("%s: os comentários comuns (autor, texto e hora) e, no cancelamento, o motivo ligado ao evento e nunca apagado", async (key) => {
+    const spec = DETAIL_REQUESTS[key];
+    await seedState(db, `solicitacao-detalhe:${key}`, { now: VISUAL_NOW });
+    const row = await onlyRequest();
+    const all = await commentsOf(row.id);
+    const common = all.filter((comment) => comment.eventId === null);
+    expect(common.map((comment) => [comment.author, comment.body])).toEqual(
+      spec.comments.map((comment) => [
+        VISUAL_PEOPLE[comment.by].name,
+        comment.body,
+      ]),
+    );
+    expect(common.map((comment) => formatDateAtTimeBR(comment.at))).toEqual([
+      ...PROTO_STAMPS[key].comments,
+    ]);
+    const reasons = all.filter((comment) => comment.eventId !== null);
+    expect(reasons.map((comment) => comment.body)).toEqual(
+      spec.events.flatMap((event) =>
+        event.reason === undefined ? [] : [event.reason],
+      ),
+    );
+    for (const comment of all) expect(comment.deletedAt).toBeNull();
+  });
+
+  it("cancelada: o motivo é o segundo do vocabulário, escrito pela Ana na hora do cancelamento, e o setor é Carga", async () => {
+    await seedState(db, "solicitacao-detalhe:cancelada", { now: VISUAL_NOW });
+    const row = await onlyRequest();
+    expect(row.sectorId).toBe(sectorOf("Carga"));
+    const timeline = await timelineOf(row.id);
+    const cancelled = timeline.at(-1);
+    const [reason] = (await commentsOf(row.id)).filter(
+      (comment) => comment.eventId !== null,
+    );
+    expect(reason?.body).toBe(REQUEST_REASONS[1]);
+    expect(reason?.author).toBe(VISUAL_PEOPLE.ana.name);
+    expect(reason?.at.getTime()).toBe(cancelled?.at.getTime());
+    expect(await db.$count(requestItem)).toBe(0);
   });
 
   it.each([
     "separacao",
+    "cancelada",
+  ] as const)("%s: a origem é a passagem do turno e do dia do vocabulário, no setor da solicitação", async (key) => {
+    const spec = DETAIL_REQUESTS[key];
+    await seedState(db, `solicitacao-detalhe:${key}`, { now: VISUAL_NOW });
+    const row = await onlyRequest();
+    const [origin] = await db
+      .select({
+        date: handover.operationalDate,
+        snapshot: handover.shiftNameSnapshot,
+        sectorId: handover.sectorId,
+        status: handover.status,
+      })
+      .from(handover)
+      .where(eq(handover.id, row.originHandoverId ?? ""));
+    expect(origin).toEqual({
+      date: spec.origin?.date,
+      snapshot: spec.origin?.shift,
+      sectorId: sectorOf(spec.sector),
+      status: "confirmed",
+    });
+  });
+
+  it.each([
     "parada",
     "entregue",
-    "cancelada",
-  ])("%s: texto e destino do vocabulário, itens e comentários, e o campo request aponta para ela", async (name) => {
-    const file = await seedState(db, `solicitacao-completa:${name}`, {
-      now: NOW,
+  ] as const)("%s: sem origem (nenhuma passagem é criada)", async (key) => {
+    await seedState(db, `solicitacao-detalhe:${key}`, { now: VISUAL_NOW });
+    expect((await onlyRequest()).originHandoverId).toBeNull();
+    expect(await db.$count(handover)).toBe(0);
+  });
+
+  it("inativo: é a de separação com só o setor ULD desligado, e o estado seguinte reativa o setor", async () => {
+    const file = await seedState(db, "solicitacao-detalhe:inativo", {
+      now: VISUAL_NOW,
     });
     const row = await onlyRequest();
     expect(file.request).toBe(row.id);
-    expect(row.description).toBe(VISUAL_TEXTS.completeRequest.description);
-    for (const raw of ["requested", "in_transit", "delivered", "cancelled"]) {
-      expect(row.description).not.toContain(raw);
-    }
-    expect(row.destinationOther).toBeNull();
-    const [dest] = await db
-      .select({ name: destination.name })
-      .from(destination)
-      .where(eq(destination.id, row.destinationId ?? ""));
-    expect(dest?.name).toBe(VISUAL_TEXTS.recentRequests.destination);
-    expect(await db.$count(requestItem)).toBeGreaterThanOrEqual(2);
-    const comments = await db
-      .select({ body: requestComment.body })
-      .from(requestComment)
-      .orderBy(requestComment.createdAt, requestComment.id);
-    expect(comments.map((c) => c.body)).toEqual(
-      expect.arrayContaining([...VISUAL_TEXTS.completeRequest.comments]),
-    );
+    expect(row.status).toBe("in_transit");
+    expect(row.description).toBe(DETAIL_REQUESTS.separacao.description);
+    const sectors = await db
+      .select({ name: sector.name, active: sector.active })
+      .from(sector);
+    expect(sectors.filter((s) => !s.active).map((s) => s.name)).toEqual([
+      "ULD",
+    ]);
+    await seedState(db, "solicitacao-detalhe:separacao", { now: VISUAL_NOW });
+    expect(await db.$count(sector, eq(sector.active, false))).toBe(0);
   });
 
-  it("fora de ordem: o estado anterior não deixa itens nem comentários", async () => {
-    await seedState(db, "solicitacao-completa:separacao", { now: NOW });
+  it("o --setor só muda o state.json: a solicitação continua no setor do vocabulário", async () => {
+    const file = await seedState(db, "solicitacao-detalhe:separacao", {
+      now: VISUAL_NOW,
+      sector: "Operações",
+    });
+    expect(file.sector).toBe("Operações");
+    expect((await onlyRequest()).sectorId).toBe(sectorOf("ULD"));
+  });
+
+  it("fora de ordem: o estado anterior não deixa itens, eventos, comentários nem passagem", async () => {
+    await seedState(db, "solicitacao-detalhe:separacao", { now: VISUAL_NOW });
+    await seedState(db, "solicitacao-detalhe:parada", { now: VISUAL_NOW });
+    expect(await db.$count(request)).toBe(1);
+    expect(await db.$count(requestItem)).toBe(1);
+    expect(await db.$count(requestStatusEvent)).toBe(1);
+    expect(await db.$count(requestComment)).toBe(0);
+    expect(await db.$count(handover)).toBe(0);
     await seedState(db, "inicio:primeiro", { now: NOW });
     expect(await db.$count(request)).toBe(0);
     expect(await db.$count(requestItem)).toBe(0);
+    expect(await db.$count(requestStatusEvent)).toBe(0);
     expect(await db.$count(requestComment)).toBe(0);
+  });
+
+  it("um relógio anterior a um instante do vocabulário lança e não apaga nada (a solicitação não nasce no futuro)", async () => {
+    await seedState(db, "solicitacao-detalhe:separacao", { now: VISUAL_NOW });
+    await expect(
+      seedState(db, "solicitacao-detalhe:parada", {
+        now: new Date("2026-11-20T12:00:00Z"),
+      }),
+    ).rejects.toThrow("anterior");
+    expect((await onlyRequest()).description).toBe(
+      DETAIL_REQUESTS.separacao.description,
+    );
+  });
+
+  it("o nome antigo (solicitacao-completa) deixou de existir e lança sem apagar nada", async () => {
+    await seedState(db, "solicitacao-detalhe:separacao", { now: VISUAL_NOW });
+    await expect(
+      seedState(db, "solicitacao-completa:separacao", { now: VISUAL_NOW }),
+    ).rejects.toThrow("estado desconhecido: solicitacao-completa:separacao");
+    expect(await db.$count(request)).toBe(1);
   });
 });
 

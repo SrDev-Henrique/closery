@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { avatarTilt } from "@/features/handovers/historyPresentation";
+import { avatarTilt } from "@/lib/avatarTilt";
 import {
   MotionTree,
   recordStyle,

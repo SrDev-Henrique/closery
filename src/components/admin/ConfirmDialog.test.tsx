@@ -8,7 +8,11 @@ import { ConfirmDialog } from "./ConfirmDialog";
 
 function setup(
   onConfirm: Parameters<typeof ConfirmDialog>[0]["onConfirm"],
-  props: { cancelLabel?: string; destructive?: boolean } = {},
+  props: {
+    cancelLabel?: string;
+    destructive?: boolean;
+    confirmVariant?: "destructive" | "danger-solid";
+  } = {},
 ) {
   render(
     <ConfirmDialog
@@ -176,6 +180,113 @@ describe("ConfirmDialog", () => {
     await openDialog(trigger);
 
     expect(screen.queryByText("Erro antigo.")).not.toBeInTheDocument();
+  });
+
+  it("sem variante: os dois botões usam a pílula de 48 do diálogo e o de confirmar é o primário", async () => {
+    const trigger = setup(vi.fn());
+    await openDialog(trigger);
+
+    const confirm = screen.getByRole("button", { name: "Desativar" });
+    const back = screen.getByRole("button", { name: "Voltar" });
+
+    for (const button of [confirm, back]) {
+      expect(button).toHaveClass("h-12", "px-5");
+    }
+    expect(confirm).toHaveClass("bg-primary");
+    expect(back).toHaveClass("border-input");
+  });
+
+  it("destructive (o do admin, de hoje) continua a variante suave, agora na pílula de 48", async () => {
+    const trigger = setup(vi.fn(), { destructive: true });
+    await openDialog(trigger);
+
+    const confirm = screen.getByRole("button", { name: "Desativar" });
+    const back = screen.getByRole("button", { name: "Voltar" });
+
+    expect(confirm).toHaveClass("bg-destructive/10", "h-12", "px-5");
+    expect(confirm).not.toHaveClass("bg-danger-foreground");
+    expect(back).toHaveClass("border", "border-input", "h-12", "px-5");
+  });
+
+  it("confirmVariant danger-solid pinta o confirmar de sólido e troca o Voltar para accent", async () => {
+    const trigger = setup(vi.fn(), { confirmVariant: "danger-solid" });
+    await openDialog(trigger);
+
+    const confirm = screen.getByRole("button", { name: "Desativar" });
+    const back = screen.getByRole("button", { name: "Voltar" });
+
+    expect(confirm).toHaveClass("bg-danger-foreground", "h-12", "px-5");
+    expect(confirm).not.toHaveClass("bg-destructive/10");
+    expect(back).toHaveClass("bg-accent", "h-12", "px-5");
+    expect(back).not.toHaveClass("border-input");
+  });
+
+  it.each([
+    [
+      { destructive: true, confirmVariant: "danger-solid" },
+      "bg-danger-foreground",
+    ],
+    [
+      { destructive: false, confirmVariant: "destructive" },
+      "bg-destructive/10",
+    ],
+  ] as const)("confirmVariant vence o destructive (%j)", async (props, expected) => {
+    const trigger = setup(vi.fn(), props);
+    await openDialog(trigger);
+
+    expect(screen.getByRole("button", { name: "Desativar" })).toHaveClass(
+      expected,
+    );
+  });
+
+  it("danger-solid: a falha fica no diálogo, a ação roda uma vez e dá para tentar de novo", async () => {
+    const onConfirm = vi
+      .fn()
+      .mockResolvedValueOnce(fail("INTERNAL", "Não foi possível concluir."))
+      .mockResolvedValueOnce(ok());
+    const trigger = setup(onConfirm, { confirmVariant: "danger-solid" });
+    const dialog = await openDialog(trigger);
+
+    await userEvent.click(screen.getByRole("button", { name: "Desativar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível concluir.",
+    );
+    expect(dialog).toBeInTheDocument();
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Desativar" })).toBeEnabled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Desativar" }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(onConfirm).toHaveBeenCalledTimes(2);
+  });
+
+  it("danger-solid: enquanto a ação roda os dois botões ficam travados e o clique duplo não repete", async () => {
+    let finish: (value: ReturnType<typeof ok>) => void = () => {};
+    const onConfirm = vi.fn(
+      () =>
+        new Promise<ReturnType<typeof ok>>((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const trigger = setup(onConfirm, { confirmVariant: "danger-solid" });
+    await openDialog(trigger);
+
+    const confirm = screen.getByRole("button", { name: "Desativar" });
+    await userEvent.click(confirm);
+    await userEvent.click(confirm);
+
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(confirm).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Voltar" })).toBeDisabled();
+
+    finish(ok());
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
   });
 
   it("Esc fecha sem agir", async () => {

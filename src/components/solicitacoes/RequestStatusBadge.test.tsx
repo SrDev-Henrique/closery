@@ -153,4 +153,91 @@ describe("RequestStatusBadge", () => {
     expect(screen.getByText("Cancelada")).toHaveClass("h-[26px]");
     expect(container.querySelector("svg")).toBeNull();
   });
+
+  it('size="xl" é a pílula de 28 do preview, com a mesma cor, o ícone e o rótulo mais longo num nó só', () => {
+    const { container } = render(
+      <RequestStatusBadge status="in_transit" size="xl" />,
+    );
+
+    const badge = screen.getByText("Em separação / Trânsito");
+    expect(badge).toHaveClass(
+      "h-7",
+      "rounded-full",
+      "whitespace-nowrap",
+      "bg-info",
+      "text-info-foreground",
+    );
+    expect(badge).not.toHaveClass("h-6");
+    expect(badge).not.toHaveClass("h-[26px]");
+    expect(container.querySelector("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+  });
+
+  it('size="xl" deixa o preview acertar o padding por className (pl-[9px] pr-3) sem perder a altura', () => {
+    render(
+      <RequestStatusBadge
+        status="delivered"
+        size="xl"
+        className="pl-[9px] pr-3"
+      />,
+    );
+
+    expect(screen.getByText("Entregue")).toHaveClass(
+      "h-7",
+      "pl-[9px]",
+      "pr-3",
+      "bg-success",
+    );
+  });
+
+  it('size="2xl" é a pílula de 30 da página, com a mesma cor e o ícone decorativo', () => {
+    const { container } = render(
+      <RequestStatusBadge status="delivered" size="2xl" />,
+    );
+
+    const badge = screen.getByText("Entregue");
+    expect(badge).toHaveClass(
+      "h-[30px]",
+      "rounded-full",
+      "whitespace-nowrap",
+      "bg-success",
+      "text-success-foreground",
+    );
+    expect(badge).not.toHaveClass("h-6");
+    expect(badge).not.toHaveClass("h-7");
+    expect(container.querySelector("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+  });
+
+  it.each([
+    ["requested", "Solicitada"],
+    ["in_transit", "Em separação / Trânsito"],
+    ["delivered", "Entregue"],
+    ["cancelled", "Cancelada"],
+  ] as const)('size="2xl" mostra o rótulo de %s inteiro, num nó só', (status, label) => {
+    render(<RequestStatusBadge status={status} size="2xl" />);
+
+    expect(screen.getByText(label)).toHaveClass("h-[30px]");
+  });
+
+  it('size="2xl" com showIcon={false} mostra só o texto', () => {
+    const { container } = render(
+      <RequestStatusBadge status="cancelled" size="2xl" showIcon={false} />,
+    );
+
+    expect(screen.getByText("Cancelada")).toHaveClass("h-[30px]");
+    expect(container.querySelector("svg")).toBeNull();
+  });
+
+  it("os tamanhos novos não mexem nos de hoje: sem size segue em 24 e lg em 26", () => {
+    const { unmount } = render(<RequestStatusBadge status="requested" />);
+    expect(screen.getByText("Solicitada")).toHaveClass("h-6");
+    unmount();
+    render(<RequestStatusBadge status="requested" size="lg" />);
+    expect(screen.getByText("Solicitada")).toHaveClass("h-[26px]");
+  });
 });

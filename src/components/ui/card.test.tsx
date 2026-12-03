@@ -69,9 +69,83 @@ describe("Card — variante feature", () => {
   });
 });
 
+describe("Card — variante panel (a Solicitação completa, handoff #5)", () => {
+  it("tem raio 30px, padding 26px (20px abaixo de 860px), gap 14px e fundo card", () => {
+    render(<Card variant="panel">Conteúdo</Card>);
+    const el = card();
+    expect(el).toHaveAttribute("data-variant", "panel");
+    expect(el).toHaveClass(
+      "rounded-[30px]",
+      "gap-3.5",
+      "p-(--card-spacing)",
+      "[--card-spacing:--spacing(6.5)]",
+      "max-md:[--card-spacing:--spacing(5)]",
+      "bg-card",
+      "flex-col",
+    );
+  });
+
+  it("não tem anel, borda nem sombra: separa-se da página só pela cor", () => {
+    render(<Card variant="panel">Conteúdo</Card>);
+    const { className } = card();
+    expect(className).not.toMatch(/\bring(?:-\d|\b)/);
+    expect(className).not.toMatch(/\bshadow/);
+    expect(className).not.toMatch(/\bborder/);
+  });
+
+  it("não carrega nada do default nem do feature (a pele da página não vaza)", () => {
+    render(<Card variant="panel">Conteúdo</Card>);
+    expect(card()).not.toHaveClass(
+      "rounded-xl",
+      "rounded-[32px]",
+      "gap-0",
+      "gap-(--card-spacing)",
+      "py-(--card-spacing)",
+      "[--card-spacing:--spacing(4)]",
+      "[--card-spacing:--spacing(8)]",
+      "max-md:[--card-spacing:--spacing(5.5)]",
+    );
+  });
+
+  it("o padding do celular troca só o --card-spacing: um dono por propriedade", () => {
+    render(<Card variant="panel">Conteúdo</Card>);
+    const names = card().className.split(/\s+/);
+    expect(names.filter((name) => /^p[xytblr]?-/.test(name))).toEqual([
+      "p-(--card-spacing)",
+    ]);
+  });
+
+  it("className de quem usa vence o fundo e o gap (o cartão de estado, a lateral)", () => {
+    render(
+      <Card variant="panel" className="bg-accent gap-0">
+        Conteúdo
+      </Card>,
+    );
+    expect(card()).toHaveClass("bg-accent", "gap-0");
+    expect(card()).not.toHaveClass("bg-card", "gap-3.5");
+  });
+
+  it("o variant default e o feature seguem iguais ao lado do panel", () => {
+    const { unmount } = render(<Card>Padrão</Card>);
+    expect(card()).toHaveAttribute("data-variant", "default");
+    expect(card()).toHaveClass("rounded-xl", "ring-1");
+    unmount();
+    render(<Card variant="feature">Grande</Card>);
+    expect(card()).toHaveAttribute("data-variant", "feature");
+    expect(card()).toHaveClass("rounded-[32px]", "gap-0");
+  });
+
+  it("não declara hex cru nem cor crua do Tailwind", () => {
+    render(<Card variant="panel">Conteúdo</Card>);
+    expect(card().className).not.toMatch(
+      /#[0-9a-f]{3,8}\b|\b(?:bg|text|border|ring)-(?:red|blue|green|yellow|pink|purple|gray|slate|zinc|neutral|stone|amber|orange|white|black)\b/i,
+    );
+  });
+});
+
 describe("Card — subcomponentes", () => {
   it("continuam renderizando nas duas variantes", () => {
-    for (const variant of ["default", "feature"] as const) {
+    for (const variant of ["default", "feature", "panel"] as const) {
       const { unmount } = render(
         <Card variant={variant}>
           <CardHeader>
