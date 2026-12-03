@@ -363,7 +363,9 @@ describe("DashboardScreen", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Dashboard" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Nenhum setor ativo.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Nenhum setor ativo." }),
+    ).toBeInTheDocument();
     expect(
       screen.getByText("Cadastre ou reative um setor para ver o dashboard."),
     ).toBeInTheDocument();
@@ -385,10 +387,18 @@ describe("DashboardScreen", () => {
 
     await renderScreen();
 
-    expect(screen.getByText("Seu setor está inativo.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        level: 2,
+        name: "Seu setor está inativo.",
+      }),
+    ).toBeInTheDocument();
     expect(
       screen.getByText("Peça a um administrador para reativá-lo."),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Ir para Setores" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByTestId("bloco-passagens")).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: "Exportar CSV" }),

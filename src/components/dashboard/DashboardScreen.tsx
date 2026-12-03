@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { Suspense } from "react";
 
-import { EmptyState } from "@/components/admin/EmptyState";
+import { CadastroEmpty } from "@/components/admin/CadastroEmpty";
 import { PageHero } from "@/components/app-shell/PageHero";
 import { DashboardBlockBoundary } from "@/components/dashboard/DashboardBlockBoundary";
 import { DashboardBlockSkeleton } from "@/components/dashboard/DashboardBlockSkeleton";
@@ -11,6 +12,7 @@ import { DashboardRequests } from "@/components/dashboard/DashboardRequests";
 import { DashboardStock } from "@/components/dashboard/DashboardStock";
 import { ExportCsvLink } from "@/components/dashboard/ExportCsvLink";
 import { SectorPicker } from "@/components/passagens/SectorPicker";
+import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db";
 import { linkExtras } from "@/features/dashboard/links";
 import {
@@ -43,10 +45,17 @@ export async function DashboardScreen({ searchParams }: DashboardScreenProps) {
     return (
       <div className="flex flex-col">
         <PageHero title={TITLE} className={HERO_CLASS} />
-        <EmptyState
+        <CadastroEmpty
           title="Nenhum setor ativo."
           description="Cadastre ou reative um setor para ver o dashboard."
-          action={{ label: "Ir para Setores", href: "/admin/setores" }}
+          action={
+            <Link
+              href="/admin/setores"
+              className={buttonVariants({ size: "pill-dialog" })}
+            >
+              Ir para Setores
+            </Link>
+          }
         />
       </div>
     );
@@ -55,7 +64,7 @@ export async function DashboardScreen({ searchParams }: DashboardScreenProps) {
     return (
       <div className="flex flex-col">
         <PageHero title={TITLE} className={HERO_CLASS} />
-        <EmptyState
+        <CadastroEmpty
           title="Seu setor está inativo."
           description="Peça a um administrador para reativá-lo."
         />

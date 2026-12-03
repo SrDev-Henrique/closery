@@ -301,6 +301,31 @@ describe("DashboardRequests", () => {
     ).toMatch(/^0/);
   });
 
+  // A altura igual não se prova em jsdom (não há layout): ela se confere no navegador. Aqui só o contrato de
+  // classe que a produz, a linha da grade esticada e o cartão em altura cheia, sem altura fixa.
+  it("os dois cartões dividem a mesma linha da grade, esticada, e ocupam a altura toda dela", async () => {
+    const region = await renderBlock(
+      world.people.ana,
+      worldScope(world, "operator"),
+    );
+
+    const cards = [
+      "Tempo até a entrega por destino",
+      "Quantidade pedida por item",
+    ].map((name) => {
+      const card = within(region)
+        .getByRole("heading", { level: 3, name })
+        .closest('[data-slot="card"]');
+      if (!card) throw new Error(`o cartão "${name}" não foi encontrado`);
+      return card;
+    });
+
+    const [first, second] = cards;
+    expect(first?.parentElement).toBe(second?.parentElement);
+    expect(first?.parentElement).toHaveClass("items-stretch");
+    for (const card of cards) expect(card).toHaveClass("h-full");
+  });
+
   it("setor sem solicitação: zeros escritos e os dois vazios ensinam", async () => {
     const empty = await insertSector(db, "Setor Vazio Solicitações");
 

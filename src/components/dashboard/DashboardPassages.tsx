@@ -1,11 +1,13 @@
 import { CalendarClock, Send } from "lucide-react";
+import Link from "next/link";
 
-import { EmptyState } from "@/components/admin/EmptyState";
+import { CadastroEmpty } from "@/components/admin/CadastroEmpty";
 import { SITUATION_CHART } from "@/components/dashboard/chartColors";
 import { SectionTitle } from "@/components/dashboard/SectionTitle";
 import { SituationDonut } from "@/components/dashboard/SituationDonut";
 import { StatLink, type StatTone } from "@/components/dashboard/StatLink";
 import { SITUATION_STYLE } from "@/components/passagens/HandoverStatusBadge";
+import { buttonVariants } from "@/components/ui/button";
 import { db } from "@/db";
 import type { Authz } from "@/features/authz/authz";
 import { linkExtras, passagesListHref } from "@/features/dashboard/links";
@@ -69,9 +71,19 @@ export async function DashboardPassages({
     >
       <SectionTitle id="dashboard-passages-title" title="Passagens" />
       {data.expected === 0 && data.listed === 0 ? (
-        <EmptyState
+        // O vazio das listas de cadastro (cartão `panel`, botão primário em pílula). A ação abre a lista
+        // de passagens do mesmo período e setor, a que este bloco conta.
+        <CadastroEmpty
           title="Nenhum turno encerrado no período."
           description="Os números aparecem quando um turno do período termina ou uma passagem é entregue."
+          action={
+            <Link
+              href={passagesListHref(period, "all", extras)}
+              className={buttonVariants({ size: "pill-dialog" })}
+            >
+              Ver as passagens
+            </Link>
+          }
         />
       ) : (
         <div className="grid items-stretch gap-4 @min-[1020px]/main:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">

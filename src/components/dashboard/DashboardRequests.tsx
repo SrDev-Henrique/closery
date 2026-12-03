@@ -81,7 +81,8 @@ export async function DashboardRequests({
           />
         </li>
       </ul>
-      <div className="grid grid-cols-1 items-start gap-4 @min-[900px]/main:grid-cols-2">
+      {/* A linha da grade estica os dois cartões à mesma altura (cheios ou vazios); o conteúdo fica no topo. */}
+      <div className="grid grid-cols-1 items-stretch gap-4 @min-[900px]/main:grid-cols-2">
         <BarList
           label="Tempo até a entrega por destino"
           bars

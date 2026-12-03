@@ -1,6 +1,9 @@
-import { EmptyState } from "@/components/admin/EmptyState";
+import Link from "next/link";
+
+import { CadastroEmpty } from "@/components/admin/CadastroEmpty";
 import { SectionTitle } from "@/components/dashboard/SectionTitle";
 import { StockTrendChart } from "@/components/dashboard/StockTrendChart";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardTitle } from "@/components/ui/card";
 import { db } from "@/db";
 import { type Authz, isAdmin } from "@/features/authz/authz";
@@ -32,13 +35,18 @@ export async function DashboardStock({
         description="Última contagem de cada item e a evolução no período."
       />
       {data.items.length === 0 ? (
-        <EmptyState
+        <CadastroEmpty
           title="Nenhum item de estoque."
           description="Os itens de estoque do setor aparecem aqui."
           action={
-            isAdmin(actor)
-              ? { label: "Ir para Itens", href: "/admin/itens" }
-              : undefined
+            isAdmin(actor) ? (
+              <Link
+                href="/admin/itens"
+                className={buttonVariants({ size: "pill-dialog" })}
+              >
+                Ir para Itens
+              </Link>
+            ) : undefined
           }
         />
       ) : (

@@ -301,7 +301,7 @@ describe("DashboardPassages", () => {
     ).toMatch(/^4/);
   });
 
-  it("setor sem turno nenhum: o estado vazio ensina, sem números", async () => {
+  it("setor sem turno nenhum: o estado vazio ensina e leva à lista de passagens, sem números", async () => {
     const empty = await insertSector(db, "Setor Vazio Teste");
     const operator = authzOf({
       role: "operator",
@@ -315,14 +315,37 @@ describe("DashboardPassages", () => {
     );
 
     expect(
-      within(region).getByText("Nenhum turno encerrado no período."),
+      within(region).getByRole("heading", {
+        level: 2,
+        name: "Nenhum turno encerrado no período.",
+      }),
     ).toBeInTheDocument();
     expect(
       within(region).getByText(
         "Os números aparecem quando um turno do período termina ou uma passagem é entregue.",
       ),
     ).toBeInTheDocument();
+    expect(
+      within(region).getByRole("link", { name: "Ver as passagens" }),
+    ).toHaveAttribute("href", "/passagens");
     expect(within(region).queryByRole("list")).not.toBeInTheDocument();
+  });
+
+  it("o vazio leva a lista do mesmo período e do setor escolhido (admin, 30 dias)", async () => {
+    const empty = await insertSector(db, "Setor Vazio Admin Passagens");
+
+    const region = await renderBlock(
+      world.people.admin,
+      worldScope(world, "admin", empty, {
+        period: { period: "30", from: "2026-10-22", to: "2026-11-20" },
+        previous: { from: "2026-09-22", to: "2026-10-21" },
+        days: 30,
+      }),
+    );
+
+    expect(
+      within(region).getByRole("link", { name: "Ver as passagens" }),
+    ).toHaveAttribute("href", `/passagens?periodo=30&setor=${empty.id}`);
   });
 
   it("operador sem setor nenhum não vê número (tudo vazio)", async () => {
@@ -337,7 +360,10 @@ describe("DashboardPassages", () => {
     const region = await renderBlock(stray, worldScope(world, "operator"));
 
     expect(
-      within(region).getByText("Nenhum turno encerrado no período."),
+      within(region).getByRole("heading", {
+        level: 2,
+        name: "Nenhum turno encerrado no período.",
+      }),
     ).toBeInTheDocument();
   });
 });

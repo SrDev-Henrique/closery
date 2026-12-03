@@ -245,14 +245,15 @@ describe("DashboardStock", () => {
     );
     let region = screen.getByRole("region", { name: "Estoque" });
     expect(
-      within(region).getByText("Nenhum item de estoque."),
+      within(region).getByRole("heading", {
+        level: 2,
+        name: "Nenhum item de estoque.",
+      }),
     ).toBeInTheDocument();
     expect(
       within(region).getByText("Os itens de estoque do setor aparecem aqui."),
     ).toBeInTheDocument();
-    expect(
-      within(region).queryByRole("link", { name: "Ir para Itens" }),
-    ).not.toBeInTheDocument();
+    expect(within(region).queryByRole("link")).not.toBeInTheDocument();
     unmount();
 
     render(

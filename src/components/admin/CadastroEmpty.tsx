@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 
 // O vazio de uma lista de cadastro: o cartão `panel` com o título (Satoshi 900, 22px), o que fazer a seguir e o
-// botão que abre o modal de criar. O `EmptyState` de antes serve ao Dashboard e ao Início e continua como é.
-// Servidor: só desenha; o `action` é um componente cliente.
+// botão que abre o modal de criar. O Dashboard usa o mesmo cartão, com um `<Link>` em `buttonVariants({ size:
+// "pill-dialog" })` na ação; o `EmptyState` de antes (caixa tracejada) serve só ao Início e continua como é.
+// Servidor: só desenha; o `action` é um componente cliente ou um link.
 export function CadastroEmpty({
   title,
   description,

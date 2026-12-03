@@ -276,14 +276,15 @@ describe("DashboardControls", () => {
     );
 
     expect(
-      within(region).getByText("Nenhum item de controle."),
+      within(region).getByRole("heading", {
+        level: 2,
+        name: "Nenhum item de controle.",
+      }),
     ).toBeInTheDocument();
     expect(
       within(region).getByText("Os itens de controle do setor aparecem aqui."),
     ).toBeInTheDocument();
-    expect(
-      within(region).queryByRole("link", { name: "Ir para Itens" }),
-    ).not.toBeInTheDocument();
+    expect(within(region).queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("admin sem item de controle no setor escolhido vê o link Ir para Itens", async () => {
