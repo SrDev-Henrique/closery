@@ -1,8 +1,14 @@
 "use client";
 
-import { CircleAlert } from "lucide-react";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 
+import {
+  DIALOG_FIELD_CLASS,
+  DIALOG_HINT_CLASS,
+  DIALOG_INPUT_CLASS,
+  DIALOG_LABEL_CLASS,
+  DialogFieldError,
+} from "@/components/admin/dialogField";
 import { useAdminAction } from "@/components/admin/useAdminAction";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -14,11 +20,6 @@ const LABELS = {
   setor: "Nome do setor",
   destino: "Nome do destino",
 } as const;
-
-// O campo do modal de cadastro (`layout="dialog"`): rótulo Geist 14/600, campo de 52px, raio 16 e fundo
-// `accent` (`Input surface`), com o anel de 2px em `danger-foreground` quando inválido.
-const DIALOG_INPUT =
-  "h-13 aria-invalid:inset-ring-2 aria-invalid:inset-ring-danger-foreground";
 
 // Formulário controlado de um único nome (criar ou renomear setor/destino).
 // O texto só é limpo no sucesso: se o servidor recusar, a pessoa não perde o
@@ -96,13 +97,11 @@ export function NameForm({
     >
       <Field
         data-invalid={error ? "true" : undefined}
-        className={dialog ? "data-[invalid=true]:text-foreground" : "max-w-md"}
+        className={dialog ? DIALOG_FIELD_CLASS : "max-w-md"}
       >
         <FieldLabel
           htmlFor={fieldId}
-          className={
-            dialog ? "text-sm leading-[normal] font-semibold" : undefined
-          }
+          className={dialog ? DIALOG_LABEL_CLASS : undefined}
         >
           {LABELS[entity]}
         </FieldLabel>
@@ -113,7 +112,7 @@ export function NameForm({
           autoComplete="off"
           placeholder={placeholder}
           variant={dialog ? "surface" : "default"}
-          className={dialog ? DIALOG_INPUT : undefined}
+          className={dialog ? DIALOG_INPUT_CLASS : undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           onChange={(event) => {
@@ -121,30 +120,14 @@ export function NameForm({
             setError(null);
           }}
         />
-        {error && (
-          <FieldError
-            id={errorId}
-            className={
-              dialog
-                ? "flex items-start gap-2 text-[13.5px] leading-[1.45] text-danger-foreground"
-                : undefined
-            }
-          >
-            {dialog && (
-              <CircleAlert
-                aria-hidden="true"
-                strokeWidth={2.4}
-                className="mt-0.5 size-[15px] flex-none"
-              />
-            )}
-            {error}
-          </FieldError>
-        )}
+        {error &&
+          (dialog ? (
+            <DialogFieldError id={errorId}>{error}</DialogFieldError>
+          ) : (
+            <FieldError id={errorId}>{error}</FieldError>
+          ))}
         {hint && (
-          <p
-            id={hintId}
-            className="text-[13.5px] leading-[normal] text-muted-foreground"
-          >
+          <p id={hintId} className={DIALOG_HINT_CLASS}>
             {hint}
           </p>
         )}

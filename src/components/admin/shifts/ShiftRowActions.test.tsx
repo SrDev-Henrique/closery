@@ -140,6 +140,61 @@ describe("ShiftRowActions", () => {
     );
   });
 
+  it("fechar o diálogo sem salvar descarta o digitado: ao reabrir volta o valor salvo", async () => {
+    setup();
+    const edit = screen.getByRole("button", { name: "Editar Manhã" });
+
+    await userEvent.click(edit);
+    const name = await screen.findByLabelText("Nome do turno");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Outro nome");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(mocks.updateShiftAction).not.toHaveBeenCalled();
+
+    await userEvent.click(edit);
+
+    expect(await screen.findByLabelText("Nome do turno")).toHaveValue("Manhã");
+  });
+
+  it("recusa do servidor ao editar mostra o erro e mantém o diálogo aberto", async () => {
+    mocks.updateShiftAction.mockResolvedValue({
+      ok: false,
+      code: "NAME_TAKEN",
+      message: "Já existe um turno com este nome neste setor.",
+      fieldErrors: { name: "Já existe um turno com este nome neste setor." },
+    });
+    setup();
+
+    await userEvent.click(screen.getByRole("button", { name: "Editar Manhã" }));
+    await userEvent.click(
+      await screen.findByRole("button", { name: "Salvar alterações" }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Já existe um turno com este nome neste setor.",
+    );
+    expect(
+      screen.getByRole("dialog", { name: "Editar turno" }),
+    ).toBeInTheDocument();
+  });
+
+  it("o turno inativo tem 'Editar' e 'Reativar' e nenhum 'Desativar'", () => {
+    setup({ active: false });
+
+    expect(
+      screen.getByRole("button", { name: "Editar Manhã" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Reativar Manhã" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Desativar Manhã" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("Desativar chama a action e avisa 'Turno desativado.'", async () => {
     mocks.setShiftActiveAction.mockResolvedValue({ ok: true, warnings: [] });
     setup();

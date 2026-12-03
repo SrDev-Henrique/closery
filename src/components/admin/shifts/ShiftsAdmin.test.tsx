@@ -1,5 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { db } from "@/db";
@@ -67,27 +68,44 @@ describe("ShiftsAdmin", () => {
     expect(
       screen.getByRole("link", { name: "Ir para Setores" }),
     ).toHaveAttribute("href", "/admin/setores");
+    // Sem setor não há onde criar turno: nem o botão do cabeçalho.
+    expect(
+      screen.queryByRole("button", { name: "Novo turno" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Nome do turno")).not.toBeInTheDocument();
   });
 
-  it("setor sem turnos: formulário com padrões e estado vazio", async () => {
+  it("setor sem turnos: o vazio nomeia o setor e os dois botões abrem o modal com os padrões", async () => {
     await insertSector(db, "ULD");
     await renderPage();
 
-    expect(screen.getByText("Novo turno")).toBeInTheDocument();
-    expect(screen.getByLabelText("Nome do turno")).toHaveValue("Turno 1");
-    expect(screen.getByLabelText("Início")).toHaveValue("06:00");
-    expect(screen.getByLabelText("Fim")).toHaveValue("14:00");
-    expect(screen.getByText("Nenhum turno neste setor.")).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: "Criar turno" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Voltar para Administração" }),
-    ).toHaveAttribute("href", "/admin");
+    expect(screen.getByText("Nenhum turno em ULD.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Administração" })).toHaveAttribute(
+      "href",
+      "/admin",
+    );
+    // O formulário não fica na página: só no modal.
+    expect(screen.queryByLabelText("Nome do turno")).not.toBeInTheDocument();
+
+    for (const label of ["Novo turno", "Criar o primeiro turno"]) {
+      await userEvent.click(screen.getByRole("button", { name: label }));
+      const dialog = await screen.findByRole("dialog", { name: "Novo turno" });
+      expect(within(dialog).getByLabelText("Nome do turno")).toHaveValue(
+        "Turno 1",
+      );
+      expect(within(dialog).getByLabelText("Início")).toHaveValue("06:00");
+      expect(within(dialog).getByLabelText("Fim")).toHaveValue("14:00");
+      expect(
+        within(dialog).getByRole("button", { name: "Criar turno" }),
+      ).toBeInTheDocument();
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+    }
   });
 
-  it("lista turnos com horário, meia-noite, aviso de sobreposição e inativo", async () => {
+  it("lista turnos/ com horário, meia-noite, aviso de sobreposição e inativo", async () => {
     const uld = await insertSector(db, "ULD");
     await insertShift(db, {
       sectorId: uld.id,
@@ -139,7 +157,15 @@ describe("ShiftsAdmin", () => {
     expect(
       within(byName("Antigo")).getByRole("button", { name: "Reativar Antigo" }),
     ).toBeInTheDocument();
-    expect(screen.getByLabelText("Nome do turno")).toHaveValue("Turno 4");
+    // A duração sai do horário, passando ou não da meia-noite.
+    expect(within(byName("Noite")).getByText("8 h")).toBeInTheDocument();
+    expect(within(byName("Madrugada")).getByText("2 h")).toBeInTheDocument();
+
+    // O "Novo turno" sugere o próximo nome (são três na lista, contando o inativo).
+    await userEvent.click(screen.getByRole("button", { name: "Novo turno" }));
+    expect(await screen.findByLabelText("Nome do turno")).toHaveValue(
+      "Turno 4",
+    );
   });
 
   it("filtro ?setor= mostra só o setor pedido e marca o seletor", async () => {

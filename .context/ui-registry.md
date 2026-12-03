@@ -17,6 +17,7 @@
 ## Como documentar um componente (template)
 
 ```
+
 ### <Nome>
 - **Status:** ✅ pronto | 🟡 a construir | ✏️ estendido
 - **Local:** src/components/<...>.tsx
@@ -622,20 +623,20 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Histórico:** 2026-12-01 - Fechamento do visual de Passagens (Task 19): componente novo.
 
 ### SectorSwitcher
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/SectorSwitcher.tsx` (server-safe)
-- **Propósito:** escolher o setor das telas por setor (Turnos e Itens) pela URL (`?setor=<id>`).
-- **Como funciona:** `<nav aria-label="Setor">` com um link por setor ativo; o escolhido é `default` com `aria-current="page"`, os demais `outline`. Navegação real (link), então funciona sem JS e preserva o histórico.
-- **Usa:** `buttonVariants`, `next/link`, tipo `SectorChoice`.
-- **Histórico:** 2026-11-21 — criado na Fase 2.
+- **Propósito:** as abas de setor das telas por setor (Turnos e Itens), escolhidas pela URL (`?setor=<id>`).
+- **Como funciona:** `<nav aria-label="Setor">` com um link por setor ativo (`href` `{pathname}?setor={id}`, `aria-current="page"` no escolhido). Linha rolável na horizontal (`ul` `relative`, `overflow-x-auto`, barra escondida, sem rolagem da página; no celular vai de ponta a ponta da tela, com os 16px de padding devolvidos por dentro): cada aba é uma pílula de 44px (`buttonVariants` `pill-sm`, gap 9, `pl-3.5 pr-4`, Satoshi 15/700) com a bolinha de 10px na cor do setor (`SECTOR_COLOR_BG`, `aria-hidden`) e o nome. A ativa é `default` (`bg-primary text-primary-foreground`, sem escurecer no hover); as outras, `surface` (`bg-card`, hover `accent`). Sem contador. O nome acessível do link é só o nome do setor. Navegação real (link): funciona sem JS e preserva o histórico. Não rola a aba ativa para a vista ao montar (fica para depois do MVP).
+- **Usa:** `buttonVariants`, `next/link`, tipo `SectorChoice`, `SECTOR_COLOR_BG`.
+- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-12-02 — Restyle do MVP de Turnos (M3): restilizado no lugar (Itens herda): pílulas de 44px com a bolinha do setor, ativa `primary`, as outras `card`, linha rolável; mesmo `<nav>`, mesmos `href`s, `aria-current` e nome acessível (o `e2e/prefetch.spec.ts` e o `chooseSector` dependem disso). Sem prop nova: `SectorChoice` já traz a cor.
 
 ### MoveButtons
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/MoveButtons.tsx` (client)
 - **Propósito:** ordem de turnos e itens por botões ↑ ↓ (D-F2-3), sem arrastar.
-- **Como funciona:** dois botões `icon` (`ChevronUp`/`ChevronDown`) com `aria-label` "Subir {nome}"/"Descer {nome}" e tooltip "Subir"/"Descer"; desabilitados na borda (`canMoveUp`/`canMoveDown`) e enquanto `pending`.
+- **Como funciona:** dois botões `icon` (círculos de 36px, 44 abaixo de 860) em `variant="accent"` com `ChevronUp`/`ChevronDown`, `aria-label` "Subir {nome}"/"Descer {nome}" e tooltip "Subir"/"Descer"; desabilitados na borda (`canMoveUp`/`canMoveDown`) e enquanto `pending`. A API e o comportamento não mudam.
 - **Usa:** `Button`, `Tooltip*`, `SortDirection`.
-- **Histórico:** 2026-11-21 — criado na Fase 2.
+- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-12-02 — Restyle do MVP de Turnos (M3): restilizado no lugar (Itens herda): `outline` vira `accent`, que se separa do cartão da lista.
 
 ### ChoiceGroup
 - **Status:** ✅ pronto (2026-11-21)
@@ -659,7 +660,7 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Propósito:** "Editar" de uma linha em diálogo.
 - **Como funciona:** gatilho `<Button variant="outline" size="sm">Editar</Button>` com `aria-label` "Editar {nome}"; o diálogo tem título e o nome como descrição; `children(close)` recebe a função que fecha (o formulário a chama ao salvar). Fechar sem salvar descarta o digitado (o conteúdo desmonta). Foco entra no diálogo e volta ao gatilho; `Esc` fecha.
 - **Usa:** `Dialog*`, `Button`.
-- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-12-02 — Solicitação completa refeita (Task 7, SF-E15): sem mudança de código; vale a casca nova do Dialog global (raio 32, 480 centrado, preso embaixo no celular, X com tooltip Fechar, P47); os botões moram nos formulários filhos. 2026-12-02 — Restyle do MVP de Destinos (M1): Destinos passa a usar o `CadastroDialog`; o `EditDialog` segue em Setores, Turnos, Itens e Equipe até migrarem. 2026-12-02 — Restyle do MVP de Setores (M2): Setores passa a usar o `CadastroDialog`; o `EditDialog` segue em Turnos, Itens e Equipe até migrarem.
+- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-12-02 — Solicitação completa refeita (Task 7, SF-E15): sem mudança de código; vale a casca nova do Dialog global (raio 32, 480 centrado, preso embaixo no celular, X com tooltip Fechar, P47); os botões moram nos formulários filhos. 2026-12-02 — Restyle do MVP de Destinos (M1): Destinos passa a usar o `CadastroDialog`; o `EditDialog` segue em Setores, Turnos, Itens e Equipe até migrarem. 2026-12-02 — Restyle do MVP de Setores (M2): Setores passa a usar o `CadastroDialog`; o `EditDialog` segue em Turnos, Itens e Equipe até migrarem. 2026-12-02 — Restyle do MVP de Turnos (M3): Turnos passa a usar o `CadastroDialog`; o `EditDialog` segue em Itens e Equipe até migrarem.
 
 ### ConfirmDialog
 - **Status:** ✅ pronto (2026-11-21)
@@ -675,7 +676,7 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Propósito:** criar ou renomear setor e destino (um único campo de nome).
 - **Como funciona:** controlado; rótulo "Nome do setor"/"Nome do destino"; valida no cliente com `validateName` (as mesmas mensagens do servidor); `onSubmit(nomeNormalizado)`. **Limpa só no sucesso** (criar: volta a vazio; editar: mantém o nome salvo) e chama `onDone`. Se o servidor recusar mostra `fieldErrors.name` (ou a mensagem geral) em `FieldError` ligado ao campo e **preserva o que foi digitado**; o erro some ao digitar; botão travado enquanto envia.
 - **Usa:** `Field*`, `Input`, `Button`, `useAdminAction`, `validateName`.
-- **Histórico:** 2026-11-21 — criado na Fase 2. Exceção documentada a "nunca em branco" (F2-9): o nome é a identidade do registro. 2026-11-27 — `children` opcional, renderizado entre o campo e o botão (a escolha de cor do setor); destinos não usam. 2026-12-02 — Restyle do MVP de Destinos (M1): props opcionais `layout="dialog"` (campo `Input surface` de 52px com anel `danger-foreground` no erro, erro com ícone `CircleAlert`, rótulo 14/600, botão `pill-lg` de largura inteira), `placeholder` e `hint` (ajuda ligada ao campo por `aria-describedby`, depois do erro). Sem elas, o formulário de antes (Setores segue inline). 2026-12-02 — Restyle do MVP de Setores (M2): o formulário de Setores (criar e editar) passa a usar `layout="dialog"` dentro do `CadastroDialog`, com a escolha de cor em `children`; o layout `inline` fica só para quem ainda não migrou.
+- **Histórico:** 2026-11-21 — criado na Fase 2. Exceção documentada a "nunca em branco" (F2-9): o nome é a identidade do registro. 2026-11-27 — `children` opcional, renderizado entre o campo e o botão (a escolha de cor do setor); destinos não usam. 2026-12-02 — Restyle do MVP de Destinos (M1): props opcionais `layout="dialog"` (campo `Input surface` de 52px com anel `danger-foreground` no erro, erro com ícone `CircleAlert`, rótulo 14/600, botão `pill-lg` de largura inteira), `placeholder` e `hint` (ajuda ligada ao campo por `aria-describedby`, depois do erro). Sem elas, o formulário de antes (Setores segue inline). 2026-12-02 — Restyle do MVP de Setores (M2): o formulário de Setores (criar e editar) passa a usar `layout="dialog"` dentro do `CadastroDialog`, com a escolha de cor em `children`; o layout `inline` fica só para quem ainda não migrou. 2026-12-02 — Restyle do MVP de Turnos (M3): o campo, o rótulo, a ajuda e o erro com ícone do `layout="dialog"` passam a vir de `dialogField.tsx` (o `ShiftForm` usa as mesmas peças); o desenho não muda.
 
 ### ActiveToggleButton
 - **Status:** ✅ pronto (2026-11-21)
@@ -721,9 +722,9 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Status:** ✅ pronto (2026-12-02)
 - **Local:** `src/components/admin/CadastroSkeleton.tsx` (server-safe; exporta `CadastroHeroSkeleton` e `CadastroListSkeleton`)
 - **Propósito:** o esqueleto das telas de cadastro, com a mesma grade da tela real (o `AdminListSkeleton` segue nas telas ainda não migradas).
-- **Como funciona:** `CadastroHeroSkeleton` espelha o `PageHero` com ação: `pt-6` (12 no celular), gap 14, voltar de 36, `h1` de 68 (57 com a área útil abaixo de 900, 42 no celular), botão de 52 à direita e a descrição (duas linhas no celular), com 44 de respiro embaixo (32 no celular). `CadastroListSkeleton({ rows = 4 })` é o `Card panel` (`py-1.5`) com `<ul aria-busy="true" aria-label="Carregando">` de linhas de 76 (tile de 44, nome, duas ações; no celular as ações descem para baixo do nome). As duas são separadas para Turnos e Itens porem as abas de setor entre elas.
+- **Como funciona:** `CadastroHeroSkeleton` espelha o `PageHero` com ação: `pt-6` (12 no celular), gap 14, voltar de 36, `h1` de 68 (57 com a área útil abaixo de 900, 42 no celular), botão de 52 à direita e a descrição (duas linhas no celular), com 44 de respiro embaixo (32 no celular). `CadastroListSkeleton({ rows = 4 })` é o `Card panel` (`py-1.5`) com `<ul aria-busy="true" aria-label="Carregando">` de linhas de 76 (tile de 44, nome, duas ações; no celular as ações descem para baixo do nome). As duas são separadas para Turnos e Itens porem as abas de setor entre elas. `CadastroHeroSkeleton({ className? })` aceita o respiro de baixo da tela real (Turnos e Itens, com as abas logo abaixo, usam `pb-6 max-md:pb-5`); `SectorTabsSkeleton()` é a linha de quatro pílulas de 44 das abas (`aria-hidden`, mesma linha rolável).
 - **Usa:** `Card` (`panel`), `Skeleton`.
-- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1).
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1). 2026-12-02 — Restyle do MVP de Turnos (M3): prop opcional `className` no `CadastroHeroSkeleton` e `SectorTabsSkeleton` novo, para as abas entrarem no meio.
 
 ### rowActionStyle
 - **Status:** ✅ pronto (2026-12-02)
@@ -818,7 +819,7 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Local:** `src/components/admin/destinations/DestinationCreateForm.tsx`
 - **Propósito:** criar destino ("Criar destino").
 - **Como funciona:** `"use client"`; `NameForm` (entity "destino", `layout="dialog"`) → `createDestinationAction`; toast "Destino criado."; `onDone` opcional fecha o modal.
-- **Usa:** `NameForm`.
+- **Usa:** `NameForm` e `DESTINATION_FORM_PROPS` (`destinationForm.ts`: as props comuns do formulário de criar e de editar destino).
 - **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 6). 2026-12-02 — Restyle do MVP de Destinos (M1): vira o corpo do modal "Novo destino" (`NameForm layout="dialog"`, exemplo "Ex.: Almoxarifado" e ajuda "Vale para todos os setores."), com `onDone` opcional que fecha o modal; quem o abre é o `DestinationCreateDialog`.
 
 ### DestinationRowActions
@@ -830,37 +831,60 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 6). 2026-12-02 — Restyle do MVP de Destinos (M1): "Editar" (`accent`, `ROW_ACTION_CLASS`, `aria-label` com o nome) abre o `CadastroDialog` "Editar destino" com o `NameForm` do modal (o `EditDialog` sai daqui); "Desativar"/"Reativar" é o `ActiveToggleButton appearance="row"`, que age direto.
 
 ### ShiftsAdmin
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✅ pronto (2026-12-02)
 - **Local:** `src/components/admin/shifts/ShiftsAdmin.tsx`
 - **Propósito:** conteúdo da página `/admin/turnos`: cadastro e lista de turnos por setor.
-- **Como funciona:** Server Component async; chama `requireAdmin()`, lê `?setor=` e `?pagina=`, mostra o seletor de setor
-  (`SectorSwitcher`), o cartão "Novo turno" com os padrões de `getShiftFormDefaults` e a lista paginada. Cada linha mostra
-  nome, `{início}–{fim}` (`tabular-nums`), selo "Atravessa a meia-noite", o aviso persistente "Sobrepõe o turno …" (ícone de
-  alerta + texto) e "Inativo". Sem setor ativo, mostra o estado vazio com link "Ir para Setores". O formulário remonta (`key`)
-  a cada criação para trazer o próximo padrão.
-- **Usa:** `AdminPageHeader`, `SectorSwitcher`, `AdminListRow`, `EmptyState`, `Pagination`, `Card`, `Badge`, token `warning-foreground`.
-- **Histórico:** 2026-11-21 — criado (Fase 2).
+- **Como funciona:** Server Component async; chama `requireAdmin()`, lê `?setor=` e `?pagina=` e monta `PageHero` (voltar "Administração", descrição, "Novo turno" na ação, que cria no setor escolhido com os padrões de `getShiftFormDefaults`; `pb-6` porque as abas vêm logo depois) + `SectorSwitcher` (as abas de setor) + um `Card panel` com `<ul aria-label="Turnos de {setor}">` de `ShiftListRow` (ativos e inativos na mesma lista, na ordem de sempre) + `Pagination` (`?setor=` preservado). Setor sem turnos: `CadastroEmpty` "Nenhum turno em {setor}." com o "Criar o primeiro turno" que abre o mesmo modal. Sem setor ativo: hero sem ação e `CadastroEmpty` "Nenhum setor ativo." com o link "Ir para Setores" (`buttonVariants` `pill-dialog`). A página (`page.tsx`) embrulha em `<Suspense>` com o hero, as abas e a lista de esqueletos, sem `metadata`.
+- **Usa:** `PageHero`, `SectorSwitcher`, `ShiftCreateDialog`, `ShiftListRow`, `CadastroEmpty`, `Pagination`, `Card` (`panel`).
+- **Histórico:** 2026-11-21 — criado (Fase 2). 2026-12-02 — Restyle do MVP de Turnos (M3): `PageHero` com o "Novo turno" na ação, abas de setor restilizadas, lista num `Card panel` de `ShiftListRow`, vazios no `CadastroEmpty`; o cartão "Novo turno" inline, o `AdminPageHeader`, o `AdminListRow` e o `EmptyState` saem desta tela. Consultas, actions e regras intactas.
 
 ### ShiftForm
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/shifts/ShiftForm.tsx`
-- **Propósito:** criar e editar turno (mesmo formulário).
-- **Como funciona:** client, controlado; `initial.id` presente = edição (`updateShiftAction`), ausente = criação
-  (`createShiftAction`). Valida com o mesmo schema Zod do servidor antes de enviar; erros por campo (`fieldErrors`) e erro geral
-  ficam inline e o digitado nunca se perde. `<Input type="time" step={60}>` (≥16px); dica fixa "Fim menor que o início atravessa
-  a meia-noite." e dica ao vivo "Atravessa a meia-noite.". Depois do sucesso: toast ("Turno criado." / "Alterações salvas.") e
-  um `toast.warning` por sobreposição (máximo 3).
-- **Usa:** `Field`, `Input`, `Button`, `useAdminAction`, `sonner`.
-- **Histórico:** 2026-11-21 — criado (Fase 2).
+- **Propósito:** criar e editar turno (mesmo formulário), dentro do modal.
+- **Como funciona:** client, controlado; `initial.id` presente = edição (`updateShiftAction`), ausente = criação (`createShiftAction`). Valida com o mesmo schema Zod do servidor antes de enviar; erros por campo (`fieldErrors`) e erro geral ficam inline e o digitado nunca se perde. Corpo do modal (`CadastroDialog`): "Nome do turno" (campo de 52 `Input surface`), "Início" e "Fim" lado a lado (`type="time"`, `step={60}`, Geist Mono 16, 52px), a dica "Fim menor que o início atravessa a meia-noite." (ligada ao Fim por `aria-describedby`) e, ao vivo, "Atravessa a meia-noite." (`<output>` com `Moon`); o erro de cada campo e o geral usam o `DialogFieldError` (ícone `CircleAlert`, `danger-foreground`); botão `pill-lg` de largura inteira ("Criar turno" / "Salvar alterações"). Depois do sucesso: toast ("Turno criado." / "Alterações salvas.") e um `toast.warning` por sobreposição (máximo 3). A prévia ao vivo com a barra do dia fica para depois do MVP.
+- **Usa:** `Field`, `Input`, `Button`, `dialogField`, `useAdminAction`, `sonner`.
+- **Histórico:** 2026-11-21 — criado (Fase 2). 2026-12-02 — Restyle do MVP de Turnos (M3): vira o corpo do modal (campos de 52, horários em Geist Mono, erros com ícone, botão `pill-lg`); mesmos campos, mesma validação, mesmas mensagens e mesmos toasts.
 
 ### ShiftRowActions
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✅ pronto (2026-12-02)
 - **Local:** `src/components/admin/shifts/ShiftRowActions.tsx`
 - **Propósito:** ações de uma linha de turno.
-- **Como funciona:** client; `MoveButtons` (↑ ↓ pela posição absoluta no setor; sem toast no sucesso), `EditDialog` "Editar turno"
-  com `ShiftForm` e `ActiveToggleButton` (reativar mostra os avisos de sobreposição em toast).
-- **Usa:** `MoveButtons`, `EditDialog`, `ActiveToggleButton`, `ShiftForm`.
-- **Histórico:** 2026-11-21 — criado (Fase 2).
+- **Como funciona:** client; `MoveButtons` (↑ ↓ pela posição absoluta no setor, também no inativo; sem toast no sucesso), "Editar" (`accent`, `ROW_ACTION_CLASS`, `aria-label` com o nome) que abre o `CadastroDialog` "Editar turno" com o `ShiftForm` (fechar sem salvar descarta o digitado; o foco volta ao botão) e `ActiveToggleButton appearance="row"` (Desativar imediato; reativar mostra os avisos de sobreposição em toast).
+- **Usa:** `MoveButtons`, `CadastroDialog`, `ActiveToggleButton`, `ROW_ACTION_CLASS`, `ShiftForm`.
+- **Histórico:** 2026-11-21 — criado (Fase 2). 2026-12-02 — Restyle do MVP de Turnos (M3): o `EditDialog` sai e entra o `CadastroDialog` com o botão "Editar" próprio; ações no visual novo.
+
+### ShiftListRow
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/shifts/ShiftListRow.tsx` (server-safe; as ações são o cliente `ShiftRowActions`)
+- **Propósito:** a linha de um turno (ativo ou inativo) na lista de `/admin/turnos`.
+- **Como funciona:** `<li>` com `border-t` (a primeira sem), `py-4`. Em cima: o nome (Satoshi 16/700, `break-words`) e, embaixo, o horário `{início}–{fim}` (Geist Mono 13/500, `tabular-nums`) com a duração de `formatDuration` ("8 h", "8 h 30 min") em `muted-foreground`; à direita `ShiftRowActions` (no celular descem para baixo do nome, `flex-wrap`). Embaixo, os avisos como chips numa `<ul aria-label="Avisos de {nome}">` (some sem aviso): um por sobreposição (`bg-warning text-warning-foreground`, `TriangleAlert`, `formatOverlapWarning`) e "Atravessa a meia-noite" (`bg-accent`, `Moon`). Inativo: nome e horário em `muted-foreground` com o `InactiveBadge`; ações Editar e Reativar (e ↑ ↓, como sempre).
+- **Usa:** `InactiveBadge`, `ShiftRowActions`, `formatDuration`, `formatOverlapWarning`, `TriangleAlert`, `Moon`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Turnos (M3).
+
+### ShiftCreateDialog
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/shifts/ShiftCreateDialog.tsx` (client)
+- **Propósito:** o "Novo turno" do cabeçalho e o "Criar o primeiro turno" do vazio: o mesmo modal.
+- **Como funciona:** props `{ sectorId, defaults, trigger?: "hero" | "empty" }`; `CadastroCreateDialog` com título "Novo turno" e o `ShiftForm` dentro (nome e horários de `getShiftFormDefaults`), que fecha o modal ao criar. O conteúdo desmonta ao fechar: cada abertura pega os padrões que a página revalidada trouxe, e fechar sem criar descarta o digitado. Cliente próprio porque o `children(close)` é uma função e não atravessa a fronteira a partir do `ShiftsAdmin`.
+- **Usa:** `CadastroCreateDialog`, `ShiftForm`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Turnos (M3).
+
+### ShiftListSkeleton
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/shifts/ShiftListSkeleton.tsx` (server-safe)
+- **Propósito:** o esqueleto da lista de turnos, com a mesma grade do cartão real.
+- **Como funciona:** `ShiftListSkeleton({ rows = 4 })` é o `Card panel` (`py-1.5`) com `<ul aria-busy="true" aria-label="Carregando">` de linhas `py-4`: nome e horário à esquerda; à direita dois círculos (↑ ↓) e as duas ações (no celular descem para baixo do nome). A página o põe depois do `CadastroHeroSkeleton` e do `SectorTabsSkeleton`.
+- **Usa:** `Card` (`panel`), `Skeleton`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Turnos (M3).
+
+### dialogField
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/dialogField.tsx` (server-safe)
+- **Propósito:** as peças dos campos do modal dos cadastros no visual novo, para o `NameForm`, o `ShiftForm` e o futuro `ItemForm` não repetirem a classe.
+- **Como funciona:** constantes `DIALOG_FIELD_CLASS` (o `Field` não pinta o rótulo de vermelho quando inválido), `DIALOG_LABEL_CLASS` (Geist 14/600), `DIALOG_INPUT_CLASS` (52px e anel de 2px em `danger-foreground` no `aria-invalid`; soma-se ao `Input variant="surface"`), `DIALOG_HINT_CLASS` (ajuda de 13,5px em `muted-foreground`) e `DialogFieldError` (o `FieldError` `role="alert"` com `CircleAlert` de 15px e `danger-foreground`).
+- **Usa:** `FieldError`, `CircleAlert`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Turnos (M3), extraído do `NameForm layout="dialog"` sem mudar o desenho.
 
 ### ItemsAdmin
 - **Status:** ✅ pronto (2026-11-21)

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   crossesMidnight,
   findOverlaps,
+  formatDuration,
   formatOverlapWarning,
   type NamedShiftRange,
   rangesOverlap,
@@ -177,6 +178,37 @@ describe("formatOverlapWarning", () => {
         endsAt: "14:00",
       }),
     ).toBe("Sobrepõe o turno Manhã (06:00\u{2013}14:00)");
+  });
+});
+
+describe("formatDuration", () => {
+  it("mostra só as horas quando a conta é redonda", () => {
+    expect(formatDuration(range("06:00", "14:00"))).toBe("8 h");
+    expect(formatDuration(range("00:00", "12:00"))).toBe("12 h");
+  });
+
+  it("mostra horas e minutos quando sobram minutos", () => {
+    expect(formatDuration(range("06:00", "14:30"))).toBe("8 h 30 min");
+    expect(formatDuration(range("00:00", "23:59"))).toBe("23 h 59 min");
+  });
+
+  it("mostra só os minutos abaixo de uma hora", () => {
+    expect(formatDuration(range("10:00", "10:45"))).toBe("45 min");
+    expect(formatDuration(range("23:59", "00:00"))).toBe("1 min");
+  });
+
+  it("conta a travessia da meia-noite", () => {
+    expect(formatDuration(range("22:00", "06:00"))).toBe("8 h");
+    expect(formatDuration(range("22:00", "00:00"))).toBe("2 h");
+    expect(formatDuration(range("23:30", "05:00"))).toBe("5 h 30 min");
+  });
+
+  it("início igual ao fim não vira 24 h", () => {
+    expect(formatDuration(range("06:00", "06:00"))).toBe("0 h");
+  });
+
+  it("lança RangeError para horário inválido", () => {
+    expect(() => formatDuration(range("25:00", "06:00"))).toThrow(RangeError);
   });
 });
 

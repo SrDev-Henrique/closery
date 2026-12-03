@@ -173,11 +173,13 @@ test("(a) admin cria setor, turno, item e destino e os vê nas listas", async ({
   ).toBeChecked();
   await page.keyboard.press("Escape");
 
-  // Turno: o nome e os horários já vêm preenchidos (Turno 1, 06:00–14:00).
+  // Turno: o formulário abre no modal "Novo turno" (botão do cabeçalho), com o nome e os horários já
+  // preenchidos (Turno 1, 06:00–14:00).
   await page.goto("/admin/turnos");
   await expect(page.getByRole("heading", { name: "Turnos" })).toBeVisible();
   await chooseSector(page, sectorName);
-  await expect(page.getByText("Nenhum turno neste setor.")).toBeVisible();
+  await expect(page.getByText(`Nenhum turno em ${sectorName}.`)).toBeVisible();
+  await page.getByRole("button", { name: "Novo turno" }).click();
   await expect(page.getByLabel("Nome do turno")).toHaveValue("Turno 1");
   await expect(page.getByLabel("Início", { exact: true })).toHaveValue("06:00");
   await expect(page.getByLabel("Fim", { exact: true })).toHaveValue("14:00");

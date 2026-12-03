@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 // O esqueleto das telas de cadastro do admin, com a mesma grade da tela real para o título não pular quando
 // ela chega: o hero (voltar, `h1`, botão "Novo …" e descrição) e o cartão `panel` com as linhas. As duas
@@ -7,16 +8,47 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 // O hero do `PageHero` com ação: `pt-6` (12 no celular), gap de 14, voltar de 36, `h1` de 72 (60 com a área
 // útil abaixo de 900 e 44 no celular, vezes 0,95) e o botão de 52 à direita; 44 de respiro embaixo (32 no
-// celular). A descrição ocupa duas linhas no celular.
-export function CadastroHeroSkeleton() {
+// celular). A descrição ocupa duas linhas no celular. `className` troca o respiro de baixo quando a tela real
+// também o troca (Turnos e Itens, com as abas logo abaixo).
+export function CadastroHeroSkeleton({ className }: { className?: string }) {
   return (
-    <div className="flex flex-col items-start gap-3.5 pt-6 pb-11 max-md:pt-3 max-md:pb-8">
+    <div
+      className={cn(
+        "flex flex-col items-start gap-3.5 pt-6 pb-11 max-md:pt-3 max-md:pb-8",
+        className,
+      )}
+    >
       <Skeleton className="h-9 w-[141px] rounded-full" />
       <div className="flex w-full items-center justify-between gap-3">
         <Skeleton className="h-[68px] w-72 max-w-full rounded-2xl max-md:h-[42px] max-md:w-44 md:@max-[899px]/main:h-[57px]" />
         <Skeleton className="h-[52px] w-40 flex-none rounded-full max-md:w-36" />
       </div>
       <Skeleton className="h-[26px] w-full max-w-lg max-md:h-[52px]" />
+    </div>
+  );
+}
+
+// As abas de setor (`SectorSwitcher`): pílulas de 44 com a mesma linha rolável, de ponta a ponta no celular. Só
+// a linha, sem o espaço até a lista: quem monta a página o põe como a tela real.
+const TABS = [
+  { key: "aba-1", width: "w-24" },
+  { key: "aba-2", width: "w-28" },
+  { key: "aba-3", width: "w-36" },
+  { key: "aba-4", width: "w-28" },
+];
+
+export function SectorTabsSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="-mx-1 -my-1 flex gap-2 overflow-hidden px-1 py-1 max-md:-mx-4 max-md:px-4"
+    >
+      {TABS.map((tab) => (
+        <Skeleton
+          key={tab.key}
+          className={cn("h-11 flex-none rounded-full", tab.width)}
+        />
+      ))}
     </div>
   );
 }
