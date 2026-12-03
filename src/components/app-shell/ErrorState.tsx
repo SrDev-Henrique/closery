@@ -28,14 +28,14 @@ const STYLES: Record<
 > = {
   app: {
     root: "flex flex-1 items-center justify-center pt-6 pb-18 max-md:pt-4 max-md:pb-12",
-    code: "text-[200px] max-md:text-[120px]",
-    title: "text-[64px] max-md:text-[40px]",
+    code: "text-[200px] leading-none max-md:text-[120px]",
+    title: "text-[64px] leading-[0.95] max-md:text-[40px]",
     action: "max-md:*:w-full",
   },
   public: {
     root: "flex flex-1 items-center justify-center px-10 pt-6 pb-30 max-[760px]:px-4 max-[760px]:pt-4 max-[760px]:pb-24",
-    code: "text-[200px] max-[760px]:text-[120px]",
-    title: "text-[64px] max-[760px]:text-[40px]",
+    code: "text-[200px] leading-none max-[760px]:text-[120px]",
+    title: "text-[64px] leading-[0.95] max-[760px]:text-[40px]",
     action: "max-[760px]:*:w-full",
   },
 };
@@ -64,7 +64,7 @@ export function ErrorState({
         <span
           aria-hidden="true"
           className={cn(
-            "-mb-2 font-heading leading-none font-black tracking-[-0.06em] text-accent select-none",
+            "-mb-2 font-heading font-black tracking-[-0.06em] text-accent select-none",
             styles.code,
           )}
         >
@@ -72,7 +72,7 @@ export function ErrorState({
         </span>
         <h1
           className={cn(
-            "font-heading leading-[0.95] font-black tracking-[-0.04em] text-balance",
+            "font-heading font-black tracking-[-0.04em] text-balance",
             styles.title,
           )}
         >

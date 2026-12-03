@@ -54,6 +54,28 @@ describe("ErrorState", () => {
       within(main).getByRole("button", { name: "Tentar" }),
     ).toBeInTheDocument();
   });
+
+  // Aqui a classe É o contrato: o `cn` da casa descarta um `leading-*` que vem antes de um `text-*`
+  // (o tamanho do texto também define a altura de linha), e o jsdom não calcula estilo. Sem o
+  // `leading-none` do código e o `leading-[0.95]` do título, as telas de erro crescem a 1,5 de linha.
+  it.each([
+    "app",
+    "public",
+  ] as const)("o código e o título (%s) mantêm a altura de linha depois do merge das classes", (placement) => {
+    render(
+      <ErrorState
+        code="404"
+        title="Página não encontrada"
+        action={null}
+        placement={placement}
+      />,
+    );
+
+    expect(screen.getByText("404")).toHaveClass("leading-none");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveClass(
+      "leading-[0.95]",
+    );
+  });
 });
 
 describe("ErrorHomeLink", () => {
