@@ -20,7 +20,7 @@
 
 **Severidade:** 🔴 Crítico · 🟠 Alto · 🟡 Médio · ⚪ Baixo (o emoji do título é só severidade).
 
-**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P144.**
+**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P147.**
 
 ```markdown
 #### P999 — Título que nomeia o defeito, não a área 🟠
@@ -180,6 +180,9 @@
 | P141 | Tile de status duplicado e logos dos provedores com cor crua fora do alcance do guarda | ⚪ | Aberto, não triado |
 | P142 | As telas de acesso saíram sem o passe de pixel | 🟡 | Aberto, não triado |
 | P143 | Funcionalidades dos handoffs adiadas para depois do MVP | 🟡 | Aberto, não triado |
+| P144 | A Conta saiu sem o que o dono cortou (sessões ativas e editor de avatar) e com três desvios do handoff | 🟡 | Aberto, não triado |
+| P145 | Pontas soltas da Privacidade, do Erro e da Conta: raios arbitrários, cabeçalho a 320px, import cruzado e ilha de cliente | ⚪ | Aberto, não triado |
+| P146 | Privacidade, Erro e Conta saíram sem o passe de pixel | 🟡 | Aberto, não triado |
 
 ---
 
@@ -559,6 +562,7 @@
 **Registrado em:** 2026-11-27
 **Atualização (2026-12-03):** as telas de acesso (`/entrar`, `/redefinir-senha` e `/convite/[token]`) foram refeitas na trilha de restyle (branch `feat/visual-acesso`): o layout `(auth)` ganhou o casco público (`PublicHeader`, `AuthHero`, `AuthCard`, `AuthColumns`). Saem desta lista; seguem no layout antigo o `/bem-vindo`, a Conta, a Administração, a Privacidade, o erro e o 404. As pontas soltas das telas de acesso estão na P139 a P142.
 **Atualização (2026-12-03):** o admin saiu parte do layout antigo na branch `feat/visual-cadastros-destinos` (aguarda o merge do dono): Destinos, Setores, Turnos e Itens estão no visual novo (restyle do MVP). A Administração (o hub) e a Equipe seguem no layout antigo até o PR 2 do lote; Conta, entrada, privacidade, erro e 404 seguem sem desenho aplicado.
+**Atualização (2026-12-03):** a Privacidade (`/privacidade`), as cinco páginas de erro e 404 (`error.tsx`, `global-error.tsx` e `not-found.tsx` da raiz e de `(app)`) e a Conta (`/conta`) foram refeitas na trilha de restyle (branch `feat/visual-publicas-conta`, empilhada sobre a das telas de acesso): o `PublicHeader` ganhou a prop `action`, e entraram o `ErrorState`, o `ErrorRetryButton`, o `PrivacyIndex`, o `PrivacySectionBlock`, o `ProfileCard` e o `SessionCard`. Saem desta lista; seguem no layout antigo o `/bem-vindo` e a Administração (a visão geral e os 5 cadastros). As pontas soltas estão na P144 a P146.
 
 #### P84 — Borda dos campos no tema claro tem 1,36:1, abaixo de 3:1 🟡
 **Estado:** Aberto, não triado
@@ -937,6 +941,27 @@
 **Arquivos:** `src/components/admin/` · `src/features/admin/` · `src/app/(app)/admin/` · `src/app/(app)/conta/` · `src/app/(app)/bem-vindo/` · `src/components/dashboard/` · `docs/superpowers/specs/2026-12-02-visual-cadastros-design.md`
 **Impacto:** o MVP fecha com o restyle dos handoffs (trilha de restyle do MVP, `architecture.md §10`) sem as funcionalidades novas que eles desenham; nada disso é defeito, é o que ficou para depois. (1) Onboarding (o rascunho no servidor ou gravar direto, e o backfill de `setupCompletedAt` dos administradores que já existem). (2) Configurar perfil e o editor de avatar por partes (o modelo de avatar único, a migração e o backfill de quem já tem conta). (3) As sessões ativas e o IP na tela da Conta. (4) O `admin_event` da "Atividade recente" da Administração (19 Server Actions e o aceite do convite gravando evento; sem `orgId`; atenção à LGPD, porque a tabela guarda nome de pessoa e o nome de referência do convite). (5) A P23, editar o nome da pessoa. (6) A Arc no dashboard (e a remoção do Recharts). (7) O avatar de quem convidou na página do convite. (8) Nos cadastros do admin, o que o handoff desenha além do restyle: a barra do dia e a prévia ao vivo dos Turnos, a prévia ao vivo de Setores, o aviso de "Desativar bloqueado" pré-checado, confirmar antes de desativar (`alertdialog`), a seção "Inativos" recolhida de Itens, o ↑↓ trocando só entre os ativos, "Descartar o que você digitou?" nos modais, o contador nas abas de setor e o setor no cabeçalho do modal.
 **Correção:** — (cada item volta numa rodada própria depois do MVP, pelos handoffs e specs que já existem; para os cadastros, a spec `docs/superpowers/specs/2026-12-02-visual-cadastros-design.md` §6 e as decisões D4 a D12 dela)
+**Registrado em:** 2026-12-03
+
+#### P144 — A Conta saiu sem o que o dono cortou (sessões ativas e editor de avatar) e com três desvios do handoff 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `src/app/(app)/conta/page.tsx` · `src/components/account/ProfileCard.tsx` · `src/components/account/SessionCard.tsx` · `src/components/app-shell/UserAvatar.tsx` · `src/app/globals.css`
+**Impacto:** o handoff da Conta traz mais do que o restyle entregou. (1) Cortado pelo dono: "Sessões ativas" (`listSessions`, `revokeSession` e `revokeOtherSessions` do Better Auth, o contador e o diálogo de confirmação), o editor de avatar (`AvatarEditor`, o botão "Editar avatar"/"Criar avatar" e o aviso "sem avatar") e o bloco do aparelho atual do cartão "Sessão" (hoje só "Você entrou como {e-mail}.", o "Sair" e o link de privacidade). (2) Desvios do desenho: o avatar é o `UserAvatar` de 84 ampliado por `className` a 188px (160 no celular), porque o componente não tem esse tamanho, e a sombra é o `shadow-toast` no lugar de um `--shadow-avatar` (token novo em `globals.css`, que a sombra do protótipo pediria). (3) O limite de 1040px do conteúdo da Conta, do README, não foi aplicado: vale o container do layout de `(app)` (1240px), para o `h1` alinhar com o das outras telas. Sem perda de dado nem de regra.
+**Correção:** — (decisão do dono se as sessões ativas e o editor de avatar voltam; se sim, um handoff próprio, com testes de comportamento e o E2E; para o avatar, um tamanho 188/160 no `UserAvatar` e o `--shadow-avatar` em `globals.css`, com os dois temas medidos no guarda de contraste)
+**Registrado em:** 2026-12-03
+
+#### P145 — Pontas soltas da Privacidade, do Erro e da Conta: raios arbitrários, cabeçalho a 320px, import cruzado e ilha de cliente ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/auth/AuthCard.tsx` · `src/components/privacy/PrivacySectionBlock.tsx` · `src/components/privacy/PrivacyIndex.tsx` · `src/components/account/ProfileCard.tsx` · `src/components/account/SessionCard.tsx` · `src/app/privacidade/page.tsx` · `src/components/app-shell/PublicHeader.tsx` · `src/components/app-shell/ErrorState.tsx` · `src/components/app-shell/ErrorRetryButton.tsx` · `src/components/auth/authButton.ts` · `src/app/global-error.tsx`
+**Impacto:** sem defeito de comportamento. (1) Raios arbitrários: `rounded-[34px]` vive no `AuthCard`, no cartão da última seção da Privacidade e no `ProfileCard` e no `SessionCard` da Conta (a escala `rounded-*` não tem esse passo); `rounded-[28px]` (o índice da Privacidade, o mesmo do grupo da nav) e `rounded-[22px]` (o aviso de rascunho, as linhas de passkey) também são valores soltos. (2) O cabeçalho público a 320px (marca, "Voltar" em pílula e o switch) soma cerca de 318px: folga mínima, não conferida no navegador. (3) O `app-shell` passou a importar de `components/auth` (o `AuthButton` no `ErrorRetryButton` e o `authButtonClass` no `ErrorState`). (4) O `global-error.tsx` não tem o switch de tema: fora do layout raiz faltam o script do tema e os providers (a P95 segue aberta). (5) O `PrivacyIndex` é uma ilha de cliente só para a rolagem não entrar no histórico (com a âncora pura, o "Voltar" da página desfaria rolagens em vez de levar de volta ao convite): JS num índice que seria estático. Da revisão única do PR: (6) as listas da Privacidade perdem a semântica de lista no Safari/VoiceOver (o preflight põe `list-style: none` e o `li` virou flex com bolinha própria; o Biome recusa `role="list"` no `ul` por redundante: avaliar o `biome-ignore` ou outro marcador); (7) o cabeçalho público a 320px com o "Voltar" em pílula pode estourar (estimativa de 282 a 318px contra 288 úteis; a Satoshi usa `display: swap`): conferir num print e, se estourar, esconder o rótulo do pílula abaixo de ~360px com `sr-only`; (8) o avatar da Conta vai como data URI no HTML e no payload RSC, repetido com o da sidebar (cerca de 70 KB a mais por visita; o Início faz igual): avaliar `/api/avatar/v1/<userId>`; (9) `(app)/conta/page.test.tsx` só prova o título antes da sessão e os exports: falta provar que papel, nome, e-mail e a semente chegam aos cartões (uma asserção num E2E existente, por exemplo "COLEGA" para o operador).
+**Correção:** — (avaliar tokens de raio na escala do `ui-tokens.md` §5 e trocar os valores soltos num commit só de refatoração; medir o cabeçalho a 320px no `visual:audit`; avaliar mover o `AuthButton` e o `authButtonClass` para uma pasta comum, como `components/ui`; o item 4 é a P95; o item 5 aceitar, salvo se o índice ganhar outro jeito de não empilhar histórico)
+**Registrado em:** 2026-12-03
+
+#### P146 — Privacidade, Erro e Conta saíram sem o passe de pixel 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `src/app/privacidade/` · `src/components/privacy/` · `src/app/error.tsx` · `src/app/global-error.tsx` · `src/app/not-found.tsx` · `src/app/(app)/error.tsx` · `src/app/(app)/not-found.tsx` · `src/components/app-shell/ErrorState.tsx` · `src/app/(app)/conta/` · `src/components/account/` · `src/components/auth/PasskeyManager.tsx` · `.git/sdd/` (fora do git: o protótipo e os pares)
+**Impacto:** a Privacidade, as cinco páginas de erro e a Conta foram feitas na trilha de restyle, sem pares de pixel (protótipo × app) nem rodada de `visual:pairs`: a prova foi a revisão por tarefa, a auditoria de legibilidade (`visual:audit`) e o E2E. As medidas vieram do README do handoff e da compilação do Tailwind, não do navegador. A conferir contra o protótipo quando houver tempo: a lateral `sticky` e o índice da Privacidade a 1000px e os cortes de 760 e 1000px; o código decorativo de 200px e o `h1` de 64px do erro (fora do app o celular corta em 760, e o README fala em 860 para o erro); o cartão de perfil da Conta (avatar de 188px, sombra, raios 40 e 34) e a grade de duas colunas a 900px de área útil. Sem perda de dado nem de regra.
+**Correção:** — (rodar o `visual:pairs` das três telas nas três larguras e corrigir só a classe 1 da trilha enxuta; ou aceitar o resíduo, como na P135 e na P142)
 **Registrado em:** 2026-12-03
 
 ## 2. Triado, plano pronto

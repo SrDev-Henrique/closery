@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { TooltipProvider } from "@/components/ui/tooltip";
 import {
   PRIVACY_DRAFT,
   PRIVACY_INTRO,
@@ -12,6 +13,15 @@ import Page, { metadata } from "./page";
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ back: vi.fn(), push: vi.fn() }),
 }));
+
+// O cabeçalho público traz o switch de tema (Tooltip), que precisa do provider do RootLayout.
+function renderPage() {
+  return render(
+    <TooltipProvider>
+      <Page />
+    </TooltipProvider>,
+  );
+}
 
 // Os textos aprovados da página, literal a literal, escritos aqui de propósito
 // (e não lidos de privacyContent): uma frase que mudar sem passar por este
@@ -80,7 +90,7 @@ describe("/privacidade", () => {
   });
 
   it("tem um h1 e uma seção (h2, region) para cada assunto", () => {
-    render(<Page />);
+    renderPage();
     expect(
       screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent),
     ).toEqual(["Privacidade e seus dados"]);
@@ -103,7 +113,7 @@ describe("/privacidade", () => {
   });
 
   it("todos os textos aprovados, literal a literal, em cada seção", () => {
-    render(<Page />);
+    renderPage();
     expect(PRIVACY_INTRO).toBe(APPROVED_INTRO);
     expect(
       screen.getByText(APPROVED_INTRO, { exact: true }),
@@ -125,7 +135,7 @@ describe("/privacidade", () => {
   });
 
   it("o que guardamos diz IP e navegador de cada acesso e não promete ausência de dado pessoal", () => {
-    render(<Page />);
+    renderPage();
     const stored = screen.getByRole("region", { name: "O que guardamos" });
     expect(
       within(stored).getByText(
@@ -142,7 +152,7 @@ describe("/privacidade", () => {
   });
 
   it("quem vê cita o responsável pelo sistema e não diz que ninguém de fora da empresa vê", () => {
-    render(<Page />);
+    renderPage();
     const who = screen.getByRole("region", { name: "Quem vê" });
     expect(
       within(who).getByText(
@@ -153,7 +163,7 @@ describe("/privacidade", () => {
   });
 
   it("onde ficam: os quatro itens, na ordem, sem prometer mais do que a configuração garante", () => {
-    render(<Page />);
+    renderPage();
     const where = screen.getByRole("region", { name: "Onde ficam" });
     expect(
       within(where)
@@ -168,7 +178,7 @@ describe("/privacidade", () => {
   });
 
   it("diz que o contato é o administrador do sistema e que a conta é desativada, não apagada", () => {
-    render(<Page />);
+    renderPage();
     expect(
       screen.getByText(/Fale com o administrador do sistema/),
     ).toBeInTheDocument();
@@ -178,32 +188,110 @@ describe("/privacidade", () => {
   });
 
   it("mostra a data da última atualização", () => {
-    render(<Page />);
-    expect(
-      screen.getByText(`Última atualização: ${PRIVACY_UPDATED_AT}.`),
-    ).toBeInTheDocument();
+    renderPage();
+    expect(screen.getByText(/Última atualização/)).toHaveTextContent(
+      PRIVACY_UPDATED_AT,
+    );
   });
 
-  it("o alerta de rascunho aparece se e só se PRIVACY_DRAFT é verdadeiro", () => {
-    render(<Page />);
+  it("o aviso de rascunho (role note) aparece se e só se PRIVACY_DRAFT é verdadeiro", () => {
+    renderPage();
     const notice = screen.queryByText("Rascunho aguardando aprovação");
     if (PRIVACY_DRAFT) {
       expect(notice).toBeInTheDocument();
-      expect(
-        screen.getByText(
-          "Este texto ainda não foi aprovado pelo dono do produto nem pela empresa.",
-        ),
-      ).toBeInTheDocument();
+      const note = screen.getByRole("note");
+      expect(note).toHaveTextContent("Rascunho aguardando aprovação");
+      expect(note).toHaveTextContent(
+        "Este texto ainda não foi aprovado pelo dono do produto nem pela empresa.",
+      );
     } else {
       expect(notice).not.toBeInTheDocument();
+      expect(screen.queryByRole("note")).not.toBeInTheDocument();
     }
   });
 
-  it("tem o controle Voltar, com /entrar como destino sem histórico", () => {
-    render(<Page />);
-    expect(screen.getByRole("link", { name: "Voltar" })).toHaveAttribute(
-      "href",
-      "/entrar",
+  it("tem dois controles Voltar (cabeçalho e fim da página), os dois com /entrar como destino sem histórico", () => {
+    renderPage();
+    const links = screen.getAllByRole("link", { name: "Voltar" });
+    expect(links).toHaveLength(2);
+    for (const link of links) expect(link).toHaveAttribute("href", "/entrar");
+    // O primeiro está no cabeçalho; o segundo, depois do texto, dentro do artigo.
+    expect(
+      within(screen.getByRole("banner")).getByRole("link", { name: "Voltar" }),
+    ).toBe(links[0]);
+    expect(screen.getByRole("article")).toContainElement(
+      links[1] as HTMLElement,
     );
+  });
+
+  it("o cabeçalho público fica fora do main, que é um só", () => {
+    renderPage();
+    const main = screen.getByRole("main");
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+    expect(main).not.toContainElement(screen.getByRole("banner"));
+    expect(main).toContainElement(
+      screen.getByRole("heading", {
+        level: 1,
+        name: "Privacidade e seus dados",
+      }),
+    );
+  });
+
+  it("o índice 'Nesta página' tem um link por seção, na ordem, para a seção certa", () => {
+    renderPage();
+    const nav = screen.getByRole("navigation", { name: "Nesta página" });
+    const links = within(nav).getAllByRole("link");
+    expect(links).toHaveLength(PRIVACY_SECTIONS.length);
+    PRIVACY_SECTIONS.forEach((section, index) => {
+      // O nome do link é o título: o número do índice é decorativo.
+      const link = within(nav).getByRole("link", { name: section.title });
+      expect(links.indexOf(link)).toBe(index);
+      const target = document.getElementById(
+        (link.getAttribute("href") ?? "").replace("#", ""),
+      );
+      expect(target).toBe(screen.getByRole("region", { name: section.title }));
+    });
+  });
+
+  it("as seções vêm na ordem do conteúdo, a última é a de direitos e o Voltar do fim vem depois dela", () => {
+    renderPage();
+    const regions = within(screen.getByRole("article")).getAllByRole("region");
+    expect(regions).toEqual(
+      PRIVACY_SECTIONS.map((section) =>
+        screen.getByRole("region", { name: section.title }),
+      ),
+    );
+    expect(regions.at(-1)).toBe(
+      screen.getByRole("region", { name: "Seus direitos e contato" }),
+    );
+    const endLink = screen.getAllByRole("link", { name: "Voltar" })[1];
+    expect(
+      (regions.at(-1) as HTMLElement).compareDocumentPosition(
+        endLink as HTMLElement,
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("os rótulos de 'Quem vê' e 'Onde ficam' vão em negrito sem mudar o texto do item", () => {
+    renderPage();
+    const who = screen.getByRole("region", { name: "Quem vê" });
+    const labels = Array.from(who.querySelectorAll("strong")).map(
+      (label) => label.textContent,
+    );
+    expect(labels).toEqual(["Operador:", "Administrador:"]);
+    const where = screen.getByRole("region", { name: "Onde ficam" });
+    expect(
+      Array.from(where.querySelectorAll("strong")).map(
+        (label) => label.textContent,
+      ),
+    ).toEqual([
+      "Aplicação:",
+      "Banco de dados:",
+      "Relatórios de erro:",
+      "Cópia de segurança:",
+    ]);
+    // A lista "O que guardamos" não tem rótulo: "Como você entra:" é frase.
+    const stored = screen.getByRole("region", { name: "O que guardamos" });
+    expect(stored.querySelectorAll("strong")).toHaveLength(0);
   });
 });

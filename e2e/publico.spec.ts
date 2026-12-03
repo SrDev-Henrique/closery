@@ -40,7 +40,8 @@ test("(a) /privacidade abre sem sessão e é linkada de /entrar, do convite e de
   await page.goto("/entrar");
   await page.getByRole("link", { name: "Privacidade e seus dados" }).click();
   await expect(page).toHaveURL(/\/privacidade$/);
-  await page.getByRole("link", { name: "Voltar" }).click();
+  // Há dois "Voltar" (cabeçalho e fim do texto): o do cabeçalho é o que o teste clica.
+  await page.getByRole("banner").getByRole("link", { name: "Voltar" }).click();
   await expect(page).toHaveURL(/\/entrar$/);
 
   // Do convite válido (o convite não é usado: só se abre a página).
@@ -73,7 +74,8 @@ test("(a2) o Voltar da privacidade leva de volta ao convite aberto", async ({
   ).toBeVisible();
   await page.getByRole("link", { name: "Privacidade e seus dados" }).click();
   await expect(page).toHaveURL(/\/privacidade$/);
-  await page.getByRole("link", { name: "Voltar" }).click();
+  // Há dois "Voltar" (cabeçalho e fim do texto): o do cabeçalho é o que o teste clica.
+  await page.getByRole("banner").getByRole("link", { name: "Voltar" }).click();
   await expect(page).toHaveURL(/\/convite\//);
   await expect(
     page.getByRole("heading", { name: "Você foi convidado" }),

@@ -1,5 +1,5 @@
 const formatter = new Intl.DateTimeFormat("pt-BR", {
-  dateStyle: "medium",
+  dateStyle: "short",
   timeZone: "America/Sao_Paulo",
 });
 
