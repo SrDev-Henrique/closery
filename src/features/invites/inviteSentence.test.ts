@@ -1,5 +1,63 @@
 import { describe, expect, it } from "vitest";
-import { inviteSentence } from "./inviteSentence";
+import { inviteSentence, inviteSentenceParts } from "./inviteSentence";
+
+describe("inviteSentenceParts", () => {
+  it("operador com setor: texto antes, o setor e o texto depois", () => {
+    expect(
+      inviteSentenceParts({
+        role: "operator",
+        sectorName: "ULD",
+        inviterName: "Marta Teste",
+      }),
+    ).toEqual({
+      before: "Marta Teste te convidou para o setor",
+      sector: "ULD",
+      after: "como Operador.",
+    });
+  });
+
+  it("sem convidante, o sujeito é 'Você foi convidado'", () => {
+    expect(
+      inviteSentenceParts({
+        role: "operator",
+        sectorName: "ULD",
+        inviterName: null,
+      }),
+    ).toEqual({
+      before: "Você foi convidado para o setor",
+      sector: "ULD",
+      after: "como Operador.",
+    });
+  });
+
+  it("administrador não tem setor: a frase inteira fica em before", () => {
+    expect(
+      inviteSentenceParts({
+        role: "admin",
+        sectorName: "ULD",
+        inviterName: "Ana",
+      }),
+    ).toEqual({
+      before: "Ana te convidou como Administrador.",
+      sector: null,
+      after: "",
+    });
+  });
+
+  it("operador sem nome de setor não inventa um setor", () => {
+    expect(
+      inviteSentenceParts({
+        role: "operator",
+        sectorName: null,
+        inviterName: "Ana",
+      }),
+    ).toEqual({
+      before: "Ana te convidou como Operador.",
+      sector: null,
+      after: "",
+    });
+  });
+});
 
 describe("inviteSentence", () => {
   it("operador convidado por alguém: setor e papel", () => {

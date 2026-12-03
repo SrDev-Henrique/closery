@@ -227,6 +227,7 @@ describe("createAdminInvite", () => {
       state: "valid",
       role: "admin",
       sectorName: null,
+      sectorColor: null,
       inviterName: null,
       inviteeLabel: "Dono do sistema",
       expiresAt: result.expiresAt,

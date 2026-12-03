@@ -4,6 +4,7 @@ import { user } from "@/db/schema/auth";
 import { invite } from "@/db/schema/invites";
 import { sector } from "@/db/schema/sectors";
 import type { Db } from "@/db/types";
+import type { SectorColor } from "@/features/sectors/colors";
 import type { Role } from "@/lib/roles";
 
 import { INVITE_TTL_MS, type InviteState, inviteState } from "./inviteState";
@@ -55,6 +56,8 @@ export type InviteDetails = {
   state: InviteState;
   role: Role;
   sectorName: string | null;
+  // A cor do setor (chave da paleta fechada): o chip da frase do convite leva a bolinha dela.
+  sectorColor: SectorColor | null;
   inviterName: string | null;
   inviteeLabel: string | null;
   expiresAt: Date;
@@ -76,6 +79,7 @@ export async function findInviteByToken(
       usedAt: invite.usedAt,
       cancelledAt: invite.cancelledAt,
       sectorName: sector.name,
+      sectorColor: sector.color,
       inviterName: user.name,
     })
     .from(invite)
@@ -90,6 +94,7 @@ export async function findInviteByToken(
     state: inviteState(row, now),
     role: row.role,
     sectorName: row.sectorName,
+    sectorColor: row.sectorColor,
     inviterName: row.inviterName,
     inviteeLabel: row.inviteeLabel,
     expiresAt: row.expiresAt,

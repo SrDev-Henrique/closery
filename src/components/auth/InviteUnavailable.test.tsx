@@ -11,12 +11,20 @@ describe("InviteUnavailable", () => {
   ] as const)("%s mostra título, motivo e a dica", (reason, message) => {
     render(<InviteUnavailable reason={reason} />);
     expect(
-      screen.getByRole("heading", { name: "Convite indisponível" }),
+      screen.getByRole("heading", { level: 1, name: "Convite indisponível" }),
     ).toBeInTheDocument();
     expect(screen.getByText(message)).toBeInTheDocument();
     expect(
       screen.getByText("Peça um novo convite a quem te convidou."),
     ).toBeInTheDocument();
+  });
+
+  it("o motivo vem antes da orientação, na mesma frase", () => {
+    render(<InviteUnavailable reason="expired" />);
+    const sentence = screen.getByText("Este convite expirou.");
+    expect(sentence).toHaveTextContent(
+      "Este convite expirou. Peça um novo convite a quem te convidou.",
+    );
   });
 
   it("não oferece formulário nem botão de cadastro", () => {
@@ -37,5 +45,23 @@ describe("InviteUnavailable", () => {
       "href",
       "/entrar",
     );
+  });
+
+  it("a ordem de leitura é título, motivo, pergunta e a saída", () => {
+    render(<InviteUnavailable reason="used" />);
+    const order = [
+      screen.getByRole("heading", { name: "Convite indisponível" }),
+      screen.getByText("Este convite já foi usado."),
+      screen.getByText("Já tem conta?"),
+      screen.getByRole("link", { name: "Entrar" }),
+    ];
+    for (const [index, element] of order.entries()) {
+      const next = order[index + 1];
+      if (!next) break;
+      expect(
+        element.compareDocumentPosition(next) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
   });
 });

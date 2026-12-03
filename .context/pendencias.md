@@ -20,7 +20,7 @@
 
 **Severidade:** 🔴 Crítico · 🟠 Alto · 🟡 Médio · ⚪ Baixo (o emoji do título é só severidade).
 
-**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P139.**
+**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P143.**
 
 ```markdown
 #### P999 — Título que nomeia o defeito, não a área 🟠
@@ -175,6 +175,10 @@
 | P136 | Pontas soltas da Solicitação completa refeita | 🟡 | Aberto, não triado |
 | P137 | As cores de turno do handoff do Dashboard reprovam o guarda da paleta dos gráficos | 🟡 | Aberto, não triado |
 | P138 | O restyle do Dashboard saiu sem o passe de pixel e com pontas soltas do handoff | 🟡 | Aberto, não triado |
+| P139 | "Confirmar senha nova" e a checagem de tamanho no cliente não entraram em Redefinir senha | 🟡 | Aberto, não triado |
+| P140 | A página do convite não mostra o avatar de quem convidou, e o /bem-vindo e a PasskeyOffer ficaram como estavam | 🟡 | Aberto, não triado |
+| P141 | Tile de status duplicado e logos dos provedores com cor crua fora do alcance do guarda | ⚪ | Aberto, não triado |
+| P142 | As telas de acesso saíram sem o passe de pixel | 🟡 | Aberto, não triado |
 
 ---
 
@@ -551,6 +555,7 @@
 **Impacto:** o visual novo trouxe a paleta, as fontes e o tema escuro para todas as telas (D-V1), mas só o Início e o shell mudaram de layout. Estas telas continuam no layout antigo: cartão pequeno centrado, títulos em Geist, sem a tipografia display nem os raios grandes, botões de 36px no desktop. Os selos `outline` dessas telas (os papéis da Equipe, "Atravessa a meia-noite" nos Turnos e o tipo do item) têm a borda `--border`, de 9% de tinta, tênue nos dois temas; o texto deles é legível. Nenhum handoff do designer as cobre, então o piloto conviveria com dois estilos sem prazo para acabar. As telas que têm handoff (Passagens, Passagem de turno, Solicitações e Dashboard) não entram aqui: a fila do roteiro já as planeja (PRs C a G), inclusive o item 5 do pack de correção (`HandoverDetail`), que é a primeira tarefa da branch D.
 **Correção:** — (opção: pedir já ao designer os desenhos dessas telas, para entrarem na fila depois do Dashboard; é a decisão T20 do lote 0 do roteiro, `.git/sdd/roadmap/roteiro.md` §4.1)
 **Registrado em:** 2026-11-27
+**Atualização (2026-12-03):** as telas de acesso (`/entrar`, `/redefinir-senha` e `/convite/[token]`) foram refeitas na trilha de restyle (branch `feat/visual-acesso`): o layout `(auth)` ganhou o casco público (`PublicHeader`, `AuthHero`, `AuthCard`, `AuthColumns`). Saem desta lista; seguem no layout antigo o `/bem-vindo`, a Conta, a Administração, a Privacidade, o erro e o 404. As pontas soltas das telas de acesso estão na P139 a P142.
 
 #### P84 — Borda dos campos no tema claro tem 1,36:1, abaixo de 3:1 🟡
 **Estado:** Aberto, não triado
@@ -903,6 +908,34 @@
 **Impacto:** o restyle do `/dashboard` (trilha de restyle do MVP, sem mudar dado nem regra) saiu sem os pares de pixel (protótipo × app). A conferir quando houver tempo: (1) a largura de 360px do segmentado do período, a quebra do formulário do intervalo ao lado do trilho e a largura do campo de data (136px); (2) o chip de setor do `MetricCard` em "Todos os setores" sem a bolinha de cor (a cor do setor não chega ao cartão; `src/features/dashboard/*` ficou de fora); (3) o centro do anel com só o número no repouso (o handoff pede "Passagens / no período"); (4) o gráfico de estoque ainda é a linha do Recharts (o handoff pede barras com a linha de média); (5) o anel ainda gira por arraste (o handoff tira o giro); (6) o `--bar` e a "Média N" (DB-D5, do SQL) não existem; (7) o auditor de legibilidade só achou o falso positivo da P109 e a bolinha `bg-info` do ícone de "Abertas agora" no escuro (círculo `info` sobre `card`; o sinal vem do ícone); (8) o fallback do `DashboardBlockBoundary` (bloco que quebrou) ainda mostra o `h2` antigo (`text-lg font-semibold`), não o `SectionTitle`. Da revisão única do PR, ficaram para depois: (9) a mensagem de erro do intervalo ("A data inicial precisa ser igual ou anterior à final.") pode alargar a pílula do campo com erro e empurrar o "Até" e o botão (não renderizado: conferir); (10) o esqueleto `stats` não reserva a altura real de Solicitações (tiles de 96px em uma coluna no celular) nem os seis tiles de Passagens, e dá um salto de layout na hidratação; (11) o rank "01" da lista numerada entra no nome acessível ("01 ... em 2 solicitações 6 unidades"): talvez `aria-hidden` no rank, decisão de produto; (12) `font-mono` no `ChartContainer` do `StockTrendChart` pode valer também para o tooltip do Recharts (não conferido); (13) o comentário de `src/app/themeContrast.test.ts` (~linha 1904, "As linhas do BarList ficam direto na página, sem Card") e os nomes dos casos de 1751 e 1757 ("sobre a página") envelheceram: o `BarList` agora é ele mesmo um `Card panel` e a linha mora no `--card` (só texto; arquivo compartilhado, ficou de fora por regra de convivência).
 **Correção:** — (opção: rodar `visual:pairs` do Dashboard numa sessão visual e corrigir só a classe 1 da trilha enxuta, com o (8) junto; (2), (4), (5) e (6) mexem em dado, gráfico ou interação e pedem decisão do dono; ou aceitar o resíduo)
 **Registrado em:** 2026-12-02
+
+#### P139 — "Confirmar senha nova" e a checagem de tamanho no cliente não entraram em Redefinir senha 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/auth/ResetPasswordForm.tsx` · `src/lib/auth/errors.ts` · `src/components/auth/authFormError.ts`
+**Impacto:** o handoff de Redefinir senha traz um segundo campo, "Confirmar senha nova", e o código `PASSWORD_MISMATCH` (só do cliente: a API do Better Auth não o conhece; ele moraria no `ResetPasswordForm` e em `src/lib/auth/errors.ts`), mais a checagem do tamanho da senha no cliente antes de chamar a API. Nada disso entrou: é lógica nova, e as telas de acesso saíram na trilha de restyle, sem mudar regra de autenticação. Hoje há um campo só (o olho de "Mostrar senha" ajuda a conferir), o tamanho se confere pelo `minLength` e `maxLength` nativos e pelo erro do servidor (`PASSWORD_TOO_SHORT` e `PASSWORD_TOO_LONG`, que já aparece sob o campo). Sem perda de dado nem falha de segurança; quem digita a senha nova errada só descobre ao entrar.
+**Correção:** — (opção: um segundo `AuthField`, com o olho único por `visible` e `onVisibleChange` do `PasswordField`, e o `PASSWORD_MISMATCH` no cliente, com teste de comportamento e o caso no `e2e/redefinir-senha.spec.ts`; o dono decide se vale o campo a mais, que contraria a regra de ouro do atrito)
+**Registrado em:** 2026-12-03
+
+#### P140 — A página do convite não mostra o avatar de quem convidou, e o /bem-vindo e a PasskeyOffer ficaram como estavam 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `src/app/(auth)/convite/[token]/page.tsx` · `src/components/auth/InviteSignup.tsx` · `src/components/auth/PasskeyOffer.tsx` · `src/app/(app)/bem-vindo/page.tsx` · `src/app/(app)/@detalhe/bem-vindo/page.tsx` · `src/app/api/avatar/`
+**Impacto:** dois pontos do handoff do Convite ficaram de fora do restyle. (1) O avatar de quem convidou: a rota `/api/avatar` exige sessão e quem abre o convite ainda não tem; a coluna de texto fica só com o título e a frase (nome, setor, num chip, e papel, em texto). (2) O handoff manda tirar a rota `/bem-vindo` (`src/app/(app)/bem-vindo/` e o espelho no `@detalhe`) e absorver a `PasskeyOffer` no próprio convite. Ficaram como estão: o cadastro por e-mail vai a `/bem-vindo` (o social, pelo `newUserCallbackURL`) e a oferta de passkey continua lá. Sem defeito de dado nem de regra; o fluxo tem um passo a mais do que o desenho.
+**Correção:** — (decisão do dono sobre onde consumir o convite sem `/bem-vindo` e para onde vai o "Agora não": hoje seria o Início, até o "Configurar perfil" existir; para o avatar, a opção é o `avatarDataUri` no servidor, se o id de quem convidou entrar no `findInviteByToken`, ou aceitar a página sem ele)
+**Registrado em:** 2026-12-03
+
+#### P141 — Tile de status duplicado e logos dos provedores com cor crua fora do alcance do guarda ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/auth/ResetPasswordForm.tsx` (`ResetStatus`) · `src/components/auth/InviteUnavailable.tsx` · `src/components/auth/providerLogos.ts` · `src/app/rawColors.test.ts`
+**Impacto:** sem defeito de comportamento. (1) O tile de 64x64 inclinado (−4°, raio 22) existe duas vezes: no `ResetStatus` (`warning` com `Unlink`, `success` com `Check`) e no `InviteUnavailable` (`bg-card` com o ícone do motivo). (2) O `providerLogos.ts` guarda os hex oficiais do Google e do Facebook num `.ts` porque o `rawColors.test.ts` só varre `.tsx` (a mesma lacuna da P98): as cores são da marca de terceiros, sem tema, mas ficam fora de qualquer guarda.
+**Correção:** — (extrair o `AuthStatusTile` num commit só de refatoração, com os testes verdes antes e depois; para os logos, avaliar uma exceção declarada no guarda, com lista fechada como a do `mutedBackground`, ou um componente de logo `.tsx`; decidir junto da P98)
+**Registrado em:** 2026-12-03
+
+#### P142 — As telas de acesso saíram sem o passe de pixel 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `src/app/(auth)/` · `src/components/auth/` · `src/components/app-shell/PublicHeader.tsx` · `.git/sdd/` (fora do git: o protótipo e os pares)
+**Impacto:** Entrar, Redefinir senha e Convite foram feitas na trilha de restyle, sem pares de pixel (protótipo × app) nem rodada de `visual:pairs`: a prova foi a revisão por tarefa, a auditoria de legibilidade (`visual:audit`) e o E2E. As medidas vieram do README do handoff e da compilação do Tailwind, não do navegador. A conferir contra o protótipo quando houver tempo: os cortes de 760 e 960px (o app usa `max-[760px]` no lugar do `max-[759px]` do README, porque o Tailwind gera `max-[N]` como `width < N` e o 759 deixaria esse viewport sem lado), o `h1` de 84, 64 e 44px, o cartão de raio 34, o padding e o gap das duas disposições, o tile e a frase do convite com o chip do setor. Sem perda de dado nem de regra.
+**Correção:** — (rodar o `visual:pairs` das três telas nas três larguras e corrigir só a classe 1 da trilha enxuta; ou aceitar o resíduo, como na P135)
+**Registrado em:** 2026-12-03
 
 ## 2. Triado, plano pronto
 

@@ -141,6 +141,9 @@
     a borda do `outline`; por isso cada variante declara a própria cor de borda.
   - Na paleta nova `--muted` = `--card` = `--popover`: `bg-muted` (e `hover:bg-muted`) dentro de cartão,
     diálogo ou Sheet não aparece. Use `accent` (`ui-rules.md §6`).
+  - A variante `max-[N]` do Tailwind 4 vale `width < N`, e `min-[N]`, `width >= N`: para partir o viewport sem sobra,
+    `max-[760px]` fecha com `min-[760px]`. O `max-[759px]` de um README de handoff deixa o viewport de exatos 759px sem
+    nenhum dos dois lados (telas de acesso, `ui-rules.md §6`; conferido compilando).
 
 ## 4. Biome 2.4
 
@@ -397,7 +400,7 @@
   chegam com o código: o React põe o erro original no `cause`, e o `onRecoverableError` do Next reporta só o `cause`;
   esses dois quem pega é o DOM (o `_r_` e a duplicação). Cada página tem 15 s para a rede parar, com o nome dela na
   mensagem (uma rede que nunca para é o laço do `e2e/prefetch.spec.ts`). Nas
-  telas de auth o título é o `CardTitle` com `role="heading"` (0 `h1`). Componente que só existe no cliente de propósito
+  telas de auth o título é o `<h1>` do `AuthHero` (1 `h1`; até as telas de acesso refeitas, 2026-12-03, era o `CardTitle` com `role="heading"`, 0 `h1`). Componente que só existe no cliente de propósito
   e gera `_r_` entra na lista fechada `CLIENT_ONLY_IDS` do spec (página, seletor, motivo), nunca num filtro genérico.
   A entrada que não acha mais um id do cliente reprova, então a página dela tem que mostrar o elemento em toda rodada:
   o próprio caso semeia o dado e fixa o setor na URL (no E2E os nomes de setor são sorteados, e sem `?setor=` o admin
@@ -415,6 +418,11 @@
   depois da carga e 6 links pedidos de uma vez a partir de `/conta`. Nenhuma URL pode passar de 3 pedidos na janela
   (com o catch-all, de 109 a 426). Tela nova com um seletor de links para a própria rota entra na lista
   `SWITCHER_PATHS`.
+- **`getByLabel` casa por substring e sem diferenciar caixa, e conta o `aria-label`.** Com o olho "Mostrar senha" do `PasswordField`
+  (telas de acesso, 2026-12-03), `getByLabel("Senha")` casa o input e o botão e o modo estrito reprova: nos campos de senha de
+  `/entrar` e do convite use `getByLabel("Senha", { exact: true })` (o "Senha nova" de Redefinir senha não colide, mas o cartão dela
+  se chama "Redefinir senha" justamente para não repetir o rótulo do campo). Região nomeada, botão ou campo novo cujo nome contém o
+  de outro pede o mesmo cuidado.
 - Duração: cerca de 1 min com o cache do Turbopack; 3 a 4 min na primeira vez.
 
 ## 11. GitHub Actions (CI)
@@ -627,7 +635,7 @@
   `avatarUrl(seed)` (`src/lib/avatarUrl.ts`, sem `server-only`) monta o caminho; as sementes de arte são `vazio-lilac` (as listas de Passagens), `vazio-itens` e `vazio-turnos` (os vazios da passagem de turno, 2026-12-01); a lista de Passagens e os vazios dela usam a URL,
   o resto do app segue com `avatarDataUri`. O guarda `routeHandlersAuth.test.ts` aceita `getAuthz()` + `return … 401` como
   primeira instrução.
-- **Cores:** os 4 fundos (`AVATAR_BACKGROUNDS`) são dados da arte, a única exceção de cor crua do projeto (`ui-tokens.md`);
+- **Cores:** os 4 fundos (`AVATAR_BACKGROUNDS`) são dados da arte, a primeira exceção de cor crua do projeto (a segunda são os logos de marca de `providerLogos.ts`; `ui-tokens.md`);
   o arquivo é `.ts`, fora do guarda `rawColors`.
 - **Licença:** código MIT; a arte `notionists` é CC0 1.0 (remix de Notionists, de Zoish). Nada a atribuir na interface.
 - **`<img>`:** data URI de SVG não passa pelo `next/image`; o `UserAvatar` usa `<img alt="">` com `biome-ignore
