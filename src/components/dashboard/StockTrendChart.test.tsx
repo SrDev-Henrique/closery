@@ -102,13 +102,19 @@ describe("StockTrendChart", () => {
     ).toBeInTheDocument();
   });
 
-  it("a média é arredondada e aparece como 'Média N'; sem média não há linha nem rótulo", () => {
+  it("a média aparece como 'Média N' com uma casa decimal (0,4 não vira 'Média 0') e também em texto para o leitor de tela", () => {
     const { unmount } = render(
       <StockTrendChart {...props({ average: 42.6 })} />,
     );
-    expect(screen.getByText("Média 43")).toBeInTheDocument();
+    expect(screen.getByText("Média 42,6")).toBeInTheDocument();
+    expect(
+      screen.getByText("Média das contagens do período: 42,6 rolos."),
+    ).toBeInTheDocument();
     unmount();
-    render(<StockTrendChart {...props({ average: 1234.4 })} />);
+    const small = render(<StockTrendChart {...props({ average: 0.4 })} />);
+    expect(screen.getByText("Média 0,4")).toBeInTheDocument();
+    small.unmount();
+    render(<StockTrendChart {...props({ average: 1234 })} />);
     expect(screen.getByText("Média 1.234")).toBeInTheDocument();
   });
 
@@ -138,7 +144,7 @@ describe("StockTrendChart", () => {
     expect(slider).toHaveAttribute("aria-valuetext", "18/11/2026: 40 rolos");
     expect(screen.getByText("40", { selector: "span" })).toBeInTheDocument();
     expect(
-      screen.getByText("18/11/2026", { selector: "p" }),
+      screen.getByText("18/11/2026", { selector: "span" }),
     ).toBeInTheDocument();
 
     // Nas pontas a leitura para: nem passa do primeiro dia.
@@ -239,6 +245,57 @@ describe("StockTrendChart", () => {
     fireEvent.pointerDown(slider, { clientX: 20, pointerType: "mouse" });
     fireEvent.pointerUp(slider, { pointerType: "mouse" });
     expect(slider).toHaveAttribute("aria-valuetext", "18/11/2026: 40 rolos");
+  });
+
+  it("a escala tem o maior valor contado e a unidade acima das barras", () => {
+    render(<StockTrendChart {...props()} />);
+    // O maior valor contado é 1.234; a escala não some ao ler um dia.
+    expect(screen.getByText("1.234 rolos")).toBeInTheDocument();
+  });
+
+  it("o nome do gráfico concorda com o número de dias (1 dia, 3 dias)", () => {
+    const { unmount } = render(<StockTrendChart {...props()} />);
+    expect(screen.getByRole("slider")).toHaveAccessibleName(
+      "Stretch por dia, 3 dias. Use as setas para ler cada dia.",
+    );
+    unmount();
+    render(
+      <StockTrendChart
+        {...props({ points: [{ date: "2026-11-20", quantity: 7 }] })}
+      />,
+    );
+    expect(screen.getByRole("slider")).toHaveAccessibleName(
+      "Stretch por dia, 1 dia. Use as setas para ler cada dia.",
+    );
+  });
+
+  it.each([
+    14, 15, 45, 46, 93,
+  ])("período de %i dias: uma barra por dia e a leitura alcança o último dia", (days) => {
+    const points: StockPoint[] = Array.from({ length: days }, (_, i) => ({
+      date: new Date(Date.UTC(2026, 7, 1 + i)).toISOString().slice(0, 10),
+      quantity: i % 5 === 3 ? null : i + 1,
+    }));
+    render(
+      <StockTrendChart
+        {...props({
+          points,
+          average: null,
+          last: { ...LAST, quantity: days },
+        })}
+      />,
+    );
+    const slider = screen.getByRole("slider");
+    // Sem a média, os filhos diretos do gráfico são só as barras e os traços dos dias sem contagem.
+    expect(slider.querySelectorAll(":scope > span")).toHaveLength(days);
+    expect(within(screen.getByRole("table")).getAllByRole("row")).toHaveLength(
+      days + 1,
+    );
+    sizeSlider(slider);
+    fireEvent.pointerMove(slider, { clientX: 299, pointerType: "mouse" });
+    expect(slider).toHaveAttribute("aria-valuenow", String(days));
+    fireEvent.pointerMove(slider, { clientX: 0, pointerType: "mouse" });
+    expect(slider).toHaveAttribute("aria-valuenow", "1");
   });
 
   it("um dia só (período de 1 dia) renderiza, com uma data no rodapé", () => {

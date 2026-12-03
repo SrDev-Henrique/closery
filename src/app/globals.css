@@ -165,8 +165,8 @@
   --frame: #1c1b19;
   /* O Quadro de Solicitações (handoff #4, README `--col` e `--cardSh`): fundo da coluna e sombra do cartão. */
   --column: #ebe7de;
-  /* As barras de estoque em repouso (handoff do Dashboard, README §4 `--bar`); a do último dia é `foreground`. */
-  --bar: #d6d1c6;
+  /* As barras de estoque em repouso (README §4 `--bar`; o valor do handoff, #d6d1c6 e #4a4843, dava 1,5:1 e foi escurecido para 3:1 de marca de gráfico); a do último dia é `foreground`. */
+  --bar: #8f8a7e;
   --card-shadow: 0 1px 2px rgba(28, 27, 25, 0.06);
 
   /*
@@ -255,7 +255,7 @@
   --thumb-foreground: #1c1b19;
   --frame: #0f0e0d;
   --column: #222120;
-  --bar: #4a4843;
+  --bar: #77746b;
   /* "Nenhuma sombra" é `0 0 #0000`, nunca `none`: o box-shadow do Tailwind é uma lista e um `none` nela invalida o anel. */
   --card-shadow: 0 0 #0000;
 }

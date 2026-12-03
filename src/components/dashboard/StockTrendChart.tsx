@@ -5,7 +5,8 @@ import { type KeyboardEvent, type PointerEvent, useRef, useState } from "react";
 
 import type { StockLastCount, StockPoint } from "@/features/dashboard/types";
 import { formatDateBR } from "@/features/handovers/saoPaulo";
-import { formatInteger } from "@/lib/numberFormat";
+import { formatDecimal, formatInteger } from "@/lib/numberFormat";
+import { pluralize } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 
 /** A última contagem do item, com o link da passagem dela (montado no servidor). */
@@ -31,13 +32,19 @@ const shortDate = (isoDate: string) => formatDateBR(isoDate).slice(0, 5);
 const clamp = (value: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, value));
 
-/** Acima de 14 dias as barras ficam mais finas: o vão e o raio encolhem. */
+/**
+ * Quanto mais dias, mais finas as barras: o vão e o raio encolhem. O período vai até 93 dias: com 3px de
+ * vão, 93 dias gastariam 276px e uma barra ficaria com menos de 1px num celular (cartão de ~314px de
+ * miolo); acima de 45 dias o vão é de 1px e a barra tem pelo menos ~2px mesmo a 360px de tela.
+ */
 const DENSE_DAYS = 14;
-const GAP = { loose: "gap-2", dense: "gap-0.75" } as const;
+const TIGHT_DAYS = 45;
+const GAP = { loose: "gap-2", dense: "gap-0.75", tight: "gap-px" } as const;
 // Classes LITERAIS: o Tailwind só gera o CSS do que aparece escrito inteiro.
 const BAR_SHAPE = {
   loose: "rounded-t-[8px] rounded-b-[3px]",
   dense: "rounded-t-[4px] rounded-b-[2px]",
+  tight: "rounded-none",
 } as const;
 /** O dia sem contagem: um traço, nunca uma barra, e a linha não liga os dias. */
 const EMPTY_DAY = "rounded-[2px] bg-border";
@@ -146,11 +153,13 @@ export function StockTrendChart({
     : last
       ? formatInteger(last.quantity)
       : "";
+  // A legenda de repouso; ela também reserva a altura da legenda (ver o `after:` abaixo).
+  const restCaption = last
+    ? `Contado em ${formatDateBR(last.operationalDate)}, ${last.shiftName}${beforePeriod ? " · antes do período" : ""}`
+    : "";
   const caption = read
     ? `${formatDateBR(read.date)}${read.quantity === null ? " · sem contagem" : ""}`
-    : last
-      ? `Contado em ${formatDateBR(last.operationalDate)}, ${last.shiftName}${beforePeriod ? " · antes do período" : ""}`
-      : "";
+    : restCaption;
   const valueText = read
     ? `${formatDateBR(read.date)}: ${
         read.quantity === null
@@ -166,7 +175,8 @@ export function StockTrendChart({
   );
   // A escala vai de 0 ao maior valor contado (Math.max escolhe, não soma).
   const max = Math.max(1, ...values);
-  const density = days > DENSE_DAYS ? "dense" : "loose";
+  const density =
+    days > TIGHT_DAYS ? "tight" : days > DENSE_DAYS ? "dense" : "loose";
   const active = cursor ?? resting;
 
   return (
@@ -195,16 +205,24 @@ export function StockTrendChart({
               </span>
             </Link>
           )}
-          <p className="mt-2 text-[13.5px] text-muted-foreground">{caption}</p>
+          {/* Ler um dia troca o texto, e a legenda de repouso pode ocupar mais linhas (turno de nome comprido,
+              tela estreita): o texto de repouso fica como fantasma invisível na mesma célula (`data-rest`), para a
+              altura nunca mudar e o gráfico não subir sob o ponteiro. */}
+          <p
+            className="mt-2 grid text-[13.5px] text-muted-foreground after:invisible after:col-start-1 after:row-start-1 after:content-[attr(data-rest)]"
+            data-rest={counted ? restCaption : undefined}
+          >
+            <span className="col-start-1 row-start-1">{caption}</span>
+          </p>
         </>
       ) : (
         <p className="mt-3 text-muted-foreground text-sm">Sem contagem</p>
       )}
 
       {counted ? (
-        <div className="mt-5">
+        <div className="mt-6">
           <div
-            aria-label={`${label} por dia, ${days} dias. Use as setas para ler cada dia.`}
+            aria-label={`${label} por dia, ${pluralize(days, "dia", "dias")}. Use as setas para ler cada dia.`}
             aria-valuemax={days}
             aria-valuemin={1}
             aria-valuenow={cursor === null ? days : cursor + 1}
@@ -224,6 +242,14 @@ export function StockTrendChart({
             role="slider"
             tabIndex={0}
           >
+            {/* A escala: o topo das barras é o maior valor contado (a base é 0, sem rótulo: o "0" cobriria a
+                primeira barra). Fica acima da área, que continua com 132px. */}
+            <div
+              aria-hidden
+              className="pointer-events-none absolute bottom-full left-0 mb-1 font-medium font-mono text-[11.5px] text-muted-foreground leading-[normal] tabular-nums"
+            >
+              {`${formatInteger(max)} ${unit}`}
+            </div>
             {points.map((point, i) => (
               <span
                 aria-hidden
@@ -257,7 +283,7 @@ export function StockTrendChart({
                   className="pointer-events-none absolute right-0 mb-1 rounded-full bg-accent px-2 py-0.5 font-medium font-mono text-[11px] text-muted-foreground leading-[normal] tabular-nums"
                   style={{ bottom: `${clamp((average / max) * 100, 0, 100)}%` }}
                 >
-                  {`Média ${formatInteger(Math.round(average))}`}
+                  {`Média ${formatDecimal(average)}`}
                 </span>
               </>
             )}
@@ -301,7 +327,7 @@ export function StockTrendChart({
           </table>
           {average === null ? null : (
             <p className="sr-only">
-              {`Média das contagens do período: ${formatInteger(Math.round(average))} ${unit}.`}
+              {`Média das contagens do período: ${formatDecimal(average)} ${unit}.`}
             </p>
           )}
         </>
