@@ -159,12 +159,20 @@ describe("seedBase", () => {
 });
 
 describe("seedState", () => {
-  it("STATES tem os seis do Início e o rico", () => {
+  it("STATES tem os estados de todas as telas (Início, Passagens, Dashboard, cadastros, Conta e o rico)", () => {
     expect(Object.keys(STATES).sort()).toEqual([
+      "administracao:cheio",
+      "administracao:vazio",
+      "conta:cheio",
+      "conta:vazio",
       "dashboard:dados-admin-claro",
       "dashboard:dados-admin-escuro",
       "dashboard:dados-colega-escuro",
       "dashboard:vazio-admin-escuro",
+      "destinos:cheio",
+      "destinos:vazio",
+      "equipe:cheio",
+      "equipe:vazio",
       "geral:rico",
       "inicio:admin",
       "inicio:confirmada",
@@ -172,6 +180,8 @@ describe("seedState", () => {
       "inicio:entregue",
       "inicio:primeiro",
       "inicio:sem-turnos",
+      "itens:cheio",
+      "itens:vazio",
       "passagem-de-turno:corrigir",
       "passagem-de-turno:corrigir-motivo",
       "passagem-de-turno:preenchendo",
@@ -198,6 +208,8 @@ describe("seedState", () => {
       "passagens:vazio-admin-escuro",
       "passagens:vazio-operador-claro",
       "passagens:vazio-operador-escuro",
+      "setores:cheio",
+      "setores:vazio",
       "solicitacao-detalhe:cancelada",
       "solicitacao-detalhe:entregue",
       "solicitacao-detalhe:inativo",
@@ -206,6 +218,8 @@ describe("seedState", () => {
       "solicitacoes:poucas",
       "solicitacoes:varias",
       "solicitacoes:vazio",
+      "turnos:cheio",
+      "turnos:vazio",
     ]);
   });
 

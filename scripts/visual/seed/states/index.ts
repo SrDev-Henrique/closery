@@ -9,6 +9,15 @@ import {
   sectorIdByName,
   userIdByEmail,
 } from "../world";
+import {
+  ADMINISTRACAO_STATES,
+  DESTINOS_STATES,
+  EQUIPE_STATES,
+  ITENS_STATES,
+  SETORES_STATES,
+  TURNOS_STATES,
+} from "./cadastros";
+import { CONTA_STATES } from "./conta";
 import { DASHBOARD_STATES } from "./dashboard";
 import { GERAL_STATES } from "./geral";
 import { INICIO_STATES } from "./inicio";
@@ -61,6 +70,13 @@ export const STATES: Record<string, StateSeeder> = Object.freeze({
   ...prefixed("dashboard", DASHBOARD_STATES),
   ...prefixed("solicitacao-detalhe", SOLICITACAO_DETALHE_STATES),
   ...prefixed("solicitacoes", SOLICITACOES_STATES),
+  ...prefixed("destinos", DESTINOS_STATES),
+  ...prefixed("setores", SETORES_STATES),
+  ...prefixed("turnos", TURNOS_STATES),
+  ...prefixed("itens", ITENS_STATES),
+  ...prefixed("equipe", EQUIPE_STATES),
+  ...prefixed("administracao", ADMINISTRACAO_STATES),
+  ...prefixed("conta", CONTA_STATES),
 });
 
 /**

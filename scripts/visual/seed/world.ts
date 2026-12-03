@@ -2,9 +2,20 @@
 // parte variável que cada estado zera antes de se montar. Só o vocabulário inventado de
 // scripts/visual/vocabulary.mjs, nada de protótipo. Recebe `db` por parâmetro: a CLI passa o banco
 // da 54332 (conferido por assertVisualDbUrl), o teste passa o PGlite.
-import { and, count, eq, isNull } from "drizzle-orm";
+import {
+  and,
+  count,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  not,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 
-import { user } from "@/db/schema/auth";
+import { passkey, user } from "@/db/schema/auth";
 import { destination, item, shift } from "@/db/schema/catalog";
 import {
   handover,
@@ -54,6 +65,8 @@ export const DEFAULT_SECTOR = "ULD";
 export const SHIFTS_CREATED_AT = new Date("2026-10-01T12:00:00Z");
 const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const MINUTES_PER_DAY = 1440;
+// O `time` do Postgres volta como "HH:MM:SS"; o vocabulário é "HH:MM".
+const TIME_LENGTH = 5;
 
 /**
  * O mundo inteiro, uma vez: 4 setores, 3 turnos em cada, 9 itens, 5 destinos e um convite por
@@ -113,12 +126,243 @@ export async function seedBase(db: SeedDb): Promise<WorldFile> {
   });
 }
 
+type BaseSector = { id: string; name: string };
+
 /**
- * A parte variável, zerada antes de cada estado: passagens, solicitações e o histórico delas; todos
- * os turnos ativos e com o `createdAt` do mundo base (os estados o mexem para limitar os pares da
+ * Os setores do banco divididos em "do mundo base" (pelo nome, sem diferença de caixa; `name` é o do
+ * vocabulário) e "de fora" (só os ids): o que um estado "cheio" acrescentou ou a Ana criou na tela.
+ */
+async function splitSectors(
+  db: SeedDb,
+): Promise<{ base: BaseSector[]; extraIds: string[] }> {
+  const canonical = new Map(
+    VISUAL_SECTORS.map((entry) => [entry.name.toLowerCase(), entry.name]),
+  );
+  const rows = await db
+    .select({ id: sector.id, name: sector.name })
+    .from(sector);
+  const base: BaseSector[] = [];
+  const extraIds: string[] = [];
+  for (const row of rows) {
+    const name = canonical.get(row.name.toLowerCase());
+    if (name) base.push({ id: row.id, name });
+    else extraIds.push(row.id);
+  }
+  return { base, extraIds };
+}
+
+const lowerOf = (value: string) => value.toLowerCase();
+
+/**
+ * Apaga tudo o que não é do mundo base, na ordem das chaves estrangeiras: passkeys, convites de fora (os
+ * que alguém criou, `invited_by` preenchido, e os de setor de fora), pessoas fora de `VISUAL_PEOPLE` (as
+ * sessões e contas saem em cascata), turnos e itens que o vocabulário não tem, setores de fora e
+ * destinos de fora. As passagens e solicitações já foram apagadas antes (nada mais aponta para o que
+ * sai). As pessoas do mundo base que ficaram num setor de fora voltam para o ULD.
+ */
+async function removeExtras(db: SeedDb): Promise<void> {
+  const { base, extraIds } = await splitSectors(db);
+
+  await db.delete(passkey);
+  await db
+    .delete(invite)
+    .where(
+      or(
+        isNotNull(invite.invitedBy),
+        extraIds.length > 0 ? inArray(invite.sectorId, extraIds) : undefined,
+      ),
+    );
+  await db.delete(user).where(
+    notInArray(
+      user.email,
+      Object.values(VISUAL_PEOPLE).map((person) => person.email),
+    ),
+  );
+  if (extraIds.length > 0) {
+    const home = base.find((entry) => entry.name === DEFAULT_SECTOR);
+    if (home) {
+      await db
+        .update(user)
+        .set({ sectorId: home.id })
+        .where(
+          and(eq(user.role, "operator"), inArray(user.sectorId, extraIds)),
+        );
+    }
+    await db
+      .update(user)
+      .set({ sectorId: null })
+      .where(and(eq(user.role, "admin"), inArray(user.sectorId, extraIds)));
+  }
+
+  if (base.length > 0) {
+    const keepShifts = and(
+      inArray(
+        shift.sectorId,
+        base.map((entry) => entry.id),
+      ),
+      inArray(
+        sql`lower(${shift.name})`,
+        VISUAL_SHIFTS.map((turn) => lowerOf(turn.name)),
+      ),
+    );
+    if (keepShifts) await db.delete(shift).where(not(keepShifts));
+    const keepItems = or(
+      ...base.map((entry) =>
+        and(
+          eq(item.sectorId, entry.id),
+          inArray(
+            sql`lower(${item.name})`,
+            (VISUAL_ITEMS[entry.name] ?? []).map(lowerOf),
+          ),
+        ),
+      ),
+    );
+    if (keepItems) await db.delete(item).where(not(keepItems));
+  }
+  if (extraIds.length > 0) {
+    await db.delete(sector).where(inArray(sector.id, extraIds));
+  }
+  await db
+    .delete(destination)
+    .where(
+      notInArray(
+        sql`lower(${destination.name})`,
+        VISUAL_DESTINATIONS.map(lowerOf),
+      ),
+    );
+}
+
+/**
+ * Devolve o catálogo do mundo base ao vocabulário, por chave natural (setor + nome, sem diferença de caixa):
+ * o que um estado "vazio" apagou volta (turnos e itens de cada setor, na ordem do vocabulário e com o
+ * `createdAt` antigo dos turnos; destinos), e o que existe mas foi editado na tela volta ao valor do
+ * vocabulário (horário e ordem dos turnos, ordem dos itens, a grafia do nome de turno, item e destino). Só
+ * escreve o que difere (o id de quem não precisou mudar nunca muda) e nunca duplica. O `kind`, a `unit` e o
+ * `active` voltam no fim do `resetVariable`. Os setores e as pessoas nunca saem: o `seedState` os procura
+ * antes de zerar.
+ */
+async function restoreBaseCatalog(db: SeedDb): Promise<void> {
+  const { base } = await splitSectors(db);
+  const baseIds = base.map((entry) => entry.id);
+
+  if (baseIds.length > 0) {
+    const haveShifts = new Map(
+      (
+        await db
+          .select({
+            id: shift.id,
+            sectorId: shift.sectorId,
+            name: shift.name,
+            startsAt: shift.startsAt,
+            endsAt: shift.endsAt,
+            sortOrder: shift.sortOrder,
+          })
+          .from(shift)
+          .where(inArray(shift.sectorId, baseIds))
+      ).map((row) => [`${row.sectorId}|${lowerOf(row.name)}`, row]),
+    );
+    const missingShifts = [];
+    for (const entry of base) {
+      for (const [index, turn] of VISUAL_SHIFTS.entries()) {
+        const current = haveShifts.get(`${entry.id}|${lowerOf(turn.name)}`);
+        if (!current) {
+          missingShifts.push({
+            sectorId: entry.id,
+            name: turn.name,
+            startsAt: turn.startsAt,
+            endsAt: turn.endsAt,
+            sortOrder: index + 1,
+            createdAt: SHIFTS_CREATED_AT,
+          });
+        } else if (
+          current.name !== turn.name ||
+          current.startsAt.slice(0, TIME_LENGTH) !== turn.startsAt ||
+          current.endsAt.slice(0, TIME_LENGTH) !== turn.endsAt ||
+          current.sortOrder !== index + 1
+        ) {
+          await db
+            .update(shift)
+            .set({
+              name: turn.name,
+              startsAt: turn.startsAt,
+              endsAt: turn.endsAt,
+              sortOrder: index + 1,
+            })
+            .where(eq(shift.id, current.id));
+        }
+      }
+    }
+    if (missingShifts.length > 0) await db.insert(shift).values(missingShifts);
+
+    const haveItems = new Map(
+      (
+        await db
+          .select({
+            id: item.id,
+            sectorId: item.sectorId,
+            name: item.name,
+            sortOrder: item.sortOrder,
+          })
+          .from(item)
+          .where(inArray(item.sectorId, baseIds))
+      ).map((row) => [`${row.sectorId}|${lowerOf(row.name)}`, row]),
+    );
+    const missingItems = [];
+    for (const entry of base) {
+      for (const [index, name] of (VISUAL_ITEMS[entry.name] ?? []).entries()) {
+        const current = haveItems.get(`${entry.id}|${lowerOf(name)}`);
+        if (!current) {
+          missingItems.push({
+            sectorId: entry.id,
+            name,
+            unit: "unidade",
+            kind: "control" as const,
+            sortOrder: index + 1,
+          });
+        } else if (current.name !== name || current.sortOrder !== index + 1) {
+          await db
+            .update(item)
+            .set({ name, sortOrder: index + 1 })
+            .where(eq(item.id, current.id));
+        }
+      }
+    }
+    if (missingItems.length > 0) await db.insert(item).values(missingItems);
+  }
+
+  const haveDestinations = new Map(
+    (
+      await db
+        .select({ id: destination.id, name: destination.name })
+        .from(destination)
+    ).map((row) => [lowerOf(row.name), row]),
+  );
+  const missingDestinations = [];
+  for (const name of VISUAL_DESTINATIONS) {
+    const current = haveDestinations.get(lowerOf(name));
+    if (!current) missingDestinations.push({ name });
+    else if (current.name !== name) {
+      await db
+        .update(destination)
+        .set({ name })
+        .where(eq(destination.id, current.id));
+    }
+  }
+  if (missingDestinations.length > 0) {
+    await db.insert(destination).values(missingDestinations);
+  }
+}
+
+/**
+ * A parte variável, zerada antes de cada estado: passagens, solicitações e o histórico delas; tudo o que
+ * não é do mundo base (passkeys, convites criados por alguém, pessoas fora de `VISUAL_PEOPLE`, setores,
+ * turnos, itens e destinos de fora: o que os estados "cheio" das telas de cadastro acrescentam) e, de
+ * volta, o que um estado "vazio" apagou do mundo base (turnos, itens e destinos, recriados por nome) e o que foi editado na tela (horário e ordem dos turnos, ordem dos itens, nome de turno, item e destino) com o valor do vocabulário;
+ * todos os turnos ativos e com o `createdAt` do mundo base (os estados o mexem para limitar os pares da
  * fonte e o próximo não pode herdar); todos os setores e itens ativos (`sem-itens` e `resumo-inativo`
  * da Passagem de turno os desligam); todas as pessoas ativas; todos os destinos ativos (`solicitacoes:varias` e `:poucas`
  * desativam o Box 7); os itens de volta a `control` em `unidade`; os convites pendentes cancelados (o primeiro acesso exige zero pendentes).
+ * Os setores e as quatro pessoas do mundo base nunca saem (os ids deles ficam); um turno, item ou destino recriado ganha id novo.
  */
 export async function resetVariable(db: SeedDb): Promise<void> {
   await db.delete(requestComment);
@@ -128,6 +372,8 @@ export async function resetVariable(db: SeedDb): Promise<void> {
   await db.delete(handoverCorrection);
   await db.delete(handoverItem);
   await db.delete(handover);
+  await removeExtras(db);
+  await restoreBaseCatalog(db);
   await db.update(shift).set({ active: true, createdAt: SHIFTS_CREATED_AT });
   await db.update(sector).set({ active: true });
   await db.update(destination).set({ active: true });

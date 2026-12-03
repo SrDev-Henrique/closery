@@ -31,7 +31,8 @@
     "visual:pairs": "node scripts/visual/pairs.mjs",
     "visual:audit": "node scripts/visual/audit.mjs",
     "visual:names": "node scripts/visual/check-names.mjs",
-    "visual:hooks": "node scripts/visual/install-hooks.mjs"
+    "visual:hooks": "node scripts/visual/install-hooks.mjs",
+    "visual:tweaks": "bun scripts/visual/tweaks-server.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

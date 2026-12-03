@@ -338,3 +338,271 @@ export const DETAIL_REQUESTS = freeze({
     comments: [],
   },
 });
+
+/**
+ * Junta cada cabeça com cada cauda (a cabeça varia mais depressa) e devolve as `count` primeiras
+ * combinações, sem repetir; uma cauda vazia deixa só a cabeça. Só monta o vocabulário abaixo.
+ * @param {readonly string[]} heads
+ * @param {readonly string[]} tails
+ * @param {number} count
+ * @returns {string[]}
+ */
+function combine(heads, tails, count) {
+  if (count > heads.length * tails.length) {
+    throw new RangeError(
+      `combine: ${count} nomes não cabem em ${heads.length} x ${tails.length}`,
+    );
+  }
+  return Array.from({ length: count }, (_, index) => {
+    const head = heads[index % heads.length] ?? "";
+    const tail = tails[Math.floor(index / heads.length)] ?? "";
+    return tail === "" ? head : `${head} ${tail}`;
+  });
+}
+
+/**
+ * O e-mail inventado de uma pessoa do Tweaks: `<nome>.<sobrenome>.teste@example.com`, sem acento nem caixa.
+ * @param {string} first
+ * @param {string} last
+ * @returns {string}
+ */
+function tweaksEmail(first, last) {
+  const slug = (/** @type {string} */ text) =>
+    text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  return `${slug(first)}.${slug(last)}.teste@example.com`;
+}
+
+const TWEAKS_FIRST_NAMES = [
+  "Aurora",
+  "Bernardo",
+  "Camila",
+  "Davi",
+  "Eliane",
+  "Fabrício",
+  "Gabriela",
+  "Heitor",
+  "Iara",
+  "Jonas",
+  "Karina",
+  "Leandro",
+  "Marina",
+  "Nicolas",
+  "Olívia",
+  "Paulo",
+  "Quitéria",
+  "Ravena",
+  "Sabrina",
+  "Tales",
+  "Úrsula",
+  "Valdir",
+  "Wagner",
+  "Yasmin",
+  "Zeca",
+  "Letícia",
+];
+const TWEAKS_LAST_NAMES = [
+  "Almeida",
+  "Barros",
+  "Cardoso",
+  "Duarte",
+  "Esteves",
+  "Falcão",
+  "Guimarães",
+  "Horta",
+  "Ibrahim",
+  "Junqueira",
+  "Lacerda",
+  "Moreira",
+];
+// A cada seis pessoas, uma ganha um nome do meio (e a quinta, um bem comprido): o comprimento varia.
+const TWEAKS_MIDDLE_NAMES = [
+  "",
+  "",
+  "",
+  "",
+  "de Albuquerque e Vasconcelos",
+  "dos Santos Pereira",
+];
+
+/**
+ * @param {number} count
+ * @returns {{ name: string, email: string }[]}
+ */
+function tweaksPeople(count) {
+  return Array.from({ length: count }, (_, index) => {
+    const first = TWEAKS_FIRST_NAMES[index % TWEAKS_FIRST_NAMES.length] ?? "";
+    const last =
+      TWEAKS_LAST_NAMES[
+        Math.floor(index / TWEAKS_FIRST_NAMES.length) % TWEAKS_LAST_NAMES.length
+      ] ?? "";
+    const middle =
+      TWEAKS_MIDDLE_NAMES[index % TWEAKS_MIDDLE_NAMES.length] ?? "";
+    return {
+      name: [first, middle, last, "Teste"].filter(Boolean).join(" "),
+      email: tweaksEmail(first, last),
+    };
+  });
+}
+
+/**
+ * Os textos dos estados "cheio" das telas de cadastro e da Conta (o painel de Tweaks do app visual): nomes
+ * inventados e genéricos, de comprimentos bem diferentes, nos limites do app (nome até 60 caracteres,
+ * convite até 80, unidade até 20). Nada aqui vem de protótipo, de planilha ou de pessoa real.
+ * @type {Readonly<{
+ *   destinations: readonly string[],
+ *   sectors: readonly string[],
+ *   shifts: readonly string[],
+ *   items: Readonly<{ names: readonly string[], units: readonly string[] }>,
+ *   people: readonly Readonly<{ name: string, email: string }>[],
+ *   inviteLabels: readonly string[],
+ *   passkeys: readonly string[],
+ * }>}
+ */
+export const TWEAKS_TEXTS = freeze({
+  // 63 destinos de fora: com os 5 do mundo, 68 (uma página de 50 e a segunda).
+  destinations: combine(
+    [
+      "Doca",
+      "Hangar",
+      "Pátio",
+      "Portão",
+      "Galpão",
+      "Posição",
+      "Terminal",
+      "Armazém",
+      "Box",
+      "Rampa",
+      "Esteira",
+      "Plataforma",
+    ],
+    [
+      "Leste",
+      "Oeste de Carga Geral",
+      "Central",
+      "Externo e Anexo de Contêineres",
+      "Auxiliar",
+      "de Inspeção Aduaneira e Cargas Refrigeradas",
+    ],
+    63,
+  ),
+  // 54 setores de fora: com os 4 do mundo, 58.
+  sectors: combine(
+    [
+      "Almoxarifado",
+      "Expedição",
+      "Recebimento",
+      "Conferência",
+      "Manutenção",
+      "Inspeção",
+      "Triagem",
+      "Embalagem",
+      "Qualidade",
+      "Roteirização",
+    ],
+    [
+      "Alfa",
+      "Beta",
+      "Internacional",
+      "de Cargas Especiais",
+      "de Produtos Perecíveis",
+      "de Documentação e Inspeção de Cargas Valiosas",
+    ],
+    54,
+  ),
+  // 56 turnos de fora por setor: com os 3 do mundo, 59.
+  shifts: combine(
+    [
+      "Reforço",
+      "Plantão",
+      "Escala",
+      "Apoio",
+      "Cobertura",
+      "Rodízio",
+      "Sobreaviso",
+      "Turno extra",
+    ],
+    [
+      "de segunda a sexta",
+      "de sábado",
+      "de domingo",
+      "de feriado",
+      "de alta temporada",
+      "de inventário geral",
+      "de manutenção programada das posições",
+    ],
+    56,
+  ),
+  items: {
+    // 56 itens de fora por setor.
+    names: combine(
+      [
+        "Fita adesiva",
+        "Lacre numerado",
+        "Luva térmica",
+        "Colete refletivo",
+        "Corda de amarração",
+        "Bobina de filme",
+        "Saco para resíduos",
+        "Lona de cobertura",
+      ],
+      [
+        "",
+        "(tamanho P)",
+        "(tamanho M)",
+        "(tamanho G)",
+        "reserva do turno",
+        "para voos internacionais",
+        "de reposição para inventário e contagem",
+      ],
+      56,
+    ),
+    units: [
+      "unidade",
+      "rolo",
+      "par",
+      "pacote",
+      "caixa",
+      "saco",
+      "metro",
+      "kg",
+      "fardo",
+      "caixa c/ 12 unidades",
+    ],
+  },
+  // 58 pessoas de fora: com as 4 do mundo, 62.
+  people: tweaksPeople(58),
+  // 56 nomes de referência de convite (o seed deixa alguns convites sem nome).
+  inviteLabels: combine(
+    [
+      "Operador novo",
+      "Reforço temporário",
+      "Supervisor",
+      "Auxiliar de doca",
+      "Conferente",
+      "Estagiário",
+      "Líder de equipe",
+      "Motorista",
+    ],
+    [
+      "do Turno 1",
+      "do Turno 2",
+      "do Turno 3",
+      "da doca norte",
+      "do armazém 3",
+      "para o fim de ano",
+      "contratado para a alta temporada e o inventário de dezembro",
+    ],
+    56,
+  ),
+  // As passkeys da Ana no "cheio" da Conta; o seed ainda cria uma sem nome (o app mostra "Passkey").
+  passkeys: [
+    "Notebook do escritório",
+    "Celular pessoal",
+    "Chave de segurança USB",
+    "Tablet da doca norte",
+    "Computador da rampa com leitor de impressão digital integrado ao teclado",
+    "Chave NFC reserva",
+    "Navegador do armazém 3",
+    "Celular de trabalho do supervisor",
+  ],
+});

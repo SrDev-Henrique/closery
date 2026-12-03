@@ -20,7 +20,7 @@
 
 **Severidade:** 🔴 Crítico · 🟠 Alto · 🟡 Médio · ⚪ Baixo (o emoji do título é só severidade).
 
-**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P150.**
+**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P153.**
 
 ```markdown
 #### P999 — Título que nomeia o defeito, não a área 🟠
@@ -186,6 +186,9 @@
 | P147 | O Recharts ficou sem consumidor nas telas e continua instalado | ⚪ | Aberto, não triado |
 | P148 | O `--bar` do handoff fica abaixo de 3:1 de objeto gráfico sobre o cartão | 🟡 | Aberto, não triado |
 | P149 | O chip de setor do MetricCard ainda não tem a bolinha de cor do handoff | ⚪ | Aberto, não triado |
+| P150 | Os estados `vazio` de Setores, Equipe e Administração dos Tweaks não são literalmente vazios | ⚪ | Aberto, não triado |
+| P151 | O painel de Tweaks só tem estados da Ana: faltam o colega, a troca de pessoa, o convite válido e a página "Algo deu errado" | 🟡 | Aberto, não triado |
+| P152 | O `resetVariable` apaga passkeys e convites criados à mão a cada estado, e a "Atividade recente" da Administração não tem estado | ⚪ | Aberto, não triado |
 
 ---
 
@@ -990,6 +993,27 @@
 **Arquivos:** `src/features/dashboard/controls.ts` · `src/features/dashboard/types.ts` (`ControlItemMetric`) · `src/components/dashboard/DashboardControls.tsx` · `src/components/kokonutui/metric-card.tsx` · `src/components/app-shell/SectorChip.tsx`
 **Impacto:** sem defeito de dado nem de regra. (1) Em "Todos os setores" (admin) o chip do setor no cabeçalho do `MetricCard` mostra só o nome; o handoff põe a bolinha de 7px com a cor do setor. Falta o dado: `ControlItemMetric` não traz `sector.color`, então o cartão não tem a cor. Com o dado, basta trocar o chip pelo `SectorChip` (o desenho de 22px que já existe). (2) A conferir contra o protótipo: o que os gráficos de Controles e de Estoque mostram no dia sem passagem no período.
 **Correção:** — (acrescentar `sector.color` em `controls.ts` e `types.ts`, passar ao cartão e usar o `SectorChip`; o (2) pede o par de pixel do `visual:pairs` do Dashboard, junto da P138)
+**Registrado em:** 2026-12-03
+
+#### P150 — Os estados `vazio` de Setores, Equipe e Administração dos Tweaks não são literalmente vazios ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `scripts/visual/seed/states/cadastros.ts` (`setores:vazio`, `equipe:vazio`, `administracao:vazio`) · `scripts/visual/seed/states/index.ts` (`seedState`, que busca setores e pessoas antes da transação) · `scripts/visual/seed/world.ts` (`resetVariable`) · `scripts/visual/tweaks.mjs` (os rótulos "Vazio (todos desativados)", "Vazio (sem convites pendentes)" e "Vazio (primeiro acesso)") · `test/visual/cadastrosStates.test.ts`
+**Impacto:** só de ferramenta, sem defeito no app. Das sete telas com `vazio`, quatro (Destinos, Turnos, Itens e Conta) ficam com 0 linhas; as outras três não: `setores:vazio` desativa os 4 setores (a tela mostra "Nenhum setor ainda." e os 4 em "Inativos"), porque as pessoas moram nos setores (`user.sector_id`), os convites os citam e o `seedState` procura setores e pessoas antes de zerar; `equipe:vazio` mantém as 4 pessoas do mundo (a Ana olha e as outras têm sessão) e só zera os convites pendentes; `administracao:vazio` é o primeiro acesso (setores, destinos e as 3 outras pessoas desativados, nada apagado), então o hub (que só conta o que está ativo) mostra tudo em 0. Quem quiser ver o estado vazio de verdade dessas três telas não o encontra no painel.
+**Correção:** — (follow-up de uns 60 linhas, se o dono quiser: rebaixar os 3 operadores a administradores sem setor, apagar os convites de operador (se algum ainda não foi usado, o `visual:people` quebra) e mover as buscas do `seedState` para depois do `resetVariable`; o `resetVariable` já recria por nome o que um `vazio` apagou, e o teste de ordem dos 14 estados cobre o resto)
+**Registrado em:** 2026-12-03
+
+#### P151 — O painel de Tweaks só tem estados da Ana: faltam o colega, a troca de pessoa, o convite válido e a página "Algo deu errado" 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `scripts/visual/tweaks.mjs` (o REGISTRO e os `links` da pasta "Públicas") · `scripts/visual/seed/states/` (estados novos) · `src/components/visual/VisualTweaks.tsx` · `src/lib/visualTweaks.ts` (o portão só deixa a Ana ver o painel)
+**Impacto:** só de ferramenta. (1) O painel oferece só estados com `person: "ana"`: os de colega (Bruno, Carla e Diego: os `*-operador-*`, `dashboard:dados-colega-escuro` e `passagem-de-turno:resumo-voce-entregou`) ficam de fora, e para vê-los é preciso entrar como a pessoa e rodar o `visual:seed state` à mão, porque o painel não aparece para ninguém além da Ana. (2) As telas sem sessão (Entrar, Redefinir senha com e sem token, Convite indisponível, Privacidade e Página não encontrada) entram só como links para abrir numa janela anônima, sem estado. (3) Faltam: o convite VÁLIDO (precisa de um estado que crie o convite com um token conhecido; hoje só há o `/convite/visual-token-invalido`), a página "Algo deu errado" (`error.tsx`: precisa de um erro provocado só no app visual) e a troca de pessoa no painel (sair e entrar como outra sem digitar a senha de teste).
+**Correção:** — (decidir o que vale a pena: um estado `convite:valido` com token fixo e o link na pasta "Públicas"; um gatilho de erro só no app visual, atrás do mesmo portão do `VisualTweaksGate`; e uma ação "Entrar como" no painel, que hoje o portão (só a Ana) não permite, então exige abrir o portão para as pessoas de teste do banco visual)
+**Registrado em:** 2026-12-03
+
+#### P152 — O `resetVariable` apaga passkeys e convites criados à mão a cada estado, e a "Atividade recente" da Administração não tem estado ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `scripts/visual/seed/world.ts` (`resetVariable`, `removeExtras`, `restoreBaseCatalog`) · `scripts/visual/seed/states/cadastros.ts` (`administracao:cheio`) · `test/visual/resetWorld.test.ts`
+**Impacto:** só de ferramenta. (1) Para os estados `vazio` e `cheio` não deixarem nada para o próximo (regra central: aplicar `cheio`, `vazio`, `cheio` e um estado antigo dá o mesmo banco que o antigo sozinho), o `resetVariable` apaga, a cada estado aplicado, todas as passkeys, os convites criados por alguém na tela e o que não é do mundo base (pessoas, turnos, itens, destinos e setores de fora de `VISUAL_*`), e recria por nome o que um `vazio` apagou (turno, item e destino recriados ganham id novo). Efeito: a passkey ou o convite que a Ana criar à mão no app visual some quando ela escolher outro estado no painel; os convites pendentes já eram cancelados antes. (2) A "Atividade recente" da Administração não tem estado, porque a tabela `admin_event` não existe nesta branch (é uma das funcionalidades adiadas da P143); o `administracao:cheio` mostra o hub sem ela.
+**Correção:** — (o (1) é o preço da regra e só se trata se alguém precisar manter o que criou: nesse caso, um estado "sem reset" ou uma lista do que preservar; o (2) entra no estado `administracao:cheio` quando a P143 trouxer a `admin_event`, com eventos de vários tipos e dias)
 **Registrado em:** 2026-12-03
 
 ## 2. Triado, plano pronto

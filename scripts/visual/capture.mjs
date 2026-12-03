@@ -41,7 +41,8 @@ import { VISUAL_PASSWORD, VISUAL_PEOPLE } from "./vocabulary.mjs";
 /** @typedef {{ context: BrowserContext, page: Page, height: number }} Opened */
 
 /** O indicador do `next dev` (canto inferior) não existe em produção. */
-export const HIDE_DEV_CSS = "nextjs-portal{display:none!important}";
+export const HIDE_DEV_CSS =
+  "nextjs-portal,[data-visual-tweaks]{display:none!important}";
 
 const BASE = assertVisualBaseUrl(VISUAL_BASE_URL);
 const LOAD_TIMEOUT_MS = 180_000;
