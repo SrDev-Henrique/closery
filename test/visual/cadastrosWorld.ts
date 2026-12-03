@@ -41,9 +41,8 @@ function sorted(lines: string[]): string[] {
 }
 
 /**
- * O banco por chave natural, uma lista de linhas ordenadas por tabela. O convite pendente conta só se
- * está cancelado (o instante do cancelamento é o relógio de quem rodou); o token do convite entra (as
- * linhas do mundo base nunca saem).
+ * O banco por chave natural, uma lista de linhas ordenadas por tabela. O convite conta só se está usado e se
+ * está cancelado (o instante do cancelamento é o relógio de quem rodou, e o token muda a cada `seedBase`).
  */
 export async function worldSnapshot(db: TestDb) {
   const sectors = await db.select().from(sector);
@@ -85,7 +84,7 @@ export async function worldSnapshot(db: TestDb) {
     invites: sorted(
       (await db.select().from(invite)).map(
         (row) =>
-          `${row.tokenHash}|${row.role}|${row.sectorId ? sectorName.get(row.sectorId) : ""}|${row.inviteeLabel ?? ""}|usado:${row.usedAt !== null}|cancelado:${row.cancelledAt !== null}`,
+          `${row.role}|${row.sectorId ? sectorName.get(row.sectorId) : ""}|${row.inviteeLabel ?? ""}|usado:${row.usedAt !== null}|cancelado:${row.cancelledAt !== null}`,
       ),
     ),
     passkeys: await db.$count(passkey),

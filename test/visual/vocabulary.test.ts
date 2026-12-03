@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-
+import { UNIT_MAX_LENGTH } from "@/features/admin/itemOptions";
+import { NAME_MAX_LENGTH } from "@/features/admin/names";
+import { ADMIN_INVITE_LABEL_MAX_LENGTH } from "@/features/invites/adminInvite";
 import {
   CANCEL_REASON_MAX_LENGTH,
   COMMENT_MAX_LENGTH,
@@ -15,6 +17,7 @@ import {
   REQUEST_DESCRIPTIONS,
   REQUEST_OTHER_DESTINATIONS,
   REQUEST_REASONS,
+  TWEAKS_TEXTS,
   VISUAL_DESTINATIONS,
   VISUAL_ITEMS,
   VISUAL_PASSWORD,
@@ -49,6 +52,7 @@ const VOCABULARY = {
   REQUEST_OTHER_DESTINATIONS,
   REQUEST_REASONS,
   DETAIL_REQUESTS,
+  TWEAKS_TEXTS,
 };
 
 describe("pessoas", () => {
@@ -424,6 +428,111 @@ describe("solicitações do detalhe (DETAIL_REQUESTS)", () => {
 
   it("o completeRequest da F antiga saiu do VISUAL_TEXTS", () => {
     expect("completeRequest" in VISUAL_TEXTS).toBe(false);
+  });
+});
+
+describe("textos dos estados cheio dos cadastros e da Conta (TWEAKS_TEXTS)", () => {
+  const lower = (names: readonly string[]) => names.map((n) => n.toLowerCase());
+
+  it("as contagens que fazem a segunda página existir (50 por página no admin)", () => {
+    expect(TWEAKS_TEXTS.destinations).toHaveLength(63);
+    expect(TWEAKS_TEXTS.sectors).toHaveLength(54);
+    expect(TWEAKS_TEXTS.shifts).toHaveLength(56);
+    expect(TWEAKS_TEXTS.items.names).toHaveLength(56);
+    expect(TWEAKS_TEXTS.people).toHaveLength(58);
+    expect(TWEAKS_TEXTS.inviteLabels).toHaveLength(56);
+    expect(TWEAKS_TEXTS.passkeys).toHaveLength(8);
+    // Com o que o mundo já tem, cada lista passa de 50.
+    expect(
+      VISUAL_DESTINATIONS.length + TWEAKS_TEXTS.destinations.length,
+    ).toBeGreaterThan(50);
+    expect(VISUAL_SECTORS.length + TWEAKS_TEXTS.sectors.length).toBeGreaterThan(
+      50,
+    );
+    expect(VISUAL_SHIFTS.length + TWEAKS_TEXTS.shifts.length).toBeGreaterThan(
+      50,
+    );
+    expect(VISUAL_PEOPLE.ana && 4 + TWEAKS_TEXTS.people.length).toBeGreaterThan(
+      50,
+    );
+  });
+
+  it("cada nome cabe no limite do app e nenhum se repete (nem em caixa diferente), nem com os do mundo", () => {
+    const lists = [
+      [TWEAKS_TEXTS.destinations, VISUAL_DESTINATIONS],
+      [TWEAKS_TEXTS.sectors, VISUAL_SECTORS.map((s) => s.name)],
+      [TWEAKS_TEXTS.shifts, VISUAL_SHIFTS.map((s) => s.name)],
+      [TWEAKS_TEXTS.items.names, Object.values(VISUAL_ITEMS).flat()],
+    ] as const;
+    for (const [extra, base] of lists) {
+      expect(new Set(lower(extra)).size).toBe(extra.length);
+      for (const name of extra) {
+        expect(name.trim()).toBe(name);
+        expect([...name].length).toBeLessThanOrEqual(NAME_MAX_LENGTH);
+        expect(lower(base)).not.toContain(name.toLowerCase());
+      }
+    }
+  });
+
+  it("os comprimentos variam de verdade em cada lista (pelo menos 25 caracteres de diferença)", () => {
+    for (const list of [
+      TWEAKS_TEXTS.destinations,
+      TWEAKS_TEXTS.sectors,
+      TWEAKS_TEXTS.shifts,
+      TWEAKS_TEXTS.items.names,
+      TWEAKS_TEXTS.people.map((p) => p.name),
+      TWEAKS_TEXTS.inviteLabels,
+      TWEAKS_TEXTS.passkeys,
+    ]) {
+      const sizes = list.map((text) => [...text].length);
+      expect(Math.max(...sizes) - Math.min(...sizes)).toBeGreaterThanOrEqual(
+        25,
+      );
+    }
+  });
+
+  it("as pessoas: nome terminado em Teste e e-mail @example.com, sem repetir nem colidir com as quatro do mundo", () => {
+    const mine = TWEAKS_TEXTS.people;
+    for (const person of mine) {
+      expect(person.name.endsWith(" Teste")).toBe(true);
+      expect(person.email).toMatch(/^[a-z]+.[a-z]+.teste@example.com$/);
+    }
+    expect(new Set(mine.map((p) => p.email)).size).toBe(mine.length);
+    expect(new Set(mine.map((p) => p.name)).size).toBe(mine.length);
+    const world = Object.values(VISUAL_PEOPLE);
+    for (const person of world) {
+      expect(mine.map((p) => p.email)).not.toContain(person.email);
+      expect(mine.map((p) => p.name)).not.toContain(person.name);
+    }
+  });
+
+  it("o nome de referência do convite cabe em 80, a unidade em 20 e a de texto livre mais comprida tem os 20", () => {
+    for (const label of TWEAKS_TEXTS.inviteLabels) {
+      expect([...label].length).toBeLessThanOrEqual(
+        ADMIN_INVITE_LABEL_MAX_LENGTH,
+      );
+    }
+    const units = TWEAKS_TEXTS.items.units;
+    expect(new Set(units).size).toBe(units.length);
+    for (const unit of units) {
+      expect([...unit].length).toBeLessThanOrEqual(UNIT_MAX_LENGTH);
+    }
+    expect(Math.max(...units.map((u) => [...u].length))).toBe(UNIT_MAX_LENGTH);
+  });
+
+  it("as passkeys têm nomes que não se repetem", () => {
+    expect(new Set(TWEAKS_TEXTS.passkeys).size).toBe(
+      TWEAKS_TEXTS.passkeys.length,
+    );
+  });
+
+  it("é imutável, até as listas e as pessoas", () => {
+    expect(Object.isFrozen(TWEAKS_TEXTS)).toBe(true);
+    expect(Object.isFrozen(TWEAKS_TEXTS.destinations)).toBe(true);
+    expect(Object.isFrozen(TWEAKS_TEXTS.items)).toBe(true);
+    expect(Object.isFrozen(TWEAKS_TEXTS.items.units)).toBe(true);
+    expect(Object.isFrozen(TWEAKS_TEXTS.people)).toBe(true);
+    expect(Object.isFrozen(TWEAKS_TEXTS.people[0])).toBe(true);
   });
 });
 
