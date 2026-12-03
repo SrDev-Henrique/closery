@@ -18,6 +18,7 @@ import {
   insertSector,
   openE2eDb,
 } from "./db";
+import { completeFirstProfile } from "./helpers";
 import { addVirtualAuthenticator } from "./virtual-authenticator";
 
 const PASSWORD = "senha-de-teste-123";
@@ -109,6 +110,7 @@ test("convite de admin: cadastro por e-mail e senha, Início e Administração",
   await registerAdmin(page, "Ana Teste", uniqueEmail());
 
   await page.getByRole("link", { name: "Agora não" }).click();
+  await completeFirstProfile(page);
 
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { name: "Olá, Ana" })).toBeVisible();
@@ -172,6 +174,7 @@ test("operador cadastra, não vê Administração e /admin responde página não
   });
 
   await page.getByRole("link", { name: "Agora não" }).click();
+  await completeFirstProfile(page);
   await expect(page.getByRole("heading", { name: "Olá, Davi" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Conta" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Administração" })).toHaveCount(
@@ -204,6 +207,7 @@ test("passkey: criar em /conta, sair e entrar com a passkey", async ({
   const authenticator = await addVirtualAuthenticator(context, page);
   await registerAdmin(page, "Elisa Teste", uniqueEmail());
   await page.getByRole("link", { name: "Agora não" }).click();
+  await completeFirstProfile(page);
   await expect(page.getByRole("heading", { name: "Olá, Elisa" })).toBeVisible();
 
   await page.getByRole("link", { name: "Conta" }).click();

@@ -173,6 +173,65 @@ describe("toAuthz", () => {
   });
 });
 
+describe("toAuthz: versão do avatar (avatarVersion)", () => {
+  it("sem os campos do avatar na sessão, o Authz não ganha avatarVersion", () => {
+    const authz = toAuthz({ ...BASE, role: "admin", sectorId: null });
+    expect(authz).not.toHaveProperty("avatarVersion");
+    // Só um dos dois campos também não conta: a versão precisa dos dois.
+    expect(
+      toAuthz({ ...BASE, role: "admin", sectorId: null, avatarFace: null }),
+    ).not.toHaveProperty("avatarVersion");
+  });
+
+  it("com avatar, a versão é o rosto e o fundo; sem avatar, as iniciais", () => {
+    expect(
+      toAuthz({
+        ...BASE,
+        role: "operator",
+        sectorId: SECTOR_A,
+        avatarFace: "11-03-08-02-20-00-00-06",
+        avatarBg: "ffd5dc",
+      })?.avatarVersion,
+    ).toBe("11-03-08-02-20-00-00-06-ffd5dc");
+    expect(
+      toAuthz({
+        ...BASE,
+        role: "operator",
+        sectorId: SECTOR_A,
+        avatarFace: null,
+        avatarBg: null,
+      })?.avatarVersion,
+    ).toBe("i-PU");
+  });
+
+  it("a versão muda quando a combinação muda e não muda quando só o nome muda (com avatar)", () => {
+    const of = (name: string, avatarBg: string) =>
+      toAuthz({
+        ...BASE,
+        name,
+        role: "admin",
+        sectorId: null,
+        avatarFace: "11-03-08-02-20-00-00-06",
+        avatarBg,
+      })?.avatarVersion;
+    expect(of("Pessoa Um", "ffd5dc")).toBe(of("Outro Nome", "ffd5dc"));
+    expect(of("Pessoa Um", "ffd5dc")).not.toBe(of("Pessoa Um", "c0aede"));
+  });
+
+  it("a versão não libera quem seria recusado", () => {
+    expect(
+      toAuthz({
+        ...BASE,
+        role: "admin",
+        sectorId: null,
+        deactivatedAt: new Date(0),
+        avatarFace: null,
+        avatarBg: null,
+      }),
+    ).toBeNull();
+  });
+});
+
 describe("isAdmin", () => {
   const admin: Authz = {
     userId: "a",

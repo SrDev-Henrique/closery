@@ -237,6 +237,29 @@ describe("GET /api/avatar/v2/[seed]", () => {
       expect(await response.text()).toBe(avatarSvgFromCombo(COMBO));
     });
 
+    it("o ?v= da URL (versão do avatar) é ignorado: mesma resposta, mesmo ETag, e o 304 vale", async () => {
+      const plain = await call(brunoId);
+      const withVersion = await GET(
+        new Request(`${URL_BASE}/${brunoId}?v=qualquer-coisa-23`),
+        { params: Promise.resolve({ seed: brunoId }) } as unknown as Parameters<
+          typeof GET
+        >[1],
+      );
+      expect(withVersion.status).toBe(200);
+      expect(withVersion.headers.get("ETag")).toBe(plain.headers.get("ETag"));
+      expect(await withVersion.text()).toBe(avatarSvgFromCombo(COMBO));
+
+      const conditional = await GET(
+        new Request(`${URL_BASE}/${brunoId}?v=outra`, {
+          headers: { "If-None-Match": plain.headers.get("ETag") ?? "" },
+        }),
+        { params: Promise.resolve({ seed: brunoId }) } as unknown as Parameters<
+          typeof GET
+        >[1],
+      );
+      expect(conditional.status).toBe(304);
+    });
+
     it("sem sessão o If-None-Match não vira 304: continua 401", async () => {
       const etag = (await call(brunoId)).headers.get("ETag") ?? "";
       mocks.getSession.mockResolvedValue(null);

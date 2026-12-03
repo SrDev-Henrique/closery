@@ -11,10 +11,15 @@ import { indexRegistry } from "../../scripts/visual/tweaksCore.mjs";
 // rotas reais do app e batem com as telas de scripts/visual/screens/*.mjs, e só aparece o que a Ana (admin) vê.
 
 /**
- * Os estados que só existem para o painel (vazio e cheio das telas de cadastro e da Conta): nenhuma tela de
- * scripts/visual/screens/*.mjs os usa.
+ * Os estados que só existem para o painel (vazio e cheio das telas de cadastro e da Conta, e os cinco da tela
+ * Configurar perfil): nenhuma tela de scripts/visual/screens/*.mjs os usa.
  */
 const TWEAKS_ONLY = [
+  "perfil:sem-avatar",
+  "perfil:criando",
+  "perfil:admin",
+  "perfil:equipe-com-avatares",
+  "perfil:completo",
   "destinos:vazio",
   "destinos:cheio",
   "setores:vazio",
@@ -79,6 +84,7 @@ describe("a forma do registro", () => {
       "equipe",
       "administracao",
       "conta",
+      "perfil",
       "publicas",
     ]);
   });
@@ -103,6 +109,24 @@ describe("a forma do registro", () => {
           expect(state.seed, state.seed).toMatch(/^[a-z0-9-]+:[a-z0-9-]+$/);
         }
       }
+    }
+  });
+
+  it("a pasta Configurar perfil oferece os cinco estados do primeiro acesso, todos na tela /perfil/configurar", () => {
+    const group = REGISTRY.find((entry) => entry.id === "perfil");
+    expect(group?.screens.map((screen) => screen.id)).toEqual([
+      "configurar-perfil",
+    ]);
+    const states = group?.screens.flatMap((screen) => screen.states) ?? [];
+    expect(states.map((state) => state.seed)).toEqual([
+      "perfil:sem-avatar",
+      "perfil:criando",
+      "perfil:admin",
+      "perfil:equipe-com-avatares",
+      "perfil:completo",
+    ]);
+    for (const state of states) {
+      expect(state.path, state.seed).toBe("/perfil/configurar");
     }
   });
 

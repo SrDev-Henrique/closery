@@ -315,6 +315,27 @@ describe("login e sessão", () => {
     expect(after?.user.profileCompletedAt).toEqual(done);
   });
 
+  it("getSession traz o avatar montado (avatarFace e avatarBg), nulo enquanto a pessoa não montou um", async () => {
+    const { token } = await insertInvite(db, { role: "admin" });
+    await signUpWithInvite(auth, token, newPerson("avatar@example.com"));
+    const { headers } = await auth.api.signInEmail({
+      body: { email: "avatar@example.com", password: PASSWORD },
+      returnHeaders: true,
+    });
+    const headersOf = () => new Headers({ cookie: sessionCookieOf(headers) });
+
+    const before = await auth.api.getSession({ headers: headersOf() });
+    expect(before?.user.avatarFace).toBeNull();
+    expect(before?.user.avatarBg).toBeNull();
+
+    await db
+      .update(user)
+      .set({ avatarFace: "11-03-08-02-20-00-00-06", avatarBg: "ffd5dc" });
+    const after = await auth.api.getSession({ headers: headersOf() });
+    expect(after?.user.avatarFace).toBe("11-03-08-02-20-00-00-06");
+    expect(after?.user.avatarBg).toBe("ffd5dc");
+  });
+
   it("sem cookie de sessão, getSession devolve null", async () => {
     expect(await auth.api.getSession({ headers: new Headers() })).toBeNull();
   });
@@ -460,15 +481,19 @@ describe("campos protegidos: input false vale também no updateUser", () => {
 
   it("o avatar não passa por updateUser: avatarFace e avatarBg no corpo não gravam nada", async () => {
     const { headers } = await signedInOperator();
-    await update(headers, {
-      name: "Outro Nome",
-      avatarFace: "11-03-08-02-20-00-00-06",
-      avatarBg: "ffd5dc",
-    }).catch(() => undefined);
+    const before = await row();
+    await expect(
+      update(headers, {
+        name: "Outro Nome",
+        avatarFace: "11-03-08-02-20-00-00-06",
+        avatarBg: "ffd5dc",
+      }),
+    ).rejects.toMatchObject(FIELD_NOT_ALLOWED);
 
     const after = await row();
     expect(after.avatarFace).toBeNull();
     expect(after.avatarBg).toBeNull();
+    expect(after.name).toBe(before.name);
   });
 
   it("cadastro com profileCompletedAt no corpo: 400 FIELD_NOT_ALLOWED e nenhum usuário criado", async () => {

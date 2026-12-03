@@ -1,5 +1,7 @@
 # Processo visual (PR B): 404 do `next dev`, ferramentas permanentes e guardas — Implementation Plan
 
+> **Aviso (2026-12-03):** o `avatarDataUri` e a rota `/api/avatar/v1/<semente>` citados abaixo foram trocados no PR de Configurar perfil: o avatar de toda pessoa vem da rota `/api/avatar/v2/<id>` (`avatarUrl(seed, version?)`, com `ETag`), `avatarDataUri` não existe mais e o `v1` saiu (`.context/architecture.md §10`, PA-D3; `.context/library-docs.md §19`). O texto abaixo é o do plano ou da spec na data dele.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** deixar pronto, uma vez, o que as cinco branches de tela seguintes (C a G) repetiriam à mão: o `next dev` volta a servir `/entrar`, `/convite/<token>`, `/redefinir-senha` e `/privacidade` sem mudar a produção; as ferramentas de verificação visual viram código do repositório (`scripts/visual/`); entram três guardas (nomes do protótipo, hidratação e `bg-muted`); e o processo vira a skill `handoff-visual`. Nenhuma tela muda de layout.

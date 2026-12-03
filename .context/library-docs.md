@@ -60,6 +60,20 @@
   sobre a árvore real; os caminhos são fixos da 16.4.6 (`next/dist/server/lib/router-utils/normalize-catchall-routes` e
   `next/dist/shared/lib/router/utils/app-paths`): se uma atualização do Next os mover, o import quebra com mensagem clara e
   a correção é atualizar o caminho.
+- **O grupo `(foco)`: telas sem o shell (Configurar perfil, 2026-12-03).** `src/app/(foco)/` é um grupo de rota irmão de `(app)`,
+  com layout próprio (o `PublicHeader` e um `<main>` rolável) e **sem** sidebar nem slot `@detalhe`: a primeira tela dele é `/perfil/configurar` (o primeiro
+  acesso, em que a pessoa monta o avatar). O espelho do `@detalhe` (§14) vale **só** para as páginas de `(app)`: página de `(foco)` não ganha
+  página nula. Ele tem de ser um grupo à parte, não uma página de `(app)`: o layout de `(app)` desenha o shell e o painel de Tweaks do app
+  visual (o gate dele só existe lá, `§22`). **Todo grupo de telas com sessão tem guarda:** `src/app/appPagesAuth.test.ts` varre `(app)` e
+  `(foco)` e reprova página que não chama `requireUser`/`requireAdmin` (direto ou num componente de `@/components`).
+- **O portão de perfil por completar (`requireUser`).** `requireUser()` redireciona quem tem o perfil por completar
+  (`Authz.profileCompleted === false`) para `/perfil/configurar`, de qualquer página que use o portão padrão. É UX, não permissão: a
+  sessão e o papel valem do mesmo jeito, e por isso `profileCompleted` é **opcional** no `Authz` (um `Authz` sem ele, como o dos testes
+  antigos, segue como perfil concluído). `requireUser({ allowIncompleteProfile: true })` é a saída, e a lista de quem pode usá-la é
+  **fechada** (`ALLOW_INCOMPLETE_PROFILE_FILES` em `appPagesAuth.test.ts`: o portão em si, a sidebar de `(app)`, `/bem-vindo`, a página
+  de Configurar perfil e a action que salva o perfil): uma página nova de `(app)` que copiasse a opção abriria o app inteiro a quem ainda
+  não fez o primeiro acesso. `requireAdmin()` chama o `requireUser()` padrão, então o administrador com o perfil por completar também
+  é levado à tela.
 
 ## 2. shadcn/ui (`base-nova`) + Base UI
 
@@ -304,7 +318,7 @@
 - **Códigos do WebAuthn (T14).** `signIn.passkey` e `addPasskey` devolvem o código cru do `@simplewebauthn/browser` quando a cerimônia falha no navegador; traduza com `passkeyErrorCode(code, "authenticate" | "register")` antes de `authFormError`. Não acrescente esses códigos ao `AUTH_ERROR_MESSAGES` (os testes da Tarefa 6 comparam as chaves por igualdade).
 - **Social (T9).** `disableImplicitSignUp: true`. Em `/entrar` use `requestSignUp: false` (sem conta: `?error=signup_disabled`); no convite use `requestSignUp: true` com o cookie já gravado. Facebook sem e-mail volta `email_not_found`. Apple só na Fase 6 (P6).
 - **Cookie do convite (T10).** `closery_invite`, `httpOnly`, `SameSite=Lax` (Strict não volta no callback OAuth), `Secure` em produção, `path=/`, 1 h; gravado por `armInvite`, nunca por página; apagado no `user.create.after` depois do cadastro (P16).
-- **Campos adicionais** (`role`, `sectorId`, `deactivatedAt`) com `input: false`: o valor enviado pelo cliente é descartado (ou dá 400); só o hook define `role` e `sectorId`.
+- **Campos adicionais** (`role`, `sectorId`, `deactivatedAt`, `profileCompletedAt`, `avatarFace`, `avatarBg`) com `input: false`: o valor enviado pelo cliente é descartado (ou dá 400); só o hook define `role` e `sectorId`, e só a action do perfil (`saveProfile`) grava o perfil e o avatar. Os três últimos entram na sessão (`AUTH_USER_ADDITIONAL_FIELDS`, `schemaGuard.test.ts`) para o `toAuthz` calcular `profileCompleted` e `avatarVersion` (o `?v=` do avatar, `§19`); o `getSession` do Better Auth não traz campo que não está na lista. **O `POST /api/auth/update-user` (o `updateUser` do Better Auth) ainda grava o `name` sem a regra de 1 a 40 caracteres do perfil (P153):** a interface nunca o chama, o nome do perfil passa pela `saveProfileAction` (Zod, NFC, espaços colapsados), e só quem monta a requisição à mão escreve um nome fora da regra; papel, setor, desativação, perfil e avatar ficam fora do `updateUser` (`input: false`).
 - **Sessão no servidor.** `getAuthz()` (`cache()` do React) dentro de `<Suspense>` (Cache Components); nunca em função `"use cache"`; Server Component não grava cookie: por isso `getAuthz` lê com `query: { disableRefresh: true }` (sem renovar; a checagem de expiração vem antes) e a única renovação é do `SessionKeepAlive` (cliente, no layout `(app)`): `authClient.getSession()` uma vez ao montar, e o `/api/auth/get-session` HTTP regrava banco e cookie juntos quando a sessão passa do `updateAge` (1 dia). Conferido em `better-auth/dist/api/routes/session.mjs`: expiração ~linhas 156-166, `disableRefresh` ~linhas 171-182 e 187, ramo `needsRefresh` → `updateSession` + `setSessionCookie` ~linhas 201-216.
 - **Passkey.** `addPasskey` exige sessão recente (`SESSION_NOT_FRESH`); `rpID` e origem derivam de `BETTER_AUTH_URL`; passkey de `localhost` não vale em produção e o domínio de preview da Vercel é outro. Login: `autoComplete="username webauthn"` + `signIn.passkey({ autoFill: true })` e o botão.
 - **Env.** `BETTER_AUTH_SECRET` (≥ 32 caracteres) e `BETTER_AUTH_URL` precisam existir também no build e na Vercel.
@@ -620,32 +634,54 @@
 ## 19. DiceBear (`@dicebear/core` 10.7.0 + `@dicebear/styles` 10.6.0) · visual novo
 
 - **Versões exatas, sem `^`** (`bun add ... --exact`). A 10.7.0 de `styles` não existe; a 11.0.0 (2026-11-25) é nova demais
-  para a regra das duas semanas. Trocar de versão exige rodar `src/lib/avatar.test.ts`: ele fixa o SHA-256 da saída de uma semente,
-  então uma versão que mude a arte ou os metadados falha alto (a saída é JS puro, sem data, locale ou sorteio, e vale igual no CI).
-- **API (conferida no `node_modules` em 2026-11-27):** `import { Avatar, Style } from "@dicebear/core"`,
+  para a regra das duas semanas. Trocar de versão exige rodar `src/lib/avatar.test.ts` e `src/lib/avatarRender.test.ts`: eles fixam o
+  SHA-256 da saída (a arte de uma semente e o avatar de uma combinação), então uma versão que mude a arte ou os metadados falha alto
+  (a saída é JS puro, sem data, locale ou sorteio, e vale igual no CI).
+- **API (conferida no `node_modules` em 2026-11-27 e, para as opções de variante, em 2026-12-03):**
+  `import { Avatar, Style } from "@dicebear/core"`,
   `import notionists from "@dicebear/styles/notionists.json" with { type: "json" }`, `new Style(notionists)` uma vez por módulo e
-  `new Avatar(style, { seed, backgroundColor: [...] }).toDataUri()` por semente.
-- **Só no servidor:** `src/lib/avatar.ts` tem `import "server-only"` e cache em `Map` por semente. Cada data URI tem de 12 a 38 KB (cerca
-  de 16 KB na mediana, medido com 40 sementes em 2026-11-27) e sai no HTML e no payload RSC (P92). A semente é
-  o **id do usuário** (o avatar não muda quando o nome muda); semente vazia lança erro (o DiceBear sozinho geraria um avatar).
-  Os componentes recebem o data URI pronto (`UserAvatar src=...`); nenhum client importa `@/lib/avatar`.
-- **Os dois itens acima valem para o resto do app** ("Só no servidor" e o data URI pronto); **a lista de Passagens é a exceção** e usa a
-  rota `/api/avatar/v1/<semente>` descrita abaixo (PF-D2: com 20 linhas o HTML ia a 846 KB com os data URIs, 230 KB sem eles).
-- **Sem rede:** nada de `api.dicebear.com`; o SVG nasce no processo do servidor.
-- **Rota de avatar (Passagens):** `GET /api/avatar/v1/<semente>` (`src/app/api/avatar/v1/[seed]/route.ts`) devolve o SVG cru
-  (`avatarSvg`). Fica em `/api`, que o `proxy.ts` não redireciona; autentica com `getAuthz()` como primeira instrução e responde
-  **401** (`Cache-Control: private, no-store`, sem `Location`) sem sessão ou com cookie inválido; `requireUser()` não serve porque
-  redireciona. Semente fora de `[A-Za-z0-9_-]{1,64}` é 400; semente que não é id de usuário existente nem uma de
-  `AVATAR_ART_SEEDS` é 404 (o cache de SVGs do processo não cresce com semente arbitrária). 200 com
-  `image/svg+xml; charset=utf-8` e `Cache-Control: private, max-age=31536000, immutable` (o `v1` do caminho muda se o estilo mudar).
-  `avatarUrl(seed)` (`src/lib/avatarUrl.ts`, sem `server-only`) monta o caminho; as sementes de arte são `vazio-lilac` (as listas de Passagens), `vazio-itens` e `vazio-turnos` (os vazios da passagem de turno, 2026-12-01); a lista de Passagens e os vazios dela usam a URL,
-  o resto do app segue com `avatarDataUri`. O guarda `routeHandlersAuth.test.ts` aceita `getAuthz()` + `return … 401` como
-  primeira instrução.
-- **Cores:** os 4 fundos (`AVATAR_BACKGROUNDS`) são dados da arte, a primeira exceção de cor crua do projeto (a segunda são os logos de marca de `providerLogos.ts`; `ui-tokens.md`);
-  o arquivo é `.ts`, fora do guarda `rawColors`.
+  `new Avatar(style, opções).toString()` (SVG cru) ou `.toDataUri()`.
+- **Dois jeitos de desenhar, dois módulos (Configurar perfil, 2026-12-03):**
+  - **O avatar da pessoa nasce de uma combinação de partes**, não de uma semente. `src/lib/avatarParts.ts` é o catálogo e as regras (as 8
+    partes e o fundo, a chave `faceKey` do rosto, `isValidCombo`, `randomCombo`, `startingCombo`, `blockedBackgrounds`);
+    `src/lib/avatarRender.ts` desenha a combinação (`avatarSvgFromCombo`, `avatarDataUriFromCombo`) com todas as partes escolhidas e
+    as probabilidades fixas, e **não tem `server-only`**: o servidor (a rota) e o editor (client) usam o mesmo código. As opções do
+    DiceBear 10 têm outro nome do que o protótipo usava: `eyebrows`, `mouth` e `clothes` (o protótipo: `brows`, `lips`, `body`); gesto e
+    ícone da roupa ficam sempre desligados; barba e óculos só entram com probabilidade 100 e a variante (0 = nenhum = probabilidade 0).
+    Cache `Map` de no máximo 600 SVGs por processo (o mais antigo sai primeiro).
+  - **A arte fixa dos vazios e o SVG de iniciais** ficam em `src/lib/avatar.ts` (`import "server-only"`): `avatarArtSvg(seed)` (as
+    sementes de `AVATAR_ART_SEEDS`, cache de 3 itens) e `initialsSvg(name)` (as iniciais, para quem ainda não montou o avatar).
+    `avatarDataUri` não existe mais: nenhuma tela recebe mais um data URI de 12 a 38 KB no HTML e no RSC (fecha o P92 e o P126).
+- **No client, só por `import()` dinâmico:** o editor de avatar carrega `@/lib/avatarRender` com `import("@/lib/avatarRender")` quando
+  o editor abre (`src/components/profile/useAvatarRenderer.ts`), para o JSON do estilo (grande) ir num pedaço à parte e **não** no
+  pacote inicial do app. Importar `avatarRender` no topo de um componente client coloca o estilo inteiro no bundle de toda tela.
+- **Sem rede:** nada de `api.dicebear.com`; o SVG nasce no processo (do servidor, ou do navegador no editor).
+- **Rota de avatar:** `GET /api/avatar/v2/<semente>` (`src/app/api/avatar/v2/[seed]/route.ts`) devolve o SVG cru. Fica em `/api`, que o
+  `proxy.ts` não redireciona; autentica com `getAuthz()` como primeira instrução e responde **401** (`Cache-Control: private,
+  no-store`, sem `Location`) sem sessão ou com cookie inválido; `requireUser()` não serve porque redireciona. Semente fora de
+  `[A-Za-z0-9_-]{1,64}` é 400; semente que não é id de usuário existente nem uma de `AVATAR_ART_SEEDS` é 404 (o cache de SVGs do
+  processo não cresce com semente arbitrária). Três respostas 200:
+  - **arte fixa** (`vazio-lilac`, `vazio-itens`, `vazio-turnos`): `Cache-Control: private, max-age=31536000, immutable` (o `v2` do
+    caminho muda se o estilo mudar);
+  - **pessoa com avatar montado**: o SVG da combinação (`comboFromStored` valida o que está no banco: valor fora do catálogo cai nas
+    iniciais, nunca num erro);
+  - **pessoa sem avatar**: o SVG de iniciais.
+  Os dois últimos saem com `Cache-Control: private, no-cache` e **`ETag`** (SHA-256 do SVG, 32 caracteres): o navegador guarda a
+  resposta, pergunta a cada uso e recebe **304** sem corpo quando nada mudou (`If-None-Match` aceita `*`, lista e `W/`).
+- **`avatarUrl(seed, version?)`** (`src/lib/avatarUrl.ts`, sem `server-only`) monta o caminho. `version` vira `?v=<versão>`, que a rota
+  ignora: serve só para trocar o `src` de quem já está na tela quando o avatar muda (sidebar, "Seu perfil" depois de salvar), porque com
+  a mesma URL o navegador não pede a imagem de novo até uma navegação completa (P156). `avatarVersionOf(nome, face, fundo)` calcula a
+  versão: `<face>-<fundo>` com avatar, `i-<iniciais>` sem; `Authz.avatarVersion` já a traz para o `UserAvatar` da sidebar. Todo o app
+  usa a URL (a lista de Passagens desde o PF-D2: com 20 linhas o HTML ia a 846 KB com os data URIs, 230 KB sem eles).
+  O guarda `routeHandlersAuth.test.ts` aceita `getAuthz()` + `return … 401` como primeira instrução.
+- **Cores:** os 4 fundos da arte dos vazios (`AVATAR_BACKGROUNDS`, em `avatar.ts`) e os 16 fundos que a pessoa escolhe (`AVATAR_BG_PALETTE`,
+  em `avatarParts.ts`) são dados da arte, a primeira exceção de cor crua do projeto (a segunda são os logos de marca de `providerLogos.ts`;
+  `ui-tokens.md`); os arquivos são `.ts`, fora do guarda `rawColors`.
 - **Licença:** código MIT; a arte `notionists` é CC0 1.0 (remix de Notionists, de Zoish). Nada a atribuir na interface.
-- **`<img>`:** data URI de SVG não passa pelo `next/image`; o `UserAvatar` usa `<img alt="">` com `biome-ignore
-  lint/performance/noImgElement` e o motivo.
+- **O catálogo usa 30 das 63 variantes de cabelo** do `notionists` (P157): ampliar é decisão de produto e muda o `faceKey`
+  (`avatar_face` guarda o número de cada parte; uma migração mexe nos dados de quem já escolheu).
+- **`<img>`:** SVG pela rota não passa pelo `next/image`; o `UserAvatar` usa `<img alt="">` com `biome-ignore
+  lint/performance/noImgElement` e o motivo. O editor de avatar mostra as prévias por data URI (`avatarDataUriFromCombo`).
 
 ## 20. Container queries do Tailwind 4 · visual novo
 
@@ -748,8 +784,8 @@ trocas, cópias, capturas e a lista de nomes) fica em `.git/sdd/`. O processo qu
 | `db.ts` (bun) | PGlite em disco com as migrações de `./drizzle`, servido na 54332; porta de pé com o banco visual: avisa e sai 0 | `bun run visual:db` |
 | `app.sh` | `bun run visual:app [dev]`: `env.sh`, âncora do relógio, `--require clock.cjs`, build e `next start` (ou `next dev`) na 3202 | `bun run visual:app` |
 | `env.sh` | exporta `DATABASE_URL` e `DATABASE_URL_POOLED` (54332), `DATABASE_POOL_MAX=1`, `BETTER_AUTH_URL` (3202) e o segredo; esvazia social e Sentry | `. scripts/visual/env.sh` |
-| `seed/index.ts` (bun) | `base` (`world.json`), `state <tela>:<estado> [--setor=<nome>]` (`state.json`), `reopen-invites`, `avatars` (`avatars.json`) | `bun run visual:seed …` |
-| `people.mjs` | cadastra as 4 pessoas pela API, com o cookie do convite; "já existe" conta como sucesso | `bun run visual:people` |
+| `seed/index.ts` (bun) | `base` (`world.json`), `state <tela>:<estado> [--setor=<nome>]` (`state.json`), `reopen-invites`, `profiles` (devolve o perfil concluído e o avatar do mundo às 4 pessoas), `avatars` (`avatars.json`, sem banco) | `bun run visual:seed …` |
+| `people.mjs` | cadastra as 4 pessoas pela API, com o cookie do convite; "já existe" conta como sucesso. O `visual:people` encadeia o `seed profiles` logo depois: quem acaba de se cadastrar nasce com o perfil por completar e, sem isso, a Ana seria levada a `/perfil/configurar` | `bun run visual:people` |
 | `tweaks-server.ts` (bun) | o processo local dos Tweaks na 3203: aplica o estado que o painel do app pede (`GET /manifest`, `POST /apply`; abaixo) | `bun run visual:tweaks` |
 | `proto.mjs` | cópias do protótipo: as trocas na ordem (erro pelo número da troca), os `default` do `data-props`, sobra de termo da lista = erro | `bun run visual:proto --config=<relativo a .git/sdd>` |
 | `capture.mjs` | captura avulsa do app ou de uma cópia | `node scripts/visual/capture.mjs app <caminho> <LxA> <dark\|light> <saída> [pessoa]` · `… proto <arquivo> <LxA> <saída>` |
@@ -818,7 +854,7 @@ aparece como SUMIU e NOVO): é a conferência de toda revisão por tarefa. Teste
 
 **Tweaks** (`bun run visual:tweaks`): o painel de estados do app visual. Um botão "Tweaks" no canto inferior direito do
 app abre um painel não modal com as telas em pastas (Início, Passagens, Passagem de turno, Solicitações, Dashboard,
-Cadastros, Equipe, Administração, Conta e as Públicas); escolher um estado aplica os dados dele no banco visual e leva o
+Cadastros, Equipe, Administração, Conta, Configurar perfil e as Públicas); escolher um estado aplica os dados dele no banco visual e leva o
 app ao caminho da tela, sem rodar `visual:seed state` à mão. Decisão: `architecture.md §10` (2026-12-03, "Tweaks");
 componentes: `ui-registry.md` (`VisualTweaks`, `VisualTweaksGate`).
 
@@ -863,10 +899,26 @@ componentes: `ui-registry.md` (`VisualTweaks`, `VisualTweaksGate`).
   literais:** `setores:vazio` desativa os 4 setores (a tela mostra "Nenhum setor ainda." e os 4 em "Inativos": as pessoas
   moram nos setores), `equipe:vazio` mantém as 4 pessoas do mundo e zera os convites pendentes e `administracao:vazio` é o
   primeiro acesso (setores, destinos e as 3 outras pessoas desativados, sem apagar nada); o vazio puro é a P150.
+- **Os 5 estados de Configurar perfil** (`seed/states/perfil.ts`; pasta "Configurar perfil" do painel, todos abrem
+  `/perfil/configurar`): `perfil:sem-avatar` (a Ana operadora do setor do estado, `profile_completed_at` nulo e sem avatar: o bloco
+  tracejado "Criar avatar" e a nota "Sem avatar, a equipe vê suas iniciais"), `perfil:criando` (**o mesmo banco** do anterior: o
+  rascunho do editor nasce no navegador, no clique em "Criar avatar", e nenhum estado de banco o antecipa), `perfil:admin` (a Ana
+  administradora, perfil por completar; só ela é reaberta, a equipe segue como no mundo base), `perfil:equipe-com-avatares` (Bruno,
+  Carla e Diego no rosto que o "Criar avatar" sugere, cada um com um fundo, para a aba Fundo mostrar três cores "EM USO" e o rascunho
+  da Ana abrir livre nesse rosto) e `perfil:completo` (não faz nada: o `resetVariable` já devolveu o perfil concluído; é o "volta ao
+  normal"). Nenhum deixa nada para o próximo. **O painel não aparece nessa tela** (P159): o `VisualTweaksGate` só monta no layout de `(app)` e a Configurar perfil mora no grupo `(foco)`, então, depois de aplicar um desses estados, a volta é pela linha de comando: `bun run visual:seed state perfil:completo`.
+- **O mundo visual tem perfil e avatar** (`seed/profiles.ts`, módulo puro). Cada pessoa do mundo (as 4 e as de fora que os `cheio`
+  criam) nasce com o perfil concluído (`PROFILE_COMPLETED_AT`) e uma **combinação única** sorteada com o gerador semeado
+  (`mulberry32` sobre `VISUAL_PROFILE_SEED`, `randomCombo` e `faceKey`), na mesma ordem sempre: o `personCombo(chave)` das 4 e o
+  `teamMemberCombo(índice)` dos de fora não dependem de quantas pessoas existem, e nenhuma combinação se repete. O `avatars.json` (que o
+  `visual:proto` lê) vem da mesma combinação (`visualPersonAvatarUri`), então o protótipo e o app mostram o mesmo rosto; a arte fixa
+  `vazio-*` não muda. Testes: `test/visual/profiles.test.ts` e `perfilStates.test.ts`.
 - **O que o `resetVariable` apaga agora.** O `seedState` zera a parte variável antes de cada estado, e o `resetVariable`
   também apaga o que não é do mundo base (todas as passkeys, os convites criados por alguém na tela, e as pessoas, turnos,
   itens, destinos e setores de fora de `VISUAL_*`) e recria por nome o que um `vazio` apagou (turno, item e destino recriados
-  ganham id novo; os setores e as quatro pessoas nunca saem). Efeito colateral: **passkey e convite criados à mão no app
+  ganham id novo; os setores e as quatro pessoas nunca saem). Ele também devolve às 4 pessoas o nome, o perfil concluído, a combinação
+  de avatar e, se o setor base ULD existe, o papel e o setor do mundo (`restoreVisualProfiles`, que zera os avatares antes de regravá-los
+  para o índice único não brigar no meio do caminho); ele só mexe nas 4 (as de fora o `resetVariable` apaga, como antes). Efeito colateral: **passkey e convite criados à mão no app
   visual somem no próximo estado aplicado** (P152). Aplicar `cheio`, `vazio`, `cheio` e um estado antigo deixa o banco igual
   ao de aplicar o antigo sozinho (`test/visual/cadastrosStates.test.ts`).
 - **Fora das capturas.** O botão e o painel levam `data-visual-tweaks`; o `HIDE_DEV_CSS` do `capture.mjs` (que o `audit.mjs`
@@ -874,7 +926,7 @@ componentes: `ui-registry.md` (`VisualTweaks`, `VisualTweaksGate`).
 - **O que o painel ainda não faz** (P151): só estados da Ana (para o colega, entre como Diego), a troca de pessoa, o convite
   válido e a página "Algo deu errado".
 - **Testes:** `test/visual/tweaksCore.test.ts`, `tweaksRegistry.test.ts`, `tweaksToken.test.ts`, `tweaksServer.test.ts`,
-  `cadastrosStates.test.ts` e `resetWorld.test.ts`; no app, `src/lib/visualTweaks.test.ts` e os de
+  `cadastrosStates.test.ts`, `resetWorld.test.ts`, `profiles.test.ts` e `perfilStates.test.ts`; no app, `src/lib/visualTweaks.test.ts` e os de
   `src/components/visual/`.
 
 ## 23. Motion (`motion` 14.14.0) · emenda do PR B

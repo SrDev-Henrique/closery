@@ -4,7 +4,7 @@
 // atualize PRIVACY_UPDATED_AT, num PR curto depois da aprovação da empresa.
 // Cada frase aqui só diz o que a configuração garante (runbook, passo B12).
 export const PRIVACY_DRAFT: boolean = true;
-export const PRIVACY_UPDATED_AT = "26 de novembro de 2026";
+export const PRIVACY_UPDATED_AT = "3 de dezembro de 2026";
 
 export type PrivacySection = {
   id: string;
@@ -22,6 +22,7 @@ export const PRIVACY_SECTIONS: readonly PrivacySection[] = [
     title: "O que guardamos",
     items: [
       "Seu nome e seu e-mail.",
+      "O avatar que você monta (a combinação das partes que escolher, como cabelo, olhos, roupa e fundo), guardado junto do seu nome.",
       "Como você entra: a senha (guardada de forma que ninguém consegue ler) e as passkeys que você cadastrar.",
       "As passagens de turno, as solicitações e os comentários que você escreve, cada um com o seu nome e o horário.",
       "O endereço de rede (IP) e o navegador de cada acesso, para manter a sessão segura e limitar tentativas em excesso.",

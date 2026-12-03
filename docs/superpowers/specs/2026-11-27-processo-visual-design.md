@@ -1,5 +1,7 @@
 # Processo visual: correção do 404 do `next dev`, ferramentas permanentes e guardas (PR B)
 
+> **Aviso (2026-12-03):** o `avatarDataUri` e a rota `/api/avatar/v1/<semente>` citados abaixo foram trocados no PR de Configurar perfil: o avatar de toda pessoa vem da rota `/api/avatar/v2/<id>` (`avatarUrl(seed, version?)`, com `ETag`), `avatarDataUri` não existe mais e o `v1` saiu (`.context/architecture.md §10`, PA-D3; `.context/library-docs.md §19`). O texto abaixo é o do plano ou da spec na data dele.
+
 - **Data:** 2026-11-27
 - **Branch:** `chore/processo-visual`, nascida de `ad49dc3` (a `main` com o PR #8, o visual novo do Início).
 - **Status:** escopo aceito pelo dono (decisão T3 do lote 0: "PR B de processo antes de Passagens"). Esta spec fixa o

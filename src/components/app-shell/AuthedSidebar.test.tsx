@@ -60,6 +60,25 @@ describe("AuthedSidebar", () => {
     expect(element.props.avatarSrc).toBe("/api/avatar/v2/u1");
   });
 
+  it("a URL do avatar leva a versão da sessão (?v=) e muda quando a combinação muda", async () => {
+    mocks.requireUser.mockResolvedValue(
+      authz({ avatarVersion: "11-03-08-02-20-00-00-06-ffd5dc" }),
+    );
+    const before = await AuthedSidebar();
+    expect(before.props.avatarSrc).toBe(
+      "/api/avatar/v2/u1?v=11-03-08-02-20-00-00-06-ffd5dc",
+    );
+
+    mocks.requireUser.mockResolvedValue(
+      authz({ avatarVersion: "11-03-08-02-20-00-00-06-c0aede" }),
+    );
+    const after = await AuthedSidebar();
+    expect(after.props.avatarSrc).not.toBe(before.props.avatarSrc);
+    expect(after.props.avatarSrc).toBe(
+      "/api/avatar/v2/u1?v=11-03-08-02-20-00-00-06-c0aede",
+    );
+  });
+
   it("admin: isAdmin true", async () => {
     mocks.requireUser.mockResolvedValue(
       authz({ role: "admin", sectorId: null }),

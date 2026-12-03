@@ -1,3 +1,4 @@
+import { avatarVersionOf } from "@/lib/avatarUrl";
 import { isRole, type Role } from "@/lib/roles";
 
 export type Authz = {
@@ -10,6 +11,10 @@ export type Authz = {
   // completo: o redirecionamento para a tela é UX (`requireUser`), não permissão, então um Authz montado
   // sem o campo (teste, script) segue valendo como completo.
   profileCompleted?: boolean;
+  // Identifica a imagem do avatar da pessoa (a combinação montada ou as iniciais): vai no `?v=` do
+  // `avatarUrl` de quem aparece na tela logo depois de uma edição (sidebar e "Seu perfil"). Ausente = a
+  // sessão não trouxe os campos do avatar; a URL fica sem versão.
+  avatarVersion?: string;
 };
 
 export type SessionUserLike = {
@@ -20,6 +25,8 @@ export type SessionUserLike = {
   sectorId?: unknown;
   deactivatedAt?: unknown;
   profileCompletedAt?: unknown;
+  avatarFace?: unknown;
+  avatarBg?: unknown;
 };
 
 // Fail-closed: qualquer dúvida sobre quem é a pessoa vira `null` (sem acesso).
@@ -37,11 +44,23 @@ export function toAuthz(
     user.profileCompletedAt === undefined
       ? {}
       : { profileCompleted: user.profileCompletedAt !== null };
+  // Idem: só com os dois campos do avatar na sessão (nulos = sem avatar, que também tem versão).
+  const avatar =
+    user.avatarFace === undefined || user.avatarBg === undefined
+      ? {}
+      : {
+          avatarVersion: avatarVersionOf(
+            user.name,
+            user.avatarFace,
+            user.avatarBg,
+          ),
+        };
   const base = {
     userId: user.id,
     name: user.name,
     email: user.email,
     ...profile,
+    ...avatar,
   };
 
   // O admin não tem setor (vê todos), mesmo que o banco guarde um.

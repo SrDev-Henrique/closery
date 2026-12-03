@@ -17,6 +17,7 @@ import { SECTOR_COLORS } from "@/features/sectors/colors";
 
 import { insertInvite } from "../../../../test/fixtures";
 import { TWEAKS_TEXTS, VISUAL_PEOPLE } from "../../vocabulary.mjs";
+import { PROFILE_COMPLETED_AT, storedOf, teamMemberCombo } from "../profiles";
 import { type SeedDb, userIdByEmail } from "../world";
 import type { StateContext, StateSeeder } from "./index";
 
@@ -155,8 +156,9 @@ export async function addItems(
 }
 
 /**
- * As primeiras `count` pessoas de fora do vocabulário, com id fixo (o avatar nasce do id: o mesmo em toda
- * aplicação). Um administrador a cada doze (sem setor, se `admins`; nunca um dos desativados); os operadores se repartem pelos setores
+ * As primeiras `count` pessoas de fora do vocabulário, com id fixo e o perfil concluído com a combinação de avatar do
+ * índice dela (`teamMemberCombo`: a mesma em toda aplicação e nunca igual à de outra pessoa, nem às quatro do mundo).
+ * Um administrador a cada doze (sem setor, se `admins`; nunca um dos desativados); os operadores se repartem pelos setores
  * dados; uma a cada seis desativada (há 1 a 60 dias).
  */
 export async function addPeople(
@@ -168,10 +170,14 @@ export async function addPeople(
   if (sectorIdList.length === 0) return;
   const rows = TWEAKS_TEXTS.people.slice(0, count).map((person, index) => {
     const asAdmin = admins && index % ADMIN_EVERY === ADMIN_EVERY / 2;
+    const { face, bg } = storedOf(teamMemberCombo(index));
     return {
       id: `visual-tweaks-pessoa-${pad(index + 1)}`,
       name: person.name,
       email: person.email,
+      avatarFace: face,
+      avatarBg: bg,
+      profileCompletedAt: PROFILE_COMPLETED_AT,
       role: asAdmin ? ("admin" as const) : ("operator" as const),
       sectorId: asAdmin
         ? null

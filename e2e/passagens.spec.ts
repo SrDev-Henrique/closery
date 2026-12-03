@@ -1023,7 +1023,7 @@ test("admin (390): a folha mostra 'Ver N' do servidor, fecha por Esc (foco volta
 
 // ------------------------------------------------------------------ rota de avatar e HTML enxuto
 
-test("rota de avatar: 401 sem sessão e sem Location, 200 com sessão e cache longo, 404 para semente desconhecida, 400 para formato inválido, 405 fora do GET", async ({
+test("rota de avatar: 401 sem sessão e sem Location, 200 com ETag e revalidação (304) para a pessoa, cache longo só para a arte, 404 para semente desconhecida, 400 para formato inválido, 405 fora do GET", async ({
   page,
   request,
 }) => {
@@ -1036,7 +1036,7 @@ test("rota de avatar: 401 sem sessão e sem Location, 200 com sessão e cache lo
     {} as Record<string, string>,
     { cookie: "better-auth.session_token=lixo" },
   ]) {
-    const response = await request.get(`/api/avatar/v1/${id}`, {
+    const response = await request.get(`/api/avatar/v2/${id}`, {
       maxRedirects: 0,
       headers,
     });
@@ -1046,26 +1046,41 @@ test("rota de avatar: 401 sem sessão e sem Location, 200 com sessão e cache lo
   }
 
   const session = page.context().request;
-  const ok = await session.get(`/api/avatar/v1/${id}`);
+  const ok = await session.get(`/api/avatar/v2/${id}`);
   expect(ok.status()).toBe(200);
   expect(ok.headers()["content-type"]).toBe("image/svg+xml; charset=utf-8");
-  expect(ok.headers()["cache-control"]).toBe(
+  // A pessoa muda o avatar quando edita o perfil: o navegador guarda, mas pergunta a cada uso (ETag).
+  expect(ok.headers()["cache-control"]).toBe("private, no-cache");
+  const etag = ok.headers().etag;
+  expect(etag, "ETag do avatar da pessoa").toMatch(/^"[0-9a-f]{32}"$/);
+  expect(await ok.text()).toContain("<svg");
+  const revalidated = await session.get(`/api/avatar/v2/${id}`, {
+    headers: { "if-none-match": etag ?? "" },
+  });
+  expect(revalidated.status()).toBe(304);
+  expect(await revalidated.text()).toBe("");
+  // O parâmetro ?v= só troca a URL (a rota o ignora): a mesma imagem, o mesmo ETag.
+  const versioned = await session.get(`/api/avatar/v2/${id}?v=qualquer`);
+  expect(versioned.status()).toBe(200);
+  expect(versioned.headers().etag).toBe(etag);
+  // A arte fixa dos vazios nunca muda para a mesma URL: cache longo.
+  const art = await session.get("/api/avatar/v2/vazio-lilac");
+  expect(art.status()).toBe(200);
+  expect(art.headers()["cache-control"]).toBe(
     "private, max-age=31536000, immutable",
   );
-  expect(await ok.text()).toContain("<svg");
-  expect((await session.get("/api/avatar/v1/vazio-lilac")).status()).toBe(200);
 
   expect(
-    (await session.get(`/api/avatar/v1/${unique()}-desconhecida`)).status(),
+    (await session.get(`/api/avatar/v2/${unique()}-desconhecida`)).status(),
   ).toBe(404);
-  expect((await session.get("/api/avatar/v1/a%20b")).status()).toBe(400);
-  expect((await session.get(`/api/avatar/v1/${"a".repeat(65)}`)).status()).toBe(
+  expect((await session.get("/api/avatar/v2/a%20b")).status()).toBe(400);
+  expect((await session.get(`/api/avatar/v2/${"a".repeat(65)}`)).status()).toBe(
     400,
   );
-  expect((await session.post(`/api/avatar/v1/${id}`)).status()).toBe(405);
+  expect((await session.post(`/api/avatar/v2/${id}`)).status()).toBe(405);
 });
 
-test("lista: os avatares das 20 linhas vêm da rota (um por pessoa), nenhum fica embutido na lista, e a segunda visita não os pede", async ({
+test("lista: os avatares das 20 linhas vêm da rota (um por pessoa), nenhum fica embutido na lista, e a segunda visita só os revalida (304)", async ({
   page,
 }) => {
   test.slow();
@@ -1122,29 +1137,37 @@ test("lista: os avatares das 20 linhas vêm da rota (um por pessoa), nenhum fica
   await page.goto(url);
   await expect(page.getByRole("heading", { name: "Passagens" })).toBeVisible();
   await page.waitForLoadState("networkidle");
-  const sources = await page
-    .locator('img[src^="/api/avatar/v1/"]')
-    .evaluateAll((images) => images.map((image) => image.getAttribute("src")));
+  // Só o <main>: a sidebar também mostra o avatar de quem está logado pela rota.
+  const listAvatars = page
+    .getByRole("main")
+    .locator('img[src^="/api/avatar/v2/"]');
+  const sources = await listAvatars.evaluateAll((images) =>
+    images.map((image) => image.getAttribute("src")),
+  );
   expect(new Set(sources).size, "uma URL por pessoa distinta").toBe(20);
-  const loaded = await page
-    .locator('img[src^="/api/avatar/v1/"]')
+  const loaded = await listAvatars
     .first()
     .evaluate((image) => (image as HTMLImageElement).naturalWidth);
   expect(loaded).toBeGreaterThan(0);
 
-  // Segunda visita: o cache `immutable` serve tudo (transferSize 0, nenhuma ida à rede).
+  // Segunda visita: o avatar de pessoa tem `no-cache` + ETag, então o navegador pergunta de novo e o
+  // servidor responde 304 sem corpo (nada de imagem refeita). Só a arte fixa dos vazios é `immutable`.
   await page.goto("/conta");
+  const statuses: number[] = [];
+  page.on("response", (response) => {
+    if (response.url().includes("/api/avatar/v2/")) {
+      statuses.push(response.status());
+    }
+  });
   await page.goto(url);
   await page.waitForLoadState("networkidle");
-  const transfers = await page.evaluate(() =>
-    performance
-      .getEntriesByType("resource")
-      .filter((entry) => entry.name.includes("/api/avatar/v1/"))
-      .map((entry) => (entry as PerformanceResourceTiming).transferSize),
-  );
-  expect(transfers.length).toBeGreaterThan(0);
+  expect(statuses.length).toBeGreaterThan(0);
   expect(
-    transfers.every((size) => size === 0),
-    "avatares do cache",
+    statuses.every((status) => status === 200 || status === 304),
+    "avatares: 200 ou 304",
   ).toBe(true);
+  expect(
+    statuses.filter((status) => status === 304).length,
+    "a maioria dos avatares é revalidada, não refeita",
+  ).toBeGreaterThan(statuses.length / 2);
 });

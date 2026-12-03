@@ -50,6 +50,12 @@ import {
   VISUAL_SECTORS,
   VISUAL_SHIFTS,
 } from "../vocabulary.mjs";
+import {
+  PROFILE_COMPLETED_AT,
+  personCombo,
+  storedOf,
+  VISUAL_PERSON_KEYS,
+} from "./profiles";
 
 export type SeedDb = Parameters<typeof insertSector>[0];
 export type PersonKey = keyof typeof VISUAL_PEOPLE;
@@ -354,6 +360,50 @@ async function restoreBaseCatalog(db: SeedDb): Promise<void> {
 }
 
 /**
+ * O perfil das quatro pessoas do mundo base de volta ao do vocabulário: nome, papel e setor (a Ana admin sem setor, os
+ * operadores no ULD) e o perfil concluído com a combinação de avatar de `personCombo` (única na equipe). Sem isto o
+ * app visual levaria todas a /perfil/configurar, e os estados `perfil:*` (que reabrem o perfil da Ana, trocam o papel
+ * dela ou dão a outras pessoas a mesma cara) deixariam rastro no estado seguinte. Só mexe nas quatro pessoas, pelo
+ * e-mail: nenhuma outra linha de `user` é tocada (as de fora já saíram no `removeExtras`).
+ *
+ * As combinações saem todas antes de voltar: o índice único olha cada UPDATE, e um estado pode ter deixado uma
+ * pessoa com a combinação que outra está prestes a receber. O papel e o setor só voltam se o ULD existe (um
+ * operador sem setor quebraria o CHECK do banco).
+ */
+export async function restoreVisualProfiles(db: SeedDb): Promise<void> {
+  const { base } = await splitSectors(db);
+  const home = base.find((entry) => entry.name === DEFAULT_SECTOR);
+  await db
+    .update(user)
+    .set({ avatarFace: null, avatarBg: null })
+    .where(
+      inArray(
+        user.email,
+        Object.values(VISUAL_PEOPLE).map((person) => person.email),
+      ),
+    );
+  for (const key of VISUAL_PERSON_KEYS) {
+    const person = VISUAL_PEOPLE[key];
+    const { face, bg } = storedOf(personCombo(key));
+    await db
+      .update(user)
+      .set({
+        name: person.name,
+        avatarFace: face,
+        avatarBg: bg,
+        profileCompletedAt: PROFILE_COMPLETED_AT,
+        ...(home
+          ? {
+              role: person.role,
+              sectorId: person.role === "admin" ? null : home.id,
+            }
+          : {}),
+      })
+      .where(eq(user.email, person.email));
+  }
+}
+
+/**
  * A parte variável, zerada antes de cada estado: passagens, solicitações e o histórico delas; tudo o que
  * não é do mundo base (passkeys, convites criados por alguém, pessoas fora de `VISUAL_PEOPLE`, setores,
  * turnos, itens e destinos de fora: o que os estados "cheio" das telas de cadastro acrescentam) e, de
@@ -361,7 +411,8 @@ async function restoreBaseCatalog(db: SeedDb): Promise<void> {
  * todos os turnos ativos e com o `createdAt` do mundo base (os estados o mexem para limitar os pares da
  * fonte e o próximo não pode herdar); todos os setores e itens ativos (`sem-itens` e `resumo-inativo`
  * da Passagem de turno os desligam); todas as pessoas ativas; todos os destinos ativos (`solicitacoes:varias` e `:poucas`
- * desativam o Box 7); os itens de volta a `control` em `unidade`; os convites pendentes cancelados (o primeiro acesso exige zero pendentes).
+ * desativam o Box 7); os itens de volta a `control` em `unidade`; os convites pendentes cancelados (o primeiro acesso exige zero pendentes);
+ * o perfil das quatro pessoas (nome, papel, setor, avatar único e perfil concluído: `restoreVisualProfiles`).
  * Os setores e as quatro pessoas do mundo base nunca saem (os ids deles ficam); um turno, item ou destino recriado ganha id novo.
  */
 export async function resetVariable(db: SeedDb): Promise<void> {
@@ -378,6 +429,7 @@ export async function resetVariable(db: SeedDb): Promise<void> {
   await db.update(sector).set({ active: true });
   await db.update(destination).set({ active: true });
   await db.update(user).set({ deactivatedAt: null });
+  await restoreVisualProfiles(db);
   await db.update(item).set({ kind: "control", unit: "unidade", active: true });
   await db
     .update(invite)

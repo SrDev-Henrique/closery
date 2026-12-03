@@ -26,8 +26,10 @@ import {
   seedSector,
   signUpAdmin,
   signUpOperator,
+  signUpWithInviteToken,
   test,
   unique,
+  uniqueEmail,
 } from "./helpers";
 
 // Guarda de alvos de toque (P12, ui-rules §1.4): no celular (390x844) todo
@@ -790,5 +792,50 @@ test("operador: a página da solicitação, o diálogo de cancelar, o preview ab
   ).toBeVisible();
   expect
     .soft(await smallTargets(page), "Apagar comentário? dentro do preview")
+    .toEqual([]);
+});
+
+test("primeiro acesso e Conta: o formulário de perfil, as abas e as grades do avatar têm alvos de toque de 44px", async ({
+  page,
+}) => {
+  test.slow();
+  const world = await seedSector(db);
+  const { token } = await insertInvite(db, {
+    role: "operator",
+    sectorId: world.sector.id,
+  });
+  await signUpWithInviteToken(page, token, {
+    name: "Gil Teste",
+    email: uniqueEmail(),
+  });
+  await page.getByRole("link", { name: "Agora não" }).click();
+  await expect(page).toHaveURL(/\/perfil\/configurar$/);
+
+  // Sem avatar: o convite para criar. Com o editor aberto: as abas das partes, a grade do rosto e a do fundo.
+  expect
+    .soft(await smallTargets(page), "/perfil/configurar sem avatar")
+    .toEqual([]);
+  await page.getByRole("button", { name: "Criar avatar" }).click();
+  await expect(page.getByRole("tab", { name: "Cabelo" })).toBeVisible();
+  expect
+    .soft(await smallTargets(page), "/perfil/configurar, aba do rosto")
+    .toEqual([]);
+  await page.getByRole("tab", { name: "Fundo" }).click();
+  expect
+    .soft(await smallTargets(page), "/perfil/configurar, aba Fundo")
+    .toEqual([]);
+
+  await page.getByRole("button", { name: /Entrar no Closery/ }).click();
+  await expect(page).toHaveURL(/\/$/);
+
+  // O "Editar perfil" da Conta é o mesmo formulário: com o avatar salvo, já abre o editor.
+  await page.goto("/conta");
+  await expect(
+    page.getByRole("region", { name: "Editar perfil" }).getByRole("tab", {
+      name: "Cabelo",
+    }),
+  ).toBeVisible();
+  expect
+    .soft(await smallTargets(page), "/conta com o editor aberto")
     .toEqual([]);
 });

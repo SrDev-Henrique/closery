@@ -34,6 +34,11 @@ export const AUTH_USER_ADDITIONAL_FIELDS = {
   // Nulo até a pessoa passar pela tela "Configurar perfil" (primeiro acesso). Só a action do
   // perfil grava; o cliente nunca envia (input: false).
   profileCompletedAt: { type: "date", required: false, input: false },
+  // A combinação do avatar (rosto + fundo) entra na sessão só para o app saber QUANDO a imagem mudou
+  // (`Authz.avatarVersion`, o `?v=` da URL do avatar): quem grava é a action do perfil, nunca o cliente
+  // (input: false).
+  avatarFace: { type: "string", required: false, input: false },
+  avatarBg: { type: "string", required: false, input: false },
 } satisfies Record<string, DBFieldAttribute>;
 
 // O que o portão do convite grava no usuário novo: papel e setor vêm sempre do

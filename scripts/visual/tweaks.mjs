@@ -30,6 +30,7 @@ const CORRECTION = "/passagens/{handover}?editar=1";
 const REQUESTS = "/solicitacoes?setor={setor}";
 const REQUEST_PAGE = "/solicitacoes/{request}";
 const DASHBOARD = "/dashboard?setor={setor}";
+const PROFILE_SETUP = "/perfil/configurar";
 const ANONYMOUS = "Abra numa janela anônima";
 
 /**
@@ -371,6 +372,45 @@ const GROUPS = [
           "Vazio (sem passkeys)",
           "Cheio (várias passkeys)",
         ),
+      },
+    ],
+  },
+  {
+    // O primeiro acesso: a Ana com o perfil por concluir (seed/states/perfil.ts). Como operadora ou como administradora
+    // ela vê a tela fora do app; só `completo` a devolve ao Início (a tela com o perfil concluído leva a `/`).
+    id: "perfil",
+    label: "Configurar perfil",
+    screens: [
+      {
+        id: "configurar-perfil",
+        label: "Configurar perfil",
+        states: [
+          {
+            seed: "perfil:sem-avatar",
+            label: "Operadora, sem avatar",
+            path: PROFILE_SETUP,
+          },
+          {
+            seed: "perfil:criando",
+            label: "Operadora, criando avatar (clique em Criar avatar)",
+            path: PROFILE_SETUP,
+          },
+          {
+            seed: "perfil:admin",
+            label: "Administradora, sem avatar",
+            path: PROFILE_SETUP,
+          },
+          {
+            seed: "perfil:equipe-com-avatares",
+            label: "Equipe com avatares (cores EM USO)",
+            path: PROFILE_SETUP,
+          },
+          {
+            seed: "perfil:completo",
+            label: "Perfil concluído (volta ao normal)",
+            path: PROFILE_SETUP,
+          },
+        ],
       },
     ],
   },

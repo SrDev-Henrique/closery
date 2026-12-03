@@ -23,6 +23,7 @@ import { GERAL_STATES } from "./geral";
 import { INICIO_STATES } from "./inicio";
 import { PASSAGEM_DE_TURNO_STATES } from "./passagem-de-turno";
 import { PASSAGENS_STATES } from "./passagens";
+import { PERFIL_STATES } from "./perfil";
 import { SOLICITACAO_DETALHE_STATES } from "./solicitacao-detalhe";
 import { SOLICITACOES_STATES } from "./solicitacoes";
 
@@ -77,6 +78,7 @@ export const STATES: Record<string, StateSeeder> = Object.freeze({
   ...prefixed("equipe", EQUIPE_STATES),
   ...prefixed("administracao", ADMINISTRACAO_STATES),
   ...prefixed("conta", CONTA_STATES),
+  ...prefixed("perfil", PERFIL_STATES),
 });
 
 /**
