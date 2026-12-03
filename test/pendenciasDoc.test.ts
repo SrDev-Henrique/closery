@@ -344,8 +344,8 @@ describe(".context/pendencias.md", () => {
     expect(p139?.section).toBe("1");
   });
 
-  it("Configurar perfil e avatar por partes (PR A): P92 e P126 resolvidas; P140, P143 e P144 com Atualização; P153 a P159 entraram", () => {
-    for (const id of ["P92", "P126"]) {
+  it("Configurar perfil e avatar por partes (PR A): P92, P126 e P159 resolvidas; P140, P143 e P144 com Atualização; P153 a P158, P160 e P161 abertas", () => {
+    for (const id of ["P92", "P126", "P159"]) {
       const entry = entries.get(id);
       expect(entry?.state, id).toBe("Resolvido");
       expect(entry?.section, id).toBe("5");
@@ -358,12 +358,16 @@ describe(".context/pendencias.md", () => {
       expect(entry?.section, id).toBe("1");
       expect(entry?.updates, id).toContain("2026-12-03");
     }
-    for (let number = 153; number <= 159; number++) {
+    // A P159 (o painel de Tweaks no grupo `(foco)`) foi resolvida na própria branch; a P160 e a P161 entraram
+    // na revisão do PR A.
+    for (const number of [153, 154, 155, 156, 157, 158, 160, 161]) {
       const id = `P${number}`;
       const entry = entries.get(id);
       expect(entry?.state, id).toBe("Aberto, não triado");
       expect(entry?.section, id).toBe("1");
       expect(index.get(id), `${id}: índice`).toBe("Aberto, não triado");
     }
+    // A P154 ganhou a nota do "Editar perfil" e segue aberta.
+    expect(entries.get("P154")?.updates).toContain("2026-12-03");
   });
 });

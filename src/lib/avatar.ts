@@ -59,9 +59,25 @@ function escapeXml(text: string): string {
     .replaceAll("'", "&apos;");
 }
 
+// O XML 1.0 não aceita os caracteres de controle C0 (só tab, quebra de linha e retorno de carro; a tabulação
+// vertical e o salto de página também ficam aqui, porque são espaço e o `initialsOf` os descarta), U+FFFE,
+// U+FFFF nem metade de par substituto. Um deles nas iniciais deixaria o SVG malformado e o navegador mostraria a
+// imagem quebrada. O nome vem de um campo de texto livre e o `escapeXml` não cobre isso.
+function isXmlSafe(char: string): boolean {
+  const code = char.codePointAt(0) ?? 0;
+  const whitespace = code >= 0x09 && code <= 0x0d;
+  const control = code < 0x20 && !whitespace;
+  const surrogate = code >= 0xd800 && code <= 0xdfff;
+  return !control && !surrogate && code !== 0xfffe && code !== 0xffff;
+}
+
+function stripXmlUnsafe(text: string): string {
+  return Array.from(text).filter(isXmlSafe).join("");
+}
+
 /** O SVG de iniciais (até duas letras) do nome; sem nome, um "?" para o tile nunca ficar vazio. */
 export function initialsSvg(name: string): string {
-  const letters = initialsOf(name) || "?";
+  const letters = initialsOf(stripXmlUnsafe(name)) || "?";
   const initials = escapeXml(letters);
   // O tamanho da letra acompanha a quantidade: uma ou duas letras cabem no tile de 100 por 100.
   const fontSize = Array.from(letters).length > 1 ? 40 : 48;

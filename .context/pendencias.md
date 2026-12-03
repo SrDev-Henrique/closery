@@ -20,7 +20,7 @@
 
 **Severidade:** 🔴 Crítico · 🟠 Alto · 🟡 Médio · ⚪ Baixo (o emoji do título é só severidade).
 
-**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P160.**
+**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P162.**
 
 ```markdown
 #### P999 — Título que nomeia o defeito, não a área 🟠
@@ -195,7 +195,9 @@
 | P156 | A imagem do avatar de outras pessoas fica velha até uma navegação completa depois que elas o trocam | ⚪ | Aberto, não triado |
 | P157 | O catálogo de cabelo usa 30 das 63 variantes do DiceBear notionists | ⚪ | Aberto, não triado |
 | P158 | A combinação de avatar de quem foi desativado continua reservada | ⚪ | Aberto, não triado |
-| P159 | O painel de Tweaks não monta no grupo `(foco)`: com o perfil da Ana por completar, o painel some | 🟡 | Aberto, não triado |
+| P159 | O painel de Tweaks não monta no grupo `(foco)`: com o perfil da Ana por completar, o painel some | 🟡 | Resolvido |
+| P160 | Trocar o nome pelo perfil reescreve a autoria histórica sem rastro | 🟡 | Aberto, não triado |
+| P161 | A rota do avatar custa duas consultas por imagem a cada navegação | ⚪ | Aberto, não triado |
 
 ---
 
@@ -1021,10 +1023,11 @@
 
 #### P154 — O cadastro por convite não limita o nome e o perfil o limita a 40 ⚪
 **Estado:** Aberto, não triado
-**Arquivos:** `src/components/auth/InviteSignup.tsx` (o campo de nome, sem `maxLength`) · `src/lib/auth/createAuth.ts` (`databaseHooks.user.create.before`, que só cuida de papel e setor) · `src/features/profile/schemas.ts` (`PROFILE_NAME_MAX_LENGTH = 40`; o comentário do arquivo fala em 60 para o cadastro, mas nada no código impõe esse limite) · `src/features/admin/names.ts` (`NAME_MAX_LENGTH = 60`, dos cadastros do admin)
-**Impacto:** quem se cadastra pelo convite com um nome de mais de 40 caracteres chega à tela "Configurar perfil" com o campo já fora do limite e precisa encurtá-lo para entrar (a tela mostra "O nome pode ter no máximo 40 caracteres." e mantém o resto do formulário). Um atrito pequeno no primeiro acesso (a regra de ouro), e dois limites diferentes para o mesmo campo (60 nos cadastros do admin, 40 no perfil, nenhum no convite). Quem é convidado já vem com o nome do convite quando o administrador o preenche.
+**Arquivos:** `src/components/auth/InviteSignup.tsx` (o campo de nome, sem `maxLength`) · `src/lib/auth/createAuth.ts` (`databaseHooks.user.create.before`, que só cuida de papel e setor) · `src/features/profile/schemas.ts` (`PROFILE_NAME_MAX_LENGTH = 40`; o comentário do arquivo fala em 60 para o cadastro, mas nada no código impõe esse limite) · `src/features/admin/names.ts` (`NAME_MAX_LENGTH = 60`, dos cadastros do admin) · `src/components/profile/ProfileSetup.tsx` (o mesmo `profileNameSchema` vale no modo `edit`)
+**Impacto:** quem se cadastra pelo convite com um nome de mais de 40 caracteres chega à tela "Configurar perfil" com o campo já fora do limite e precisa encurtá-lo para entrar (a tela mostra "O nome pode ter no máximo 40 caracteres." e mantém o resto do formulário). Um atrito pequeno no primeiro acesso (a regra de ouro), e dois limites diferentes para o mesmo campo (60 nos cadastros do admin, 40 no perfil, nenhum no convite). Quem é convidado já vem com o nome do convite quando o administrador o preenche. O mesmo limite de 40 contra 60 atrapalha o "Editar perfil" da Conta: quem tem um nome de 41 a 60 caracteres (o teto dos cadastros do admin) não consegue trocar só o avatar sem antes encurtar o nome.
 **Correção:** — (opção: pôr o mesmo limite e a mesma normalização no `InviteSignup` e no `databaseHooks.user.create.before` (de preferência com o `profileNameSchema`), ou subir o limite do perfil para 60 e unir os dois números)
 **Registrado em:** 2026-12-03
+**Atualização (2026-12-03):** na revisão do PR A (`feat/perfil-avatar`) entrou o efeito no "Editar perfil" da Conta: o nome de 41 a 60 caracteres também trava o salvar do avatar por lá, não só o primeiro acesso. Continua aberta; subir o limite do perfil para 60 resolveria os dois lados de uma vez.
 
 #### P155 — A corrida do avatar só é provada em sequência no SQL, não com duas conexões de verdade 🟡
 **Estado:** Aberto, não triado
@@ -1054,11 +1057,18 @@
 **Correção:** — (decisão do dono: soltar a combinação ao desativar (anular `avatar_face` e `avatar_bg`, e a equipe passa a ver as iniciais dele nas passagens antigas); ou trocar o índice por um parcial `where deactivated_at is null` e filtrar o `listTakenCombos`, com o cuidado de a reativação recusar se a combinação já foi tomada)
 **Registrado em:** 2026-12-03
 
-#### P159 — O painel de Tweaks não monta no grupo `(foco)`: com o perfil da Ana por completar, o painel some 🟡
+#### P160 — Trocar o nome pelo perfil reescreve a autoria histórica sem rastro 🟡
 **Estado:** Aberto, não triado
-**Arquivos:** `src/app/(foco)/layout.tsx` · `src/app/(app)/layout.tsx` (onde o `VisualTweaksGate` está montado) · `src/components/visual/VisualTweaksGate.tsx` · `scripts/visual/seed/states/perfil.ts` · `scripts/visual/tweaks.mjs`
-**Impacto:** só de ferramenta. O `VisualTweaksGate` (o painel de Tweaks do app visual) é montado só no layout de `(app)`, e a tela de Configurar perfil mora no grupo `(foco)`. Os estados `perfil:*` reabrem o perfil da Ana, então qualquer página de `(app)` a manda para `/perfil/configurar`, onde o painel não existe: depois de aplicar um estado de Configurar perfil o painel some e não há como aplicar outro (nem o `perfil:completo`) pelo painel. A saída é de linha de comando: `bun run visual:seed state perfil:completo` (ou `bun run visual:seed profiles`, que devolve o perfil concluído às 4 pessoas).
-**Correção:** — (opção: montar `<Suspense><VisualTweaksGate /></Suspense>` no layout de `(foco)`, como o de `(app)` faz; o portão só lê a sessão, não redireciona, então vale para quem tem o perfil por completar; o painel tem de seguir fora das capturas, `data-visual-tweaks`; depois, tirar do `library-docs.md §22` e do `ui-registry.md` (`FocusLayout`) a nota de que o painel não aparece nessa tela)
+**Arquivos:** `src/features/handovers/home.ts` · `src/features/handovers/summary.ts` · `src/features/requests/comments.ts` · `src/features/requests/lists.ts` (os nomes de autor, entregador, confirmador e comentarista vêm de um `JOIN` vivo com `user.name`) · `src/features/profile/saveProfile.ts` (grava o nome novo sem registro do antigo)
+**Impacto:** quem troca o nome no perfil (no primeiro acesso ou no "Editar perfil" da Conta) muda o `user.name`, e toda tela que mostra o nome de uma pessoa o lê por `JOIN` vivo: o entregador, o confirmador e o autor de uma correção nas passagens, quem abriu a solicitação e quem comentou. Uma passagem já confirmada passa a mostrar o nome novo, sem registro do nome antigo, do novo, de quem trocou nem de quando. Isso fere o princípio de que nada é sobrescrito em silêncio (`architecture.md` §3, D13): a passagem confirmada é registro operacional, e quem a ler daqui a meses vê a autoria com um nome que a pessoa só passou a usar depois. Os itens já guardam o nome na hora (`itemNameSnapshot`); a pessoa não. A troca é rara e é só da própria pessoa; não há escalonamento de privilégio.
+**Correção:** — (decisão do dono entre: aceitar, registrando o trade-off nas decisões do PA (`architecture.md` §10); registrar a troca (nome antigo, novo, quem, quando) como se faz na correção da passagem; ou travar o nome depois da primeira passagem confirmada, com a mudança só pelo administrador)
+**Registrado em:** 2026-12-03
+
+#### P161 — A rota do avatar custa duas consultas por imagem a cada navegação ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/app/api/avatar/v2/[seed]/route.ts` (`getAuthz` e `findUserAvatar`; `Cache-Control: private, no-cache`) · `src/lib/avatarUrl.ts`
+**Impacto:** com `private, no-cache` o navegador pergunta à rota a cada uso da imagem, e cada pergunta custa duas consultas ao banco (a sessão, em `getAuthz`, e a linha da pessoa, em `findUserAvatar`), mesmo quando a resposta é 304: uma lista com N pessoas gera 2N consultas por navegação. O `immutable` da rota antiga zerava isso (o navegador nem perguntava). Sem defeito hoje, com a equipe pequena e a lista paginada; vira custo se o Neon (CU-h) ou o tempo das listas pesarem.
+**Correção:** — (opção, se pesar: `max-age` curto com `stale-while-revalidate`, ciente da P156: o atraso para ver o avatar novo de outra pessoa sobe de "até a próxima navegação completa" para o `max-age`; quem troca o próprio avatar segue vendo na hora pelo `?v=`)
 **Registrado em:** 2026-12-03
 
 ## 2. Triado, plano pronto
@@ -1470,3 +1480,11 @@ medido e some no tema escuro (1,19:1 sobre o card).
 **Correção:** — (opção: usar a rota `/api/avatar/v1/<semente>` da P120 também no shell, com o cache `immutable`; decisão do dono, que em 2026-12-01 limitou a rota à lista de Passagens)
 **Registrado em:** 2026-12-01
 **Atualização (2026-12-03):** resolvida na branch `feat/perfil-avatar` (aguarda o merge do dono). O avatar de toda pessoa vem da rota `/api/avatar/v2/<id>` (`avatarUrl(seed, version?)`), com `ETag` e `Cache-Control: private, no-cache`: nenhuma tela embute mais o data URI de 12 a 38 KB no HTML nem no payload RSC, e `avatarDataUri` deixou de existir (a sidebar, a Conta, a Equipe, o Início, as Passagens e as Solicitações usam a URL). A rota ficou em `v2` porque o `v1` desenhava pela semente e as respostas dele estão em cache imutável nos navegadores (`architecture.md §10`, PA-D3). O que resta da troca de imagem (a de outra pessoa só muda numa navegação completa) está na P156.
+
+#### P159 — O painel de Tweaks não monta no grupo `(foco)`: com o perfil da Ana por completar, o painel some 🟡
+**Estado:** Resolvido
+**Arquivos:** `src/app/(foco)/layout.tsx` · `src/app/(app)/layout.tsx` (onde o `VisualTweaksGate` está montado) · `src/components/visual/VisualTweaksGate.tsx` · `scripts/visual/seed/states/perfil.ts` · `scripts/visual/tweaks.mjs`
+**Impacto:** só de ferramenta. O `VisualTweaksGate` (o painel de Tweaks do app visual) é montado só no layout de `(app)`, e a tela de Configurar perfil mora no grupo `(foco)`. Os estados `perfil:*` reabrem o perfil da Ana, então qualquer página de `(app)` a manda para `/perfil/configurar`, onde o painel não existe: depois de aplicar um estado de Configurar perfil o painel some e não há como aplicar outro (nem o `perfil:completo`) pelo painel. A saída é de linha de comando: `bun run visual:seed state perfil:completo` (ou `bun run visual:seed profiles`, que devolve o perfil concluído às 4 pessoas).
+**Correção:** — (opção: montar `<Suspense><VisualTweaksGate /></Suspense>` no layout de `(foco)`, como o de `(app)` faz; o portão só lê a sessão, não redireciona, então vale para quem tem o perfil por completar; o painel tem de seguir fora das capturas, `data-visual-tweaks`; depois, tirar do `library-docs.md §22` e do `ui-registry.md` (`FocusLayout`) a nota de que o painel não aparece nessa tela)
+**Registrado em:** 2026-12-03
+**Atualização (2026-12-03):** resolvida na branch `feat/perfil-avatar` (aguarda o merge do dono). O `(foco)/layout.tsx` monta `<Suspense fallback={null}><VisualTweaksGate /></Suspense>` depois do `<main>`, como o layout de `(app)`: o portão só lê a sessão (não redireciona) e devolve `null` fora do ambiente visual, então vale para quem tem o perfil por completar, e o painel segue fora das capturas (`data-visual-tweaks`). Depois de aplicar um estado `perfil:*` o painel continua na tela para aplicar outro, inclusive o `perfil:completo`; a volta pela linha de comando segue valendo. As notas de que o painel não aparece nessa tela saíram do `library-docs.md` (§22 e a nota do grupo `(foco)`) e do `ui-registry.md` (`FocusLayout`). Coberto por `src/app/(foco)/layout.test.tsx` (o portão dentro de `<Suspense>`, fora do `<main>` rolável).

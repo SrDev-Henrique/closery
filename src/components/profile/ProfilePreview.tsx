@@ -1,11 +1,12 @@
 import { cn } from "cn";
 
+import { Skeleton } from "@/components/ui/skeleton";
 import { SECTOR_COLOR_BG, type SectorColor } from "@/features/sectors/colors";
 import { initialsOf } from "@/lib/names";
 import type { Role } from "@/lib/roles";
 
 type ProfilePreviewProps = {
-  /** O nome em edição (o rascunho); vazio mostra "Seu nome" apagado. */
+  /** O nome em edição (o rascunho); vazio mostra "Seu nome" apagado (na tinta `muted-foreground`). */
   name: string;
   /** O nome que a pessoa tem hoje: as iniciais do tile saem dele enquanto o rascunho está vazio. */
   fallbackName: string;
@@ -56,9 +57,9 @@ export function ProfilePreview({
             className="block size-full rounded-[23px] bg-accent min-[980px]:rounded-[34px]"
           />
         ) : avatarLoading ? (
-          <span
+          <Skeleton
             aria-hidden="true"
-            className="block size-full animate-pulse rounded-[23px] bg-accent min-[980px]:rounded-[34px] motion-reduce:animate-none"
+            className="size-full rounded-[23px] min-[980px]:rounded-[34px]"
           />
         ) : (
           <span
@@ -74,7 +75,8 @@ export function ProfilePreview({
           <p
             className={cn(
               "font-heading text-[26px] leading-none font-black tracking-[-0.03em] [overflow-wrap:anywhere] min-[980px]:text-4xl",
-              trimmed === "" && "opacity-45",
+              // Apagado pela tinta do token, não por opacidade: 45% sobre o cartão dava 2,8:1 no claro (texto grande pede 3:1).
+              trimmed === "" && "text-muted-foreground",
             )}
           >
             {trimmed || "Seu nome"}
@@ -84,7 +86,7 @@ export function ProfilePreview({
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5 min-[980px]:justify-center">
-          <span className={CHIP_CLASS}>
+          <span data-slot="profile-role-chip" className={CHIP_CLASS}>
             {role === "admin" ? "ADMIN" : "OPERADOR"}
           </span>
           {sector ? (

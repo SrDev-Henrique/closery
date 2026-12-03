@@ -14,7 +14,9 @@ import { saveProfileSchema } from "./schemas";
 //
 // Primeiro acesso (era a primeira vez que o perfil foi concluído): termina em `redirect("/")`, fora de
 // qualquer try/catch (o redirect é uma exceção que o Next trata). Depois disso (edição na Conta):
-// devolve `ok` e o `runAction` já revalidou o grupo (app).
+// devolve `ok` e o `runAction` já revalidou o grupo (app). O mesmo `ok` chega à tela de primeiro acesso
+// quando o perfil já tinha sido concluído em outra aba: o cliente (`ProfileSetup`, modo `setup`) leva ao
+// Início com `router.replace("/")`, então esta função não precisa saber de que tela veio a chamada.
 export async function saveProfileAction(input: unknown): Promise<AdminResult> {
   const actor = await requireUser({ allowIncompleteProfile: true });
   const result = await runAction({

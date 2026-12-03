@@ -2,7 +2,7 @@
 
 import { cn } from "cn";
 import { Check, CircleAlert, Dices, Lock, Plus } from "lucide-react";
-import { type KeyboardEvent, useId, useRef, useState } from "react";
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -55,14 +55,37 @@ export function AvatarEditor({
   const [tab, setTab] = useState<AvatarTab>("hair");
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const createRef = useRef<HTMLButtonElement>(null);
+  // Criar e Remover trocam o convite pelas abas (e vice-versa): o botão apertado desmonta e o foco cairia
+  // no <body>. Quem apertou deixa aqui para onde o foco vai assim que a troca chega à tela.
+  const focusAfterSwap = useRef<"tab" | "create" | null>(null);
 
+  const empty = draft === null;
   const draftTaken = draft !== null && isTaken(draft, taken);
   const options = draft === null ? [] : avatarOptions(tab, draft, taken);
   const blockedCount = options.filter((option) => option.taken).length;
 
+  // Só a troca entre "sem avatar" e "com avatar" move o foco; escolher uma opção não passa por aqui.
+  useEffect(() => {
+    const target = focusAfterSwap.current;
+    focusAfterSwap.current = null;
+    if (target === "tab" && !empty) {
+      const index = AVATAR_TABS.findIndex(({ key }) => key === "hair");
+      tabRefs.current[index]?.focus();
+    } else if (target === "create" && empty) {
+      createRef.current?.focus();
+    }
+  }, [empty]);
+
   function create() {
     setTab("hair");
+    focusAfterSwap.current = "tab";
     onChange(startingCombo(Math.random, taken));
+  }
+
+  function remove() {
+    focusAfterSwap.current = "create";
+    onChange(null);
   }
 
   function moveTab(event: KeyboardEvent, index: number) {
@@ -93,7 +116,11 @@ export function AvatarEditor({
   }
 
   return (
-    <section aria-labelledby={titleId} className="flex min-w-0">
+    <section
+      aria-labelledby={titleId}
+      data-slot="avatar-editor"
+      className="flex min-w-0"
+    >
       <Card
         variant="panel"
         className="min-w-0 flex-1 gap-[18px] overflow-visible"
@@ -112,6 +139,7 @@ export function AvatarEditor({
               </span>
             ) : (
               <output
+                data-state={draftTaken ? "taken" : "available"}
                 className={cn(
                   "inline-flex h-[30px] items-center gap-[7px] rounded-full pr-[13px] pl-2.5 text-[13.5px] font-semibold whitespace-nowrap",
                   draftTaken
@@ -155,7 +183,7 @@ export function AvatarEditor({
                 variant="ghost"
                 size="pill-sm"
                 className="px-4 text-muted-foreground hover:text-foreground"
-                onClick={() => onChange(null)}
+                onClick={remove}
               >
                 Remover
               </Button>
@@ -165,12 +193,16 @@ export function AvatarEditor({
 
         {draft === null ? (
           <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3.5 rounded-[22px] border-[1.5px] border-dashed border-input p-5">
-            <p className="min-w-[260px] flex-1 text-[15px] leading-normal text-muted-foreground text-pretty max-md:min-w-0">
+            <p
+              data-slot="avatar-empty-hint"
+              className="min-w-[260px] flex-1 text-[15px] leading-normal text-muted-foreground text-pretty max-md:min-w-0"
+            >
               {teamHasAvatars
                 ? "Monte com cabelo, olhos, roupa e fundo. Pode repetir o rosto de alguém da equipe, desde que o fundo seja diferente."
                 : "Monte com cabelo, olhos, roupa e fundo. Quem vier depois pode repetir o rosto, mas não o fundo."}
             </p>
             <Button
+              ref={createRef}
               type="button"
               size="pill"
               className="pr-5 pl-4 text-[15px] max-md:w-full [&_svg:not([class*='size-'])]:size-[17px]"
@@ -200,6 +232,7 @@ export function AvatarEditor({
                     id={`${panelId}-tab-${key}`}
                     aria-selected={selected}
                     aria-controls={`${panelId}-panel`}
+                    data-attention={key === "bg" && draftTaken ? "" : undefined}
                     tabIndex={selected ? 0 : -1}
                     onClick={() => setTab(key)}
                     onKeyDown={(event) => moveTab(event, index)}
@@ -263,7 +296,10 @@ export function AvatarEditor({
                   >
                     <Tile option={option} tab={tab} renderer={renderer} />
                     {option.taken ? (
-                      <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-[20px] text-foreground">
+                      <span
+                        data-slot="avatar-tile-taken"
+                        className="absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-[20px] text-foreground"
+                      >
                         <span className="grid size-[30px] place-items-center rounded-full bg-background">
                           <Lock
                             aria-hidden="true"
@@ -310,7 +346,10 @@ export function AvatarEditor({
               </p>
             ) : null}
 
-            <p className="text-[13px] leading-normal text-muted-foreground">
+            <p
+              data-slot="avatar-hint"
+              className="text-[13px] leading-normal text-muted-foreground"
+            >
               {avatarHint(tab, blockedCount)}
             </p>
           </div>

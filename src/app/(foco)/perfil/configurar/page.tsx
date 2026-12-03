@@ -21,7 +21,10 @@ export default function Page() {
   return (
     <>
       <section className="mx-auto flex w-full max-w-[1080px] flex-col items-start gap-3.5 px-10 pt-5 pb-9 max-md:px-4 max-md:pt-2 max-md:pb-6">
-        <p className="inline-flex h-7 items-center rounded-full bg-card px-3 font-mono text-xs font-medium tracking-[0.06em]">
+        <p
+          data-slot="profile-setup-eyebrow"
+          className="inline-flex h-7 items-center rounded-full bg-card px-3 font-mono text-xs font-medium tracking-[0.06em]"
+        >
           PRIMEIRO ACESSO
         </p>
         <Suspense
@@ -34,7 +37,10 @@ export default function Page() {
         >
           <Greeting />
         </Suspense>
-        <p className="max-w-[620px] text-[17px] leading-normal text-muted-foreground text-pretty">
+        <p
+          data-slot="profile-setup-lead"
+          className="max-w-[620px] text-[17px] leading-normal text-muted-foreground text-pretty"
+        >
           Confira seus dados e, se quiser, monte um avatar. Ele aparece nas
           passagens, solicitações e comentários, para a equipe reconhecer você.
         </p>

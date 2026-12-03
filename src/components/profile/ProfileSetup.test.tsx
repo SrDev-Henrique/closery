@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Component, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { INTERNAL_ERROR_MESSAGE } from "@/features/admin/result";
@@ -15,12 +16,18 @@ import { ProfileSetup } from "./ProfileSetup";
 const mocks = vi.hoisted(() => ({
   saveProfileAction: vi.fn(),
   toastSuccess: vi.fn(),
+  replace: vi.fn(),
 }));
 
 vi.mock("@/features/profile/actions", () => ({
   saveProfileAction: mocks.saveProfileAction,
 }));
 vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess } }));
+// Só o `useRouter` é trocado: o `unstable_rethrow` é o de verdade (é ele que devolve o redirect ao Next).
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ replace: mocks.replace }),
+}));
 // O desenho do DiceBear (grande) fica fora do teste de comportamento: a imagem é só uma string.
 vi.mock("./useAvatarRenderer", () => ({
   useAvatarRenderer: () => ({
@@ -54,6 +61,30 @@ function operator(overrides: Partial<ProfileFormData> = {}): ProfileFormData {
   };
 }
 
+// O que o `redirect()` do Next lança: um erro com este `digest`, que o Next reconhece e trata no limite
+// de erro da raiz. Aqui o limite é o do teste, que guarda o que chegou a ele.
+function redirectError(): Error {
+  return Object.assign(new Error("NEXT_REDIRECT"), {
+    digest: "NEXT_REDIRECT;replace;/;307;",
+  });
+}
+
+class CatchRedirect extends Component<
+  { onCatch: (error: unknown) => void; children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: unknown) {
+    this.props.onCatch(error);
+  }
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
 beforeEach(() => {
   vi.resetAllMocks();
   mocks.saveProfileAction.mockResolvedValue({ ok: true });
@@ -61,56 +92,65 @@ beforeEach(() => {
 
 describe("ProfileSetup (primeiro acesso)", () => {
   it("o formulário nasce preenchido: nome atual, e-mail e papel só de leitura, sem avatar", () => {
-    render(<ProfileSetup data={operator()} />);
+    const { container } = render(<ProfileSetup data={operator()} />);
 
     expect(screen.getByLabelText("Nome")).toHaveValue("Carla Teste");
     // O e-mail aparece no campo de leitura e na prévia.
     expect(screen.getAllByText("carla@example.test")).toHaveLength(2);
-    expect(screen.getByText("Operador · ULD")).toBeInTheDocument();
+    // O papel traz o setor da pessoa, que vem do convite.
+    expect(
+      container.querySelector(
+        '[data-slot="readonly-field"][data-field="role"]',
+      ),
+    ).toHaveTextContent("ULD");
     // E-mail e papel não são campos: a pessoa não tem o que editar neles.
     expect(screen.queryByLabelText("E-mail")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Papel")).not.toBeInTheDocument();
-    expect(screen.getByText("OPCIONAL")).toBeInTheDocument();
+    // Sem avatar: o convite para criar, sem abas.
     expect(
-      screen.getByText(
-        "Sem avatar, a equipe vê suas iniciais. Dá para criar depois, em Conta.",
-      ),
+      screen.getByRole("button", { name: "Criar avatar" }),
     ).toBeInTheDocument();
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /Entrar no Closery/ }),
     ).toBeInTheDocument();
   });
 
   it("a nota dos campos de leitura depende do papel: operador, primeiro administrador e outro administrador", () => {
-    const { rerender } = render(<ProfileSetup data={operator()} />);
-    expect(
-      screen.getByText(
-        "O e-mail é o da sua conta, e o papel e o setor vêm do convite. Para mudar, fale com um administrador.",
-      ),
-    ).toBeInTheDocument();
+    const lockNotes: (string | null | undefined)[] = [];
+    const roleValues: (string | null | undefined)[] = [];
+    const { container, rerender } = render(<ProfileSetup data={operator()} />);
+    const read = () => {
+      lockNotes.push(
+        container.querySelector('[data-slot="profile-lock-note"]')?.textContent,
+      );
+      roleValues.push(
+        container.querySelector(
+          '[data-slot="readonly-field"][data-field="role"]',
+        )?.textContent,
+      );
+    };
+    read();
 
     rerender(
       <ProfileSetup
         data={operator({ role: "admin", sector: null, firstAdmin: true })}
       />,
     );
-    expect(screen.getByText("Administrador")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Você é o primeiro administrador. O e-mail muda pelo suporte, e o papel não muda.",
-      ),
-    ).toBeInTheDocument();
+    read();
 
     rerender(
       <ProfileSetup
         data={operator({ role: "admin", sector: null, firstAdmin: false })}
       />,
     );
-    expect(
-      screen.getByText(
-        "O e-mail é o da sua conta, e o papel vem do convite. Para mudar, fale com outro administrador.",
-      ),
-    ).toBeInTheDocument();
+    read();
+
+    // Três textos diferentes e nenhum vazio; o papel do operador difere do do administrador.
+    expect(lockNotes.every(Boolean)).toBe(true);
+    expect(new Set(lockNotes).size).toBe(3);
+    expect(roleValues[0]).not.toBe(roleValues[1]);
+    expect(roleValues[1]).toBe(roleValues[2]);
   });
 
   it("a prévia acompanha o nome digitado", async () => {
@@ -198,13 +238,16 @@ describe("ProfileSetup (primeiro acesso)", () => {
   it("com o avatar criado, entrega a combinação inteira", async () => {
     render(<ProfileSetup data={operator()} />);
 
+    const submit = screen.getByRole("button", { name: /Entrar no Closery/ });
+    const note = () =>
+      document.querySelector('[data-slot="profile-note"]')?.textContent ?? "";
+    const before = note();
     await userEvent.click(screen.getByRole("button", { name: "Criar avatar" }));
-    expect(
-      screen.getByText("Dá para mudar tudo isso depois, em Conta."),
-    ).toBeInTheDocument();
-    await userEvent.click(
-      screen.getByRole("button", { name: /Entrar no Closery/ }),
-    );
+    // A nota abaixo do botão acompanha a escolha (com avatar, a frase é outra) e descreve o botão.
+    expect(note()).not.toBe("");
+    expect(note()).not.toBe(before);
+    expect(submit).toHaveAccessibleDescription(note());
+    await userEvent.click(submit);
 
     await waitFor(() => {
       expect(mocks.saveProfileAction).toHaveBeenCalledWith({
@@ -227,6 +270,65 @@ describe("ProfileSetup (primeiro acesso)", () => {
     expect(mocks.toastSuccess).not.toHaveBeenCalled();
   });
 
+  it("perfil já concluído em outra aba: a action devolve ok sem redirecionar e a tela vai para o Início", async () => {
+    render(<ProfileSetup data={operator()} />);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /Entrar no Closery/ }),
+    );
+
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/"));
+    expect(mocks.replace).toHaveBeenCalledTimes(1);
+    expect(mocks.toastSuccess).not.toHaveBeenCalled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("a action que recusa não leva ao Início", async () => {
+    mocks.saveProfileAction.mockResolvedValueOnce({
+      ok: false,
+      code: "INTERNAL",
+      message: INTERNAL_ERROR_MESSAGE,
+    });
+    render(<ProfileSetup data={operator()} />);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: /Entrar no Closery/ }),
+    );
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+
+  it("o redirect do Next (primeiro acesso) segue para o limite do Next: nada de mensagem de erro no formulário", async () => {
+    const reported = vi.fn();
+    // O React registra no console o erro que o limite pegou; aqui ele é esperado.
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+    try {
+      mocks.saveProfileAction.mockRejectedValueOnce(redirectError());
+      render(
+        <CatchRedirect onCatch={reported}>
+          <ProfileSetup data={operator()} />
+        </CatchRedirect>,
+      );
+
+      await userEvent.click(
+        screen.getByRole("button", { name: /Entrar no Closery/ }),
+      );
+
+      await waitFor(() => expect(reported).toHaveBeenCalledTimes(1));
+      expect(reported.mock.calls[0]?.[0]).toMatchObject({
+        digest: "NEXT_REDIRECT;replace;/;307;",
+      });
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.queryByText(INTERNAL_ERROR_MESSAGE)).toBeNull();
+      expect(mocks.replace).not.toHaveBeenCalled();
+    } finally {
+      consoleError.mockRestore();
+    }
+  });
+
   it("corrida: o servidor recusa a combinação; a mensagem aparece, a cor fica em uso e o salvar seguinte nem chama o servidor", async () => {
     mocks.saveProfileAction.mockResolvedValueOnce({
       ok: false,
@@ -244,9 +346,7 @@ describe("ProfileSetup (primeiro acesso)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       AVATAR_RACE_MESSAGE,
     );
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Rosto em uso: troque o fundo",
-    );
+    expect(screen.getByRole("status")).toHaveAttribute("data-state", "taken");
     await userEvent.click(screen.getByRole("tab", { name: /Fundo/ }));
     expect(
       screen.getByRole("radio", {
@@ -291,9 +391,7 @@ describe("ProfileSetup (primeiro acesso)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       AVATAR_TAKEN_MESSAGE,
     );
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Rosto em uso: troque o fundo",
-    );
+    expect(screen.getByRole("status")).toHaveAttribute("data-state", "taken");
   });
 
   it("erro de campo do servidor (nome) cai no campo, com foco", async () => {
@@ -370,16 +468,25 @@ describe("ProfileSetup (primeiro acesso)", () => {
     ).not.toHaveAttribute("aria-disabled");
   });
 
-  it("com o avatar existente da equipe, o vazio avisa que o rosto pode se repetir", () => {
-    render(
+  it("com o avatar existente da equipe, o vazio muda a frase (quem vem depois pode repetir o rosto)", () => {
+    const { container, unmount } = render(<ProfileSetup data={operator()} />);
+    const alone = container.querySelector(
+      '[data-slot="avatar-empty-hint"]',
+    )?.textContent;
+    unmount();
+
+    const { container: withTeam } = render(
       <ProfileSetup
         data={operator({ taken: [{ face: faceKey(SUGGESTED), bg: "c0aede" }] })}
       />,
     );
+    const shared = withTeam.querySelector(
+      '[data-slot="avatar-empty-hint"]',
+    )?.textContent;
 
-    expect(
-      screen.getByText(/Pode repetir o rosto de alguém da equipe/),
-    ).toBeInTheDocument();
+    expect(alone).toBeTruthy();
+    expect(shared).toBeTruthy();
+    expect(shared).not.toBe(alone);
   });
 });
 
@@ -399,8 +506,9 @@ describe("ProfileSetup (edição na Conta)", () => {
     ).not.toBeInTheDocument();
     // O avatar salvo já abre em edição.
     expect(screen.getByRole("tablist")).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Combinação disponível",
+    expect(screen.getByRole("status")).toHaveAttribute(
+      "data-state",
+      "available",
     );
   });
 
@@ -424,6 +532,7 @@ describe("ProfileSetup (edição na Conta)", () => {
       expect(mocks.toastSuccess).toHaveBeenCalledWith("Perfil atualizado."),
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(mocks.replace).not.toHaveBeenCalled();
   });
 
   it("remover o avatar e salvar entrega avatar nulo", async () => {

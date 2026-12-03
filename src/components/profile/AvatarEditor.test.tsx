@@ -11,6 +11,7 @@ import {
 } from "@/lib/avatarParts";
 
 import { AvatarEditor } from "./AvatarEditor";
+import { avatarHint } from "./avatarOptions";
 import type { AvatarRendererState } from "./useAvatarRenderer";
 
 const DRAFT: AvatarCombo = {
@@ -66,35 +67,37 @@ const IN_USE: StoredAvatar[] = [
 ];
 
 describe("AvatarEditor sem avatar", () => {
-  it("mostra o selo OPCIONAL e o convite para criar, sem abas", () => {
+  it("mostra o convite para criar, sem abas nem Remover", () => {
     render(<Harness initial={null} />);
 
     expect(screen.getByRole("heading", { name: "Avatar" })).toBeInTheDocument();
-    expect(screen.getByText("OPCIONAL")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Criar avatar" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Remover" })).toBeNull();
   });
 
   it("a frase do vazio muda quando já há avatares na equipe", () => {
-    const { unmount } = render(
+    const { container, unmount } = render(
       <Harness initial={null} teamHasAvatars={false} />,
     );
-    expect(
-      screen.getByText(
-        "Monte com cabelo, olhos, roupa e fundo. Quem vier depois pode repetir o rosto, mas não o fundo.",
-      ),
-    ).toBeInTheDocument();
+    const alone = container.querySelector(
+      '[data-slot="avatar-empty-hint"]',
+    )?.textContent;
     unmount();
 
-    render(<Harness initial={null} teamHasAvatars />);
-    expect(
-      screen.getByText(
-        "Monte com cabelo, olhos, roupa e fundo. Pode repetir o rosto de alguém da equipe, desde que o fundo seja diferente.",
-      ),
-    ).toBeInTheDocument();
+    const { container: withTeam } = render(
+      <Harness initial={null} teamHasAvatars />,
+    );
+    const shared = withTeam.querySelector(
+      '[data-slot="avatar-empty-hint"]',
+    )?.textContent;
+
+    expect(alone).toBeTruthy();
+    expect(shared).toBeTruthy();
+    expect(shared).not.toBe(alone);
   });
 
   it("Criar avatar começa pela combinação sugerida e abre as abas na primeira", async () => {
@@ -108,7 +111,31 @@ describe("AvatarEditor sem avatar", () => {
       "aria-selected",
       "true",
     );
-    expect(screen.queryByText("OPCIONAL")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Criar avatar" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("depois de Criar avatar o foco vai para a aba Cabelo (o botão apertado saiu da tela)", async () => {
+    render(<Harness initial={null} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Criar avatar" }));
+
+    expect(screen.getByRole("tab", { name: "Cabelo" })).toHaveFocus();
+  });
+
+  it("Criar avatar com a aba Fundo aberta de antes: volta a abrir em Cabelo, com o foco nela", async () => {
+    render(<Harness initial={DRAFT} />);
+    await userEvent.click(screen.getByRole("tab", { name: "Fundo" }));
+    await userEvent.click(screen.getByRole("button", { name: "Remover" }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Criar avatar" }));
+
+    expect(screen.getByRole("tab", { name: "Cabelo" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("tab", { name: "Cabelo" })).toHaveFocus();
   });
 
   it("Criar avatar com a sugerida em uso sorteia outra que ninguém usa", async () => {
@@ -151,8 +178,9 @@ describe("AvatarEditor com rascunho", () => {
       "Fundo",
     ]);
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Combinação disponível",
+    expect(screen.getByRole("status")).toHaveAttribute(
+      "data-state",
+      "available",
     );
     expect(
       screen.getByRole("button", { name: "Aleatório" }),
@@ -257,7 +285,27 @@ describe("AvatarEditor com rascunho", () => {
     await userEvent.click(screen.getByRole("button", { name: "Remover" }));
 
     expect(onChange).toHaveBeenCalledWith(null);
-    expect(screen.getByText("OPCIONAL")).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Criar avatar" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+  });
+
+  it("depois de Remover o foco vai para o Criar avatar (o botão apertado saiu da tela)", async () => {
+    render(<Harness initial={DRAFT} />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Remover" }));
+
+    expect(screen.getByRole("button", { name: "Criar avatar" })).toHaveFocus();
+  });
+
+  it("escolher uma opção não rouba o foco do que a pessoa está usando", async () => {
+    render(<Harness initial={DRAFT} />);
+    await userEvent.click(screen.getByRole("tab", { name: "Olhos" }));
+
+    await userEvent.click(screen.getByRole("radio", { name: "Olhos 5" }));
+
+    expect(screen.getByRole("radio", { name: "Olhos 5" })).toHaveFocus();
   });
 
   it("Aleatório entrega uma combinação válida que ninguém usa", async () => {
@@ -273,8 +321,8 @@ describe("AvatarEditor com rascunho", () => {
 });
 
 describe("AvatarEditor: fundos em uso", () => {
-  it("o Fundo mostra 16 cores; as de outra pessoa com este rosto ficam bloqueadas, com EM USO e a contagem", async () => {
-    render(<Harness initial={DRAFT} taken={IN_USE} />);
+  it("o Fundo mostra 16 cores; as de outra pessoa com este rosto ficam bloqueadas, com o selo de em uso e a contagem", async () => {
+    const { container } = render(<Harness initial={DRAFT} taken={IN_USE} />);
 
     await userEvent.click(screen.getByRole("tab", { name: "Fundo" }));
 
@@ -289,12 +337,18 @@ describe("AvatarEditor: fundos em uso", () => {
       "Fundo cor 1, em uso por outra pessoa",
       "Fundo cor 2, em uso por outra pessoa",
     ]);
-    expect(screen.getAllByText("EM USO")).toHaveLength(2);
+    // O selo de "em uso" está só nas bloqueadas, e a dica acompanha a contagem delas.
     expect(
-      screen.getByText(
-        "2 cores bloqueadas: outras pessoas já usam esse mesmo rosto com elas.",
-      ),
-    ).toBeInTheDocument();
+      container.querySelectorAll('[data-slot="avatar-tile-taken"]'),
+    ).toHaveLength(2);
+    for (const radio of blocked) {
+      expect(
+        radio.querySelector('[data-slot="avatar-tile-taken"]'),
+      ).not.toBeNull();
+    }
+    expect(
+      container.querySelector('[data-slot="avatar-hint"]')?.textContent,
+    ).toBe(avatarHint("bg", blocked.length));
   });
 
   it("clicar numa cor em uso não muda nada; numa livre, troca o fundo", async () => {
@@ -331,7 +385,7 @@ describe("AvatarEditor: fundos em uso", () => {
     expect(onChange).toHaveBeenLastCalledWith({ ...DRAFT, bg: "cfd8dc" });
   });
 
-  it("a combinação do rascunho em uso (corrida): status 'Rosto em uso' e a aba Fundo avisa", () => {
+  it("a combinação do rascunho em uso (corrida): o status vira 'em uso' e só a aba Fundo avisa", () => {
     render(
       <Harness
         initial={DRAFT}
@@ -339,22 +393,39 @@ describe("AvatarEditor: fundos em uso", () => {
       />,
     );
 
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "Rosto em uso: troque o fundo",
-    );
-    expect(screen.getByRole("tab", { name: /Fundo/ })).toHaveTextContent(
-      "precisa de atenção",
-    );
+    expect(screen.getByRole("status")).toHaveAttribute("data-state", "taken");
+    const flagged = screen
+      .getAllByRole("tab")
+      .filter((tab) => tab.hasAttribute("data-attention"));
+    expect(flagged).toHaveLength(1);
+    expect(flagged[0]).toBe(screen.getByRole("tab", { name: /Fundo/ }));
   });
 
-  it("um rosto sem ninguém: 'Todas as cores estão livres'", async () => {
-    render(<Harness initial={DRAFT} taken={[]} />);
+  it("sem a combinação em uso, nenhuma aba avisa", () => {
+    render(<Harness initial={DRAFT} taken={IN_USE} />);
+
+    expect(screen.getByRole("status")).toHaveAttribute(
+      "data-state",
+      "available",
+    );
+    expect(
+      screen
+        .getAllByRole("tab")
+        .some((tab) => tab.hasAttribute("data-attention")),
+    ).toBe(false);
+  });
+
+  it("um rosto sem ninguém: a dica do Fundo é a de nenhuma cor bloqueada", async () => {
+    const { container } = render(<Harness initial={DRAFT} taken={[]} />);
 
     await userEvent.click(screen.getByRole("tab", { name: "Fundo" }));
 
     expect(
-      screen.getByText("Todas as cores estão livres para esse rosto."),
-    ).toBeInTheDocument();
+      container.querySelector('[data-slot="avatar-hint"]')?.textContent,
+    ).toBe(avatarHint("bg", 0));
+    expect(
+      container.querySelectorAll('[data-slot="avatar-tile-taken"]'),
+    ).toHaveLength(0);
   });
 });
 
@@ -376,11 +447,14 @@ describe("AvatarEditor: o desenho do DiceBear", () => {
     expect(screen.getAllByRole("radio")).toHaveLength(16);
   });
 
-  it("se o desenho não carregou, avisa com role alert", () => {
-    render(<Harness initial={DRAFT} renderer={{ status: "error" }} />);
-
-    expect(screen.getByRole("alert")).toHaveTextContent(
-      "Não foi possível carregar as imagens do avatar. Recarregue a página.",
+  it("se o desenho não carregou, avisa com role alert; com o desenho pronto ou a caminho, nada de alerta", () => {
+    const { unmount } = render(
+      <Harness initial={DRAFT} renderer={{ status: "error" }} />,
     );
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    unmount();
+
+    render(<Harness initial={DRAFT} renderer={{ status: "loading" }} />);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

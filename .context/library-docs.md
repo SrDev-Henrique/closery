@@ -63,8 +63,8 @@
 - **O grupo `(foco)`: telas sem o shell (Configurar perfil, 2026-12-03).** `src/app/(foco)/` é um grupo de rota irmão de `(app)`,
   com layout próprio (o `PublicHeader` e um `<main>` rolável) e **sem** sidebar nem slot `@detalhe`: a primeira tela dele é `/perfil/configurar` (o primeiro
   acesso, em que a pessoa monta o avatar). O espelho do `@detalhe` (§14) vale **só** para as páginas de `(app)`: página de `(foco)` não ganha
-  página nula. Ele tem de ser um grupo à parte, não uma página de `(app)`: o layout de `(app)` desenha o shell e o painel de Tweaks do app
-  visual (o gate dele só existe lá, `§22`). **Todo grupo de telas com sessão tem guarda:** `src/app/appPagesAuth.test.ts` varre `(app)` e
+  página nula. Ele tem de ser um grupo à parte, não uma página de `(app)`: o layout de `(app)` desenha o shell. O painel de Tweaks do app
+  visual (`§22`) é montado nos dois layouts, cada um com o seu `<Suspense>`. **Todo grupo de telas com sessão tem guarda:** `src/app/appPagesAuth.test.ts` varre `(app)` e
   `(foco)` e reprova página que não chama `requireUser`/`requireAdmin` (direto ou num componente de `@/components`).
 - **O portão de perfil por completar (`requireUser`).** `requireUser()` redireciona quem tem o perfil por completar
   (`Authz.profileCompleted === false`) para `/perfil/configurar`, de qualquer página que use o portão padrão. É UX, não permissão: a
@@ -906,7 +906,7 @@ componentes: `ui-registry.md` (`VisualTweaks`, `VisualTweaksGate`).
   administradora, perfil por completar; só ela é reaberta, a equipe segue como no mundo base), `perfil:equipe-com-avatares` (Bruno,
   Carla e Diego no rosto que o "Criar avatar" sugere, cada um com um fundo, para a aba Fundo mostrar três cores "EM USO" e o rascunho
   da Ana abrir livre nesse rosto) e `perfil:completo` (não faz nada: o `resetVariable` já devolveu o perfil concluído; é o "volta ao
-  normal"). Nenhum deixa nada para o próximo. **O painel não aparece nessa tela** (P159): o `VisualTweaksGate` só monta no layout de `(app)` e a Configurar perfil mora no grupo `(foco)`, então, depois de aplicar um desses estados, a volta é pela linha de comando: `bun run visual:seed state perfil:completo`.
+  normal"). Nenhum deixa nada para o próximo. **O painel aparece nessa tela também** (P159, resolvida): o `(foco)/layout.tsx` monta o `VisualTweaksGate` dentro de `<Suspense>`, como o de `(app)`, então, depois de aplicar um desses estados, o próprio painel aplica o seguinte (inclusive `perfil:completo`); a linha de comando segue valendo: `bun run visual:seed state perfil:completo`.
 - **O mundo visual tem perfil e avatar** (`seed/profiles.ts`, módulo puro). Cada pessoa do mundo (as 4 e as de fora que os `cheio`
   criam) nasce com o perfil concluído (`PROFILE_COMPLETED_AT`) e uma **combinação única** sorteada com o gerador semeado
   (`mulberry32` sobre `VISUAL_PROFILE_SEED`, `randomCombo` e `faceKey`), na mesma ordem sempre: o `personCombo(chave)` das 4 e o

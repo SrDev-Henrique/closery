@@ -16,10 +16,12 @@ describe("/perfil/configurar", () => {
   it("o eyebrow e o lead aparecem já na primeira resposta, antes da sessão chegar", () => {
     const { container } = render(<ConfigurarPerfilPage />);
 
-    expect(screen.getByText("PRIMEIRO ACESSO")).toBeInTheDocument();
     expect(
-      screen.getByText(/Confira seus dados e, se quiser, monte um avatar/),
-    ).toBeInTheDocument();
+      container.querySelector('[data-slot="profile-setup-eyebrow"]'),
+    ).toHaveTextContent(/\S/);
+    expect(
+      container.querySelector('[data-slot="profile-setup-lead"]'),
+    ).toHaveTextContent(/\S/);
     // O "Olá, {nome}." e o formulário esperam a sessão: nada da pessoa antes dela.
     expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
     expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();

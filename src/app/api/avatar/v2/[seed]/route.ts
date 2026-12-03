@@ -14,9 +14,17 @@ const NO_STORE = { "Cache-Control": "private, no-store" };
 
 const SVG_TYPE = "image/svg+xml; charset=utf-8";
 
+// O SVG é gerado aqui (iniciais do nome, arte fixa ou as partes), mas se alguém abrir a URL direto numa aba o
+// navegador o trata como documento. Esta política tira dele script, recurso externo e moldura: só o estilo
+// embutido que os desenhos usam fica de pé. `frame-ancestors` repete o da regra global do `next.config.ts`,
+// porque um `Content-Security-Policy` da resposta pode substituir o da configuração.
+const SVG_CSP =
+  "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'";
+
 // A arte fixa nunca muda para a mesma URL (o `v2` do caminho muda se ela mudar): cache longo e privado.
 const ART_HEADERS = {
   "Content-Type": SVG_TYPE,
+  "Content-Security-Policy": SVG_CSP,
   "Cache-Control": "private, max-age=31536000, immutable",
 };
 
@@ -90,6 +98,10 @@ export async function GET(
   }
   return new Response(svg, {
     status: 200,
-    headers: { ...headers, "Content-Type": SVG_TYPE },
+    headers: {
+      ...headers,
+      "Content-Type": SVG_TYPE,
+      "Content-Security-Policy": SVG_CSP,
+    },
   });
 }

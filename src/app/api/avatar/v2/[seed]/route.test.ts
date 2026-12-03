@@ -53,6 +53,10 @@ const SESSION_USER = {
   deactivatedAt: null,
 };
 
+// A política que acompanha todo SVG da rota: sem script, sem recurso externo, sem moldura.
+const SVG_CSP =
+  "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'";
+
 const COMBO: AvatarCombo = {
   hair: 11,
   eyes: 3,
@@ -120,6 +124,7 @@ describe("GET /api/avatar/v2/[seed]", () => {
         "image/svg+xml; charset=utf-8",
       );
       expect(response.headers.get("Cache-Control")).toBe("private, no-cache");
+      expect(response.headers.get("Content-Security-Policy")).toBe(SVG_CSP);
       expect(response.headers.get("ETag")).toMatch(/^"[0-9a-f]{32}"$/);
       const body = await response.text();
       expect(body).toBe(initialsSvg("Carla Teste"));
@@ -139,6 +144,18 @@ describe("GET /api/avatar/v2/[seed]", () => {
       expect(await before.text()).toContain(">DT</text>");
       expect(await after.text()).toContain(">ES</text>");
       expect(after.headers.get("ETag")).not.toBe(before.headers.get("ETag"));
+    });
+
+    it("nome com caractere de controle (inválido em XML) sai nas iniciais do resto do nome, sem quebrar o SVG", async () => {
+      const { id } = await insertUser(db, {
+        role: "admin",
+        sectorId: null,
+        name: "Hugo Teste",
+      });
+      const body = await (await call(id)).text();
+
+      expect(body).toBe(initialsSvg("Hugo Teste"));
+      expect(body).toContain(">HT</text>");
     });
 
     it("avatar guardado fora do catálogo cai nas iniciais em vez de quebrar a imagem", async () => {
@@ -164,6 +181,7 @@ describe("GET /api/avatar/v2/[seed]", () => {
         "image/svg+xml; charset=utf-8",
       );
       expect(response.headers.get("Cache-Control")).toBe("private, no-cache");
+      expect(response.headers.get("Content-Security-Policy")).toBe(SVG_CSP);
       const body = await response.text();
       expect(body).toBe(avatarSvgFromCombo(COMBO));
       expect(body).not.toContain("</text>");
@@ -215,6 +233,7 @@ describe("GET /api/avatar/v2/[seed]", () => {
       expect(second.status).toBe(304);
       expect(second.headers.get("ETag")).toBe(etag);
       expect(second.headers.get("Cache-Control")).toBe("private, no-cache");
+      expect(second.headers.get("Content-Security-Policy")).toBeNull();
       expect(await second.text()).toBe("");
     });
 
@@ -279,6 +298,7 @@ describe("GET /api/avatar/v2/[seed]", () => {
       expect(response.headers.get("Cache-Control")).toBe(
         "private, max-age=31536000, immutable",
       );
+      expect(response.headers.get("Content-Security-Policy")).toBe(SVG_CSP);
       expect(response.headers.get("ETag")).toBeNull();
       expect(await response.text()).toBe(avatarArtSvg(seed));
       expect(mocks.touched).not.toHaveBeenCalled();

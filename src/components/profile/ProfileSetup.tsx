@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, Lock } from "lucide-react";
-import { unstable_rethrow } from "next/navigation";
+import { unstable_rethrow, useRouter } from "next/navigation";
 import { type FormEvent, useId, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
@@ -47,9 +47,11 @@ const HELP_TEXT = "Como a equipe vai ver você nas passagens e solicitações.";
 // Salvar chama `saveProfileAction`, que no primeiro acesso termina em `redirect("/")`. No cliente isso
 // chega como um erro que o Next trata sozinho; por isso o `catch` o devolve (`unstable_rethrow`) em vez de
 // engolir, e a ação roda numa transição (um erro de uma transição assíncrona vai ao limite do Next, que
-// navega).
+// navega). Se o perfil já tinha sido concluído em outra aba, a action devolve `ok` sem redirecionar: no
+// modo `setup` isso leva ao Início pelo `router.replace`, em vez de deixar a pessoa numa tela sem saída.
 export function ProfileSetup({ data, mode = "setup" }: ProfileSetupProps) {
   const setup = mode === "setup";
+  const router = useRouter();
   const noteId = useId();
   const nameRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState(data.name);
@@ -84,7 +86,8 @@ export function ProfileSetup({ data, mode = "setup" }: ProfileSetupProps) {
       try {
         const result = await saveProfileAction({ name, avatar: sent });
         if (result.ok) {
-          if (!setup) toast.success("Perfil atualizado.");
+          if (setup) router.replace("/");
+          else toast.success("Perfil atualizado.");
           return;
         }
         const nameMessage = result.fieldErrors?.name;
@@ -150,8 +153,9 @@ export function ProfileSetup({ data, mode = "setup" }: ProfileSetupProps) {
           hint={nameError ? undefined : HELP_TEXT}
         />
         <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-x-3 gap-y-4 max-md:grid-cols-1">
-          <ReadOnlyField label="E-mail" value={data.email} />
+          <ReadOnlyField field="email" label="E-mail" value={data.email} />
           <ReadOnlyField
+            field="role"
             label="Papel"
             value={
               data.role === "admin"
@@ -160,7 +164,10 @@ export function ProfileSetup({ data, mode = "setup" }: ProfileSetupProps) {
             }
           />
         </div>
-        <p className="-mt-1.5 text-[13.5px] leading-normal text-muted-foreground text-pretty">
+        <p
+          data-slot="profile-lock-note"
+          className="-mt-1.5 text-[13.5px] leading-normal text-muted-foreground text-pretty"
+        >
           {lockNote(data)}
         </p>
       </Card>
@@ -205,6 +212,7 @@ export function ProfileSetup({ data, mode = "setup" }: ProfileSetupProps) {
           ) : null}
           <p
             id={noteId}
+            data-slot="profile-note"
             className="min-w-[260px] flex-1 text-[13.5px] leading-normal text-muted-foreground text-pretty max-md:min-w-0"
           >
             {note}
@@ -238,6 +246,7 @@ export function ProfileSetup({ data, mode = "setup" }: ProfileSetupProps) {
           ) : null}
           <p
             id={noteId}
+            data-slot="profile-note"
             className="min-w-[260px] flex-1 text-[13.5px] leading-normal text-muted-foreground text-pretty max-md:min-w-0"
           >
             {note}
@@ -262,9 +271,21 @@ function lockNote(data: ProfileFormData): string {
 // Campo que a pessoa vê mas não muda (e-mail, papel e setor): borda tracejada, cadeado e texto apagado.
 // Não é um `<input disabled>`: não entra na ordem de Tab nem promete edição; o leitor de tela lê rótulo
 // e valor em sequência. O valor longo vira reticências, com o texto inteiro no `title`.
-function ReadOnlyField({ label, value }: { label: string; value: string }) {
+function ReadOnlyField({
+  field,
+  label,
+  value,
+}: {
+  field: "email" | "role";
+  label: string;
+  value: string;
+}) {
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div
+      data-slot="readonly-field"
+      data-field={field}
+      className="flex min-w-0 flex-col gap-2"
+    >
       <span className="text-sm leading-[normal] font-semibold">{label}</span>
       <p
         title={value}

@@ -119,6 +119,54 @@ describe("initialsSvg (quem ainda não montou o avatar)", () => {
     expect(letters(initialsSvg("   "))).toBe("?");
   });
 
+  // O XML 1.0 não tem lugar para estes caracteres: com eles o SVG sai malformado e a imagem quebra.
+  function xmlInvalidChars(svg: string): string[] {
+    return Array.from(svg).filter((char) => {
+      const code = char.codePointAt(0) ?? 0;
+      const control = code < 0x20 && !(code >= 0x09 && code <= 0x0d);
+      return (
+        control ||
+        (code >= 0xd800 && code <= 0xdfff) ||
+        code === 0xfffe ||
+        code === 0xffff
+      );
+    });
+  }
+
+  it.each([
+    ["controle C0 no começo", "\u0001Ana"],
+    ["controle C0 no meio da palavra", "A\u0007na Teste"],
+    ["nulo", "\u0000Ana"],
+    ["U+FFFE", "￾Ana"],
+    ["U+FFFF", "￿Ana"],
+    ["metade de par substituto", "\uD800Ana"],
+  ])("%s: some do SVG e a inicial segue do resto do nome", (_caso, name) => {
+    const svg = initialsSvg(name);
+
+    expect(xmlInvalidChars(svg)).toEqual([]);
+    expect(letters(svg)).toMatch(/^A/);
+  });
+
+  it("o controle colado numa palavra não vira inicial nem muda as do resto do nome", () => {
+    expect(letters(initialsSvg("\u0001Ana \u0002Teste"))).toBe("AT");
+    expect(initialsSvg("\u0001Ana")).toBe(initialsSvg("Ana"));
+    expect(initialsSvg("\uD800Ana")).toBe(initialsSvg("Ana"));
+  });
+
+  it("nome só de caracteres inválidos cai no mesmo SVG do nome vazio", () => {
+    const empty = initialsSvg("");
+
+    expect(initialsSvg("\u0001\u0002\u0003")).toBe(empty);
+    expect(initialsSvg("\u0000 ￾ ￿")).toBe(empty);
+    expect(xmlInvalidChars(initialsSvg("\u0001"))).toEqual([]);
+  });
+
+  it("tab, quebra de linha e tabulação vertical são espaço e continuam separando as palavras", () => {
+    expect(letters(initialsSvg("Ana\tTeste"))).toBe("AT");
+    expect(letters(initialsSvg("Ana\nTeste"))).toBe("AT");
+    expect(letters(initialsSvg("Ana\u000BTeste"))).toBe("AT");
+  });
+
   it("escapa o que é marcação: nunca injeta tag pelo nome", () => {
     const svg = initialsSvg('& <b> "x"');
     expect(letters(svg)).toBe("&amp;&lt;");
