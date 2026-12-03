@@ -1,7 +1,7 @@
 "use client";
 
 import { catchError, type ErrorInfo } from "next/error";
-
+import { SectionTitle } from "@/components/dashboard/SectionTitle";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
@@ -12,8 +12,8 @@ export function DashboardBlockError(
   { retry }: ErrorInfo,
 ) {
   return (
-    <section aria-label={title} className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">{title}</h2>
+    <section aria-label={title} className="flex flex-col gap-4.5">
+      <SectionTitle title={title} />
       <Alert variant="destructive">
         <AlertDescription>
           Não foi possível carregar este bloco.

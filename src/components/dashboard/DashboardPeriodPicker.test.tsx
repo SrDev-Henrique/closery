@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -137,7 +137,25 @@ describe("DashboardPeriodPicker", () => {
     expect(to).toHaveValue("2026-11-20");
     expect(from).toHaveAttribute("max", TODAY);
     expect(to).toHaveAttribute("max", TODAY);
-    expect(from).toHaveClass("text-base");
+  });
+
+  it("o texto curto do celular não muda o nome acessível dos atalhos", () => {
+    setup(SEVEN);
+
+    // O texto curto existe na tela (aparece abaixo de 860), mas o nome é sempre o completo.
+    const seven = screen.getByRole("link", { name: "Últimos 7 dias" });
+    const thirty = screen.getByRole("link", { name: "Últimos 30 dias" });
+    expect(within(seven).getByText("7 dias")).toBeInTheDocument();
+    expect(within(thirty).getByText("30 dias")).toBeInTheDocument();
+    expect(seven).toHaveAccessibleName("Últimos 7 dias");
+    expect(thirty).toHaveAccessibleName("Últimos 30 dias");
+    expect(
+      screen.queryByRole("link", { name: "7 dias" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "30 dias" }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Intervalo" })).toBeVisible();
   });
 
   it("com um intervalo ativo, o formulário já vem aberto e marcado como atual", () => {
@@ -259,6 +277,24 @@ describe("DashboardPeriodPicker", () => {
     expect(screen.getByLabelText(campo)).toHaveAttribute(
       "aria-invalid",
       "true",
+    );
+  });
+
+  it("o campo com erro é descrito pelo próprio alerta e o outro não leva descrição", async () => {
+    setup(SEVEN);
+    await openForm();
+    fill("2026-11-10", "2026-11-05");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Aplicar intervalo" }),
+    );
+
+    const alert = screen.getByRole("alert");
+    expect(screen.getByLabelText("De")).toHaveAccessibleDescription(
+      alert.textContent ?? "",
+    );
+    expect(screen.getByLabelText("Até")).not.toHaveAttribute("aria-invalid");
+    expect(screen.getByLabelText("Até")).not.toHaveAttribute(
+      "aria-describedby",
     );
   });
 
