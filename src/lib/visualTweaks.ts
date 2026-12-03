@@ -22,12 +22,17 @@ type Env = Readonly<Record<string, string | undefined>>;
 
 export type VisualTweaksConfig = { url: string; token: string };
 
-// Só `postgres://…@127.0.0.1:54332`. A URL tem a senha: nada daqui a devolve nem a imprime.
+// Só `postgres://…@127.0.0.1:54332`, SEM query nem fragmento: o `pg-connection-string` deixa
+// `?host=…&port=…` vencer a autoridade da URL, então `…@127.0.0.1:54332/x?host=db.exemplo.com` falaria com
+// outro banco. Qualquer `?` ou `#` recusa (até o vazio). A URL tem a senha: nada daqui a devolve nem a imprime.
 function isVisualDatabaseUrl(connectionString: string | undefined): boolean {
   if (connectionString === undefined) return false;
+  if (/[?#]/.test(connectionString)) return false;
   try {
     const parsed = new URL(connectionString);
     return (
+      parsed.search === "" &&
+      parsed.hash === "" &&
       (parsed.protocol === "postgres:" || parsed.protocol === "postgresql:") &&
       parsed.hostname === VISUAL_DB_HOST &&
       parsed.port === VISUAL_DB_PORT

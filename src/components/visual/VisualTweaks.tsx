@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import type { HTMLMotionProps } from "motion/react";
 import * as m from "motion/react-m";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -50,7 +49,14 @@ type TweakGroup = {
 type Problem = { kind: "offline" } | { kind: "message"; text: string };
 
 const OFFLINE: Problem = { kind: "offline" };
+const OFFLINE_TEXT =
+  "O processo de tweaks não responde. Rode bun run visual:tweaks.";
 const MAX_MESSAGE = 160;
+
+// Prazo de cada pedido: um servidor travado não pode deixar o painel em "Aplicando…" para sempre. O apply
+// roda o seed numa transação (segundos); o manifesto é só leitura. Estourar o prazo é "não responde".
+const MANIFEST_TIMEOUT_MS = 15_000;
+const APPLY_TIMEOUT_MS = 60_000;
 
 const THEME_OPTIONS: readonly SegmentedOption[] = [
   { id: "light", name: "Tema claro", label: "Claro", icon: Sun },
@@ -119,6 +125,11 @@ function messageOf(body: unknown, fallback: string): Problem {
   return { kind: "message", text: (error ?? fallback).slice(0, MAX_MESSAGE) };
 }
 
+/** A mensagem curta do problema, em texto puro (o toast usa a mesma do alerta). */
+function problemText(problem: Problem): string {
+  return problem.kind === "offline" ? OFFLINE_TEXT : problem.text;
+}
+
 async function readJson(response: Response): Promise<unknown> {
   try {
     return await response.json();
@@ -165,7 +176,12 @@ async function requestManifest(
   signal: AbortSignal,
 ): Promise<ManifestResult> {
   try {
-    const response = await tweaksFetch(url, token, "/manifest", { signal });
+    const response = await tweaksFetch(url, token, "/manifest", {
+      signal: AbortSignal.any([
+        signal,
+        AbortSignal.timeout(MANIFEST_TIMEOUT_MS),
+      ]),
+    });
     const body = await readJson(response);
     if (!response.ok) {
       return {
@@ -194,6 +210,7 @@ async function requestApply(
   try {
     const response = await tweaksFetch(url, token, "/apply", {
       body: JSON.stringify({ seed }),
+      signal: AbortSignal.timeout(APPLY_TIMEOUT_MS),
     });
     const body = await readJson(response);
     const path = isRecord(body) ? body.path : undefined;
@@ -372,7 +389,6 @@ function Folder({
 // ----- O painel -----
 
 export function VisualTweaks({ url, token }: { url: string; token: string }) {
-  const router = useRouter();
   const reduce = usePrefersReducedMotion();
   const popup = popupMotion(reduce);
   const { theme, setTheme } = useTheme();
@@ -389,6 +405,12 @@ export function VisualTweaks({ url, token }: { url: string; token: string }) {
 
   useEffect(() => () => manifestRequest.current?.abort(), []);
 
+  // O alerta fica no topo do painel, que rola: o toast garante que o erro não passe despercebido.
+  function fail(next: Problem) {
+    setProblem(next);
+    toast.error(problemText(next));
+  }
+
   async function loadManifest() {
     manifestRequest.current?.abort();
     const controller = new AbortController();
@@ -398,7 +420,7 @@ export function VisualTweaks({ url, token }: { url: string; token: string }) {
     const result = await requestManifest(url, token, controller.signal);
     if (controller.signal.aborted) return;
     setLoading(false);
-    if (result.kind === "problem") setProblem(result.problem);
+    if (result.kind === "problem") fail(result.problem);
     else setGroups(result.groups);
   }
 
@@ -416,14 +438,16 @@ export function VisualTweaks({ url, token }: { url: string; token: string }) {
     applyingRef.current = false;
     setApplying(null);
     if (result.kind === "problem") {
-      setProblem(result.problem);
+      fail(result.problem);
       return;
     }
     setOpen(false);
-    // O mesmo endereço não navega: relê a tela com os dados novos.
+    // Navegação de DOCUMENTO, como o `page.goto` das ferramentas de captura: o estado novo sai do banco e
+    // o cliente não guarda nada do anterior (a navegação do Next reaproveitaria o estado de cliente, e a
+    // rota interceptada de uma solicitação abriria o Sheet em vez da página). No mesmo endereço, recarrega.
     const here = `${window.location.pathname}${window.location.search}`;
-    if (result.path === here) router.refresh();
-    else router.push(result.path);
+    if (result.path === here) window.location.reload();
+    else window.location.assign(result.path);
   }
 
   return (

@@ -7,7 +7,15 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from "vitest";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { VisualTweaks } from "@/components/visual/VisualTweaks";
 import { THEME_INIT_SCRIPT, THEME_STORAGE_KEY } from "@/lib/theme";
@@ -20,20 +28,18 @@ import {
 } from "../../../test/motion";
 
 const mocks = vi.hoisted(() => ({
-  push: vi.fn(),
-  refresh: vi.fn(),
+  assign: vi.fn(),
+  reload: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
 }));
 
-vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: mocks.push, refresh: mocks.refresh }),
-}));
 vi.mock("sonner", () => ({
   toast: { success: mocks.toastSuccess, error: mocks.toastError },
 }));
 
 const URL_BASE = "http://127.0.0.1:3203";
+const APP_ORIGIN = "http://localhost:3202";
 const TOKEN = "0123456789abcdef0123456789abcdef";
 const OFFLINE =
   "O processo de tweaks não responde. Rode bun run visual:tweaks.";
@@ -171,6 +177,19 @@ function stateButton(screenName: string, label: string): HTMLElement {
   );
 }
 
+// O jsdom não deixa trocar `location.assign` nem `location.reload`: o painel navega por documento,
+// então o teste põe um `location` falso e confere as chamadas.
+function stubLocation(pathname = "/", search = "") {
+  vi.stubGlobal("location", {
+    origin: APP_ORIGIN,
+    pathname,
+    search,
+    hash: "",
+    assign: mocks.assign,
+    reload: mocks.reload,
+  });
+}
+
 function boot(stored?: string) {
   localStorage.clear();
   if (stored) localStorage.setItem(THEME_STORAGE_KEY, stored);
@@ -181,13 +200,14 @@ let guard: ReturnType<typeof guardConsoleError>;
 
 beforeEach(() => {
   guard = guardConsoleError();
-  mocks.push.mockReset();
-  mocks.refresh.mockReset();
+  mocks.assign.mockReset();
+  mocks.reload.mockReset();
   mocks.toastSuccess.mockReset();
   mocks.toastError.mockReset();
   document.documentElement.className = "";
   document.documentElement.removeAttribute("style");
   boot();
+  stubLocation();
 });
 
 afterEach(() => {
@@ -316,8 +336,8 @@ describe("VisualTweaks — escolher um estado", () => {
 
     await userEvent.click(stateButton("Destinos", "Cheio"));
 
-    await waitFor(() => expect(mocks.push).toHaveBeenCalledTimes(1));
-    expect(mocks.push).toHaveBeenCalledWith("/admin/destinos");
+    await waitFor(() => expect(mocks.assign).toHaveBeenCalledTimes(1));
+    expect(mocks.assign).toHaveBeenCalledWith("/admin/destinos");
     const [call] = callsTo(fetchMock, "/apply");
     expect(call[1]?.method).toBe("POST");
     expect(JSON.parse(String(call[1]?.body))).toEqual({
@@ -343,24 +363,48 @@ describe("VisualTweaks — escolher um estado", () => {
     await userEvent.click(stateButton("Setores", "Cheio"));
 
     await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith("/passagens/ho-visual-1"),
+      expect(mocks.assign).toHaveBeenCalledWith("/passagens/ho-visual-1"),
     );
   });
 
-  it("o estado da tela em que a pessoa já está relê a tela (refresh) em vez de navegar", async () => {
-    window.history.pushState({}, "", "/admin/destinos");
+  it("o estado da tela em que a pessoa já está recarrega o documento (reload) em vez de navegar", async () => {
+    stubLocation("/admin/destinos");
     stubServer({ apply: { body: { ok: true, path: "/admin/destinos" } } });
-    try {
-      await openPanel();
-      await openFolder("Cadastros");
+    await openPanel();
+    await openFolder("Cadastros");
 
-      await userEvent.click(stateButton("Destinos", "Vazio"));
+    await userEvent.click(stateButton("Destinos", "Vazio"));
 
-      await waitFor(() => expect(mocks.refresh).toHaveBeenCalledTimes(1));
-      expect(mocks.push).not.toHaveBeenCalled();
-    } finally {
-      window.history.pushState({}, "", "/");
-    }
+    await waitFor(() => expect(mocks.reload).toHaveBeenCalledTimes(1));
+    expect(mocks.assign).not.toHaveBeenCalled();
+  });
+
+  it("o mesmo caminho com outra busca (?filtro) é outro endereço: navega, não recarrega", async () => {
+    stubLocation("/admin/destinos", "?pagina=2");
+    stubServer({ apply: { body: { ok: true, path: "/admin/destinos" } } });
+    await openPanel();
+    await openFolder("Cadastros");
+
+    await userEvent.click(stateButton("Destinos", "Vazio"));
+
+    await waitFor(() =>
+      expect(mocks.assign).toHaveBeenCalledWith("/admin/destinos"),
+    );
+    expect(mocks.reload).not.toHaveBeenCalled();
+  });
+
+  it("nunca usa a navegação do Next (a rota interceptada abriria o Sheet em vez da página)", async () => {
+    stubServer({
+      apply: { body: { ok: true, path: "/solicitacoes/rq-visual-1" } },
+    });
+    await openPanel();
+    await openFolder("Cadastros");
+
+    await userEvent.click(stateButton("Destinos", "Cheio"));
+
+    await waitFor(() =>
+      expect(mocks.assign).toHaveBeenCalledWith("/solicitacoes/rq-visual-1"),
+    );
   });
 
   it("enquanto aplica: o botão mostra 'Aplicando…' com aria-disabled e os outros ficam inertes", async () => {
@@ -392,12 +436,12 @@ describe("VisualTweaks — escolher um estado", () => {
     await userEvent.click(stateButton("Destinos", "Vazio"));
     await userEvent.click(stateButton("Setores", "Cheio"));
     expect(callsTo(fetchMock, "/apply")).toHaveLength(1);
-    expect(mocks.push).not.toHaveBeenCalled();
+    expect(mocks.assign).not.toHaveBeenCalled();
 
     await act(async () => {
       finish(reply({ body: { ok: true, path: "/admin/destinos" } }));
     });
-    await waitFor(() => expect(mocks.push).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mocks.assign).toHaveBeenCalledTimes(1));
   });
 
   it("dois cliques no mesmo instante aplicam uma vez só", async () => {
@@ -420,7 +464,7 @@ describe("VisualTweaks — escolher um estado", () => {
     await act(async () => {
       finish(reply({ body: { ok: true, path: "/admin/destinos" } }));
     });
-    await waitFor(() => expect(mocks.push).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mocks.assign).toHaveBeenCalledTimes(1));
   });
 
   it("erro do servidor: mostra a mensagem curta dele, não navega e deixa tentar de novo", async () => {
@@ -438,8 +482,9 @@ describe("VisualTweaks — escolher um estado", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Estado desconhecido.",
     );
-    expect(mocks.push).not.toHaveBeenCalled();
-    expect(mocks.refresh).not.toHaveBeenCalled();
+    expect(mocks.toastError).toHaveBeenCalledWith("Estado desconhecido.");
+    expect(mocks.assign).not.toHaveBeenCalled();
+    expect(mocks.reload).not.toHaveBeenCalled();
     // o painel segue aberto e o botão voltou ao rótulo e ao uso
     expect(getPanel()).toBeInTheDocument();
     const again = stateButton("Destinos", "Cheio");
@@ -461,7 +506,7 @@ describe("VisualTweaks — escolher um estado", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Token inválido.",
     );
-    expect(mocks.push).not.toHaveBeenCalled();
+    expect(mocks.assign).not.toHaveBeenCalled();
   });
 
   it("mensagem de erro enorme do servidor é cortada (nada de parede de texto)", async () => {
@@ -485,7 +530,8 @@ describe("VisualTweaks — escolher um estado", () => {
     await userEvent.click(stateButton("Destinos", "Cheio"));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(OFFLINE);
-    expect(mocks.push).not.toHaveBeenCalled();
+    expect(mocks.toastError).toHaveBeenCalledWith(OFFLINE);
+    expect(mocks.assign).not.toHaveBeenCalled();
     expect(callsTo(fetchMock, "/apply")).toHaveLength(1);
     expect(stateButton("Destinos", "Cheio")).not.toHaveAttribute(
       "aria-disabled",
@@ -502,13 +548,19 @@ describe("VisualTweaks — escolher um estado", () => {
     await userEvent.click(stateButton("Destinos", "Cheio"));
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
-    expect(mocks.push).not.toHaveBeenCalled();
+    expect(mocks.assign).not.toHaveBeenCalled();
   });
 
   it.each([
     ["sem caminho", { ok: true }],
     ["ok falso com 200", { ok: false, path: "/admin/destinos" }],
     ["caminho que não começa com barra", { ok: true, path: "admin" }],
+    [
+      "URL absoluta",
+      { ok: true, path: "https://outro.exemplo.com/admin/destinos" },
+    ],
+    ["caminho com barra invertida", { ok: true, path: "/\\outro.exemplo.com" }],
+    ["caminho com espaço", { ok: true, path: "/admin destinos" }],
     ["corpo que não é um objeto", "texto"],
   ])("resposta estranha (%s): alerta e nenhuma navegação", async (_name, body) => {
     stubServer({ apply: { body } });
@@ -518,7 +570,7 @@ describe("VisualTweaks — escolher um estado", () => {
     await userEvent.click(stateButton("Destinos", "Cheio"));
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
-    expect(mocks.push).not.toHaveBeenCalled();
+    expect(mocks.assign).not.toHaveBeenCalled();
   });
 });
 
@@ -528,6 +580,7 @@ describe("VisualTweaks — o manifesto com problema", () => {
     await openPanel();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(OFFLINE);
+    expect(mocks.toastError).toHaveBeenCalledWith(OFFLINE);
     expect(screen.queryByText("Cadastros")).toBeNull();
     expect(screen.queryByText("Carregando as telas…")).toBeNull();
   });
@@ -595,6 +648,116 @@ describe("VisualTweaks — o manifesto com problema", () => {
   });
 });
 
+// O servidor travado: o `fetch` só termina quando o sinal aborta, como o de verdade.
+function hangUntilAborted(init: RequestInit | undefined): Promise<Response> {
+  return new Promise<Response>((_resolve, reject) => {
+    const signal = init?.signal;
+    if (!signal) return;
+    const abort = () => reject(signal.reason);
+    if (signal.aborted) abort();
+    else signal.addEventListener("abort", abort);
+  });
+}
+
+// `AbortSignal.timeout(ms)` que estoura na hora quando `ms` é o prazo pedido (os outros nunca estouram).
+let timeoutSpy: MockInstance<typeof AbortSignal.timeout> | undefined;
+
+function expireTimeout(deadline: number) {
+  timeoutSpy = vi
+    .spyOn(AbortSignal, "timeout")
+    .mockImplementation((ms: number) => {
+      const controller = new AbortController();
+      if (ms === deadline) {
+        controller.abort(new DOMException("tempo esgotado", "TimeoutError"));
+      }
+      return controller.signal;
+    });
+}
+
+describe("VisualTweaks — o prazo dos pedidos", () => {
+  afterEach(() => {
+    timeoutSpy?.mockRestore();
+    timeoutSpy = undefined;
+  });
+
+  it("o manifesto leva um prazo de 15 s e o apply, de 60 s", async () => {
+    timeoutSpy = vi.spyOn(AbortSignal, "timeout");
+    const fetchMock = stubServer();
+    await openPanel();
+    await openFolder("Cadastros");
+
+    await userEvent.click(stateButton("Destinos", "Cheio"));
+
+    await waitFor(() => expect(mocks.assign).toHaveBeenCalledTimes(1));
+    expect(timeoutSpy).toHaveBeenCalledWith(15_000);
+    expect(timeoutSpy).toHaveBeenCalledWith(60_000);
+    for (const route of ["/manifest", "/apply"]) {
+      const [call] = callsTo(fetchMock, route);
+      expect(call[1]?.signal).toBeInstanceOf(AbortSignal);
+      expect(call[1]?.signal?.aborted).toBe(false);
+    }
+  });
+
+  it("apply que estoura o prazo vira 'não responde', libera os botões e não navega", async () => {
+    expireTimeout(60_000);
+    const fetchMock = stubServer();
+    fetchMock.mockImplementation(async (input, init) => {
+      if (String(input) === `${URL_BASE}/manifest`) {
+        return reply({ body: MANIFEST });
+      }
+      return hangUntilAborted(init);
+    });
+    await openPanel();
+    await openFolder("Cadastros");
+
+    await userEvent.click(stateButton("Destinos", "Cheio"));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(OFFLINE);
+    expect(mocks.toastError).toHaveBeenCalledWith(OFFLINE);
+    expect(mocks.assign).not.toHaveBeenCalled();
+    expect(mocks.reload).not.toHaveBeenCalled();
+    // nada ficou preso em "Aplicando…" e dá para tentar de novo
+    expect(
+      screen.queryByRole("button", { name: "Aplicando…" }),
+    ).not.toBeInTheDocument();
+    expect(stateButton("Destinos", "Cheio")).not.toHaveAttribute(
+      "aria-disabled",
+    );
+  });
+
+  it("manifesto que estoura o prazo vira 'não responde' e some o 'Carregando'", async () => {
+    expireTimeout(15_000);
+    const fetchMock = stubServer();
+    fetchMock.mockImplementation(async (_input, init) =>
+      hangUntilAborted(init),
+    );
+    await openPanel();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(OFFLINE);
+    expect(mocks.toastError).toHaveBeenCalledWith(OFFLINE);
+    expect(screen.queryByText("Carregando as telas…")).toBeNull();
+  });
+
+  it("abrir de novo antes do manifesto chegar cancela o pedido anterior sem mostrar erro", async () => {
+    const fetchMock = stubServer();
+    fetchMock.mockImplementation(async (_input, init) =>
+      hangUntilAborted(init),
+    );
+    await openPanel();
+    const [first] = callsTo(fetchMock, "/manifest");
+
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(queryPanel()).toBeNull());
+    fetchMock.mockImplementation(async () => reply({ body: MANIFEST }));
+    await userEvent.click(getTrigger());
+
+    expect(await screen.findByText("Cadastros")).toBeInTheDocument();
+    expect(first[1]?.signal?.aborted).toBe(true);
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(mocks.toastError).not.toHaveBeenCalled();
+  });
+});
+
 describe("VisualTweaks — as telas sem sessão (Públicas)", () => {
   async function openPublicas() {
     await openPanel();
@@ -630,7 +793,7 @@ describe("VisualTweaks — as telas sem sessão (Públicas)", () => {
 
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1));
     expect(writeText).toHaveBeenCalledWith(
-      `${window.location.origin}/redefinir-senha#token=visual-token`,
+      `${APP_ORIGIN}/redefinir-senha#token=visual-token`,
     );
     await waitFor(() =>
       expect(mocks.toastSuccess).toHaveBeenCalledWith("Endereço copiado."),

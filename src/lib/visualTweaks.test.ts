@@ -115,6 +115,23 @@ describe("visualTweaksConfig — o ambiente do app visual e a sessão da Ana", (
     ["protocolo errado", "mysql://postgres:postgres@127.0.0.1:54332/postgres"],
     ["texto que não é URL", "isto não é uma url"],
     ["vazia", ""],
+    [
+      "query que troca o host e a porta (o pg deixa a query vencer a autoridade)",
+      "postgres://postgres:postgres@127.0.0.1:54332/postgres?host=db.exemplo.com&port=5432",
+    ],
+    [
+      "query que troca só a porta",
+      "postgres://postgres:postgres@127.0.0.1:54332/postgres?port=5432",
+    ],
+    [
+      "query de outra opção (até ela recusa)",
+      "postgres://postgres:postgres@127.0.0.1:54332/postgres?sslmode=disable",
+    ],
+    ["query vazia", "postgres://postgres:postgres@127.0.0.1:54332/postgres?"],
+    [
+      "fragmento",
+      "postgres://postgres:postgres@127.0.0.1:54332/postgres#fragmento",
+    ],
   ])("DATABASE_URL que não é o banco visual (%s): nada", (_name, value) => {
     expect(
       visualTweaksConfig(
@@ -148,6 +165,15 @@ describe("visualTweaksConfig — o ambiente do app visual e a sessão da Ana", (
           DATABASE_URL: "postgres://u:s@db.exemplo.com/app",
           DATABASE_URL_POOLED: VISUAL_DB,
         }),
+        VISUAL_TWEAKS_EMAIL,
+      ),
+    ).toBeNull();
+  });
+
+  it("a query na conexão que o app de fato usa (a _POOLED) também recusa, com a DATABASE_URL limpa", () => {
+    expect(
+      visualTweaksConfig(
+        visualEnv({ DATABASE_URL_POOLED: `${VISUAL_DB}?host=db.exemplo.com` }),
         VISUAL_TWEAKS_EMAIL,
       ),
     ).toBeNull();
