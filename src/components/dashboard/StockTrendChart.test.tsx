@@ -1,14 +1,37 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { StockPoint } from "@/features/dashboard/types";
-import { StockTrendChart } from "./StockTrendChart";
+import { StockTrendChart, type StockTrendChartProps } from "./StockTrendChart";
 
 const POINTS: StockPoint[] = [
   { date: "2026-11-18", quantity: 40 },
   { date: "2026-11-19", quantity: null },
   { date: "2026-11-20", quantity: 1234 },
 ];
+
+const LAST = {
+  quantity: 1234,
+  unit: "rolos",
+  operationalDate: "2026-11-20",
+  shiftName: "Tarde",
+  href: "/passagens/11111111-1111-4111-8111-111111111111",
+};
+
+function props(
+  overrides: Partial<StockTrendChartProps> = {},
+): StockTrendChartProps {
+  return {
+    label: "Stretch",
+    unit: "rolos",
+    points: POINTS,
+    average: 637,
+    last: LAST,
+    beforePeriod: false,
+    ...overrides,
+  };
+}
 
 let errorSpy: ReturnType<typeof vi.spyOn>;
 let warnSpy: ReturnType<typeof vi.spyOn>;
@@ -22,27 +45,25 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function mockReducedMotion(reduced: boolean) {
-  vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
-    matches: reduced && query.includes("prefers-reduced-motion"),
-    media: query,
-    onchange: null,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    addListener: () => {},
-    removeListener: () => {},
-    dispatchEvent: () => false,
-  }));
+/** O jsdom não tem layout: o gráfico passa a medir 300px a partir da esquerda da janela. */
+function sizeSlider(slider: HTMLElement) {
+  vi.spyOn(slider, "getBoundingClientRect").mockReturnValue({
+    left: 0,
+    right: 300,
+    top: 0,
+    bottom: 132,
+    width: 300,
+    height: 132,
+    x: 0,
+    y: 0,
+    toJSON: () => ({}),
+  });
 }
 
 describe("StockTrendChart", () => {
-  it("renderiza o gráfico e a tabela sr-only com um dia por linha, 'sem contagem' e a unidade no cabeçalho", () => {
-    const { container } = render(
-      <StockTrendChart label="Stretch" points={POINTS} unit="rolos" />,
-    );
-    expect(container.querySelector("[data-slot=chart]")).not.toBeNull();
+  it("a tabela sr-only tem um dia por linha, 'sem contagem' e a unidade no cabeçalho", () => {
+    render(<StockTrendChart {...props()} />);
     const table = screen.getByRole("table", { name: "Stretch por dia" });
-    expect(table.className).toContain("sr-only");
     expect(
       within(table).getByRole("columnheader", { name: "Dia" }),
     ).toBeInTheDocument();
@@ -58,44 +79,180 @@ describe("StockTrendChart", () => {
     expect(within(rows[3]).getByText("1.234")).toBeInTheDocument();
   });
 
-  it("a cor da série é o token foreground, nunca uma cor crua", () => {
-    const { container } = render(
-      <StockTrendChart label="Stretch" points={POINTS} unit="rolos" />,
+  it("em repouso: a última contagem é o link da passagem, com data, turno e a primeira e a última data do gráfico", () => {
+    render(<StockTrendChart {...props()} />);
+    expect(screen.getByRole("link", { name: "1.234 rolos" })).toHaveAttribute(
+      "href",
+      LAST.href,
     );
-    expect(container.querySelector("style")?.textContent).toContain(
-      "--color-quantity: var(--foreground)",
+    expect(
+      screen.getByText("Contado em 20/11/2026, Tarde"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("18/11")).toBeInTheDocument();
+    expect(screen.getByText("20/11")).toBeInTheDocument();
+    expect(
+      screen.getByRole("slider", { name: /Stretch por dia/ }),
+    ).toHaveAttribute("aria-valuetext", "Última contagem: 1.234 rolos");
+  });
+
+  it("a legenda diz quando a última contagem é anterior ao período", () => {
+    render(<StockTrendChart {...props({ beforePeriod: true })} />);
+    expect(
+      screen.getByText("Contado em 20/11/2026, Tarde · antes do período"),
+    ).toBeInTheDocument();
+  });
+
+  it("a média é arredondada e aparece como 'Média N'; sem média não há linha nem rótulo", () => {
+    const { unmount } = render(
+      <StockTrendChart {...props({ average: 42.6 })} />,
+    );
+    expect(screen.getByText("Média 43")).toBeInTheDocument();
+    unmount();
+    render(<StockTrendChart {...props({ average: 1234.4 })} />);
+    expect(screen.getByText("Média 1.234")).toBeInTheDocument();
+  });
+
+  it("sem média (nenhum dia contado no período) não mostra o rótulo da média", () => {
+    render(<StockTrendChart {...props({ average: null })} />);
+    expect(screen.queryByText(/^Média \d/)).not.toBeInTheDocument();
+  });
+
+  it("setas, Home e End leem um dia por vez; o dia sem contagem vira '—'; Escape volta à última contagem", async () => {
+    const user = userEvent.setup();
+    render(<StockTrendChart {...props()} />);
+    const slider = screen.getByRole("slider");
+    slider.focus();
+
+    await user.keyboard("{ArrowLeft}");
+    // O dia sem contagem: o número vira "—" e a legenda diz o dia.
+    expect(slider).toHaveAttribute(
+      "aria-valuetext",
+      "19/11/2026: sem contagem",
+    );
+    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.getByText("19/11/2026 · sem contagem")).toBeInTheDocument();
+    // Lendo um dia, o número deixa de ser o link da última contagem.
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+
+    await user.keyboard("{ArrowLeft}");
+    expect(slider).toHaveAttribute("aria-valuetext", "18/11/2026: 40 rolos");
+    expect(screen.getByText("40", { selector: "span" })).toBeInTheDocument();
+    expect(
+      screen.getByText("18/11/2026", { selector: "p" }),
+    ).toBeInTheDocument();
+
+    // Nas pontas a leitura para: nem passa do primeiro dia.
+    await user.keyboard("{ArrowLeft}");
+    expect(slider).toHaveAttribute("aria-valuetext", "18/11/2026: 40 rolos");
+
+    await user.keyboard("{End}");
+    expect(slider).toHaveAttribute("aria-valuetext", "20/11/2026: 1.234 rolos");
+    await user.keyboard("{Home}");
+    expect(slider).toHaveAttribute("aria-valuetext", "18/11/2026: 40 rolos");
+
+    await user.keyboard("{Escape}");
+    expect(slider).toHaveAttribute(
+      "aria-valuetext",
+      "Última contagem: 1.234 rolos",
+    );
+    expect(screen.getByRole("link", { name: "1.234 rolos" })).toHaveAttribute(
+      "href",
+      LAST.href,
+    );
+    expect(
+      screen.getByText("Contado em 20/11/2026, Tarde"),
+    ).toBeInTheDocument();
+  });
+
+  it("uma tecla que não é de leitura não mexe no gráfico", async () => {
+    const user = userEvent.setup();
+    render(<StockTrendChart {...props()} />);
+    const slider = screen.getByRole("slider");
+    slider.focus();
+    await user.keyboard("a");
+    expect(slider).toHaveAttribute(
+      "aria-valuetext",
+      "Última contagem: 1.234 rolos",
     );
   });
 
-  it("movimento normal anima a linha; reduzido não", () => {
-    mockReducedMotion(false);
-    const normal = render(
-      <StockTrendChart label="Stretch" points={POINTS} unit="rolos" />,
+  it("sair do gráfico com o Tab encerra a leitura", async () => {
+    const user = userEvent.setup();
+    render(<StockTrendChart {...props()} />);
+    const slider = screen.getByRole("slider");
+    slider.focus();
+    await user.keyboard("{Home}");
+    expect(slider).toHaveAttribute("aria-valuetext", "18/11/2026: 40 rolos");
+    await user.tab();
+    expect(slider).toHaveAttribute(
+      "aria-valuetext",
+      "Última contagem: 1.234 rolos",
     );
-    // Só a linha animada ganha o stroke-dasharray da animação de desenho.
-    const animated = normal.container.querySelector("path.recharts-line-curve");
-    expect(animated).not.toBeNull();
-    expect(animated?.getAttribute("stroke-dasharray")).toBeTruthy();
-    normal.unmount();
-    mockReducedMotion(true);
-    const reduced = render(
-      <StockTrendChart label="Stretch" points={POINTS} unit="rolos" />,
-    );
-    // Sem animação a curva já está inteira no primeiro render.
-    const curve = reduced.container.querySelector("path.recharts-line-curve");
-    expect(curve).not.toBeNull();
-    expect(curve?.getAttribute("stroke-dasharray")).toBeNull();
   });
 
-  it("um dia só (período de 1 dia) renderiza", () => {
-    const { container } = render(
+  it("o mouse lê o dia sob o ponteiro e sair do gráfico volta à última contagem", () => {
+    render(<StockTrendChart {...props()} />);
+    const slider = screen.getByRole("slider");
+    sizeSlider(slider);
+
+    // 300px em três dias: cada dia ocupa 100px.
+    fireEvent.pointerMove(slider, { clientX: 20, pointerType: "mouse" });
+    expect(slider).toHaveAttribute("aria-valuetext", "18/11/2026: 40 rolos");
+    fireEvent.pointerMove(slider, { clientX: 150, pointerType: "mouse" });
+    expect(slider).toHaveAttribute(
+      "aria-valuetext",
+      "19/11/2026: sem contagem",
+    );
+    // Além da borda direita continua no último dia.
+    fireEvent.pointerMove(slider, { clientX: 999, pointerType: "mouse" });
+    expect(slider).toHaveAttribute("aria-valuetext", "20/11/2026: 1.234 rolos");
+
+    fireEvent.pointerLeave(slider, { pointerType: "mouse" });
+    expect(slider).toHaveAttribute(
+      "aria-valuetext",
+      "Última contagem: 1.234 rolos",
+    );
+  });
+
+  it("o toque lê enquanto o dedo está na tela e solta ao levantar", () => {
+    render(<StockTrendChart {...props()} />);
+    const slider = screen.getByRole("slider");
+    sizeSlider(slider);
+
+    fireEvent.pointerDown(slider, { clientX: 20, pointerType: "touch" });
+    expect(slider).toHaveAttribute("aria-valuetext", "18/11/2026: 40 rolos");
+    fireEvent.pointerMove(slider, { clientX: 290, pointerType: "touch" });
+    expect(slider).toHaveAttribute("aria-valuetext", "20/11/2026: 1.234 rolos");
+    fireEvent.pointerUp(slider, { pointerType: "touch" });
+    expect(slider).toHaveAttribute(
+      "aria-valuetext",
+      "Última contagem: 1.234 rolos",
+    );
+  });
+
+  it("o clique do mouse não prende a leitura (só o toque solta ao levantar, o mouse solta ao sair)", () => {
+    render(<StockTrendChart {...props()} />);
+    const slider = screen.getByRole("slider");
+    sizeSlider(slider);
+
+    fireEvent.pointerMove(slider, { clientX: 20, pointerType: "mouse" });
+    fireEvent.pointerDown(slider, { clientX: 20, pointerType: "mouse" });
+    fireEvent.pointerUp(slider, { pointerType: "mouse" });
+    expect(slider).toHaveAttribute("aria-valuetext", "18/11/2026: 40 rolos");
+  });
+
+  it("um dia só (período de 1 dia) renderiza, com uma data no rodapé", () => {
+    render(
       <StockTrendChart
-        label="Stretch"
-        points={[{ date: "2026-11-20", quantity: 7 }]}
-        unit="rolos"
+        {...props({
+          points: [{ date: "2026-11-20", quantity: 7 }],
+          average: 7,
+          last: { ...LAST, quantity: 7 },
+        })}
       />,
     );
-    expect(container.querySelector("[data-slot=chart]")).not.toBeNull();
+    expect(screen.getByRole("slider")).toHaveAttribute("aria-valuemax", "1");
+    expect(screen.getAllByText("20/11")).toHaveLength(1);
     expect(
       screen
         .getAllByRole("row")
@@ -103,15 +260,43 @@ describe("StockTrendChart", () => {
     ).toHaveLength(1);
   });
 
-  it("sem nenhuma contagem no período: texto de vazio, sem gráfico", () => {
-    const { container } = render(
+  it("sem nenhuma contagem no período: texto de vazio, sem gráfico nem tabela", () => {
+    render(
       <StockTrendChart
-        label="Stretch"
-        points={POINTS.map((point) => ({ ...point, quantity: null }))}
-        unit="rolos"
+        {...props({
+          points: POINTS.map((point) => ({ ...point, quantity: null })),
+          average: null,
+          last: null,
+        })}
       />,
     );
+    expect(screen.getByText("Sem contagem")).toBeInTheDocument();
     expect(screen.getByText("Sem contagem no período.")).toBeInTheDocument();
-    expect(container.querySelector("[data-slot=chart]")).toBeNull();
+    expect(screen.queryByRole("slider")).not.toBeInTheDocument();
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it("contagem de antes do período: o número e o link ficam, o gráfico não", () => {
+    render(
+      <StockTrendChart
+        {...props({
+          points: POINTS.map((point) => ({ ...point, quantity: null })),
+          average: null,
+          beforePeriod: true,
+        })}
+      />,
+    );
+    expect(screen.getByRole("link", { name: "1.234 rolos" })).toHaveAttribute(
+      "href",
+      LAST.href,
+    );
+    expect(screen.getByText("Sem contagem no período.")).toBeInTheDocument();
+    expect(screen.queryByRole("slider")).not.toBeInTheDocument();
+  });
+
+  it("não gera nenhum id (o gráfico hidrata igual ao HTML do servidor)", () => {
+    const { container } = render(<StockTrendChart {...props()} />);
+    expect(container.querySelectorAll("[id]")).toHaveLength(0);
   });
 });

@@ -53,25 +53,17 @@ const DAY_MS = 24 * 3_600_000;
  * o seletor do elemento e o motivo; nunca um filtro genérico. Uma entrada cujo
  * seletor não acha mais um id do cliente reprova (e a página da entrada tem que
  * mostrar o elemento em toda rodada, ou a exceção não diz nada).
+ *
+ * Hoje está vazia. A única entrada era o gráfico de estoque do Dashboard (P119:
+ * o Recharts 3 só monta o <svg> no cliente, e o id do <Line> era sempre `_r_`).
+ * O gráfico agora é de barras em HTML e CSS, sem biblioteca e sem `useId`: vem
+ * pronto do servidor e não gera id nenhum, então a página `/dashboard?setor=<id>`
+ * passa sem exceção e qualquer id `_r_` nela volta a reprovar.
  */
 const CLIENT_ONLY_IDS: Record<
   string,
   readonly { selector: string; reason: string }[]
-> = {
-  // P119. O Recharts 3 não renderiza o <svg> no servidor: o tamanho do gráfico
-  // no store começa em 0 e só é gravado num useEffect (ReportChartSize), e o
-  // MainChartSurface devolve null até lá. O servidor manda o .recharts-wrapper
-  // vazio, e o <Line> monta depois da hidratação: o useId dele é sempre do
-  // cliente, e o id vai para o <path> da linha.
-  "/dashboard?setor=<id>": [
-    {
-      selector:
-        'section[aria-labelledby="dashboard-stock-title"] [data-slot="chart"] path.recharts-line-curve',
-      reason:
-        "o Recharts só monta o <svg> do gráfico de estoque no cliente, depois da hidratação",
-    },
-  ],
-};
+> = {};
 
 /** Quanto a exceção espera o elemento aparecer (depois do `networkidle` ele já está lá). */
 const CLIENT_ONLY_LOOKUP_MS = 5_000;

@@ -43,6 +43,7 @@ Restrições que valem sempre:
 | `thumb` / `thumbInk` | `thumb` / `thumb-foreground`: o botão que desliza | `#ffffff` / `#1c1b19` | `#f2efe8` / `#1c1b19` |
 | `frame` | `frame`: moldura dos avatares | `#1c1b19` | `#0f0e0d` |
 | `col` | `column`: fundo das colunas do Quadro de Solicitações (`bg-column`; handoff #4, T10). Texto: `foreground` 13,95:1 (claro) e 14,00:1 (escuro), `muted-foreground` 4,84:1 e 6,48:1. O círculo neutro da Solicitada nela é `card`, nunca `accent` (no claro `accent` = `column`, 1,00:1: some) | `#ebe7de` | `#222120` |
+| `bar` | `bar` (`bg-bar`): as barras do gráfico de Estoque em repouso; a do último dia contado e a do dia lido são `foreground`, o dia sem contagem é um traço de `border`. Contraste medido sobre `card`: 1,52:1 (claro) e 1,64:1 (escuro); sobre `accent`: 1,23:1 e 1,38:1; `foreground` sobre `bar`: 11,31:1 e 7,95:1. É o valor do handoff, abaixo dos 3:1 de objeto gráfico (WCAG 1.4.11): o dado não depende da cor, porque o número, a tabela `sr-only` e o `aria-valuetext` do gráfico trazem o valor de cada dia. Fora do `themeContrast.test.ts` (que só mede texto) | `#d6d1c6` | `#4a4843` |
 | `menu` | `menu`: fundo dos dropdowns | `#ffffff` | `#302f2b` |
 | `warn`, `info`, `succ` | `warning`, `info`, `success` e os `*-foreground` | sem mudança | sem mudança |
 | (erro) | `destructive` | `#b80000` | `#ff9393` |

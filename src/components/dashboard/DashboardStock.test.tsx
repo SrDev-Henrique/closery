@@ -1,5 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import {
   afterEach,
   beforeAll,
@@ -130,6 +131,43 @@ describe("DashboardStock", () => {
     expect(within(rowAt(7)).getByText("12")).toBeInTheDocument();
   });
 
+  it("a evolução do Stretch é um gráfico lido por dia, com a média dos dias contados (7)", async () => {
+    const user = userEvent.setup();
+    const region = await renderBlock(
+      world.people.ana,
+      worldScope(world, "operator"),
+    );
+
+    const card = cardOf(region, "Stretch");
+    // Os seis dias contados dão 42 (média 7); o dia sem contagem (18/11) não entra na conta.
+    expect(within(card).getByText("Média 7")).toBeInTheDocument();
+    const slider = within(card).getByRole("slider", {
+      name: /Stretch por dia/,
+    });
+    expect(slider).toHaveAttribute(
+      "aria-valuetext",
+      "Última contagem: 12 rolo",
+    );
+
+    // De 20/11 duas casas para trás: 18/11, o dia sem contagem. O número e a legenda do cartão acompanham.
+    slider.focus();
+    await user.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(slider).toHaveAttribute(
+      "aria-valuetext",
+      "18/11/2026: sem contagem",
+    );
+    expect(
+      within(card).getByText("18/11/2026 · sem contagem"),
+    ).toBeInTheDocument();
+    expect(within(card).queryByRole("link")).not.toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    expect(within(card).getByRole("link", { name: "12 rolo" })).toHaveAttribute(
+      "href",
+      `/passagens/${world.handovers["20T"]}`,
+    );
+  });
+
   it("item ativo nunca contado: 'Sem contagem' e 'Sem contagem no período.', sem link nem gráfico", async () => {
     const region = await renderBlock(
       world.people.ana,
@@ -143,6 +181,7 @@ describe("DashboardStock", () => {
     ).toBeInTheDocument();
     expect(within(card).queryByRole("link")).not.toBeInTheDocument();
     expect(within(card).queryByRole("table")).not.toBeInTheDocument();
+    expect(within(card).queryByRole("slider")).not.toBeInTheDocument();
   });
 
   it("contagem anterior ao período: mostra 'antes do período' e o gráfico some", async () => {
