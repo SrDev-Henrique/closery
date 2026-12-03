@@ -52,10 +52,7 @@ describe("ItemForm", () => {
     expect(nameField()).toHaveValue("");
     expect(unitField()).toHaveValue("unidade");
     expect(screen.queryByLabelText("Outra unidade")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Controle" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("radio", { name: "Controle" })).toBeChecked();
     expect(
       screen.getByText("Controle: soma no período, como redes danificadas."),
     ).toBeInTheDocument();
@@ -82,15 +79,15 @@ describe("ItemForm", () => {
 
   it("escolher Estoque troca a ajuda; clicar de novo no selecionado não desmarca", async () => {
     setup();
-    await userEvent.click(screen.getByRole("button", { name: "Estoque" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Estoque" }));
     expect(
       screen.getByText("Estoque: vale a última contagem, nunca a soma."),
     ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Estoque" }));
-    expect(screen.getByRole("button", { name: "Estoque" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(
+      screen.queryByText("Controle: soma no período, como redes danificadas."),
+    ).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: "Estoque" }));
+    expect(screen.getByRole("radio", { name: "Estoque" })).toBeChecked();
   });
 
   it("criar com unidade da lista envia as escolhas e avisa 'Item criado.'", async () => {
@@ -99,7 +96,7 @@ describe("ItemForm", () => {
 
     await userEvent.type(nameField(), "Rede de proteção");
     await userEvent.selectOptions(unitField(), "rolo");
-    await userEvent.click(screen.getByRole("button", { name: "Estoque" }));
+    await userEvent.click(screen.getByRole("radio", { name: "Estoque" }));
     await userEvent.click(submit());
 
     await waitFor(() =>
@@ -246,10 +243,7 @@ describe("ItemForm", () => {
 
     expect(unitField()).toHaveValue("outro");
     expect(screen.getByLabelText("Outra unidade")).toHaveValue("folha grande");
-    expect(screen.getByRole("button", { name: "Estoque" })).toHaveAttribute(
-      "aria-pressed",
-      "true",
-    );
+    expect(screen.getByRole("radio", { name: "Estoque" })).toBeChecked();
 
     await userEvent.click(
       screen.getByRole("button", { name: "Salvar alterações" }),

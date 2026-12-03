@@ -1,24 +1,22 @@
-import { TriangleAlert } from "lucide-react";
+import Link from "next/link";
 
-import { AdminListRow } from "@/components/admin/AdminListRow";
-import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { EmptyState } from "@/components/admin/EmptyState";
+import { CadastroEmpty } from "@/components/admin/CadastroEmpty";
 import { Pagination } from "@/components/admin/Pagination";
 import { SectorSwitcher } from "@/components/admin/SectorSwitcher";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHero } from "@/components/app-shell/PageHero";
+import { buttonVariants } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { db } from "@/db";
 import { parsePage } from "@/features/admin/pagination";
 import {
   listActiveSectors,
   resolveSectorFilter,
 } from "@/features/admin/sectors";
-import { formatOverlapWarning } from "@/features/admin/shiftRules";
 import { getShiftFormDefaults, listShifts } from "@/features/admin/shifts";
 import { requireAdmin } from "@/lib/auth/session";
 
-import { ShiftForm } from "./ShiftForm";
-import { ShiftRowActions } from "./ShiftRowActions";
+import { ShiftCreateDialog } from "./ShiftCreateDialog";
+import { ShiftListRow } from "./ShiftListRow";
 
 type ShiftsAdminProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -27,6 +25,8 @@ type ShiftsAdminProps = {
 const TITLE = "Turnos";
 const DESCRIPTION =
   "Horários de cada setor. Um turno pode passar da meia-noite.";
+// O hero tem menos respiro embaixo do que o dos outros cadastros: as abas de setor vêm logo depois dele.
+const HERO_CLASS = "pb-6 max-md:pb-5";
 
 export async function ShiftsAdmin({ searchParams }: ShiftsAdminProps) {
   await requireAdmin();
@@ -36,16 +36,25 @@ export async function ShiftsAdmin({ searchParams }: ShiftsAdminProps) {
 
   if (!selected) {
     return (
-      <div className="flex flex-col gap-6">
-        <AdminPageHeader
+      <div className="flex flex-col">
+        <PageHero
           title={TITLE}
-          description={DESCRIPTION}
+          subtitle={DESCRIPTION}
           backHref="/admin"
+          backLabel="Administração"
+          className="pb-11 max-md:pb-8"
         />
-        <EmptyState
+        <CadastroEmpty
           title="Nenhum setor ativo."
           description="Cadastre ou reative um setor para criar turnos."
-          action={{ label: "Ir para Setores", href: "/admin/setores" }}
+          action={
+            <Link
+              href="/admin/setores"
+              className={buttonVariants({ size: "pill-dialog" })}
+            >
+              Ir para Setores
+            </Link>
+          }
         />
       </div>
     );
@@ -57,82 +66,68 @@ export async function ShiftsAdmin({ searchParams }: ShiftsAdminProps) {
   ]);
 
   return (
-    <div className="flex flex-col gap-6">
-      <AdminPageHeader
+    <div className="flex flex-col">
+      <PageHero
         title={TITLE}
-        description={DESCRIPTION}
+        subtitle={DESCRIPTION}
         backHref="/admin"
-      />
+        backLabel="Administração"
+        action={
+          <ShiftCreateDialog
+            sectorId={selected.id}
+            sectorName={selected.name}
+            defaults={defaults}
+          />
+        }
+        className={HERO_CLASS}
+      >
+        <ShiftCreateDialog
+          sectorId={selected.id}
+          sectorName={selected.name}
+          defaults={defaults}
+          trigger="hero-mobile"
+        />
+      </PageHero>
       <SectorSwitcher
         sectors={sectors}
         selectedId={selected.id}
         pathname="/admin/turnos"
       />
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Novo turno</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ShiftForm
-            // Novo padrão depois de cada criação: remonta o formulário.
-            key={`${selected.id}-${defaults.name}-${defaults.startsAt}-${defaults.endsAt}`}
-            sectorId={selected.id}
-            initial={defaults}
-            submitLabel="Criar turno"
+      <div className="mt-9 flex flex-col gap-6 max-md:mt-8">
+        {page.rows.length === 0 ? (
+          <CadastroEmpty
+            title={`Nenhum turno em ${selected.name}.`}
+            description="Crie o primeiro turno. A passagem de turno usa esses horários."
+            action={
+              <ShiftCreateDialog
+                sectorId={selected.id}
+                sectorName={selected.name}
+                defaults={defaults}
+                trigger="empty"
+              />
+            }
           />
-        </CardContent>
-      </Card>
+        ) : (
+          <Card variant="panel" className="py-1.5 max-md:py-1">
+            <ul
+              aria-label={`Turnos de ${selected.name}`}
+              className="flex flex-col"
+            >
+              {page.rows.map((shift) => (
+                <ShiftListRow key={shift.id} shift={shift} />
+              ))}
+            </ul>
+          </Card>
+        )}
 
-      {page.rows.length === 0 ? (
-        <EmptyState
-          title="Nenhum turno neste setor."
-          description="Crie o primeiro turno acima. A passagem de turno usa esses horários."
+        <Pagination
+          page={page.page}
+          pageCount={page.pageCount}
+          pathname="/admin/turnos"
+          params={{ setor: selected.id }}
         />
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {page.rows.map((shift) => (
-            <AdminListRow
-              key={shift.id}
-              title={shift.name}
-              inactive={!shift.active}
-              subtitle={
-                <span className="tabular-nums">
-                  {shift.startsAt}–{shift.endsAt}
-                </span>
-              }
-              badges={
-                shift.crossesMidnight ? (
-                  <Badge variant="outline">Atravessa a meia-noite</Badge>
-                ) : undefined
-              }
-              notes={
-                shift.overlaps.length > 0 ? (
-                  <ul className="flex flex-col gap-1">
-                    {shift.overlaps.map((warning) => (
-                      <li
-                        key={warning.shiftId}
-                        className="flex items-center gap-1.5 text-sm text-warning-foreground"
-                      >
-                        <TriangleAlert aria-hidden="true" className="size-4" />
-                        {formatOverlapWarning(warning)}
-                      </li>
-                    ))}
-                  </ul>
-                ) : undefined
-              }
-              actions={<ShiftRowActions shift={shift} />}
-            />
-          ))}
-        </ul>
-      )}
-
-      <Pagination
-        page={page.page}
-        pageCount={page.pageCount}
-        pathname="/admin/turnos"
-        params={{ setor: selected.id }}
-      />
+      </div>
     </div>
   );
 }

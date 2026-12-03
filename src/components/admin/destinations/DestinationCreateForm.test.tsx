@@ -90,4 +90,30 @@ describe("DestinationCreateForm", () => {
     expect(screen.getByLabelText("Nome do destino")).toHaveValue("Oficina");
     expect(mocks.toastSuccess).not.toHaveBeenCalled();
   });
+
+  it("avisa quem o abriu (onDone) só quando o destino é criado", async () => {
+    const onDone = vi.fn();
+    mocks.createDestinationAction
+      .mockResolvedValueOnce({
+        ok: false,
+        code: "NAME_TAKEN",
+        message: "Já existe um destino com este nome.",
+        fieldErrors: { name: "Já existe um destino com este nome." },
+      })
+      .mockResolvedValueOnce({ ok: true, id: "d1" });
+    render(<DestinationCreateForm onDone={onDone} />);
+
+    await userEvent.type(screen.getByLabelText("Nome do destino"), "Oficina");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Criar destino" }),
+    );
+    await screen.findByRole("alert");
+    expect(onDone).not.toHaveBeenCalled();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Criar destino" }),
+    );
+
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+  });
 });

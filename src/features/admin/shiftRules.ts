@@ -74,6 +74,20 @@ export function formatOverlapWarning(warning: OverlapWarning): string {
   return `Sobrepõe o turno ${warning.name} (${warning.startsAt}\u{2013}${warning.endsAt})`;
 }
 
+/**
+ * Quanto o turno dura, para a lista: "8 h", "8 h 30 min" ou "45 min". Passar da meia-noite não muda a conta
+ * (22:00–06:00 são 8 h). Início igual ao fim não existe (o schema recusa); se vier, é "0 h".
+ */
+export function formatDuration(range: ShiftRange): string {
+  const start = minutesOf(range.startsAt);
+  const end = minutesOf(range.endsAt);
+  const minutes = (end - start + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return rest === 0 ? "0 h" : `${rest} min`;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
+
 /** Começa onde o último turno ativo termina (ou 06:00) e dura 8 h. */
 export function suggestShiftTimes(
   activeInOrder: readonly ShiftRange[],

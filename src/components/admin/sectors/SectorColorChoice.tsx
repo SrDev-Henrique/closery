@@ -4,6 +4,7 @@ import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { useId } from "react";
 
+import { DIALOG_LABEL_CLASS } from "@/components/admin/dialogField";
 import { FieldLegend, FieldSet } from "@/components/ui/field";
 import {
   SECTOR_COLOR_BG,
@@ -13,7 +14,7 @@ import {
 } from "@/features/sectors/colors";
 import { cn } from "@/lib/utils";
 
-// Escolha da cor do setor: cinco opções fixas, cada uma com a amostra (16px) E o nome
+// Escolha da cor do setor: cinco opções fixas, cada uma com a amostra (18px) E o nome
 // (ui-rules §2.1: a cor nunca é a única pista). Conjunto fechado e conhecido, então é um
 // grupo de escolha, nunca um campo de texto. Nunca fica sem cor: o grupo sempre nasce com
 // uma marcada (`defaultValue`) e clicar na marcada não a desmarca. Não guarda a escolha
@@ -35,7 +36,7 @@ export function SectorColorChoice({
 
   return (
     <FieldSet>
-      <FieldLegend id={legendId} variant="label">
+      <FieldLegend id={legendId} variant="label" className={DIALOG_LABEL_CLASS}>
         {legend}
       </FieldLegend>
       <RadioGroup
@@ -51,10 +52,12 @@ export function SectorColorChoice({
             key={color}
             value={color}
             className={cn(
-              "group/color inline-flex h-9 items-center gap-2 rounded-full border border-input bg-transparent px-3 text-sm font-medium whitespace-nowrap transition-colors outline-none max-md:h-11",
-              "hover:bg-accent focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+              // Pílula de 44px (já é alvo de toque), em `accent` (separa-se do fundo do modal) e sem borda:
+              // a borda transparente de 1px, com o `bg-clip-padding` do tema, deixaria o fundo menor.
+              "group/color inline-flex h-11 items-center gap-2.5 rounded-full bg-accent px-3.5 text-sm font-semibold whitespace-nowrap transition-colors outline-none",
+              "hover:brightness-[1.08] focus-visible:ring-[3px] focus-visible:ring-ring/50",
               // Marcada = primary, como o Toggle (muted = card na paleta nova e a borda de 1px não bastava).
-              "data-checked:border-primary data-checked:bg-primary data-checked:text-primary-foreground data-checked:hover:bg-primary",
+              "data-checked:bg-primary data-checked:text-primary-foreground data-checked:hover:brightness-100",
               "data-disabled:pointer-events-none data-disabled:opacity-50",
             )}
           >
@@ -64,7 +67,7 @@ export function SectorColorChoice({
               data-slot="sector-color-swatch"
               aria-hidden="true"
               className={cn(
-                "size-4 shrink-0 rounded-full border border-foreground/20 group-data-checked/color:border-primary-foreground",
+                "size-[18px] shrink-0 rounded-full border border-foreground/20 group-data-checked/color:border-primary-foreground",
                 SECTOR_COLOR_BG[color],
               )}
             />

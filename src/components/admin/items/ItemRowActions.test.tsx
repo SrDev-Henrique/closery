@@ -10,7 +10,6 @@ const mocks = vi.hoisted(() => ({
   createItemAction: vi.fn(),
   updateItemAction: vi.fn(),
   setItemActiveAction: vi.fn(),
-  moveItemAction: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
 }));
@@ -19,7 +18,6 @@ vi.mock("@/app/(app)/admin/itens/actions", () => ({
   createItemAction: mocks.createItemAction,
   updateItemAction: mocks.updateItemAction,
   setItemActiveAction: mocks.setItemActiveAction,
-  moveItemAction: mocks.moveItemAction,
 }));
 vi.mock("sonner", () => ({
   toast: { success: mocks.toastSuccess, error: mocks.toastError },
@@ -48,46 +46,32 @@ function setup(item: Partial<ItemRow> = {}) {
 describe("ItemRowActions", () => {
   beforeEach(() => {
     for (const mock of Object.values(mocks)) mock.mockReset();
-    mocks.moveItemAction.mockResolvedValue({ ok: true });
   });
 
-  it("primeiro da lista não sobe", () => {
-    setup({ canMoveUp: false });
-    expect(screen.getByRole("button", { name: "Subir Rede" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Descer Rede" })).toBeEnabled();
-  });
-
-  it("último da lista não desce", () => {
-    setup({ canMoveDown: false });
-    expect(screen.getByRole("button", { name: "Subir Rede" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Descer Rede" })).toBeDisabled();
-  });
-
-  it("subir chama a action sem toast de sucesso", async () => {
+  it("o item ativo tem 'Editar' e 'Desativar' com o nome e nenhum 'Reativar'", () => {
     setup();
-    await userEvent.click(screen.getByRole("button", { name: "Subir Rede" }));
-    await waitFor(() =>
-      expect(mocks.moveItemAction).toHaveBeenCalledWith({
-        id: ITEM.id,
-        direction: "up",
-      }),
-    );
-    expect(mocks.toastSuccess).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: "Editar Rede" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Desativar Rede" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Reativar Rede" }),
+    ).not.toBeInTheDocument();
   });
 
-  it("erro ao mover aparece em toast", async () => {
-    mocks.moveItemAction.mockResolvedValue({
-      ok: false,
-      code: "NOT_FOUND",
-      message: "Item não encontrado. Atualize a página.",
-    });
-    setup();
-    await userEvent.click(screen.getByRole("button", { name: "Descer Rede" }));
-    await waitFor(() =>
-      expect(mocks.toastError).toHaveBeenCalledWith(
-        "Item não encontrado. Atualize a página.",
-      ),
-    );
+  it("o item inativo tem 'Editar' e 'Reativar' e nenhum 'Desativar'", () => {
+    setup({ active: false });
+    expect(
+      screen.getByRole("button", { name: "Editar Rede" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Reativar Rede" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Desativar Rede" }),
+    ).not.toBeInTheDocument();
   });
 
   it("Editar abre o diálogo com a unidade da lista selecionada", async () => {
@@ -128,6 +112,23 @@ describe("ItemRowActions", () => {
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
+  });
+
+  it("fechar o diálogo sem salvar descarta o digitado", async () => {
+    setup();
+    await userEvent.click(screen.getByRole("button", { name: "Editar Rede" }));
+    const name = await screen.findByLabelText("Nome do item");
+    await userEvent.clear(name);
+    await userEvent.type(name, "Outro nome");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    await userEvent.click(screen.getByRole("button", { name: "Editar Rede" }));
+
+    expect(await screen.findByLabelText("Nome do item")).toHaveValue("Rede");
+    expect(mocks.updateItemAction).not.toHaveBeenCalled();
   });
 
   it("Desativar chama a action e avisa 'Item desativado.'", async () => {

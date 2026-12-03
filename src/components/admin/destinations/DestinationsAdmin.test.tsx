@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DestinationsAdmin } from "@/components/admin/destinations/DestinationsAdmin";
@@ -35,6 +36,11 @@ function page(
 
 const NO_PARAMS = Promise.resolve({});
 
+// O jsdom não carrega o CSS: o gatilho do cabeçalho de desktop e o do celular (um esconde o outro por largura)
+// ficam os dois na árvore. O `[0]` é o da `action` do `PageHero`.
+const newDestinationButtons = () =>
+  screen.getAllByRole("button", { name: "Novo destino" });
+
 describe("DestinationsAdmin", () => {
   beforeEach(() => {
     mocks.requireAdmin.mockReset();
@@ -42,7 +48,7 @@ describe("DestinationsAdmin", () => {
     mocks.requireAdmin.mockResolvedValue({ role: "admin" });
   });
 
-  it("mostra título, texto, link de volta e o cartão 'Novo destino'", async () => {
+  it("mostra título, link de volta e o botão 'Novo destino' que abre o modal vazio", async () => {
     mocks.listDestinations.mockResolvedValue(
       page([{ id: "d1", name: "Almoxarifado", active: true }]),
     );
@@ -52,17 +58,73 @@ describe("DestinationsAdmin", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Destinos" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Administração" })).toHaveAttribute(
+      "href",
+      "/admin",
+    );
+    expect(screen.getByText("Almoxarifado")).toBeInTheDocument();
+    // O formulário não fica na página: só no modal.
+    expect(screen.queryByLabelText("Nome do destino")).not.toBeInTheDocument();
+
+    await userEvent.click(newDestinationButtons()[0] as HTMLElement);
+
+    const dialog = await screen.findByRole("dialog", { name: "Novo destino" });
+    expect(within(dialog).getByLabelText("Nome do destino")).toHaveValue("");
     expect(
-      screen.getByText(
-        "Para onde os pedidos de material vão. Valem para todos os setores.",
-      ),
+      within(dialog).getByRole("button", { name: "Criar destino" }),
+    ).toBeInTheDocument();
+  });
+
+  it("o gatilho do celular (embaixo da descrição) abre o mesmo modal que o do cabeçalho", async () => {
+    mocks.listDestinations.mockResolvedValue(
+      page([{ id: "d1", name: "Almoxarifado", active: true }]),
+    );
+
+    render(await DestinationsAdmin({ searchParams: NO_PARAMS }));
+
+    const buttons = newDestinationButtons();
+    expect(buttons).toHaveLength(2);
+    for (const button of buttons) {
+      await userEvent.click(button);
+      const dialog = await screen.findByRole("dialog", {
+        name: "Novo destino",
+      });
+      expect(within(dialog).getByLabelText("Nome do destino")).toHaveValue("");
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+    }
+  });
+
+  it("destino ativo tem 'Editar' e 'Desativar' com o nome; o inativo, 'Editar' e 'Reativar'", async () => {
+    mocks.listDestinations.mockResolvedValue(
+      page([
+        { id: "d1", name: "Doca Norte", active: true },
+        { id: "d2", name: "Box 7", active: false },
+      ]),
+    );
+
+    render(await DestinationsAdmin({ searchParams: NO_PARAMS }));
+
+    expect(
+      screen.getByRole("button", { name: "Editar Doca Norte" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("link", { name: "Voltar para Administração" }),
-    ).toHaveAttribute("href", "/admin");
-    expect(screen.getByText("Novo destino")).toBeInTheDocument();
-    expect(screen.getByLabelText("Nome do destino")).toHaveValue("");
-    expect(screen.getByText("Almoxarifado")).toBeInTheDocument();
+      screen.getByRole("button", { name: "Desativar Doca Norte" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Reativar Doca Norte" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Editar Box 7" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Reativar Box 7" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Desativar Box 7" }),
+    ).not.toBeInTheDocument();
   });
 
   it("destino inativo ganha o selo 'Inativo' e o botão 'Reativar'", async () => {
@@ -78,18 +140,41 @@ describe("DestinationsAdmin", () => {
     ).toBeInTheDocument();
   });
 
-  it("sem destinos mostra o estado vazio", async () => {
+  it("'Editar' na linha abre o modal 'Editar destino' com o nome da linha", async () => {
+    mocks.listDestinations.mockResolvedValue(
+      page([
+        { id: "d1", name: "Doca Norte", active: true },
+        { id: "d2", name: "Doca Sul", active: true },
+      ]),
+    );
+
+    render(await DestinationsAdmin({ searchParams: NO_PARAMS }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Editar Doca Sul" }),
+    );
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Editar destino",
+    });
+    expect(within(dialog).getByLabelText("Nome do destino")).toHaveValue(
+      "Doca Sul",
+    );
+  });
+
+  it("sem destinos mostra o vazio, e o botão do vazio abre o mesmo modal", async () => {
     mocks.listDestinations.mockResolvedValue(page([]));
 
     render(await DestinationsAdmin({ searchParams: NO_PARAMS }));
 
-    expect(screen.getByText("Nenhum destino ainda.")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Crie o primeiro destino acima, por exemplo o almoxarifado.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2 })).toBeInTheDocument();
     expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Criar o primeiro destino" }),
+    );
+
+    const dialog = await screen.findByRole("dialog", { name: "Novo destino" });
+    expect(within(dialog).getByLabelText("Nome do destino")).toHaveValue("");
   });
 
   it("lê ?pagina= e mostra a paginação", async () => {

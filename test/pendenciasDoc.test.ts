@@ -224,7 +224,8 @@ describe(".context/pendencias.md", () => {
   });
 
   it("Visual: P81 a P108 entraram como Aberto, não triado (menos as que o PR B fechou)", () => {
-    const closedByPrB = new Set(["P81", "P83"]);
+    // P88 fechou nos cadastros refeitos (2026-12-03): o bloco do fim do arquivo confere.
+    const closedByPrB = new Set(["P81", "P83", "P88"]);
     for (let number = 81; number <= 108; number++) {
       const id = `P${number}`;
       if (closedByPrB.has(id)) continue;
@@ -326,5 +327,20 @@ describe(".context/pendencias.md", () => {
       expect(entry?.state, id).toBe("Aberto, não triado");
       expect(entry?.section, id).toBe("1");
     }
+  });
+
+  it("Cadastros refeitos (restyle do MVP): P88 resolvida; P82 e P23 com Atualização; P143 entrou", () => {
+    const p88 = entries.get("P88");
+    expect(p88?.state).toBe("Resolvido");
+    expect(p88?.section).toBe("5");
+    expect(index.get("P88")).toBe("Resolvido");
+    expect(p88?.updates).toContain("2026-12-03");
+    for (const id of ["P82", "P23"]) {
+      expect(entries.get(id)?.state, id).toBe("Aberto, não triado");
+      expect(entries.get(id)?.updates, id).toContain("2026-12-03");
+    }
+    const p139 = entries.get("P143");
+    expect(p139?.state).toBe("Aberto, não triado");
+    expect(p139?.section).toBe("1");
   });
 });

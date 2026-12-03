@@ -1,5 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -67,35 +68,57 @@ describe("ItemsAdmin", () => {
     expect(
       screen.getByRole("heading", { level: 1, name: "Itens" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("Nenhum setor ativo.")).toBeInTheDocument();
-    expect(
-      screen.getByText("Cadastre ou reative um setor para criar itens."),
-    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2 })).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Ir para Setores" }),
     ).toHaveAttribute("href", "/admin/setores");
+    // Sem setor não há onde criar item: nem o botão do cabeçalho.
+    expect(
+      screen.queryByRole("button", { name: "Novo item" }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByLabelText("Nome do item")).not.toBeInTheDocument();
   });
 
-  it("setor sem itens: formulário com padrões e estado vazio", async () => {
+  it("setor sem itens: o vazio nomeia o setor e os três botões abrem o modal do setor com os padrões", async () => {
     await insertSector(db, "ULD");
     await renderPage();
 
-    expect(screen.getByText("Novo item")).toBeInTheDocument();
-    expect(screen.getByLabelText("Nome do item")).toHaveValue("");
-    expect(screen.getByLabelText("Unidade")).toHaveValue("unidade");
-    expect(screen.getByText("Nenhum item neste setor.")).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "Crie o primeiro item acima. É o que o operador conta na passagem.",
-      ),
+      screen.getByRole("heading", { level: 2, name: /ULD/ }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Administração" })).toHaveAttribute(
+      "href",
+      "/admin",
+    );
+    // O formulário não fica na página: só no modal.
+    expect(screen.queryByLabelText("Nome do item")).not.toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Criar item" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Voltar para Administração" }),
-    ).toHaveAttribute("href", "/admin");
+      screen.queryByRole("list", { name: /Itens de/ }),
+    ).not.toBeInTheDocument();
+
+    // O jsdom não carrega o CSS: o "Novo item" do cabeçalho de desktop e o do celular (um esconde o outro por
+    // largura) ficam os dois na árvore, além do botão do vazio. Os três abrem o mesmo modal.
+    const triggers = [
+      ...screen.getAllByRole("button", { name: "Novo item" }),
+      screen.getByRole("button", { name: "Criar o primeiro item" }),
+    ];
+    expect(triggers).toHaveLength(3);
+
+    for (const trigger of triggers) {
+      await userEvent.click(trigger);
+      const dialog = await screen.findByRole("dialog", { name: "Novo item" });
+      // O título sozinho não diz em que setor o item entra: o nome do setor vem sob ele.
+      expect(dialog).toHaveAccessibleDescription("ULD");
+      expect(within(dialog).getByLabelText("Nome do item")).toHaveValue("");
+      expect(within(dialog).getByLabelText("Unidade")).toHaveValue("unidade");
+      expect(
+        within(dialog).getByRole("button", { name: "Criar item" }),
+      ).toBeInTheDocument();
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+    }
   });
 
   it("lista itens com unidade, tipo e selo de inativo", async () => {
@@ -120,6 +143,12 @@ describe("ItemsAdmin", () => {
     });
     await renderPage();
 
+    // A posição é a da lista inteira, inativos incluídos.
+    expect(
+      within(rowOf("Redes danificadas")).getByText("01"),
+    ).toBeInTheDocument();
+    expect(within(rowOf("Rolos de fita")).getByText("02")).toBeInTheDocument();
+    expect(within(rowOf("Antigo")).getByText("03")).toBeInTheDocument();
     expect(
       within(rowOf("Redes danificadas")).getByText("Controle"),
     ).toBeInTheDocument();
@@ -198,5 +227,7 @@ describe("ItemsAdmin", () => {
     );
     expect(screen.getByText("I51")).toBeInTheDocument();
     expect(screen.queryByText("I01")).not.toBeInTheDocument();
+    // A posição soma o deslocamento da página: o 51º item é "51", não "01".
+    expect(within(rowOf("I51")).getByText("51")).toBeInTheDocument();
   });
 });

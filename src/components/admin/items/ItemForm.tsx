@@ -1,5 +1,6 @@
 "use client";
 
+import { type LucideIcon, Package, Sigma } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import { toast } from "sonner";
 
@@ -7,17 +8,24 @@ import {
   createItemAction,
   updateItemAction,
 } from "@/app/(app)/admin/itens/actions";
-import { ChoiceGroup } from "@/components/admin/ChoiceGroup";
+import {
+  DIALOG_FIELD_CLASS,
+  DIALOG_HINT_CLASS,
+  DIALOG_INPUT_CLASS,
+  DIALOG_LABEL_CLASS,
+  DialogFieldError,
+} from "@/components/admin/dialogField";
 import { SelectField } from "@/components/admin/SelectField";
 import { useAdminAction } from "@/components/admin/useAdminAction";
 import { Button } from "@/components/ui/button";
 import {
   Field,
-  FieldError,
-  FieldGroup,
   FieldLabel,
+  FieldLegend,
+  FieldSet,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Segmented, type SegmentedOption } from "@/components/ui/segmented";
 import {
   ITEM_KIND_HELP,
   ITEM_KIND_LABELS,
@@ -33,7 +41,7 @@ import {
   firstFieldErrors,
   updateItemSchema,
 } from "@/features/admin/schemas";
-import { ITEM_KINDS } from "@/lib/itemKinds";
+import { ITEM_KINDS, type ItemKind } from "@/lib/itemKinds";
 
 type ItemFormProps = {
   sectorId: string;
@@ -47,15 +55,28 @@ const UNIT_OPTIONS = [
   { value: OTHER_UNIT, label: "Outro…" },
 ];
 
-const KIND_OPTIONS = ITEM_KINDS.map((kind) => ({
-  value: kind,
+const KIND_ICONS: Record<ItemKind, LucideIcon> = {
+  control: Sigma,
+  stock: Package,
+};
+
+const KIND_OPTIONS: SegmentedOption[] = ITEM_KINDS.map((kind) => ({
+  id: kind,
+  name: ITEM_KIND_LABELS[kind],
   label: ITEM_KIND_LABELS[kind],
+  icon: KIND_ICONS[kind],
 }));
 
 function isUnitChoice(value: string): value is UnitChoice {
   return UNIT_OPTIONS.some((option) => option.value === value);
 }
 
+function isItemKind(value: string): value is ItemKind {
+  return ITEM_KINDS.some((kind) => kind === value);
+}
+
+// O corpo do modal "Novo item" e "Editar item": nome (campo de 52), unidade (e, com "Outro…", "Outra unidade" ao
+// lado), tipo (Controle ou Estoque, nunca vazio) com a ajuda do tipo escolhido e o botão de largura inteira.
 export function ItemForm({
   sectorId,
   initial,
@@ -104,27 +125,50 @@ export function ItemForm({
 
   const nameError = fieldErrors.name;
   const otherError = fieldErrors.unitOther;
+  const showOther = unitChoice === OTHER_UNIT;
+  const kindHelpId = `${uid}-kind-help`;
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
-      <FieldGroup>
-        <Field data-invalid={nameError ? true : undefined}>
-          <FieldLabel htmlFor={`${uid}-name`}>Nome do item</FieldLabel>
-          <Input
-            id={`${uid}-name`}
-            type="text"
-            autoComplete="off"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            aria-invalid={nameError ? true : undefined}
-            aria-describedby={nameError ? `${uid}-name-error` : undefined}
-          />
-          {nameError && (
-            <FieldError id={`${uid}-name-error`}>{nameError}</FieldError>
-          )}
-        </Field>
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="flex flex-col gap-[22px]"
+    >
+      <Field
+        data-invalid={nameError ? true : undefined}
+        className={DIALOG_FIELD_CLASS}
+      >
+        <FieldLabel htmlFor={`${uid}-name`} className={DIALOG_LABEL_CLASS}>
+          Nome do item
+        </FieldLabel>
+        <Input
+          id={`${uid}-name`}
+          type="text"
+          autoComplete="off"
+          variant="surface"
+          className={DIALOG_INPUT_CLASS}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          aria-invalid={nameError ? true : undefined}
+          aria-describedby={nameError ? `${uid}-name-error` : undefined}
+        />
+        {nameError && (
+          <DialogFieldError id={`${uid}-name-error`}>
+            {nameError}
+          </DialogFieldError>
+        )}
+      </Field>
 
+      {/* "Outra unidade" nasce ao lado da unidade (o modal tem 480 de largura); no celular, embaixo. */}
+      <div
+        className={
+          showOther
+            ? "grid grid-cols-1 items-start gap-[22px] md:grid-cols-2 md:gap-3"
+            : "grid grid-cols-1"
+        }
+      >
         <SelectField
+          layout="dialog"
           label="Unidade"
           value={unitChoice}
           onValueChange={(value) => {
@@ -134,13 +178,23 @@ export function ItemForm({
           error={fieldErrors.unitChoice}
         />
 
-        {unitChoice === OTHER_UNIT && (
-          <Field data-invalid={otherError ? true : undefined}>
-            <FieldLabel htmlFor={`${uid}-unitOther`}>Outra unidade</FieldLabel>
+        {showOther && (
+          <Field
+            data-invalid={otherError ? true : undefined}
+            className={DIALOG_FIELD_CLASS}
+          >
+            <FieldLabel
+              htmlFor={`${uid}-unitOther`}
+              className={DIALOG_LABEL_CLASS}
+            >
+              Outra unidade
+            </FieldLabel>
             <Input
               id={`${uid}-unitOther`}
               type="text"
               autoComplete="off"
+              variant="surface"
+              className={DIALOG_INPUT_CLASS}
               value={unitOther}
               onChange={(event) => setUnitOther(event.target.value)}
               aria-invalid={otherError ? true : undefined}
@@ -149,27 +203,45 @@ export function ItemForm({
               }
             />
             {otherError && (
-              <FieldError id={`${uid}-unitOther-error`}>
+              <DialogFieldError id={`${uid}-unitOther-error`}>
                 {otherError}
-              </FieldError>
+              </DialogFieldError>
             )}
           </Field>
         )}
+      </div>
 
-        <ChoiceGroup
-          legend="Tipo"
-          value={kind}
-          onValueChange={setKind}
+      <FieldSet aria-describedby={kindHelpId} className="gap-0">
+        <FieldLegend variant="label" className={DIALOG_LABEL_CLASS}>
+          Tipo
+        </FieldLegend>
+        <Segmented
+          label="Tipo do item"
           options={KIND_OPTIONS}
-          description={ITEM_KIND_HELP[kind]}
+          value={kind}
+          onValueChange={(id) => {
+            if (isItemKind(id)) setKind(id);
+          }}
+          // Trilho de 52 no `accent` (o `seg` some no modal escuro: é a cor do próprio painel); o item de 44 já
+          // é o alvo de toque e preenche o trilho por dentro, então no celular não há a margem negativa do padrão.
+          className="mt-0.5 h-13 w-full bg-accent"
+          itemClassName="max-md:my-0"
         />
+        <p id={kindHelpId} className={`${DIALOG_HINT_CLASS} mt-2.5`}>
+          {ITEM_KIND_HELP[kind]}
+        </p>
+      </FieldSet>
 
-        {formError && <FieldError>{formError}</FieldError>}
+      {formError && <DialogFieldError>{formError}</DialogFieldError>}
 
-        <Button type="submit" size="lg" disabled={pending}>
-          {submitLabel}
-        </Button>
-      </FieldGroup>
+      <Button
+        type="submit"
+        size="pill-lg"
+        className="w-full"
+        disabled={pending}
+      >
+        {submitLabel}
+      </Button>
     </form>
   );
 }

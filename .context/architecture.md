@@ -611,3 +611,13 @@ Rotas públicas: `/entrar`, `/convite/[token]`, `/redefinir-senha`, `/privacidad
   4. As pontas soltas das revisões estão na P136.
 - **Pendências:** P47 e P54 resolvidas; P44 e P122 com a parte da F feita (resta a G na P122); novas: P133 a P136.
 
+### 2026-12-03 — Trilha de restyle do MVP (2026-12-02)
+
+- **Decisão:** a partir de 2026-12-02 as telas que faltam seguem a trilha de "restyle do MVP", e não a da skill `/handoff-visual` por lote: sem cópias do protótipo, referências renderizadas, pares de pixel nem plano grande; o handoff e a spec são só guia de layout; a funcionalidade é a de hoje. Por PR, uma lista curta de tarefas no ledger, implementação por subagentes Sonnet reaproveitando os componentes do `ui-registry.md` (`PageHero`, `Card` painel, `Dialog` global, botões em pílula, `Badge`), testes existentes passando (os que conferem texto ou classe antiga são ajustados) e teste de comportamento só no componente novo (a regra de testes por camada, commit `acb0751`). Verificação: `check-types`, `lint`, Vitest nas pastas tocadas, um `visual:audit` de legibilidade nas telas do PR e uma revisão Sonnet do PR inteiro; o E2E roda no CI.
+- **Por quê:** o projeto precisa fechar esta semana; os 5 a 7 h fixos por tela da trilha anterior (spec, plano, pixel, revisões) não cabem.
+- **Trade-offs aceitos:**
+  1. Sem passe de pixel nos cadastros: a conferência visual é a da legibilidade e da revisão.
+  2. As funcionalidades novas dos handoffs ficam para depois do MVP (P143): Onboarding, Configurar perfil e o avatar por partes, sessões ativas da Conta, `admin_event`, P23, a Arc no dashboard e, nos cadastros, a barra do dia e as prévias ao vivo, o bloqueio pré-checado, a confirmação antes de desativar e a reordenação só entre ativos.
+  3. A spec `docs/superpowers/specs/2026-12-02-visual-cadastros-design.md` (commit `e0f9b59`) fica como guia de layout: a fundação nova dela (`Dialog size`, `alert-dialog`, scrim próprio do Dialog, `SheetHandle`) e as decisões D4 a D12 não valem nesta rodada.
+- **Escopo:** PR 1, Destinos, Setores, Turnos e Itens (`feat/visual-cadastros-destinos`); PR 2, Equipe e a Administração (o hub sem a "Atividade recente"). Peças novas do PR 1: `CadastroDialog`, `CadastroCreateDialog`, `CadastroEmpty`, `CadastroSkeleton`, `dialogField`, `SectorCard`, `ShiftListRow`, `ItemListRow`, e o `SectorSwitcher`, o `MoveButtons` e o `InactiveBadge` restilizados no lugar.
+- **Pendências:** P143 (as adiadas); P88 resolvida; P82 e P23 com `Atualização`.

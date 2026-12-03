@@ -731,15 +731,20 @@ describe("turnos (domínio)", () => {
 
     it("com sortOrder duplicado renumera 1..n e move", async () => {
       const uld = await insertSector(db, "ULD");
+      // O empate do sortOrder cai no createdAt e depois no id. Inseridos no mesmo milissegundo (o CI é rápido),
+      // o desempate ficaria no id aleatório: com o B antes do A, o "subir" não faz nada e o teste falhava às vezes.
+      // O A nasce antes do B de propósito, como a ordem estável pressupõe (o mesmo cuidado do items.test.ts).
       await insertShift(db, {
         sectorId: uld.id,
         name: "A",
         sortOrder: 1,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
       });
       const b = await insertShift(db, {
         sectorId: uld.id,
         name: "B",
         sortOrder: 1,
+        createdAt: new Date("2026-01-01T00:00:01.000Z"),
       });
       await insertShift(db, { sectorId: uld.id, name: "C", sortOrder: 2 });
 

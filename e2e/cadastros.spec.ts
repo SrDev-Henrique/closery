@@ -134,7 +134,9 @@ test("(a) admin cria setor, turno, item e destino e os vê nas listas", async ({
   // Setor.
   await page.goto("/admin/setores");
   await expect(page.getByRole("heading", { name: "Setores" })).toBeVisible();
-  // A cor já vem marcada (sugestão do servidor): o formulário nunca começa em branco.
+  // O formulário abre no modal "Novo setor" (botão do cabeçalho). A cor já vem marcada (sugestão do
+  // servidor): o formulário nunca começa em branco.
+  await page.getByRole("button", { name: "Novo setor" }).click();
   const colorChoice = page.getByRole("radiogroup", { name: "Cor" });
   await expect(colorChoice.getByRole("radio", { checked: true })).toHaveCount(
     1,
@@ -144,9 +146,9 @@ test("(a) admin cria setor, turno, item e destino e os vê nas listas", async ({
   await expect(colorChoice.getByRole("radio", { name: "Rosa" })).toBeChecked();
   await page.getByRole("button", { name: "Criar setor" }).click();
   await expect(page.getByText("Setor criado.")).toBeVisible();
-  await expect(rowWith(page, sectorName)).toContainText("0 pessoas ativas");
-  // Formulário limpo depois de criar com sucesso.
-  await expect(page.getByLabel("Nome do setor")).toHaveValue("");
+  await expect(rowWith(page, sectorName)).toContainText("Nenhuma pessoa");
+  // O modal fecha depois de criar com sucesso.
+  await expect(page.getByRole("dialog", { name: "Novo setor" })).toBeHidden();
 
   // A cor escolhida foi gravada: o diálogo de edição abre com ela marcada.
   await rowWith(page, sectorName)
@@ -171,11 +173,13 @@ test("(a) admin cria setor, turno, item e destino e os vê nas listas", async ({
   ).toBeChecked();
   await page.keyboard.press("Escape");
 
-  // Turno: o nome e os horários já vêm preenchidos (Turno 1, 06:00–14:00).
+  // Turno: o formulário abre no modal "Novo turno" (botão do cabeçalho), com o nome e os horários já
+  // preenchidos (Turno 1, 06:00–14:00).
   await page.goto("/admin/turnos");
   await expect(page.getByRole("heading", { name: "Turnos" })).toBeVisible();
   await chooseSector(page, sectorName);
-  await expect(page.getByText("Nenhum turno neste setor.")).toBeVisible();
+  await expect(page.getByText(`Nenhum turno em ${sectorName}.`)).toBeVisible();
+  await page.getByRole("button", { name: "Novo turno" }).click();
   await expect(page.getByLabel("Nome do turno")).toHaveValue("Turno 1");
   await expect(page.getByLabel("Início", { exact: true })).toHaveValue("06:00");
   await expect(page.getByLabel("Fim", { exact: true })).toHaveValue("14:00");
@@ -185,11 +189,13 @@ test("(a) admin cria setor, turno, item e destino e os vê nas listas", async ({
   const shiftRow = rowWith(page, "Turno Manhã");
   await expect(shiftRow).toContainText("06:00–14:00");
 
-  // Item: unidade padrão "Unidade", tipo padrão "Controle"; aqui escolhemos Rolo.
+  // Item: o formulário abre no modal "Novo item" (botão do cabeçalho), com a unidade padrão "Unidade" e o tipo
+  // padrão "Controle"; aqui escolhemos Rolo.
   await page.goto("/admin/itens");
   await expect(page.getByRole("heading", { name: "Itens" })).toBeVisible();
   await chooseSector(page, sectorName);
-  await expect(page.getByText("Nenhum item neste setor.")).toBeVisible();
+  await expect(page.getByText(`Nenhum item em ${sectorName}.`)).toBeVisible();
+  await page.getByRole("button", { name: "Novo item" }).click();
   await expect(page.getByLabel("Unidade", { exact: true })).toHaveValue(
     "unidade",
   );
@@ -204,6 +210,8 @@ test("(a) admin cria setor, turno, item e destino e os vê nas listas", async ({
   // Destino (global, não depende de setor).
   await page.goto("/admin/destinos");
   await expect(page.getByRole("heading", { name: "Destinos" })).toBeVisible();
+  // O formulário abre no modal "Novo destino" (botão do cabeçalho).
+  await page.getByRole("button", { name: "Novo destino" }).click();
   await page.getByLabel("Nome do destino").fill(destinationName);
   await page.getByRole("button", { name: "Criar destino" }).click();
   await expect(page.getByText("Destino criado.")).toBeVisible();
@@ -415,10 +423,10 @@ test("(g) o EditDialog leva a casca nova: 480 no desktop, preso embaixo no celul
   });
   await edit.click();
 
-  // Os nomes de hoje: o diálogo "Editar setor", a descrição com o nome do setor e o "Salvar alterações".
+  // Os nomes de hoje: o diálogo "Editar setor", o campo com o nome do setor e o "Salvar alterações".
   const dialog = page.getByRole("dialog", { name: "Editar setor" });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText(sector.name, { exact: true })).toBeVisible();
+  await expect(dialog.getByLabel("Nome do setor")).toHaveValue(sector.name);
   await expect(
     dialog.getByRole("button", { name: "Salvar alterações" }),
   ).toBeVisible();

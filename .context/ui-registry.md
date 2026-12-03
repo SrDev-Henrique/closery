@@ -235,7 +235,7 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Histórico:** 2026-11-28 - Visual de Passagens (Task 6): extração do `SectorPicker`, que passa a só
   determinar opções, valor otimista e Server Action. 2026-11-28 - Task 8: `layout="fit"` com thumb
   medido por `offsetLeft`/`offsetWidth`, remedido em `document.fonts.ready`, resize e troca; o Início
-  continua `equal`. 2026-12-01 - Fechamento de Passagens (Task 8): o `fit` mede antes da pintura contra o trilho e anima por `transform` (PF-E1; PA-07, PA-08), sem `transition-[left,width]` nem `duration-[400ms]`/`cubic-bezier` em classe; a troca de cor do rótulo usa `MOTION_DURATION.base` (0,2 s) por `style` no lugar de `duration-[250ms]`, também no `equal`; o trilho ganha `data-slot="segmented-track"`. Guarda novo em `motionUsage.test.ts`. 2026-12-01 - Fechamento (Task 13): props aditivas size ('md' padrão: trilho 48 e alvo max-md:h-11; 'sm': trilho 44 e alvo -my-1 h-11), itemClassName (corpo, peso, padding; mesclado por último) e focusRing ('item' padrão: ring-inset; 'pill': anel só na pílula pelo after: do PR #16). A largura vem por className. O Início e o layout equal não mudam. 2026-12-01 - Solicitações refeita (Task 5): `mode="link"` (padrão `"radio"`, sem mudança): `nav` com `aria-label`, um `Link` por opção (`href` obrigatório, a opção sem href lança no render) com `aria-current="page"` só na atual e sem `radiogroup`; o thumb, o `fit` e o scroll leem o marcado por `[aria-current="page"]`; o clique simples cancela a navegação e chama `onValueChange(id)` só se o id mudou, com Ctrl, Meta, Shift, Alt ou botão do meio o `Link` segue sozinho, e `disabled` cancela todo clique (`aria-disabled`, `tabIndex` -1). `icon` por opção nos dois modos (16px, `strokeWidth` 2,2, `aria-hidden`, antes do rótulo, `gap` do item). O seletor de visão de Solicitações é `mode="link"` com `className="w-[390px]"` e `itemClassName="gap-2 text-[14px]"`. Passagens e Início não mudam. 2026-12-02 — Solicitações refeita (revisão final): nota, sem correção: em modo link, `disabled` cancela o clique simples mas não o botão do meio (`auxclick`), e o `aria-disabled` fica no `nav`; nenhuma tela usa `disabled` em modo link (P131).
+  continua `equal`. 2026-12-01 - Fechamento de Passagens (Task 8): o `fit` mede antes da pintura contra o trilho e anima por `transform` (PF-E1; PA-07, PA-08), sem `transition-[left,width]` nem `duration-[400ms]`/`cubic-bezier` em classe; a troca de cor do rótulo usa `MOTION_DURATION.base` (0,2 s) por `style` no lugar de `duration-[250ms]`, também no `equal`; o trilho ganha `data-slot="segmented-track"`. Guarda novo em `motionUsage.test.ts`. 2026-12-01 - Fechamento (Task 13): props aditivas size ('md' padrão: trilho 48 e alvo max-md:h-11; 'sm': trilho 44 e alvo -my-1 h-11), itemClassName (corpo, peso, padding; mesclado por último) e focusRing ('item' padrão: ring-inset; 'pill': anel só na pílula pelo after: do PR #16). A largura vem por className. O Início e o layout equal não mudam. 2026-12-01 - Solicitações refeita (Task 5): `mode="link"` (padrão `"radio"`, sem mudança): `nav` com `aria-label`, um `Link` por opção (`href` obrigatório, a opção sem href lança no render) com `aria-current="page"` só na atual e sem `radiogroup`; o thumb, o `fit` e o scroll leem o marcado por `[aria-current="page"]`; o clique simples cancela a navegação e chama `onValueChange(id)` só se o id mudou, com Ctrl, Meta, Shift, Alt ou botão do meio o `Link` segue sozinho, e `disabled` cancela todo clique (`aria-disabled`, `tabIndex` -1). `icon` por opção nos dois modos (16px, `strokeWidth` 2,2, `aria-hidden`, antes do rótulo, `gap` do item). O seletor de visão de Solicitações é `mode="link"` com `className="w-[390px]"` e `itemClassName="gap-2 text-[14px]"`. Passagens e Início não mudam. 2026-12-02 — Solicitações refeita (revisão final): nota, sem correção: em modo link, `disabled` cancela o clique simples mas não o botão do meio (`auxclick`), e o `aria-disabled` fica no `nav`; nenhuma tela usa `disabled` em modo link (P131). 2026-12-02 — Restyle do MVP de Itens (M4): sem mudança no componente; o "Tipo" do `ItemForm` o usa em `radio` com `icon` por opção (`Sigma`, `Package`) e `className="h-13 w-full bg-accent"` (trilho de 52 no `accent`: o `seg` é a cor do próprio painel do modal escuro e some) mais `itemClassName="max-md:my-0"` (o item de 44 já preenche o trilho por dentro: sem a margem negativa do `md`).
 
 ### Toggle / ToggleGroup
 - **Status:** ✅ pronto (2026-11-21)
@@ -247,12 +247,12 @@ Adicionados pelo CLI (`bunx shadcn add <nome>`), em kebab-case.
 - **Histórico:** 2026-11-21 — `shadcn add toggle-group` (traz `toggle`); alturas `h-8`/`h-7` viram `h-9 max-md:h-11` (P3). 2026-11-27 — Task 15 (legibilidade): marcado (`aria-pressed`) com `bg-primary text-primary-foreground` e hover `bg-accent` (eram `bg-muted`, igual ao card na paleta nova: no formulário a opção escolhida não se distinguia).
 
 ### NativeSelect
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/ui/native-select.tsx`
 - **Propósito:** escolha de um conjunto conhecido com o seletor do próprio aparelho.
-- **Como funciona:** `<select>` nativo num wrapper com ícone (`NativeSelect`, `NativeSelectOption`, `NativeSelectOptGroup`). `className` vai para o wrapper; as demais props (`id`, `value`, `onChange`, `aria-*`) vão para o `<select>`. Texto `text-base md:text-sm` (16px no celular, sem zoom do iOS); altura `h-9 max-md:h-11`.
+- **Como funciona:** `<select>` nativo num wrapper com ícone (`NativeSelect`, `NativeSelectOption`, `NativeSelectOptGroup`). `className` vai para o wrapper; as demais props (`id`, `value`, `onChange`, `aria-*`) vão para o `<select>`. Texto `text-base md:text-sm` (16px no celular, sem zoom do iOS); altura `h-9 max-md:h-11`. Props opcionais: `variant="surface"` (o campo de fundo cheio do modal dos cadastros, a mesma voz do `Input variant="surface"`: 44px e 16px em toda largura, raio 16, sem borda, fundo `accent`, foco em anel de 2px `foreground`, chevron a 16px da borda; o padrão `default` não muda) e `selectClassName` (soma-se às classes do `<select>`, que o `className` não alcança: a altura de 52 e o anel de erro de `DIALOG_INPUT_CLASS`).
 - **Usa:** tokens `input`, `ring`, `destructive`.
-- **Histórico:** 2026-11-21 — `shadcn add native-select`; altura `h-8` vira `h-9 max-md:h-11` e o texto ganha `text-base` (P3); removido o `data-[size=sm]:h-7` (venceria o `max-md:` por especificidade).
+- **Histórico:** 2026-11-21 — `shadcn add native-select`; altura `h-8` vira `h-9 max-md:h-11` e o texto ganha `text-base` (P3); removido o `data-[size=sm]:h-7` (venceria o `max-md:` por especificidade). 2026-12-02 — Restyle do MVP de Itens (M4): props aditivas `variant="surface"` e `selectClassName` para a "Unidade" do modal de item; o select padrão (Solicitações, Equipe) fica como era.
 
 ### Select
 
@@ -767,12 +767,12 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Histórico:** 2026-11-21 — criado na Fase 2. 2026-11-28 — Visual de Passagens (Task 12): `visual="card"`. 2026-12-01 — Fechamento do visual de Passagens (Task 4): a variante `card` e o `avatarSrc` saem; o cartão grande de Passagens é o `EmptyCard` (`app-shell/`). A caixa tracejada voltou à forma de antes, sem mudar o que desenha.
 
 ### InactiveBadge
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/InactiveBadge.tsx` (server-safe)
 - **Propósito:** selo "Inativo" (nada se apaga; só desativa).
-- **Como funciona:** `<Badge variant="neutral">Inativo</Badge>` (fundo `accent`, visível sobre o card); sempre texto, nunca só cor.
-- **Usa:** `Badge` (variante `neutral`), token `accent`.
-- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-11-27 — Task 15 (legibilidade): variante `neutral` (era `secondary`, igual ao card na paleta nova: a pílula sumia na linha).
+- **Como funciona:** `<Badge variant="outline">Inativo</Badge>` com contorno `--border`, Geist Mono 10,5px em maiúsculas por CSS e `muted-foreground`; sempre texto, nunca só cor.
+- **Usa:** `Badge` (variante `outline`), tokens `border` e `muted-foreground`.
+- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-11-27 — Task 15 (legibilidade): variante `neutral` (era `secondary`, igual ao card na paleta nova: a pílula sumia na linha). 2026-12-02 — Restyle do MVP de Destinos (M1): o selo vira `Badge variant="outline"` com contorno de 1px `--border`, 22px de altura, Geist Mono 10,5px em maiúsculas por CSS (o texto segue "Inativo") e `muted-foreground` (6,02:1 no cartão); sem fundo. Vale para todas as telas que o usam (a `neutral` com `accent` saiu).
 
 ### Pagination
 - **Status:** ✏️ estendido (2026-12-01)
@@ -791,36 +791,36 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Histórico:** 2026-12-01 - Fechamento do visual de Passagens (Task 19): componente novo.
 
 ### SectorSwitcher
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/SectorSwitcher.tsx` (server-safe)
-- **Propósito:** escolher o setor das telas por setor (Turnos e Itens) pela URL (`?setor=<id>`).
-- **Como funciona:** `<nav aria-label="Setor">` com um link por setor ativo; o escolhido é `default` com `aria-current="page"`, os demais `outline`. Navegação real (link), então funciona sem JS e preserva o histórico.
-- **Usa:** `buttonVariants`, `next/link`, tipo `SectorChoice`.
-- **Histórico:** 2026-11-21 — criado na Fase 2.
+- **Propósito:** as abas de setor das telas por setor (Turnos e Itens), escolhidas pela URL (`?setor=<id>`).
+- **Como funciona:** `<nav aria-label="Setor">` com um link por setor ativo (`href` `{pathname}?setor={id}`, `aria-current="page"` no escolhido). Linha rolável na horizontal (`ul` `relative`, `overflow-x-auto`, barra escondida, sem rolagem da página; no celular vai de ponta a ponta da tela, com os 16px de padding devolvidos por dentro): cada aba é uma pílula de 44px (`buttonVariants` `pill-sm`, gap 9, `pl-3.5 pr-4`, Satoshi 15/700) com a bolinha de 10px na cor do setor (`SECTOR_COLOR_BG`, `aria-hidden`) e o nome. A ativa é `default` (`bg-primary text-primary-foreground`, sem escurecer no hover); as outras, `surface` (`bg-card`, hover `accent`). Sem contador. O nome acessível do link é só o nome do setor. Navegação real (link): funciona sem JS e preserva o histórico. Não rola a aba ativa para a vista ao montar (fica para depois do MVP).
+- **Usa:** `buttonVariants`, `next/link`, tipo `SectorChoice`, `SECTOR_COLOR_BG`.
+- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-12-02 — Restyle do MVP de Turnos (M3): restilizado no lugar (Itens herda): pílulas de 44px com a bolinha do setor, ativa `primary`, as outras `card`, linha rolável; mesmo `<nav>`, mesmos `href`s, `aria-current` e nome acessível (o `e2e/prefetch.spec.ts` e o `chooseSector` dependem disso). Sem prop nova: `SectorChoice` já traz a cor.
 
 ### MoveButtons
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/MoveButtons.tsx` (client)
 - **Propósito:** ordem de turnos e itens por botões ↑ ↓ (D-F2-3), sem arrastar.
-- **Como funciona:** dois botões `icon` (`ChevronUp`/`ChevronDown`) com `aria-label` "Subir {nome}"/"Descer {nome}" e tooltip "Subir"/"Descer"; desabilitados na borda (`canMoveUp`/`canMoveDown`) e enquanto `pending`.
+- **Como funciona:** dois botões `icon` (círculos de 36px, 44 abaixo de 860) em `variant="accent"` com `ChevronUp`/`ChevronDown`, `aria-label` "Subir {nome}"/"Descer {nome}" e tooltip "Subir"/"Descer"; desabilitados na borda (`canMoveUp`/`canMoveDown`) e enquanto `pending`. A API e o comportamento não mudam.
 - **Usa:** `Button`, `Tooltip*`, `SortDirection`.
-- **Histórico:** 2026-11-21 — criado na Fase 2.
+- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-12-02 — Restyle do MVP de Turnos (M3): restilizado no lugar (Itens herda): `outline` vira `accent`, que se separa do cartão da lista. 2026-12-02 — Restyle do MVP de Itens (M4): sem mudança; em Itens vem pelo `ItemMoveControls`, na coluna ORDEM, longe das ações.
 
 ### ChoiceGroup
 - **Status:** ✅ pronto (2026-11-21)
 - **Local:** `src/components/admin/ChoiceGroup.tsx` (client)
-- **Propósito:** escolha entre poucas opções (Papel: Operador | Administrador; Tipo do item: Controle | Estoque).
+- **Propósito:** escolha entre poucas opções (Papel: Operador | Administrador; o Tipo do item era a outra, até o restyle de Itens).
 - **Como funciona:** `<fieldset>` com `<legend>` + `ToggleGroup` único (`outline`, `lg`); **nunca fica sem seleção**: clicar no item escolhido é ignorado. Genérico no tipo do valor (sem `as`). `description` liga ao grupo por `aria-describedby`.
 - **Usa:** `FieldSet`, `FieldLegend`, `FieldDescription`, `ToggleGroup`.
-- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-11-27 — Task 15 (legibilidade): a opção escolhida volta a aparecer (Toggle marcado em `primary`); teste novo.
+- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-11-27 — Task 15 (legibilidade): a opção escolhida volta a aparecer (Toggle marcado em `primary`); teste novo. 2026-12-02 — Restyle do MVP de Itens (M4): o "Tipo do item" sai daqui e vai para o `Segmented`; sem mudança no componente, que segue na Equipe (Papel).
 
 ### SelectField
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/SelectField.tsx` (client)
 - **Propósito:** escolha de um conjunto maior (setor, unidade) com o seletor do aparelho.
-- **Como funciona:** `Field` + `FieldLabel htmlFor` + `NativeSelect` + `FieldDescription` + `FieldError` (`role="alert"`); `aria-invalid` e `aria-describedby` ligados (descrição e erro). `id` opcional (senão `useId`).
-- **Usa:** `Field*`, `NativeSelect`.
-- **Histórico:** 2026-11-21 — criado na Fase 2.
+- **Como funciona:** `Field` + `FieldLabel htmlFor` + `NativeSelect` + `FieldDescription` + `FieldError` (`role="alert"`); `aria-invalid` e `aria-describedby` ligados (descrição e erro). `id` opcional (senão `useId`). `layout="dialog"` (opcional; o padrão é `default`) é o campo do modal dos cadastros no visual novo, como o `NameForm layout="dialog"`: `NativeSelect variant="surface"` de 52px (`DIALOG_INPUT_CLASS`), rótulo Geist 14/600 que não fica vermelho com o campo e o erro com ícone (`DialogFieldError`); só a "Unidade" de `ItemForm` o usa.
+- **Usa:** `Field*`, `NativeSelect`, `dialogField`.
+- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-12-02 — Restyle do MVP de Itens (M4): prop opcional `layout="dialog"` (52px, fundo `accent`, erro com ícone) para o modal de item; sem ela o campo é o de antes (Solicitações e Equipe não mudam).
 
 ### EditDialog
 - **Status:** ✅ pronto (2026-11-21)
@@ -828,7 +828,7 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Propósito:** "Editar" de uma linha em diálogo.
 - **Como funciona:** gatilho `<Button variant="outline" size="sm">Editar</Button>` com `aria-label` "Editar {nome}"; o diálogo tem título e o nome como descrição; `children(close)` recebe a função que fecha (o formulário a chama ao salvar). Fechar sem salvar descarta o digitado (o conteúdo desmonta). Foco entra no diálogo e volta ao gatilho; `Esc` fecha.
 - **Usa:** `Dialog*`, `Button`.
-- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-12-02 — Solicitação completa refeita (Task 7, SF-E15): sem mudança de código; vale a casca nova do Dialog global (raio 32, 480 centrado, preso embaixo no celular, X com tooltip Fechar, P47); os botões moram nos formulários filhos.
+- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-12-02 — Solicitação completa refeita (Task 7, SF-E15): sem mudança de código; vale a casca nova do Dialog global (raio 32, 480 centrado, preso embaixo no celular, X com tooltip Fechar, P47); os botões moram nos formulários filhos. 2026-12-02 — Restyle do MVP de Destinos (M1): Destinos passa a usar o `CadastroDialog`; o `EditDialog` segue em Setores, Turnos, Itens e Equipe até migrarem. 2026-12-02 — Restyle do MVP de Setores (M2): Setores passa a usar o `CadastroDialog`; o `EditDialog` segue em Turnos, Itens e Equipe até migrarem. 2026-12-02 — Restyle do MVP de Turnos (M3): Turnos passa a usar o `CadastroDialog`; o `EditDialog` segue em Itens e Equipe até migrarem. 2026-12-02 — Restyle do MVP de Itens (M4): Itens passa a usar o `CadastroDialog`; o `EditDialog` segue só na Equipe.
 
 ### ConfirmDialog
 - **Status:** ✅ pronto (2026-11-21)
@@ -839,20 +839,20 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Histórico:** 2026-11-21 — criado na Fase 2. 2026-12-02 — Solicitação completa refeita (Task 7, SF-E15, SF-E7): prop `confirmVariant` (`destructive` ou `danger-solid`) para o Apagar comentário; os dois botões do rodapé em `pill-dialog`; o admin mantém o `destructive` e o `outline`.
 
 ### NameForm
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/NameForm.tsx` (client)
 - **Propósito:** criar ou renomear setor e destino (um único campo de nome).
 - **Como funciona:** controlado; rótulo "Nome do setor"/"Nome do destino"; valida no cliente com `validateName` (as mesmas mensagens do servidor); `onSubmit(nomeNormalizado)`. **Limpa só no sucesso** (criar: volta a vazio; editar: mantém o nome salvo) e chama `onDone`. Se o servidor recusar mostra `fieldErrors.name` (ou a mensagem geral) em `FieldError` ligado ao campo e **preserva o que foi digitado**; o erro some ao digitar; botão travado enquanto envia.
 - **Usa:** `Field*`, `Input`, `Button`, `useAdminAction`, `validateName`.
-- **Histórico:** 2026-11-21 — criado na Fase 2. Exceção documentada a "nunca em branco" (F2-9): o nome é a identidade do registro. 2026-11-27 — `children` opcional, renderizado entre o campo e o botão (a escolha de cor do setor); destinos não usam.
+- **Histórico:** 2026-11-21 — criado na Fase 2. Exceção documentada a "nunca em branco" (F2-9): o nome é a identidade do registro. 2026-11-27 — `children` opcional, renderizado entre o campo e o botão (a escolha de cor do setor); destinos não usam. 2026-12-02 — Restyle do MVP de Destinos (M1): props opcionais `layout="dialog"` (campo `Input surface` de 52px com anel `danger-foreground` no erro, erro com ícone `CircleAlert`, rótulo 14/600, botão `pill-lg` de largura inteira), `placeholder` e `hint` (ajuda ligada ao campo por `aria-describedby`, depois do erro). Sem elas, o formulário de antes (Setores segue inline). 2026-12-02 — Restyle do MVP de Setores (M2): o formulário de Setores (criar e editar) passa a usar `layout="dialog"` dentro do `CadastroDialog`, com a escolha de cor em `children`; o layout `inline` fica só para quem ainda não migrou. 2026-12-02 — Restyle do MVP de Turnos (M3): o campo, o rótulo, a ajuda e o erro com ícone do `layout="dialog"` passam a vir de `dialogField.tsx` (o `ShiftForm` usa as mesmas peças); o desenho não muda.
 
 ### ActiveToggleButton
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/ActiveToggleButton.tsx` (client)
 - **Propósito:** "Desativar"/"Reativar" de uma linha de cadastro.
 - **Como funciona:** ativo = botão `outline` "Desativar"; inativo = `default` "Reativar"; `aria-label` "{ação} {nome}"; chama `onToggle(!active)`; toast `{Setor|Turno|Item|Destino} desativado.`/`reativado.` no sucesso, toast de erro com a mensagem do servidor na falha; travado enquanto roda.
 - **Usa:** `Button`, `useAdminAction`.
-- **Histórico:** 2026-11-21 — criado na Fase 2.
+- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-12-02 — Restyle do MVP de Destinos (M1): prop opcional `appearance="row"` (a ação de linha do visual novo: `pill-sm` com `ROW_ACTION_CLASS`, 40px e 44 no celular; "Desativar" em `accent` com tinta `danger-foreground` e hover no fundo `danger`, "Reativar" primário). Sem ela, o botão de antes. O clique continua agindo direto, sem confirmação. 2026-12-02 — Restyle do MVP de Setores (M2): prop opcional `className`, somada às classes do botão (o cartão do setor a usa com `flex-1` para repartir a largura com o "Editar").
 
 ### useAdminAction
 - **Status:** ✅ pronto (2026-11-21)
@@ -862,125 +862,261 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Usa:** `sonner`, `AdminResult`.
 - **Histórico:** 2026-11-21 — criado na Fase 2.
 
+### CadastroDialog
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/CadastroDialog.tsx` (client)
+- **Propósito:** o modal de criar e editar dos cadastros do admin (restyle do MVP, lote `cadastros`): o `Dialog` global controlado por quem o chama, no lugar do `EditDialog` e do formulário inline da página.
+- **Como funciona:** props `{ open, onOpenChange, title, description?, finalFocus?, children }`. `DialogContent` com `DialogHeader` (título em Satoshi 900 26px e, se vier, a descrição) e o conteúdo; o X do primitivo fica, com tooltip "Fechar". O conteúdo desmonta ao fechar: fechar sem salvar descarta o digitado e cada abertura começa do valor salvo. `finalFocus` (a ref do botão que abriu) devolve o foco ao fechar: sem `DialogTrigger`, o primitivo não conhece o gatilho. O "Editar" da linha o usa direto (estado e ref próprios); o "Novo …" vem pelo `CadastroCreateDialog`. O `EditDialog` segue nas telas ainda não migradas.
+- **Usa:** `Dialog`, `DialogContent`, `DialogHeader`, `DialogTitle`, `DialogDescription`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1).
+
+### CadastroCreateDialog
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/CadastroCreateDialog.tsx` (client)
+- **Propósito:** o gatilho do "Novo …" de um cadastro e o modal de criar, num lugar só.
+- **Como funciona:** props `{ title, description?, trigger?: "hero" | "hero-mobile" | "empty", label?, children: (close) => ReactNode }` (`description` é a linha sob o título do modal; o tipo `CadastroTrigger` é exportado). `hero` (padrão) é o botão primário do cabeçalho (`pill-md`, 52px, `Plus` de 18px, `pl-[18px]` e gap 8, rótulo = `title`), para o slot `action` do `PageHero`, só acima de 860px (`max-md:hidden`); `hero-mobile` é o mesmo botão em `w-full` e `md:hidden`, para os `children` do `PageHero` (embaixo da descrição no celular, como no protótipo); como um esconde o outro por `display: none`, só um fica na árvore de acessibilidade por largura (no jsdom os dois aparecem); `empty` é o do cartão de vazio (`pill-dialog`, 48px, sem ícone, Satoshi 15/700) com `label` ("Criar o primeiro destino"). Cada gatilho leva o próprio `CadastroDialog` (só um abre por vez; o foco volta ao botão); `children(close)` recebe a função que fecha o modal quando o formulário salva. Um Server Component não consegue passar essa função: cada cadastro tem um cliente fino em cima (`DestinationCreateDialog`).
+- **Usa:** `CadastroDialog`, `Button`, `Plus`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1). 2026-12-02 — Correções da revisão do PR 1 (F1): trigger `hero-mobile` (o título de Destinos quebrava no meio da palavra a 375px, porque o botão dividia a linha com ele), `hero` só da área útil acima de 860px e prop opcional `description` (o setor de "Novo turno" e "Novo item").
+
+### CadastroEmpty
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/CadastroEmpty.tsx` (server-safe)
+- **Propósito:** o vazio das listas de cadastro no visual novo (o `EmptyState` de antes serve ao Dashboard e ao Início e não mudou).
+- **Como funciona:** props `{ title, description, action? }`: `Card variant="panel"` (raio 30) com `h2` em Satoshi 900 22px (`tracking-[-0.02em]`), texto de 15px/1,5 em `muted-foreground` (`text-pretty`) e o `action` (o botão que abre o modal de criar) embaixo, `items-start`, gap 16.
+- **Usa:** `Card` (`panel`).
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1).
+
+### CadastroSkeleton
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/CadastroSkeleton.tsx` (server-safe; exporta `CadastroHeroSkeleton` e `CadastroListSkeleton`)
+- **Propósito:** o esqueleto das telas de cadastro, com a mesma grade da tela real (o `AdminListSkeleton` segue nas telas ainda não migradas).
+- **Como funciona:** `CadastroHeroSkeleton` espelha o `PageHero` com ação: `pt-6` (12 no celular), gap 14, voltar de 36, `h1` de 68 (57 com a área útil abaixo de 900, 42 no celular), botão de 52 à direita (no celular, na largura toda embaixo da descrição, que ocupa duas linhas), com 44 de respiro embaixo (32 no celular). `CadastroListSkeleton({ rows = 4 })` é o `Card panel` (`py-1.5`) com `<ul aria-busy="true" aria-label="Carregando">` de linhas de 76 (tile de 44, nome, duas ações; no celular as ações descem para baixo do nome). As duas são separadas para Turnos e Itens porem as abas de setor entre elas. `CadastroHeroSkeleton({ className? })` aceita o respiro de baixo da tela real (Turnos e Itens, com as abas logo abaixo, usam `pb-6 max-md:pb-5`); `SectorTabsSkeleton()` é a linha de quatro pílulas de 44 das abas (`aria-hidden`, mesma linha rolável).
+- **Usa:** `Card` (`panel`), `Skeleton`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1). 2026-12-02 — Restyle do MVP de Turnos (M3): prop opcional `className` no `CadastroHeroSkeleton` e `SectorTabsSkeleton` novo, para as abas entrarem no meio. 2026-12-02 — Correções da revisão do PR 1 (F1): no celular o botão do `CadastroHeroSkeleton` sai da linha do `h1` e desce para a largura toda embaixo da descrição, como o `hero-mobile` da tela real.
+
+### rowActionStyle
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/rowActionStyle.ts` (`ROW_ACTION_CLASS`)
+- **Propósito:** o tamanho das ações de linha dos cadastros (Editar, Desativar, Reativar) sem criar `size` novo no `Button`.
+- **Como funciona:** `ROW_ACTION_CLASS = "h-10 px-4 max-md:h-11"`: soma-se ao `size="pill-sm"` (Satoshi 14/700, `border-0`); o `h-10` e o `px-4` trocam a altura e o padding dele (40px e 16), e o `max-md:h-11` devolve o alvo de toque de 44 abaixo de 860. "Editar" é `variant="accent"`; "Desativar" e "Reativar" são o `ActiveToggleButton appearance="row"`.
+- **Usa:** `Button` (`pill-sm`).
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1).
+
+### DestinationCreateDialog
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/destinations/DestinationCreateDialog.tsx` (client)
+- **Propósito:** o "Novo destino" do cabeçalho e o "Criar o primeiro destino" do vazio: o mesmo modal.
+- **Como funciona:** `trigger?: CadastroTrigger` (`"hero"`, `"hero-mobile"` ou `"empty"`); `CadastroCreateDialog` com título "Novo destino" e o `DestinationCreateForm` dentro, que fecha o modal ao criar. Cliente próprio porque o `children(close)` é uma função e não atravessa a fronteira a partir do `DestinationsAdmin`.
+- **Usa:** `CadastroCreateDialog`, `DestinationCreateForm`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1). 2026-12-02 — Correções da revisão do PR 1 (F1): aceita o `hero-mobile` do `CadastroCreateDialog`.
+
 ### SectorsAdmin
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/sectors/SectorsAdmin.tsx`
 - **Propósito:** conteúdo de `/admin/setores` (Server Component async).
-- **Como funciona:** `await requireAdmin()` primeiro (operador cai no `notFound()`), lê `?pagina=` e `listSectors` (contagens de pessoas ativas e convites pendentes por subconsulta no SQL), monta `AdminPageHeader` + cartão "Novo setor" + lista de `AdminListRow` (detalhe `{n} pessoas ativas · {m} convites pendentes`, selo "Inativo") + `Pagination`; vazio vira `EmptyState`. A página (`page.tsx`) só embrulha em `<Suspense>` com esqueleto, sem `metadata`.
-- **Usa:** `AdminPageHeader`, `AdminListRow`, `EmptyState`, `Pagination`, `Card*`, `pluralize`.
-- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 6). 2026-11-27 — lê também `suggestColorForNewSector` (em paralelo com `listSectors`, depois do portão) e passa `suggestedColor` ao `SectorCreateForm` (visual novo, Task 6).
+- **Como funciona:** `await requireAdmin()` primeiro (operador cai no `notFound()`), lê `?pagina=` e `listSectors` (contagens de pessoas ativas e convites pendentes por subconsulta no SQL) em paralelo com `suggestColorForNewSector`, e monta `PageHero` (voltar "Administração", "Novo setor" na ação) + a grade `<ul aria-label="Setores ativos">` de `SectorCard` (`SECTOR_GRID_CLASS`) + a seção "Inativos" (`h2` com contador e `SectorInactiveRow`) + `Pagination`. A consulta já traz os ativos primeiro; a separação é na hora de desenhar. Na página 1 sem nenhum ativo, aparece o `CadastroEmpty` (com o botão que abre o mesmo modal), e os inativos, se houver, ficam embaixo. A página (`page.tsx`) embrulha em `<Suspense>` com o hero e a grade de esqueletos, sem `metadata`.
+- **Usa:** `PageHero`, `SectorCreateDialog`, `SectorCard`, `SectorInactiveRow`, `CadastroEmpty`, `Pagination`, `SECTOR_GRID_CLASS`.
+- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 6). 2026-11-27 — lê também `suggestColorForNewSector` (em paralelo com `listSectors`, depois do portão) e passa `suggestedColor` ao `SectorCreateForm` (visual novo, Task 6). 2026-12-02 — Restyle do MVP de Setores (M2): `PageHero` com o "Novo setor" na ação, grade de `SectorCard` (3 colunas com a área útil de 1100px ou mais, 2 abaixo, 1 no celular), seção "Inativos" separada na hora de desenhar, vazio no `CadastroEmpty`; o cartão "Novo setor" inline e a lista de `AdminListRow` saem. Consulta, actions e `Pagination` intactas. 2026-12-02 — Correções da revisão do PR 1 (F1): o gatilho do cabeçalho também vai nos `children` do `PageHero` como `trigger="hero-mobile"` (largura toda embaixo da descrição no celular, como no protótipo); o da `action` some no celular (`max-md:hidden`), então o título não divide mais a linha com o botão.
 
 ### SectorCreateForm
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/sectors/SectorCreateForm.tsx`
 - **Propósito:** criar setor ("Criar setor").
-- **Como funciona:** `"use client"`; `NameForm` (entity "setor", nome começa vazio por ser a identidade do registro) + `SectorColorChoice` com a cor sugerida pelo servidor (`suggestedColor`, de `suggestColorForNewSector`) marcada → `createSectorAction({ name, color })`; toast "Setor criado."; erro de nome repetido inline (com o aviso "Ele está inativo: reative-o na lista." quando for o caso). A cor é derivada a cada renderização: a escolha da pessoa (`chosen`) ou, se ela não tocou, a sugestão **atual** do servidor; uma sugestão nova (tela revalidada) só muda a marcada enquanto a pessoa não escolheu. Depois de criar, `onDone` limpa a escolha e soma o `resets` (a `key` `{sugestão}-{resets}` remonta o grupo): a marcada volta à sugestão atual, chegue a tela revalidada antes ou depois do fim do envio (o `onDone` é o da renderização em que o envio começou, então nunca copia a sugestão). Se o servidor recusar, nome e cor escolhidos ficam.
+- **Como funciona:** `"use client"`; `NameForm` (entity "setor", nome começa vazio por ser a identidade do registro) + `SectorColorChoice` com a cor sugerida pelo servidor (`suggestedColor`, de `suggestColorForNewSector`) marcada → `createSectorAction({ name, color })`; toast "Setor criado."; erro de nome repetido inline (com o aviso "Ele está inativo: reative-o na lista." quando for o caso). A cor é derivada a cada renderização: a escolha da pessoa (`chosen`) ou, se ela não tocou, a sugestão **atual** do servidor; uma sugestão nova (tela revalidada) só muda a marcada enquanto a pessoa não escolheu. Depois de criar, `onDone` limpa a escolha e soma o `resets` (a `key` `{sugestão}-{resets}` remonta o grupo): a marcada volta à sugestão atual, chegue a tela revalidada antes ou depois do fim do envio (o `onDone` é o da renderização em que o envio começou, então nunca copia a sugestão). Se o servidor recusar, nome e cor escolhidos ficam. É o corpo do modal "Novo setor" (`layout="dialog"`); `onDone` opcional também fecha o modal.
 - **Usa:** `NameForm`, `SectorColorChoice`.
-- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 6). 2026-11-27 — ganha a escolha de cor e a prop `suggestedColor` (visual novo, Task 6). 2026-11-27 — Revisão final (F6): a cor escolhida não volta à sugestão quando a página revalida (`touched`); o `onDone` volta a acompanhar a sugestão. 2026-11-27 — Segunda rodada (G9): a cor passa a ser derivada (`chosen ?? suggestedColor`), sem cópia da sugestão em estado; com a tela revalidada chegando antes do `onDone`, a sugestão velha voltava e nunca mais sincronizava.
+- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 6). 2026-11-27 — ganha a escolha de cor e a prop `suggestedColor` (visual novo, Task 6). 2026-11-27 — Revisão final (F6): a cor escolhida não volta à sugestão quando a página revalida (`touched`); o `onDone` volta a acompanhar a sugestão. 2026-11-27 — Segunda rodada (G9): a cor passa a ser derivada (`chosen ?? suggestedColor`), sem cópia da sugestão em estado; com a tela revalidada chegando antes do `onDone`, a sugestão velha voltava e nunca mais sincronizava. 2026-12-02 — Restyle do MVP de Setores (M2): vira o corpo do modal "Novo setor" (`NameForm layout="dialog"`), com `onDone` opcional que fecha o modal; quem o abre é o `SectorCreateDialog`. A regra da cor sugerida não mudou.
 
 ### SectorRowActions
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/sectors/SectorRowActions.tsx`
 - **Propósito:** ações da linha de um setor: "Editar" e "Desativar"/"Reativar".
-- **Como funciona:** `"use client"`; `EditDialog` "Editar setor" com `NameForm` ("Salvar alterações", toast "Alterações salvas.", fecha ao salvar) e a `SectorColorChoice` já na cor atual do setor, e `ActiveToggleButton` → `setSectorActiveAction`. O formulário de edição (`SectorEditForm`, interno) monta quando o diálogo abre, então fechar sem salvar descarta a cor trocada. `renameSectorAction({ id, name, color })`. Desativar setor com pessoas ativas ou convites pendentes volta `SECTOR_IN_USE` e a mensagem com as contagens aparece em toast.
-- **Usa:** `EditDialog`, `NameForm`, `SectorColorChoice`, `ActiveToggleButton`.
-- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 6). 2026-11-27 — a edição ganha a escolha de cor (visual novo, Task 6).
+- **Como funciona:** `"use client"`; props `{ sector, fill? }`. Botão "Editar" (`accent`, `ROW_ACTION_CLASS`, `aria-label` com o nome) abre o `CadastroDialog` "Editar setor" com `NameForm layout="dialog"` ("Salvar alterações", toast "Alterações salvas.", fecha ao salvar) e a `SectorColorChoice` já na cor atual do setor, e `ActiveToggleButton appearance="row"` → `setSectorActiveAction`, que age direto. `fill` reparte a largura entre os dois botões (`flex-1`, o cartão do setor ativo); sem ele, cada um tem a largura do texto (a linha do inativo). O formulário de edição (`SectorEditForm`, interno) monta quando o diálogo abre, então fechar sem salvar descarta a cor trocada. `renameSectorAction({ id, name, color })`. Desativar setor com pessoas ativas ou convites pendentes volta `SECTOR_IN_USE` e a mensagem com as contagens aparece em toast.
+- **Usa:** `CadastroDialog`, `NameForm`, `SectorColorChoice`, `ActiveToggleButton`, `ROW_ACTION_CLASS`.
+- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 6). 2026-11-27 — a edição ganha a escolha de cor (visual novo, Task 6). 2026-12-02 — Restyle do MVP de Setores (M2): o `EditDialog` sai e entra o `CadastroDialog` com o botão "Editar" próprio; prop opcional `fill`; desativar continua imediato e o erro `SECTOR_IN_USE` continua em toast.
 
 ### SectorColorChoice
-- **Status:** ✅ pronto (2026-11-27)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/sectors/SectorColorChoice.tsx` (client)
 - **Propósito:** escolher a cor do setor entre as cinco da paleta (Lilás, Pêssego, Azul, Verde, Rosa), na criação e na edição do setor.
-- **Como funciona:** `<fieldset>` com `<legend>` "Cor" + `RadioGroup`/`Radio.Root` do Base UI (`@base-ui/react/radio-group`, `@base-ui/react/radio`; `role="radiogroup"` nomeado pela legenda, `role="radio"` por opção). Cada opção é uma pílula (`group/color`, `h-9`, `max-md:h-11`, borda `border-input`, hover `bg-accent`) com a amostra de 16px (`size-4 rounded-full`, borda `border-foreground/20`, classe `SECTOR_COLOR_BG[cor]`, `aria-hidden`) **e o nome escrito**: a cor nunca é a única pista (`ui-rules.md §2.1`). A marcada ganha `data-checked` e vira pílula `primary` (`border-primary bg-primary text-primary-foreground`, hover também `bg-primary`), como o `Toggle`; a amostra dela troca a borda para `primary-foreground` (`group-data-checked/color:`), que contrasta com a pílula nos dois temas (15,26:1 claro, 14,99:1 escuro; no escuro a pílula é creme e a borda `foreground/20` sumia, com a amostra pastel a 1,46–1,92:1). O par é medido no `themeContrast.test.ts` (≥3:1). Props: `defaultValue: SectorColor` (sempre há uma marcada), `onValueChange?(cor)`, `name` (padrão `"color"`), `legend` (padrão "Cor"), `disabled`. Clicar na marcada não a desmarca. Não é controlado: quem usa guarda a escolha em `onValueChange` e remonta pela `key` para voltar ao padrão (o `SectorCreateForm` faz isso depois de criar). Por que não o `ChoiceGroup`: ele é um `ToggleGroup` com rótulo `string`, sem lugar para a amostra, e botões `aria-pressed` não são um `radiogroup`.
+- **Como funciona:** `<fieldset>` com `<legend>` "Cor" + `RadioGroup`/`Radio.Root` do Base UI (`@base-ui/react/radio-group`, `@base-ui/react/radio`; `role="radiogroup"` nomeado pela legenda, `role="radio"` por opção). Cada opção é uma pílula (`group/color`, `h-11`, `bg-accent`, sem borda, hover `brightness-[1.08]`) com a amostra de 18px (`size-[18px] rounded-full`, borda `border-foreground/20`, classe `SECTOR_COLOR_BG[cor]`, `aria-hidden`) **e o nome escrito**: a cor nunca é a única pista (`ui-rules.md §2.1`). A marcada ganha `data-checked` e vira pílula `primary` (`bg-primary text-primary-foreground`, sem brilho no hover), como o `Toggle`; a amostra dela troca a borda para `primary-foreground` (`group-data-checked/color:`), que contrasta com a pílula nos dois temas (15,26:1 claro, 14,99:1 escuro; no escuro a pílula é creme e a borda `foreground/20` sumia, com a amostra pastel a 1,46–1,92:1). O par é medido no `themeContrast.test.ts` (≥3:1). Props: `defaultValue: SectorColor` (sempre há uma marcada), `onValueChange?(cor)`, `name` (padrão `"color"`), `legend` (padrão "Cor"), `disabled`. Clicar na marcada não a desmarca. Não é controlado: quem usa guarda a escolha em `onValueChange` e remonta pela `key` para voltar ao padrão (o `SectorCreateForm` faz isso depois de criar). Por que não o `ChoiceGroup`: ele é um `ToggleGroup` com rótulo `string`, sem lugar para a amostra, e botões `aria-pressed` não são um `radiogroup`.
 - **Usa:** `FieldSet`, `FieldLegend`, `RadioGroup`, `Radio`, `SECTOR_COLORS`, `SECTOR_COLOR_LABELS`, `SECTOR_COLOR_BG`, tokens `bg-sector-*`.
-- **Histórico:** 2026-11-27 — criado no visual novo (Task 6). 2026-11-27 — Revisão final (F7): a marcada passa de `border-foreground bg-muted` (muted = card na paleta nova; só a borda de 1px separava) para pílula `primary`; hover `accent`. 2026-11-27 — Segunda rodada (G3): a amostra da marcada ganha borda `primary-foreground` (`group/color` na pílula).
+- **Histórico:** 2026-11-27 — criado no visual novo (Task 6). 2026-11-27 — Revisão final (F7): a marcada passa de `border-foreground bg-muted` (muted = card na paleta nova; só a borda de 1px separava) para pílula `primary`; hover `accent`. 2026-11-27 — Segunda rodada (G3): a amostra da marcada ganha borda `primary-foreground` (`group/color` na pílula). 2026-12-02 — Restyle do MVP de Setores (M2): pílula de 44px em qualquer tela, fundo `accent` no lugar da borda `input`, amostra de 18px; a marcada continua `primary`. 2026-12-02 — Correções da revisão do PR 1 (F1): a legenda "Cor" usa `DIALOG_LABEL_CLASS` (Geist 14/600), como os outros rótulos do modal (era o `font-medium` do `FieldLegend`).
+
+### SectorCard
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/sectors/SectorCard.tsx` (server-safe; as ações são o cliente `SectorRowActions`)
+- **Propósito:** o cartão de um setor ATIVO na grade de `/admin/setores`.
+- **Como funciona:** `<li>` com `Card variant="panel"` de padding pequeno (`p-2.5 pb-5`, gap 18). O bloco da cor (raio 22, padding `18 18 16`, altura mínima 132, `justify-between`, `bg-sector-*` por `SECTOR_COLOR_BG`, tinta `text-on-pastel`) leva o chip com o nome da cor (`SECTOR_COLOR_LABELS`, Geist Mono 11/500, `.06em`, maiúsculo por CSS, fundo `on-pastel-secondary`) e o nome do setor em `h2` (Satoshi 32/900, `break-words`). Abaixo, duas linhas de 14,5px (`px-2.5`, ícone de 16): `Users` + "N pessoa(s) ativa(s)" ou "Nenhuma pessoa", `Mail` + "N convite(s) pendente(s)" ou "Nenhum convite pendente" (o zero em `muted-foreground`). No fim, `SectorRowActions fill` (Editar e Desativar, metade da largura cada).
+- **Usa:** `Card` (`panel`), `SectorRowActions`, `pluralize`, `SECTOR_COLOR_BG`, `SECTOR_COLOR_LABELS`, `Users`, `Mail`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Setores (M2).
+
+### SectorInactiveRow
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/sectors/SectorInactiveRow.tsx` (server-safe)
+- **Propósito:** a linha de um setor INATIVO na seção "Inativos" de `/admin/setores`.
+- **Como funciona:** `<li>` solto (raio 24, `bg-card`, padding `14 14 14 18`) com a amostra da cor esmaecida (36px, `opacity-50`, `aria-hidden`), o nome em `muted-foreground` com o `InactiveBadge`, a nota "Turnos e itens dele ficam guardados e voltam ao reativar." (13,5px) e `SectorRowActions` (Editar e Reativar, sem Desativar). No celular os botões descem para baixo do nome.
+- **Usa:** `InactiveBadge`, `SectorRowActions`, `SECTOR_COLOR_BG`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Setores (M2).
+
+### SectorCreateDialog
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/sectors/SectorCreateDialog.tsx` (client)
+- **Propósito:** o "Novo setor" do cabeçalho e o "Criar o primeiro setor" do vazio: o mesmo modal.
+- **Como funciona:** props `{ suggestedColor, trigger?: CadastroTrigger }` (`"hero"`, `"hero-mobile"` ou `"empty"`); `CadastroCreateDialog` com título "Novo setor" e o `SectorCreateForm` dentro (cor sugerida já marcada), que fecha o modal ao criar. Cliente próprio porque o `children(close)` é uma função e não atravessa a fronteira a partir do `SectorsAdmin`. Fechar sem criar descarta o digitado e a cor trocada: a próxima abertura volta à sugestão.
+- **Usa:** `CadastroCreateDialog`, `SectorCreateForm`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Setores (M2). 2026-12-02 — Correções da revisão do PR 1 (F1): aceita o `hero-mobile` do `CadastroCreateDialog`.
+
+### SectorGridSkeleton
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/sectors/SectorGridSkeleton.tsx` (server-safe) e `sectorGrid.ts` (`SECTOR_GRID_CLASS`)
+- **Propósito:** o esqueleto da grade de setores, com a mesma grade e o mesmo cartão da tela real.
+- **Como funciona:** `SectorGridSkeleton({ count = 3 })` é `<ul aria-busy="true" aria-label="Carregando">` com a `SECTOR_GRID_CLASS` (`grid-cols-1 gap-4 md:grid-cols-2 @min-[1100px]/main:grid-cols-3`: 1 coluna no celular, 2 a partir de 860 e 3 quando a área útil do `@container/main` tem 1100px ou mais) e, por cartão, o `Card panel` de padding pequeno com o bloco de 132, duas linhas e as duas ações. A página o põe depois do `CadastroHeroSkeleton`.
+- **Usa:** `Card` (`panel`), `Skeleton`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Setores (M2).
 
 ### DestinationsAdmin
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/destinations/DestinationsAdmin.tsx`
 - **Propósito:** conteúdo de `/admin/destinos` (Server Component async).
-- **Como funciona:** igual a `SectorsAdmin`, sem contagens: `requireAdmin()` → `listDestinations` → cabeçalho + cartão "Novo destino" + lista + `Pagination`; vazio vira `EmptyState`.
-- **Usa:** `AdminPageHeader`, `AdminListRow`, `EmptyState`, `Pagination`, `Card*`.
-- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 6).
+- **Como funciona:** `requireAdmin()` → `listDestinations` → `PageHero` (com o `DestinationCreateDialog` na ação) + `Card panel` com uma linha por destino (`DestinationRowActions`) + `Pagination`; vazio vira `CadastroEmpty` com o botão que abre o mesmo modal.
+- **Usa:** `PageHero`, `DestinationCreateDialog`, `DestinationRowActions`, `InactiveBadge`, `CadastroEmpty`, `Pagination`, `Card` (`panel`).
+- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 6). 2026-12-02 — Restyle do MVP de Destinos (M1): `PageHero` (voltar "Administração", botão "Novo destino" na ação), lista num `Card panel` com tile `MapPin` de 44, nome, selo e nota nos inativos (mesma lista, ativos antes) e as ações; vazio no `CadastroEmpty`; o cartão "Novo destino" inline sai (o formulário abre no `CadastroDialog`). A `Pagination` fica. 2026-12-02 — Correções da revisão do PR 1 (F1): o gatilho do cabeçalho também vai nos `children` do `PageHero` como `trigger="hero-mobile"` (largura toda embaixo da descrição no celular, como no protótipo); o da `action` some no celular (`max-md:hidden`), então o título não divide mais a linha com o botão.
 
 ### DestinationCreateForm
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/destinations/DestinationCreateForm.tsx`
 - **Propósito:** criar destino ("Criar destino").
-- **Como funciona:** `"use client"`; `NameForm` (entity "destino") → `createDestinationAction`; toast "Destino criado.".
-- **Usa:** `NameForm`.
-- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 6).
+- **Como funciona:** `"use client"`; `NameForm` (entity "destino", `layout="dialog"`) → `createDestinationAction`; toast "Destino criado."; `onDone` opcional fecha o modal.
+- **Usa:** `NameForm` e `DESTINATION_FORM_PROPS` (`destinationForm.ts`: as props comuns do formulário de criar e de editar destino).
+- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 6). 2026-12-02 — Restyle do MVP de Destinos (M1): vira o corpo do modal "Novo destino" (`NameForm layout="dialog"`, exemplo "Ex.: Almoxarifado" e ajuda "Vale para todos os setores."), com `onDone` opcional que fecha o modal; quem o abre é o `DestinationCreateDialog`.
 
 ### DestinationRowActions
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/destinations/DestinationRowActions.tsx`
 - **Propósito:** ações da linha de um destino: "Editar" e "Desativar"/"Reativar".
-- **Como funciona:** `"use client"`; `EditDialog` "Editar destino" com `NameForm` e `ActiveToggleButton` → `setDestinationActiveAction` (idempotente).
-- **Usa:** `EditDialog`, `NameForm`, `ActiveToggleButton`.
-- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 6).
+- **Como funciona:** `"use client"`; botão "Editar" abre o `CadastroDialog` "Editar destino" com `NameForm` (nome salvo; fechar sem salvar descarta) e `ActiveToggleButton` → `setDestinationActiveAction` (idempotente).
+- **Usa:** `CadastroDialog`, `NameForm`, `ActiveToggleButton`, `ROW_ACTION_CLASS`.
+- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 6). 2026-12-02 — Restyle do MVP de Destinos (M1): "Editar" (`accent`, `ROW_ACTION_CLASS`, `aria-label` com o nome) abre o `CadastroDialog` "Editar destino" com o `NameForm` do modal (o `EditDialog` sai daqui); "Desativar"/"Reativar" é o `ActiveToggleButton appearance="row"`, que age direto.
 
 ### ShiftsAdmin
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/shifts/ShiftsAdmin.tsx`
 - **Propósito:** conteúdo da página `/admin/turnos`: cadastro e lista de turnos por setor.
-- **Como funciona:** Server Component async; chama `requireAdmin()`, lê `?setor=` e `?pagina=`, mostra o seletor de setor
-  (`SectorSwitcher`), o cartão "Novo turno" com os padrões de `getShiftFormDefaults` e a lista paginada. Cada linha mostra
-  nome, `{início}–{fim}` (`tabular-nums`), selo "Atravessa a meia-noite", o aviso persistente "Sobrepõe o turno …" (ícone de
-  alerta + texto) e "Inativo". Sem setor ativo, mostra o estado vazio com link "Ir para Setores". O formulário remonta (`key`)
-  a cada criação para trazer o próximo padrão.
-- **Usa:** `AdminPageHeader`, `SectorSwitcher`, `AdminListRow`, `EmptyState`, `Pagination`, `Card`, `Badge`, token `warning-foreground`.
-- **Histórico:** 2026-11-21 — criado (Fase 2).
+- **Como funciona:** Server Component async; chama `requireAdmin()`, lê `?setor=` e `?pagina=` e monta `PageHero` (voltar "Administração", descrição, "Novo turno" na ação, que cria no setor escolhido com os padrões de `getShiftFormDefaults`; `pb-6` porque as abas vêm logo depois) + `SectorSwitcher` (as abas de setor) + um `Card panel` com `<ul aria-label="Turnos de {setor}">` de `ShiftListRow` (ativos e inativos na mesma lista, na ordem de sempre) + `Pagination` (`?setor=` preservado). Setor sem turnos: `CadastroEmpty` "Nenhum turno em {setor}." com o "Criar o primeiro turno" que abre o mesmo modal. Sem setor ativo: hero sem ação e `CadastroEmpty` "Nenhum setor ativo." com o link "Ir para Setores" (`buttonVariants` `pill-dialog`). A página (`page.tsx`) embrulha em `<Suspense>` com o hero, as abas e a lista de esqueletos, sem `metadata`.
+- **Usa:** `PageHero`, `SectorSwitcher`, `ShiftCreateDialog`, `ShiftListRow`, `CadastroEmpty`, `Pagination`, `Card` (`panel`).
+- **Histórico:** 2026-11-21 — criado (Fase 2). 2026-12-02 — Restyle do MVP de Turnos (M3): `PageHero` com o "Novo turno" na ação, abas de setor restilizadas, lista num `Card panel` de `ShiftListRow`, vazios no `CadastroEmpty`; o cartão "Novo turno" inline, o `AdminPageHeader`, o `AdminListRow` e o `EmptyState` saem desta tela. Consultas, actions e regras intactas. 2026-12-02 — Correções da revisão do PR 1 (F1): o gatilho do cabeçalho também vai nos `children` do `PageHero` como `trigger="hero-mobile"` (largura toda embaixo da descrição no celular, como no protótipo); o da `action` some no celular (`max-md:hidden`), então o título não divide mais a linha com o botão. O modal "Novo turno" mostra o nome do setor sob o título.
 
 ### ShiftForm
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/shifts/ShiftForm.tsx`
-- **Propósito:** criar e editar turno (mesmo formulário).
-- **Como funciona:** client, controlado; `initial.id` presente = edição (`updateShiftAction`), ausente = criação
-  (`createShiftAction`). Valida com o mesmo schema Zod do servidor antes de enviar; erros por campo (`fieldErrors`) e erro geral
-  ficam inline e o digitado nunca se perde. `<Input type="time" step={60}>` (≥16px); dica fixa "Fim menor que o início atravessa
-  a meia-noite." e dica ao vivo "Atravessa a meia-noite.". Depois do sucesso: toast ("Turno criado." / "Alterações salvas.") e
-  um `toast.warning` por sobreposição (máximo 3).
-- **Usa:** `Field`, `Input`, `Button`, `useAdminAction`, `sonner`.
-- **Histórico:** 2026-11-21 — criado (Fase 2).
+- **Propósito:** criar e editar turno (mesmo formulário), dentro do modal.
+- **Como funciona:** client, controlado; `initial.id` presente = edição (`updateShiftAction`), ausente = criação (`createShiftAction`). Valida com o mesmo schema Zod do servidor antes de enviar; erros por campo (`fieldErrors`) e erro geral ficam inline e o digitado nunca se perde. Corpo do modal (`CadastroDialog`): "Nome do turno" (campo de 52 `Input surface`), "Início" e "Fim" lado a lado (`type="time"`, `step={60}`, Geist Mono 16, 52px), a dica "Fim menor que o início atravessa a meia-noite." (ligada ao Fim por `aria-describedby`) e, ao vivo, "Atravessa a meia-noite." (`<output>` com `Moon`); o erro de cada campo e o geral usam o `DialogFieldError` (ícone `CircleAlert`, `danger-foreground`); botão `pill-lg` de largura inteira ("Criar turno" / "Salvar alterações"). Depois do sucesso: toast ("Turno criado." / "Alterações salvas.") e um `toast.warning` por sobreposição (máximo 3). A prévia ao vivo com a barra do dia fica para depois do MVP.
+- **Usa:** `Field`, `Input`, `Button`, `dialogField`, `useAdminAction`, `sonner`.
+- **Histórico:** 2026-11-21 — criado (Fase 2). 2026-12-02 — Restyle do MVP de Turnos (M3): vira o corpo do modal (campos de 52, horários em Geist Mono, erros com ícone, botão `pill-lg`); mesmos campos, mesma validação, mesmas mensagens e mesmos toasts.
 
 ### ShiftRowActions
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/shifts/ShiftRowActions.tsx`
 - **Propósito:** ações de uma linha de turno.
-- **Como funciona:** client; `MoveButtons` (↑ ↓ pela posição absoluta no setor; sem toast no sucesso), `EditDialog` "Editar turno"
-  com `ShiftForm` e `ActiveToggleButton` (reativar mostra os avisos de sobreposição em toast).
-- **Usa:** `MoveButtons`, `EditDialog`, `ActiveToggleButton`, `ShiftForm`.
-- **Histórico:** 2026-11-21 — criado (Fase 2).
+- **Como funciona:** client; `MoveButtons` (↑ ↓ pela posição absoluta no setor, também no inativo; sem toast no sucesso), "Editar" (`accent`, `ROW_ACTION_CLASS`, `aria-label` com o nome) que abre o `CadastroDialog` "Editar turno" com o `ShiftForm` (fechar sem salvar descarta o digitado; o foco volta ao botão) e `ActiveToggleButton appearance="row"` (Desativar imediato; reativar mostra os avisos de sobreposição em toast).
+- **Usa:** `MoveButtons`, `CadastroDialog`, `ActiveToggleButton`, `ROW_ACTION_CLASS`, `ShiftForm`.
+- **Histórico:** 2026-11-21 — criado (Fase 2). 2026-12-02 — Restyle do MVP de Turnos (M3): o `EditDialog` sai e entra o `CadastroDialog` com o botão "Editar" próprio; ações no visual novo.
+
+### ShiftListRow
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/shifts/ShiftListRow.tsx` (server-safe; as ações são o cliente `ShiftRowActions`)
+- **Propósito:** a linha de um turno (ativo ou inativo) na lista de `/admin/turnos`.
+- **Como funciona:** `<li>` com `border-t` (a primeira sem), `py-4`. Em cima: o nome (Satoshi 16/700, `break-words`) e, embaixo, o horário `{início}–{fim}` (Geist Mono 13/500, `tabular-nums`) com a duração de `formatDuration` ("8 h", "8 h 30 min") em `muted-foreground`; à direita `ShiftRowActions` (no celular descem para baixo do nome, `flex-wrap`). Embaixo, os avisos como chips numa `<ul aria-label="Avisos de {nome}">` (some sem aviso): um por sobreposição (`bg-warning text-warning-foreground`, `TriangleAlert`, `formatOverlapWarning`) e "Atravessa a meia-noite" (`bg-accent`, `Moon`). Inativo: nome e horário em `muted-foreground` com o `InactiveBadge`; ações Editar e Reativar (e ↑ ↓, como sempre).
+- **Usa:** `InactiveBadge`, `ShiftRowActions`, `formatDuration`, `formatOverlapWarning`, `TriangleAlert`, `Moon`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Turnos (M3).
+
+### ShiftCreateDialog
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/shifts/ShiftCreateDialog.tsx` (client)
+- **Propósito:** o "Novo turno" do cabeçalho e o "Criar o primeiro turno" do vazio: o mesmo modal.
+- **Como funciona:** props `{ sectorId, sectorName, defaults, trigger?: CadastroTrigger }` (`"hero"`, `"hero-mobile"` ou `"empty"`); `CadastroCreateDialog` com título "Novo turno", o nome do setor (`sectorName`) de descrição do modal e o `ShiftForm` dentro (nome e horários de `getShiftFormDefaults`), que fecha o modal ao criar. O conteúdo desmonta ao fechar: cada abertura pega os padrões que a página revalidada trouxe, e fechar sem criar descarta o digitado. Cliente próprio porque o `children(close)` é uma função e não atravessa a fronteira a partir do `ShiftsAdmin`.
+- **Usa:** `CadastroCreateDialog`, `ShiftForm`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Turnos (M3). 2026-12-02 — Correções da revisão do PR 1 (F1): `sectorName` na descrição do modal (o título sozinho não dizia em que setor o turno entra) e o `hero-mobile`.
+
+### ShiftListSkeleton
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/shifts/ShiftListSkeleton.tsx` (server-safe)
+- **Propósito:** o esqueleto da lista de turnos, com a mesma grade do cartão real.
+- **Como funciona:** `ShiftListSkeleton({ rows = 4 })` é o `Card panel` (`py-1.5`) com `<ul aria-busy="true" aria-label="Carregando">` de linhas `py-4`: nome e horário à esquerda; à direita dois círculos (↑ ↓) e as duas ações (no celular descem para baixo do nome). A página o põe depois do `CadastroHeroSkeleton` e do `SectorTabsSkeleton`.
+- **Usa:** `Card` (`panel`), `Skeleton`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Turnos (M3).
+
+### dialogField
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/dialogField.tsx` (server-safe)
+- **Propósito:** as peças dos campos do modal dos cadastros no visual novo, para o `NameForm`, o `ShiftForm`, o `ItemForm` e o `SelectField layout="dialog"` não repetirem a classe.
+- **Como funciona:** constantes `DIALOG_FIELD_CLASS` (o `Field` não pinta o rótulo de vermelho quando inválido), `DIALOG_LABEL_CLASS` (Geist 14/600), `DIALOG_INPUT_CLASS` (52px e anel de 2px em `danger-foreground` no `aria-invalid`; soma-se ao `Input variant="surface"`), `DIALOG_HINT_CLASS` (ajuda de 13,5px em `muted-foreground`) e `DialogFieldError` (o `FieldError` `role="alert"` com `CircleAlert` de 15px e `danger-foreground`).
+- **Usa:** `FieldError`, `CircleAlert`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Turnos (M3), extraído do `NameForm layout="dialog"` sem mudar o desenho. 2026-12-02 — Restyle do MVP de Itens (M4): também no `ItemForm` e no `SelectField layout="dialog"` (o `DIALOG_INPUT_CLASS` vai no `selectClassName` do `NativeSelect surface`).
 
 ### ItemsAdmin
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/items/ItemsAdmin.tsx`
-- **Propósito:** conteúdo da página `/admin/itens`: cadastro e lista de itens por setor.
-- **Como funciona:** Server Component async; chama `requireAdmin()`, lê `?setor=` e `?pagina=`, mostra o seletor de setor, o
-  cartão "Novo item" (padrões de `ITEM_FORM_DEFAULTS`) e a lista paginada. Cada linha mostra nome, unidade, selo do tipo
-  ("Controle"/"Estoque") e "Inativo". Sem setor ativo, mostra o estado vazio com link "Ir para Setores". O formulário remonta
-  (`key`) a cada criação para voltar limpo.
-- **Usa:** `AdminPageHeader`, `SectorSwitcher`, `AdminListRow`, `EmptyState`, `Pagination`, `Card`, `Badge`.
-- **Histórico:** 2026-11-21 — criado (Fase 2).
+- **Propósito:** conteúdo da página `/admin/itens`: a tabela de itens por setor, na ordem da passagem de turno.
+- **Como funciona:** Server Component async; chama `requireAdmin()`, lê `?setor=` e `?pagina=` e monta `PageHero` (voltar "Administração", descrição, "Novo item" na ação, que cria no setor escolhido; `pb-6` porque as abas vêm logo depois) + `SectorSwitcher` (as abas de setor) + a nota da ordem (`ArrowUpDown` e "A ordem da lista é a ordem da passagem de turno.", `muted-foreground`) + um `Card panel` (`gap-0`, `py-2`) com o cabeçalho ORDEM, ITEM, UNIDADE, TIPO, AÇÕES (Geist Mono 11, maiúsculo, `aria-hidden`, só com a área útil de 960px ou mais) e uma `<ol aria-label="Itens de {setor}" start={deslocamento + 1}>` de `ItemListRow` (ativos e inativos na mesma lista, na ordem de sempre) + `Pagination` (`?setor=` preservado). A posição de cada linha é `(página − 1) × tamanho da página + índice + 1`: conta a lista inteira do setor. Setor sem itens: `CadastroEmpty` "Nenhum item em {setor}." com o "Criar o primeiro item" que abre o mesmo modal (e sem a nota da ordem). Sem setor ativo: hero sem ação e `CadastroEmpty` "Nenhum setor ativo." com o link "Ir para Setores" (`buttonVariants` `pill-dialog`). A página (`page.tsx`) embrulha em `<Suspense>` com o hero, as abas e o `ItemListSkeleton`, sem `metadata`.
+- **Usa:** `PageHero`, `SectorSwitcher`, `ItemCreateDialog`, `ItemListRow`, `itemGrid`, `CadastroEmpty`, `Pagination`, `Card` (`panel`).
+- **Histórico:** 2026-11-21 — criado (Fase 2). 2026-12-02 — Restyle do MVP de Itens (M4): `PageHero` com o "Novo item" na ação, abas de setor restilizadas, a nota da ordem, a tabela num `Card panel` de `ItemListRow` com posição, vazios no `CadastroEmpty`; o cartão "Novo item" inline, o `AdminPageHeader`, o `AdminListRow` e o `EmptyState` saem desta tela. Consultas, actions e regras intactas (`moveItem` troca com o vizinho da lista inteira; inativos na mesma lista). 2026-12-02 — Correções da revisão do PR 1 (F1): o gatilho do cabeçalho também vai nos `children` do `PageHero` como `trigger="hero-mobile"` (largura toda embaixo da descrição no celular, como no protótipo); o da `action` some no celular (`max-md:hidden`), então o título não divide mais a linha com o botão. O modal "Novo item" mostra o nome do setor sob o título.
 
 ### ItemForm
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/items/ItemForm.tsx`
-- **Propósito:** criar e editar item (mesmo formulário).
-- **Como funciona:** client, controlado; `initial.id` presente = edição. "Unidade" é `SelectField` (unidade, rolo, par, pacote,
-  caixa, saco, metro, kg e "Outro…"); com "Outro…" aparece "Outra unidade" (texto livre, ≤ 20). "Tipo" é `ChoiceGroup`
-  (Controle | Estoque, nunca fica vazio) com a ajuda do tipo escolhido. Valida com o mesmo schema Zod do servidor; erros por
-  campo e erro geral ficam inline e o digitado nunca se perde.
-- **Usa:** `Field`, `Input`, `Button`, `SelectField`, `ChoiceGroup`, `useAdminAction`, `sonner`.
-- **Histórico:** 2026-11-21 — criado (Fase 2).
+- **Propósito:** criar e editar item (mesmo formulário), dentro do modal.
+- **Como funciona:** client, controlado; `initial.id` presente = edição. Corpo do modal (`CadastroDialog`): "Nome do item" (campo de 52 `Input surface`); "Unidade" (`SelectField layout="dialog"`: unidade, rolo, par, pacote, caixa, saco, metro, kg e "Outro…") e, com "Outro…", "Outra unidade" (`Input surface`, texto livre de até 20 caracteres) ao lado dela no modal de 480 e embaixo no celular; "Tipo" num `FieldSet` (legenda Geist 14/600) com o `Segmented` de trilho de 52 (`h-13 w-full bg-accent`, `itemClassName="max-md:my-0"`: Controle com `Sigma` e Estoque com `Package`, nunca vazio) e a ajuda do tipo escolhido (`ITEM_KIND_HELP`, `DIALOG_HINT_CLASS`, ligada ao grupo por `aria-describedby`); botão `pill-lg` de largura inteira ("Criar item" / "Salvar alterações"). Valida com o mesmo schema Zod do servidor; o erro de cada campo e o geral usam o `DialogFieldError`, e o digitado nunca se perde. Mais de 20 caracteres em "Outra unidade" mostram o erro de tamanho do schema (o campo não corta o texto em silêncio).
+- **Usa:** `Field`, `FieldSet`, `Input`, `Button`, `Segmented`, `SelectField`, `dialogField`, `useAdminAction`, `sonner`.
+- **Histórico:** 2026-11-21 — criado (Fase 2). 2026-12-02 — Restyle do MVP de Itens (M4): vira o corpo do modal (campos de 52, "Tipo" no `Segmented` no lugar do `ChoiceGroup`, a unidade com `layout="dialog"`, erros com ícone, botão `pill-lg`); mesmos campos, mesma validação, mesmas mensagens e mesmos toasts. O "Tipo" deixa de ser `aria-pressed` e vira `radio`.
 
 ### ItemRowActions
-- **Status:** ✅ pronto (2026-11-21)
+- **Status:** ✏️ estendido (2026-12-02)
 - **Local:** `src/components/admin/items/ItemRowActions.tsx`
-- **Propósito:** ações de uma linha de item.
-- **Como funciona:** client; `MoveButtons` (↑ ↓ pela posição absoluta no setor), `EditDialog` "Editar item" com `ItemForm`
-  (a unidade vem de `splitUnit`: fora da lista abre em "Outro…" com o texto) e `ActiveToggleButton`.
-- **Usa:** `MoveButtons`, `EditDialog`, `ActiveToggleButton`, `ItemForm`.
-- **Histórico:** 2026-11-21 — criado (Fase 2).
+- **Propósito:** as ações da direita de uma linha de item (os ↑ ↓ são o `ItemMoveControls`).
+- **Como funciona:** client; "Editar" (`accent`, `ROW_ACTION_CLASS`, `aria-label` com o nome) que abre o `CadastroDialog` "Editar item" com o `ItemForm` (a unidade vem de `splitUnit`: fora da lista abre em "Outro…" com o texto; fechar sem salvar descarta o digitado; o foco volta ao botão) e `ActiveToggleButton appearance="row"` (Desativar imediato; Reativar no inativo).
+- **Usa:** `CadastroDialog`, `ActiveToggleButton`, `ROW_ACTION_CLASS`, `ItemForm`.
+- **Histórico:** 2026-11-21 — criado (Fase 2). 2026-12-02 — Restyle do MVP de Itens (M4): o `EditDialog` sai e entra o `CadastroDialog` com o botão "Editar" próprio; os ↑ ↓ saem daqui para o `ItemMoveControls` (a coluna ORDEM fica longe das ações na grade).
+
+### ItemListRow
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/items/ItemListRow.tsx` (server-safe; os ↑ ↓ e as ações são clientes)
+- **Propósito:** a linha de um item (ativo ou inativo) na tabela de `/admin/itens`.
+- **Como funciona:** props `{ item, position }`; `position` é a posição na lista inteira do setor (a página soma o deslocamento). `<li>` com `border-t` (a primeira sem), `py-[18px]` (12 com a área útil de 960px ou mais), em grade (`itemGrid`): com 960px ou mais, cinco colunas `ord name unit kind act` (a posição "01" em Geist Mono 12 `tabular-nums` `aria-hidden`, com `ItemMoveControls`; o nome em Satoshi 16/700 que quebra linha; a unidade em 14,5 `muted-foreground`; o tipo; as ações à direita); abaixo disso `"name kind" "unit unit" "ord act"`. O tipo é um `Badge lg`: Controle em `info` com `Sigma`, Estoque em `success` com `Package`. Inativo: nome e unidade em `muted-foreground`, o chip do tipo em contorno (`outline`, sem cor), `InactiveBadge`; as ações são Editar e Reativar e os ↑ ↓ ficam. A unidade da lista aparece pelo rótulo ("Rolo") e a de "Outro" pelo texto gravado. No celular estreito o grupo ↑ ↓ quebra para baixo da posição em vez de sobrepor as ações.
+- **Usa:** `InactiveBadge`, `Badge`, `ItemMoveControls`, `ItemRowActions`, `itemGrid`, `Sigma`, `Package`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Itens (M4).
+
+### ItemMoveControls
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/items/ItemMoveControls.tsx` (client)
+- **Propósito:** os ↑ ↓ de uma linha de item, na coluna ORDEM.
+- **Como funciona:** `MoveButtons` ligado ao `moveItemAction({ id, direction })` com `useAdminAction` (sem toast no sucesso; erro em toast), desabilitado na borda da lista inteira (`canMoveUp`/`canMoveDown`) e enquanto troca; também no item inativo.
+- **Usa:** `MoveButtons`, `useAdminAction`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Itens (M4), extraído do `ItemRowActions` (a posição e os ↑ ↓ ficam numa coluna, as ações em outra).
+
+### ItemCreateDialog
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/items/ItemCreateDialog.tsx` (client)
+- **Propósito:** o "Novo item" do cabeçalho e o "Criar o primeiro item" do vazio: o mesmo modal.
+- **Como funciona:** props `{ sectorId, sectorName, trigger?: CadastroTrigger }` (`"hero"`, `"hero-mobile"` ou `"empty"`); `CadastroCreateDialog` com título "Novo item", o nome do setor (`sectorName`) de descrição do modal e o `ItemForm` dentro com `ITEM_FORM_DEFAULTS` (nome vazio, unidade "Unidade", tipo Controle), que fecha o modal ao criar; o item novo entra no fim da ordem. O conteúdo desmonta ao fechar: cada abertura volta aos padrões e fechar sem criar descarta o digitado. Cliente próprio porque o `children(close)` é uma função e não atravessa a fronteira a partir do `ItemsAdmin`.
+- **Usa:** `CadastroCreateDialog`, `ItemForm`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Itens (M4). 2026-12-02 — Correções da revisão do PR 1 (F1): `sectorName` na descrição do modal (o título sozinho não dizia em que setor o item entra) e o `hero-mobile`.
+
+### ItemListSkeleton
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/items/ItemListSkeleton.tsx` (server-safe)
+- **Propósito:** o esqueleto da tabela de itens, com a mesma grade da lista real.
+- **Como funciona:** `ItemListSkeleton({ rows = 5 })`: a nota da ordem (ícone e uma barra) e o `Card panel` com o cabeçalho de cinco rótulos (só com a área útil de 960px ou mais) e a `<ol aria-busy="true" aria-label="Carregando">` de linhas na mesma grade (`itemGrid`): barras do nome e da unidade, o chip do tipo, a posição com os dois círculos ↑ ↓ e as duas ações. A página o põe depois do `CadastroHeroSkeleton` e do `SectorTabsSkeleton`.
+- **Usa:** `Card` (`panel`), `Skeleton`, `itemGrid`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Itens (M4).
+
+### itemGrid
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/items/itemGrid.ts` (`ITEM_COLUMNS_CLASS`, `ITEM_ROW_GRID_CLASS`, `ITEM_CELL`)
+- **Propósito:** a grade da tabela de itens num lugar só, para a linha, o cabeçalho e o esqueleto não divergirem.
+- **Como funciona:** com a área útil (`@container/main`) de 960px ou mais, cinco colunas `112px minmax(0,1fr) 138px 100px 196px` com gap de 18 (`ord name unit kind act`; só a do nome cresce); abaixo, duas colunas `minmax(0,1fr) auto` (gap 12 e 10) com `"name kind" "unit unit" "ord act"`, a da direita do tamanho das ações. `ITEM_CELL` traz a posição de cada célula nos dois modos (`col-start`/`row-start`).
+- **Usa:** container query `@container/main` do layout do app.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Itens (M4).
 
 ### TeamAdmin
 - **Status:** ✅ pronto (2026-11-21)

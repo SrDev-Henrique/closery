@@ -243,4 +243,80 @@ describe("NameForm", () => {
       extra.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
+
+  describe("no modal (layout='dialog')", () => {
+    it("mostra o exemplo e a ajuda, e a ajuda descreve o campo", () => {
+      setup({
+        layout: "dialog",
+        placeholder: "Ex.: Almoxarifado",
+        hint: "Vale para todos os setores.",
+      });
+
+      const field = screen.getByLabelText("Nome do setor");
+      expect(field).toHaveAttribute("placeholder", "Ex.: Almoxarifado");
+      expect(field).toHaveAccessibleDescription("Vale para todos os setores.");
+    });
+
+    it("com erro, o campo é descrito pelo erro e pela ajuda, nessa ordem", async () => {
+      setup({ layout: "dialog", hint: "Vale para todos os setores." });
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Criar setor" }),
+      );
+
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent("Informe o nome.");
+      expect(
+        screen.getByLabelText("Nome do setor"),
+      ).toHaveAccessibleDescription(
+        "Informe o nome. Vale para todos os setores.",
+      );
+    });
+
+    it("envia, mostra o erro do servidor e mantém o texto, como o formulário de antes", async () => {
+      const onDone = vi.fn();
+      const onSubmit = vi
+        .fn()
+        .mockResolvedValueOnce(
+          fail("NAME_TAKEN", "Já existe um setor com este nome.", {
+            name: "Já existe um setor com este nome.",
+          }),
+        )
+        .mockResolvedValueOnce(ok());
+      setup({ layout: "dialog", onSubmit, onDone });
+
+      await userEvent.type(screen.getByLabelText("Nome do setor"), "ULD");
+      await userEvent.click(
+        screen.getByRole("button", { name: "Criar setor" }),
+      );
+
+      expect(await screen.findByRole("alert")).toHaveTextContent(
+        "Já existe um setor com este nome.",
+      );
+      expect(screen.getByLabelText("Nome do setor")).toHaveValue("ULD");
+      expect(onDone).not.toHaveBeenCalled();
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Criar setor" }),
+      );
+
+      await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+      expect(onSubmit).toHaveBeenLastCalledWith("ULD");
+    });
+  });
+
+  it("sem ajuda o campo só é descrito pelo erro (formulário de antes)", async () => {
+    setup();
+
+    expect(screen.getByLabelText("Nome do setor")).not.toHaveAttribute(
+      "aria-describedby",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Criar setor" }));
+    const alert = await screen.findByRole("alert");
+
+    expect(screen.getByLabelText("Nome do setor")).toHaveAttribute(
+      "aria-describedby",
+      alert.id,
+    );
+  });
 });

@@ -22,7 +22,7 @@ describe("SectorColorChoice", () => {
     for (const radio of radios) expect(group).toContainElement(radio);
   });
 
-  it("cada opção mostra uma amostra de 16px com a classe da cor, e a amostra não é lida", () => {
+  it("cada opção mostra uma amostra de 18px com a classe da cor, e a amostra não é lida", () => {
     render(<SectorColorChoice defaultValue="lilac" />);
 
     const expected = [
@@ -37,7 +37,7 @@ describe("SectorColorChoice", () => {
         .getByRole("radio", { name: label })
         .querySelector("[data-slot='sector-color-swatch']");
       expect(swatch, label).not.toBeNull();
-      expect(swatch).toHaveClass(bg, "size-4");
+      expect(swatch).toHaveClass(bg, "size-[18px]");
       expect(swatch).toHaveAttribute("aria-hidden", "true");
     }
   });

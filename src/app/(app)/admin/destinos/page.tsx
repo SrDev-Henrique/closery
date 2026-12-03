@@ -1,8 +1,10 @@
 import { Suspense } from "react";
 
-import { AdminListSkeleton } from "@/components/admin/AdminListSkeleton";
+import {
+  CadastroHeroSkeleton,
+  CadastroListSkeleton,
+} from "@/components/admin/CadastroSkeleton";
 import { DestinationsAdmin } from "@/components/admin/destinations/DestinationsAdmin";
-import { Skeleton } from "@/components/ui/skeleton";
 
 // Sem `metadata` de propósito (o <title> sairia antes do portão) e com o <h1>
 // dentro do Suspense: o operador vê "Página não encontrada" sem ver "Destinos".
@@ -16,15 +18,12 @@ export default function DestinosPage(props: {
   );
 }
 
+// A mesma grade da tela real: o hero e o cartão da lista.
 function PageSkeleton() {
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-5 w-96 max-w-full" />
-      </div>
-      <Skeleton className="h-32 w-full" />
-      <AdminListSkeleton />
+    <div className="flex flex-col">
+      <CadastroHeroSkeleton />
+      <CadastroListSkeleton />
     </div>
   );
 }

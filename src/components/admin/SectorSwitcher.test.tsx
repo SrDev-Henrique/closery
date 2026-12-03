@@ -68,4 +68,29 @@ describe("SectorSwitcher", () => {
       expect(link).not.toHaveAttribute("aria-current");
     }
   });
+
+  it("mantém a ordem recebida e o nome do link é só o nome do setor", () => {
+    render(
+      <SectorSwitcher
+        sectors={sectors}
+        selectedId={uld.id}
+        pathname="/admin/itens"
+      />,
+    );
+
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(
+      ["ULD", "Água & Gelo"],
+    );
+  });
+
+  it("sem setores a navegação fica vazia, sem link", () => {
+    render(
+      <SectorSwitcher sectors={[]} selectedId="x" pathname="/admin/turnos" />,
+    );
+
+    expect(
+      screen.getByRole("navigation", { name: "Setor" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
 });

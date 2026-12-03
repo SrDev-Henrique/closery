@@ -124,7 +124,7 @@
 | P85 | Segmento marcado do seletor de setor tem pouco contraste no claro (thumb 1,32:1) | 🟡 | Aberto, não triado |
 | P86 | Setas do seletor de setor trocam de setor a cada passo, recarregam a tela e perdem o foco | 🟡 | Aberto, não triado |
 | P87 | Crossfade de cor do cartão do turno provavelmente não roda, e a transição da troca de tema não foi conferida | ⚪ | Aberto, não triado |
-| P88 | Lista de Setores não mostra a cor de cada setor | ⚪ | Aberto, não triado |
+| P88 | Lista de Setores não mostra a cor de cada setor | ⚪ | Resolvido |
 | P89 | "Agora não" do cartão de convite não dá retorno durante o envio | ⚪ | Aberto, não triado |
 | P90 | Foco fraco fora dos cartões coloridos, sem indicador no alto contraste do Windows, e borda de erro abaixo de 3:1 no escuro | 🟡 | Aberto, não triado |
 | P91 | Variantes destructive sem uso ficam fora do guarda de contraste, e o hover do Badge reprova | ⚪ | Aberto, não triado |
@@ -179,6 +179,7 @@
 | P140 | A página do convite não mostra o avatar de quem convidou, e o /bem-vindo e a PasskeyOffer ficaram como estavam | 🟡 | Aberto, não triado |
 | P141 | Tile de status duplicado e logos dos provedores com cor crua fora do alcance do guarda | ⚪ | Aberto, não triado |
 | P142 | As telas de acesso saíram sem o passe de pixel | 🟡 | Aberto, não triado |
+| P143 | Funcionalidades dos handoffs adiadas para depois do MVP | 🟡 | Aberto, não triado |
 | P144 | A Conta saiu sem o que o dono cortou (sessões ativas e editor de avatar) e com três desvios do handoff | 🟡 | Aberto, não triado |
 | P145 | Pontas soltas da Privacidade, do Erro e da Conta: raios arbitrários, cabeçalho a 320px, import cruzado e ilha de cliente | ⚪ | Aberto, não triado |
 | P146 | Privacidade, Erro e Conta saíram sem o passe de pixel | 🟡 | Aberto, não triado |
@@ -221,6 +222,7 @@
 **Impacto:** o nome vem do cadastro por convite e ninguém o corrige depois: nome digitado errado fica na lista da Equipe, na saudação e nas passagens futuras; nem a pessoa (em `/conta`) nem o administrador (em `/admin/equipe`) têm tela para isso.
 **Correção:** — (opção: `renamePerson` no domínio com auditoria quando a Fase 3 passar a citar o nome nas passagens; campo "Nome" no diálogo "Editar pessoa" para o admin e em `/conta` para a própria pessoa)
 **Registrado em:** 2026-11-21
+**Atualização (2026-12-03):** adiada para depois do MVP (P143): o handoff da Equipe não desenha o campo "Nome" em "Editar pessoa", e a trilha de restyle do MVP não muda funcionalidade.
 
 #### P24 — Ordem alfabética das listas do admin ignora acento 🟡
 **Estado:** Aberto, não triado
@@ -559,6 +561,7 @@
 **Correção:** — (opção: pedir já ao designer os desenhos dessas telas, para entrarem na fila depois do Dashboard; é a decisão T20 do lote 0 do roteiro, `.git/sdd/roadmap/roteiro.md` §4.1)
 **Registrado em:** 2026-11-27
 **Atualização (2026-12-03):** as telas de acesso (`/entrar`, `/redefinir-senha` e `/convite/[token]`) foram refeitas na trilha de restyle (branch `feat/visual-acesso`): o layout `(auth)` ganhou o casco público (`PublicHeader`, `AuthHero`, `AuthCard`, `AuthColumns`). Saem desta lista; seguem no layout antigo o `/bem-vindo`, a Conta, a Administração, a Privacidade, o erro e o 404. As pontas soltas das telas de acesso estão na P139 a P142.
+**Atualização (2026-12-03):** o admin saiu parte do layout antigo na branch `feat/visual-cadastros-destinos` (aguarda o merge do dono): Destinos, Setores, Turnos e Itens estão no visual novo (restyle do MVP). A Administração (o hub) e a Equipe seguem no layout antigo até o PR 2 do lote; Conta, entrada, privacidade, erro e 404 seguem sem desenho aplicado.
 **Atualização (2026-12-03):** a Privacidade (`/privacidade`), as cinco páginas de erro e 404 (`error.tsx`, `global-error.tsx` e `not-found.tsx` da raiz e de `(app)`) e a Conta (`/conta`) foram refeitas na trilha de restyle (branch `feat/visual-publicas-conta`, empilhada sobre a das telas de acesso): o `PublicHeader` ganhou a prop `action`, e entraram o `ErrorState`, o `ErrorRetryButton`, o `PrivacyIndex`, o `PrivacySectionBlock`, o `ProfileCard` e o `SessionCard`. Saem desta lista; seguem no layout antigo o `/bem-vindo` e a Administração (a visão geral e os 5 cadastros). As pontas soltas estão na P144 a P146.
 
 #### P84 — Borda dos campos no tema claro tem 1,36:1, abaixo de 3:1 🟡
@@ -589,13 +592,6 @@
 **Correção:** — (opção: conferir as duas no navegador; se o crossfade não roda, tirar a promessa da spec e do registro, ou manter o nó do cartão entre as trocas)
 **Registrado em:** 2026-11-27
 **Atualização (2026-11-27):** a troca de cor do cartão passou ao Motion na emenda do PR B (`SectorColorFade`): uma camada com a cor de antes some em 0,4 s, também quando o cartão remonta (a cor do último cartão vale por até 2 s), e troca na hora com movimento reduzido. Provada em `SectorColorFade.test.tsx` (troca no mesmo cartão e remontagem) e no Chromium (`e2e/motion.spec.ts`). Continua aberta: a transição de cor na troca de tema não foi conferida.
-
-#### P88 — Lista de Setores não mostra a cor de cada setor ⚪
-**Estado:** Aberto, não triado
-**Arquivos:** `src/components/admin/sectors/SectorsAdmin.tsx` · `src/components/admin/AdminListRow.tsx`
-**Impacto:** a cor virou parte da identidade do setor (seletor de setor e cartão do turno), mas para saber a cor de um setor o admin precisa abrir "Editar" (`ui-rules.md §2.5`: mostrar o que a pessoa reconhece).
-**Correção:** — (opção: a amostra `SECTOR_COLOR_BG` e o nome da cor no subtítulo do `AdminListRow`)
-**Registrado em:** 2026-11-27
 
 #### P89 — "Agora não" do cartão de convite não dá retorno durante o envio ⚪
 **Estado:** Aberto, não triado
@@ -939,6 +935,12 @@
 **Arquivos:** `src/app/(auth)/` · `src/components/auth/` · `src/components/app-shell/PublicHeader.tsx` · `.git/sdd/` (fora do git: o protótipo e os pares)
 **Impacto:** Entrar, Redefinir senha e Convite foram feitas na trilha de restyle, sem pares de pixel (protótipo × app) nem rodada de `visual:pairs`: a prova foi a revisão por tarefa, a auditoria de legibilidade (`visual:audit`) e o E2E. As medidas vieram do README do handoff e da compilação do Tailwind, não do navegador. A conferir contra o protótipo quando houver tempo: os cortes de 760 e 960px (o app usa `max-[760px]` no lugar do `max-[759px]` do README, porque o Tailwind gera `max-[N]` como `width < N` e o 759 deixaria esse viewport sem lado), o `h1` de 84, 64 e 44px, o cartão de raio 34, o padding e o gap das duas disposições, o tile e a frase do convite com o chip do setor. Sem perda de dado nem de regra.
 **Correção:** — (rodar o `visual:pairs` das três telas nas três larguras e corrigir só a classe 1 da trilha enxuta; ou aceitar o resíduo, como na P135)
+
+#### P143 — Funcionalidades dos handoffs adiadas para depois do MVP 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/admin/` · `src/features/admin/` · `src/app/(app)/admin/` · `src/app/(app)/conta/` · `src/app/(app)/bem-vindo/` · `src/components/dashboard/` · `docs/superpowers/specs/2026-12-02-visual-cadastros-design.md`
+**Impacto:** o MVP fecha com o restyle dos handoffs (trilha de restyle do MVP, `architecture.md §10`) sem as funcionalidades novas que eles desenham; nada disso é defeito, é o que ficou para depois. (1) Onboarding (o rascunho no servidor ou gravar direto, e o backfill de `setupCompletedAt` dos administradores que já existem). (2) Configurar perfil e o editor de avatar por partes (o modelo de avatar único, a migração e o backfill de quem já tem conta). (3) As sessões ativas e o IP na tela da Conta. (4) O `admin_event` da "Atividade recente" da Administração (19 Server Actions e o aceite do convite gravando evento; sem `orgId`; atenção à LGPD, porque a tabela guarda nome de pessoa e o nome de referência do convite). (5) A P23, editar o nome da pessoa. (6) A Arc no dashboard (e a remoção do Recharts). (7) O avatar de quem convidou na página do convite. (8) Nos cadastros do admin, o que o handoff desenha além do restyle: a barra do dia e a prévia ao vivo dos Turnos, a prévia ao vivo de Setores, o aviso de "Desativar bloqueado" pré-checado, confirmar antes de desativar (`alertdialog`), a seção "Inativos" recolhida de Itens, o ↑↓ trocando só entre os ativos, "Descartar o que você digitou?" nos modais, o contador nas abas de setor e o setor no cabeçalho do modal.
+**Correção:** — (cada item volta numa rodada própria depois do MVP, pelos handoffs e specs que já existem; para os cadastros, a spec `docs/superpowers/specs/2026-12-02-visual-cadastros-design.md` §6 e as decisões D4 a D12 dela)
 **Registrado em:** 2026-12-03
 
 #### P144 — A Conta saiu sem o que o dono cortou (sessões ativas e editor de avatar) e com três desvios do handoff 🟡
@@ -1346,3 +1348,11 @@ medido e some no tema escuro (1,19:1 sobre o card).
 **Correção:** — (passo 3 do plano aprovado pelo dono em 2026-11-30: fechar em cima do que existe, com as extrações em commits `refactor` próprios; o detalhe está na auditoria, fora do git, em `.git/sdd/auditoria/passagens.md`)
 **Registrado em:** 2026-11-30
 **Atualização (2026-12-01):** resolvida na branch `feat/visual-passagens-fechamento` (aguarda o merge do dono). O fechamento entregou as peças compartilhadas (`filters/` com `FilterSheet`, `ChipGroup`, `CheckList`, `FiltersButton` e `DateRangeField`; `EmptyCard`; `OPERATION_PAGE_SIZE`; `SectorChip` e `DashedTile`), o escopo otimista dos filtros (`HistoryScope`, lista a .6 até a resposta), o thumb `fit` pelo Motion e a paginação numerada. Os avatares da lista saem pela rota `/api/avatar/v1/<semente>` (PF-D2) e os testes e os E2E perdidos foram restaurados. O pixel contra o protótipo ficou entre 0,02 e 0,05% no desktop e entre 0 e 0,04% no celular simulado; as pontas soltas estão na P127.
+
+#### P88 — Lista de Setores não mostra a cor de cada setor ⚪
+**Estado:** Resolvido
+**Arquivos:** `src/components/admin/sectors/SectorsAdmin.tsx` · `src/components/admin/AdminListRow.tsx`
+**Impacto:** a cor virou parte da identidade do setor (seletor de setor e cartão do turno), mas para saber a cor de um setor o admin precisa abrir "Editar" (`ui-rules.md §2.5`: mostrar o que a pessoa reconhece).
+**Correção:** — (opção: a amostra `SECTOR_COLOR_BG` e o nome da cor no subtítulo do `AdminListRow`)
+**Registrado em:** 2026-11-27
+**Atualização (2026-12-03):** resolvida na branch `feat/visual-cadastros-destinos` (aguarda o merge do dono). O cartão de Setores (`SectorCard`, `src/components/admin/sectors/`) mostra o bloco na cor do setor (`SECTOR_COLOR_BG`) com o nome da cor em mono, e a linha do setor inativo traz a amostra esmaecida; o `AdminListRow` deixou de ser usado por Setores.

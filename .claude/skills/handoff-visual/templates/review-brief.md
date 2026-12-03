@@ -33,6 +33,12 @@ revisão do código, `git show` e `git diff`).
   - nenhuma `transition` de CSS na propriedade que o Motion anima.
 - Componente client acima de `Suspense` sem `<script>`; render sem `Date.now`, `Math.random` ou `matchMedia`.
 - Nenhuma cor literal em `.tsx`.
+- Testes por camada (regra de 2026-12-02): o teste de componente afirma só comportamento (estado, interação, nome
+  acessível, erro mostrado); texto fixo, classe, tamanho ou espaçamento num teste de componente é Important (o texto
+  só vale como rótulo de ação ou mensagem de erro); o domínio e o servidor mantêm a profundidade de sempre (regra,
+  permissão, validação, limites, SQL, rastro, corrida); o E2E da tela tem o fluxo principal, uma permissão negada e um
+  ou dois erros críticos, e foco, contraste e 44 px ficam no spec parametrizado por rota. Teste existente não se
+  reescreve.
 - Foco, contraste e tamanho provados por estilo computado (`probe`, `measure` ou E2E); teste que só confere a string da
   classe não basta.
 - Asserção de classe (`toHaveClass`, `className`, `class=`) só onde a classe é o contrato: token proibido e cor crua,

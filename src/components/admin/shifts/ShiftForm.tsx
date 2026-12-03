@@ -1,5 +1,6 @@
 "use client";
 
+import { Moon } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import { toast } from "sonner";
 
@@ -7,15 +8,16 @@ import {
   createShiftAction,
   updateShiftAction,
 } from "@/app/(app)/admin/turnos/actions";
+import {
+  DIALOG_FIELD_CLASS,
+  DIALOG_HINT_CLASS,
+  DIALOG_INPUT_CLASS,
+  DIALOG_LABEL_CLASS,
+  DialogFieldError,
+} from "@/components/admin/dialogField";
 import { useAdminAction } from "@/components/admin/useAdminAction";
 import { Button } from "@/components/ui/button";
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import type { FieldErrors } from "@/features/admin/result";
 import {
@@ -29,6 +31,7 @@ import {
 } from "@/features/admin/shiftRules";
 import type { ShiftFormDefaults } from "@/features/admin/shifts";
 import { parseTimeOfDay } from "@/features/admin/timeOfDay";
+import { cn } from "@/lib/utils";
 
 type ShiftFormProps = {
   sectorId: string;
@@ -39,12 +42,17 @@ type ShiftFormProps = {
 
 const MAX_WARNING_TOASTS = 3;
 
+// Os horários em Geist Mono 16, como o protótipo: a hora é número, e os algarismos alinham.
+const TIME_INPUT_CLASS = cn(DIALOG_INPUT_CLASS, "font-mono tabular-nums");
+
 function toastWarnings(warnings: readonly OverlapWarning[]): void {
   for (const warning of warnings.slice(0, MAX_WARNING_TOASTS)) {
     toast.warning(formatOverlapWarning(warning));
   }
 }
 
+// O corpo do modal "Novo turno" e "Editar turno": nome (campo de 52), início e fim lado a lado e a dica da
+// meia-noite. A sobreposição não bloqueia: depois de salvar vira toast, e a linha da lista guarda o aviso.
 export function ShiftForm({
   sectorId,
   initial,
@@ -96,82 +104,126 @@ export function ShiftForm({
   }
 
   const errorId = (field: string) => `${uid}-${field}-error`;
+  const hintId = `${uid}-hint`;
+  // O erro do campo vem antes da dica; o `Fim` leva a dica da meia-noite, que fala dele.
+  const describedBy = (field: "name" | "startsAt" | "endsAt") => {
+    const ids = [
+      fieldErrors[field] ? errorId(field) : null,
+      field === "endsAt" ? hintId : null,
+    ].filter(Boolean);
+    return ids.length > 0 ? ids.join(" ") : undefined;
+  };
 
   return (
-    <form onSubmit={handleSubmit} noValidate>
-      <FieldGroup>
-        <Field data-invalid={fieldErrors.name ? true : undefined}>
-          <FieldLabel htmlFor={`${uid}-name`}>Nome do turno</FieldLabel>
-          <Input
-            id={`${uid}-name`}
-            type="text"
-            autoComplete="off"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            aria-invalid={fieldErrors.name ? true : undefined}
-            aria-describedby={fieldErrors.name ? errorId("name") : undefined}
-          />
-          {fieldErrors.name && (
-            <FieldError id={errorId("name")}>{fieldErrors.name}</FieldError>
-          )}
-        </Field>
+    <form
+      onSubmit={handleSubmit}
+      noValidate
+      className="flex flex-col gap-[22px]"
+    >
+      <Field
+        data-invalid={fieldErrors.name ? true : undefined}
+        className={DIALOG_FIELD_CLASS}
+      >
+        <FieldLabel htmlFor={`${uid}-name`} className={DIALOG_LABEL_CLASS}>
+          Nome do turno
+        </FieldLabel>
+        <Input
+          id={`${uid}-name`}
+          type="text"
+          autoComplete="off"
+          variant="surface"
+          className={DIALOG_INPUT_CLASS}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          aria-invalid={fieldErrors.name ? true : undefined}
+          aria-describedby={describedBy("name")}
+        />
+        {fieldErrors.name && (
+          <DialogFieldError id={errorId("name")}>
+            {fieldErrors.name}
+          </DialogFieldError>
+        )}
+      </Field>
 
-        <div className="grid grid-cols-2 gap-4">
-          <Field data-invalid={fieldErrors.startsAt ? true : undefined}>
-            <FieldLabel htmlFor={`${uid}-startsAt`}>Início</FieldLabel>
+      <div className="flex flex-col gap-2.5">
+        <div className="grid grid-cols-2 items-start gap-3">
+          <Field
+            data-invalid={fieldErrors.startsAt ? true : undefined}
+            className={DIALOG_FIELD_CLASS}
+          >
+            <FieldLabel
+              htmlFor={`${uid}-startsAt`}
+              className={DIALOG_LABEL_CLASS}
+            >
+              Início
+            </FieldLabel>
             <Input
               id={`${uid}-startsAt`}
               type="time"
               step={60}
+              variant="surface"
+              className={TIME_INPUT_CLASS}
               value={startsAt}
               onChange={(event) => setStartsAt(event.target.value)}
               aria-invalid={fieldErrors.startsAt ? true : undefined}
-              aria-describedby={
-                fieldErrors.startsAt ? errorId("startsAt") : undefined
-              }
+              aria-describedby={describedBy("startsAt")}
             />
             {fieldErrors.startsAt && (
-              <FieldError id={errorId("startsAt")}>
+              <DialogFieldError id={errorId("startsAt")}>
                 {fieldErrors.startsAt}
-              </FieldError>
+              </DialogFieldError>
             )}
           </Field>
-          <Field data-invalid={fieldErrors.endsAt ? true : undefined}>
-            <FieldLabel htmlFor={`${uid}-endsAt`}>Fim</FieldLabel>
+          <Field
+            data-invalid={fieldErrors.endsAt ? true : undefined}
+            className={DIALOG_FIELD_CLASS}
+          >
+            <FieldLabel
+              htmlFor={`${uid}-endsAt`}
+              className={DIALOG_LABEL_CLASS}
+            >
+              Fim
+            </FieldLabel>
             <Input
               id={`${uid}-endsAt`}
               type="time"
               step={60}
+              variant="surface"
+              className={TIME_INPUT_CLASS}
               value={endsAt}
               onChange={(event) => setEndsAt(event.target.value)}
               aria-invalid={fieldErrors.endsAt ? true : undefined}
-              aria-describedby={
-                fieldErrors.endsAt ? errorId("endsAt") : undefined
-              }
+              aria-describedby={describedBy("endsAt")}
             />
             {fieldErrors.endsAt && (
-              <FieldError id={errorId("endsAt")}>
+              <DialogFieldError id={errorId("endsAt")}>
                 {fieldErrors.endsAt}
-              </FieldError>
+              </DialogFieldError>
             )}
           </Field>
         </div>
 
-        <FieldDescription>
+        <p id={hintId} className={DIALOG_HINT_CLASS}>
           Fim menor que o início atravessa a meia-noite.
-        </FieldDescription>
+        </p>
         {crosses && (
-          <output className="text-sm font-medium">
+          <output className="flex items-center gap-2 text-[13.5px] leading-[normal] font-semibold">
+            <Moon aria-hidden="true" className="size-4 flex-none" />
             Atravessa a meia-noite.
           </output>
         )}
+      </div>
 
-        {formError && <FieldError>{formError}</FieldError>}
+      {formError && <DialogFieldError>{formError}</DialogFieldError>}
 
-        <Button type="submit" size="lg" disabled={pending}>
-          {submitLabel}
-        </Button>
-      </FieldGroup>
+      <Button
+        type="submit"
+        size="pill-lg"
+        className="w-full"
+        disabled={pending}
+      >
+        {submitLabel}
+      </Button>
     </form>
   );
 }

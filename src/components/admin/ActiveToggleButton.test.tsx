@@ -176,4 +176,43 @@ describe("ActiveToggleButton", () => {
 
     await waitFor(() => expect(onToggle).toHaveBeenCalledWith(false));
   });
+
+  it("na aparência de linha age igual: Desativar chama onToggle(false), Reativar chama onToggle(true)", async () => {
+    const onToggle = vi.fn().mockResolvedValue(ok());
+    const { rerender } = render(
+      <ActiveToggleButton
+        appearance="row"
+        entity="Destino"
+        name="Doca Norte"
+        active
+        onToggle={onToggle}
+      />,
+    );
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Desativar Doca Norte" }),
+    );
+    await waitFor(() => expect(onToggle).toHaveBeenLastCalledWith(false));
+    await waitFor(() =>
+      expect(mocks.success).toHaveBeenCalledWith("Destino desativado."),
+    );
+
+    rerender(
+      <ActiveToggleButton
+        appearance="row"
+        entity="Destino"
+        name="Doca Norte"
+        active={false}
+        onToggle={onToggle}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Desativar Doca Norte" }),
+    ).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole("button", { name: "Reativar Doca Norte" }),
+    );
+
+    await waitFor(() => expect(onToggle).toHaveBeenLastCalledWith(true));
+  });
 });
