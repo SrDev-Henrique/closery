@@ -62,7 +62,7 @@ export function ago(milliseconds: number): Date {
   return new Date(Date.now() - milliseconds);
 }
 
-async function signUpWithInviteToken(
+export async function signUpWithInviteToken(
   page: Page,
   token: string,
   person: { name: string; email: string },
@@ -78,6 +78,15 @@ async function signUpWithInviteToken(
   await expect(page).toHaveURL(/\/bem-vindo$/);
 }
 
+// Depois do "Agora não" do /bem-vindo, o Início manda quem ainda não concluiu o perfil para Configurar
+// perfil. Conclui pelo caminho mais curto (sem avatar, o nome que veio do convite) e espera chegar ao
+// Início. Os testes que não são do primeiro acesso passam por aqui e seguem como antes.
+export async function completeFirstProfile(page: Page) {
+  await expect(page).toHaveURL(/\/perfil\/configurar$/);
+  await page.getByRole("button", { name: /Entrar no Closery/ }).click();
+  await expect(page).toHaveURL(/\/$/);
+}
+
 // Cadastra um operador do setor pelo convite e deixa a sessão aberta no Início.
 // Devolve o e-mail usado (o teste da redefinição de senha precisa dele).
 export async function signUpOperator(
@@ -90,7 +99,7 @@ export async function signUpOperator(
   const email = uniqueEmail();
   await signUpWithInviteToken(page, token, { name, email });
   await page.getByRole("link", { name: "Agora não" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await completeFirstProfile(page);
   return email;
 }
 
@@ -104,7 +113,7 @@ export async function signUpAdmin(
   const email = uniqueEmail();
   await signUpWithInviteToken(page, token, { name, email });
   await page.getByRole("link", { name: "Agora não" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await completeFirstProfile(page);
   return email;
 }
 

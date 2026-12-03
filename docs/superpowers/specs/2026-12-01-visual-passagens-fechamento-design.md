@@ -1,5 +1,7 @@
 # Visual Passagens: fechamento (spec de design)
 
+> **Aviso (2026-12-03):** o `avatarDataUri` e a rota `/api/avatar/v1/<semente>` citados abaixo foram trocados no PR de Configurar perfil: o avatar de toda pessoa vem da rota `/api/avatar/v2/<id>` (`avatarUrl(seed, version?)`, com `ETag`), `avatarDataUri` não existe mais e o `v1` saiu (`.context/architecture.md §10`, PA-D3; `.context/library-docs.md §19`). O texto abaixo é o do plano ou da spec na data dele.
+
 Data: 2026-12-01 · Branch: `feat/visual-passagens-fechamento` (base `2fef58b`) · Handoff #2
 (`design_handoff_passagens/`). Processo: `/handoff-visual`, passo 3 do plano aprovado pelo dono em 2026-11-30.
 Pendência: **P120**.

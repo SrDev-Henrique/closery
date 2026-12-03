@@ -94,6 +94,142 @@ describe("toAuthz", () => {
   it.each([null, undefined])("user %s → null", (user) => {
     expect(toAuthz(user)).toBeNull();
   });
+
+  describe("perfil por completar (profileCompletedAt)", () => {
+    it("sem o campo na sessão, o Authz não ganha profileCompleted (ausente = completo)", () => {
+      const authz = toAuthz({ ...BASE, role: "admin", sectorId: null });
+      expect(authz).not.toBeNull();
+      expect(authz).not.toHaveProperty("profileCompleted");
+    });
+
+    it("nulo = perfil por completar (false), para admin e para operador", () => {
+      expect(
+        toAuthz({
+          ...BASE,
+          role: "admin",
+          sectorId: null,
+          profileCompletedAt: null,
+        })?.profileCompleted,
+      ).toBe(false);
+      expect(
+        toAuthz({
+          ...BASE,
+          role: "operator",
+          sectorId: SECTOR_A,
+          profileCompletedAt: null,
+        })?.profileCompleted,
+      ).toBe(false);
+    });
+
+    it.each([
+      ["Date", new Date("2026-12-03T10:00:00Z")],
+      ["string ISO", "2026-12-03T10:00:00.000Z"],
+    ])("data (%s) = perfil completo (true)", (_label, profileCompletedAt) => {
+      expect(
+        toAuthz({
+          ...BASE,
+          role: "operator",
+          sectorId: SECTOR_A,
+          profileCompletedAt,
+        })?.profileCompleted,
+      ).toBe(true);
+    });
+
+    it("o campo não muda o resto do Authz nem libera quem seria recusado", () => {
+      expect(
+        toAuthz({
+          ...BASE,
+          role: "operator",
+          sectorId: SECTOR_A,
+          profileCompletedAt: null,
+        }),
+      ).toEqual({
+        userId: "u1",
+        name: "Pessoa Um",
+        email: "um@example.com",
+        role: "operator",
+        sectorId: SECTOR_A,
+        profileCompleted: false,
+      });
+      // Desativado e operador sem setor continuam recusados, completo ou não.
+      expect(
+        toAuthz({
+          ...BASE,
+          role: "admin",
+          sectorId: null,
+          deactivatedAt: new Date(0),
+          profileCompletedAt: new Date(),
+        }),
+      ).toBeNull();
+      expect(
+        toAuthz({
+          ...BASE,
+          role: "operator",
+          sectorId: null,
+          profileCompletedAt: new Date(),
+        }),
+      ).toBeNull();
+    });
+  });
+});
+
+describe("toAuthz: versão do avatar (avatarVersion)", () => {
+  it("sem os campos do avatar na sessão, o Authz não ganha avatarVersion", () => {
+    const authz = toAuthz({ ...BASE, role: "admin", sectorId: null });
+    expect(authz).not.toHaveProperty("avatarVersion");
+    // Só um dos dois campos também não conta: a versão precisa dos dois.
+    expect(
+      toAuthz({ ...BASE, role: "admin", sectorId: null, avatarFace: null }),
+    ).not.toHaveProperty("avatarVersion");
+  });
+
+  it("com avatar, a versão é o rosto e o fundo; sem avatar, as iniciais", () => {
+    expect(
+      toAuthz({
+        ...BASE,
+        role: "operator",
+        sectorId: SECTOR_A,
+        avatarFace: "11-03-08-02-20-00-00-06",
+        avatarBg: "ffd5dc",
+      })?.avatarVersion,
+    ).toBe("11-03-08-02-20-00-00-06-ffd5dc");
+    expect(
+      toAuthz({
+        ...BASE,
+        role: "operator",
+        sectorId: SECTOR_A,
+        avatarFace: null,
+        avatarBg: null,
+      })?.avatarVersion,
+    ).toBe("i-PU");
+  });
+
+  it("a versão muda quando a combinação muda e não muda quando só o nome muda (com avatar)", () => {
+    const of = (name: string, avatarBg: string) =>
+      toAuthz({
+        ...BASE,
+        name,
+        role: "admin",
+        sectorId: null,
+        avatarFace: "11-03-08-02-20-00-00-06",
+        avatarBg,
+      })?.avatarVersion;
+    expect(of("Pessoa Um", "ffd5dc")).toBe(of("Outro Nome", "ffd5dc"));
+    expect(of("Pessoa Um", "ffd5dc")).not.toBe(of("Pessoa Um", "c0aede"));
+  });
+
+  it("a versão não libera quem seria recusado", () => {
+    expect(
+      toAuthz({
+        ...BASE,
+        role: "admin",
+        sectorId: null,
+        deactivatedAt: new Date(0),
+        avatarFace: null,
+        avatarBg: null,
+      }),
+    ).toBeNull();
+  });
 });
 
 describe("isAdmin", () => {

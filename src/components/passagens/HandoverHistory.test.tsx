@@ -366,7 +366,7 @@ describe("HandoverHistory — composição do visual", () => {
     await db.update(shiftTable).set({ active: false });
     await renderHistory({ periodo: "30" });
     expect(
-      document.querySelector('img[src="/api/avatar/v1/vazio-lilac"]'),
+      document.querySelector('img[src="/api/avatar/v2/vazio-lilac"]'),
     ).not.toBeNull();
     cleanup();
 
@@ -382,7 +382,7 @@ describe("HandoverHistory — composição do visual", () => {
     });
     await renderHistory();
     expect(
-      document.querySelector(`img[src="/api/avatar/v1/${ana.id}"]`),
+      document.querySelector(`img[src="/api/avatar/v2/${ana.id}"]`),
     ).not.toBeNull();
     expect(document.body.innerHTML).not.toContain("data:image/svg+xml");
   });

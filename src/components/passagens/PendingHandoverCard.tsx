@@ -13,8 +13,8 @@ import { handoverHref } from "@/features/handovers/urls";
 // de quem entregou. Amarelo = precisa de atenção (só este cartão usa o
 // `--highlight`); a tinta é a fixa dos cartões coloridos, igual nos dois temas.
 // Duas colunas só com área útil de 1040px ou mais (container `main`).
-// `avatarSrc` é o data URI de quem entregou (`avatarDataUri(deliveredById)`,
-// gerado por quem chama, no servidor): o cartão só desenha.
+// `avatarSrc` é a URL do avatar de quem entregou (`avatarUrl(deliveredById)`,
+// montada por quem chama): o cartão só desenha.
 export function PendingHandoverCard({
   pending,
   avatarSrc,

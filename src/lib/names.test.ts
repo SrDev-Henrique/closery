@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { firstName, greetingTitle } from "@/lib/names";
+import { firstName, greetingTitle, initialsOf } from "@/lib/names";
 
 describe("firstName", () => {
   it("devolve a primeira palavra do nome", () => {
@@ -39,5 +39,32 @@ describe("greetingTitle", () => {
   it("cai para 'Olá' sem vírgula solta quando o nome está vazio", () => {
     expect(greetingTitle("")).toBe("Olá");
     expect(greetingTitle("  ")).toBe("Olá");
+  });
+});
+
+describe("initialsOf", () => {
+  it("pega a letra de cada uma das duas primeiras palavras, em maiúsculas", () => {
+    expect(initialsOf("Maria Souza")).toBe("MS");
+    expect(initialsOf("maria da silva souza")).toBe("MD");
+  });
+
+  it("uma palavra só dá uma letra", () => {
+    expect(initialsOf("Ana")).toBe("A");
+  });
+
+  it("ignora espaços nas pontas e repetidos", () => {
+    expect(initialsOf("   ana    paula  ")).toBe("AP");
+  });
+
+  it("preserva acentos e caracteres fora do latim básico, sem partir um par substituto", () => {
+    expect(initialsOf("álvaro éder")).toBe("ÁÉ");
+    expect(initialsOf("李 雷")).toBe("李雷");
+    expect(Array.from(initialsOf("😀 Ana"))).toEqual(["😀", "A"]);
+  });
+
+  it("devolve texto vazio para nome vazio ou só de espaços", () => {
+    expect(initialsOf("")).toBe("");
+    expect(initialsOf("   ")).toBe("");
+    expect(initialsOf("\n\t")).toBe("");
   });
 });

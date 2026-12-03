@@ -43,6 +43,13 @@
       "when": 1795766396581,
       "tag": "0005_cor_do_setor",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796296148707,
+      "tag": "0006_perfil_avatar",
+      "breakpoints": true
     }
   ]
 }

@@ -198,7 +198,7 @@ describe("RequestList", () => {
     setup(requestGroups([requestListItem({ createdById: creator })]));
 
     const image = document.querySelector('[data-slot="user-avatar"] img');
-    expect(image).toHaveAttribute("src", `/api/avatar/v1/${creator}`);
+    expect(image).toHaveAttribute("src", `/api/avatar/v2/${creator}`);
   });
 
   it("cada grupo é um cartão de linhas e o vazio é um bloco tracejado", () => {

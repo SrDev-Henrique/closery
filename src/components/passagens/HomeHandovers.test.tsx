@@ -49,9 +49,6 @@ vi.mock("@/app/(app)/actions", () => ({
   chooseSectorAction: vi.fn(),
   dismissInviteCardAction: vi.fn(),
 }));
-vi.mock("@/lib/avatar", () => ({
-  avatarDataUri: (seed: string) => `data:image/svg+xml,${seed}`,
-}));
 vi.mock("@/db", async () => {
   const { createTestDb } = await import("../../../test/db");
   const { client, db } = await createTestDb();
@@ -356,7 +353,7 @@ describe("HomeHandovers", () => {
       ).toBeInTheDocument();
       expect(requestsCard().querySelector("img")).toHaveAttribute(
         "src",
-        `data:image/svg+xml,${world.ana.id}`,
+        `/api/avatar/v2/${world.ana.id}`,
       );
       expect(
         screen.getByRole("link", { name: "Ver solicitações" }),
@@ -539,7 +536,7 @@ describe("HomeHandovers", () => {
       .closest('[data-slot="card"]');
     expect(card?.querySelector("img")).toHaveAttribute(
       "src",
-      `data:image/svg+xml,${ana.id}`,
+      `/api/avatar/v2/${ana.id}`,
     );
   });
 
@@ -692,7 +689,7 @@ describe("HomeHandovers", () => {
     expect(screen.getByText("Conferir a rede do box 4.")).toBeInTheDocument();
     expect(
       document.querySelector('[data-slot="pending-handover"] img'),
-    ).toHaveAttribute("src", expect.stringContaining("data:image/svg+xml"));
+    ).toHaveAttribute("src", expect.stringContaining("/api/avatar/v2/"));
     expect(screen.getByRole("link", { name: "Ver passagem" })).toHaveAttribute(
       "href",
       `/passagens/${delivered.id}`,
@@ -724,7 +721,7 @@ describe("HomeHandovers", () => {
       ),
     ).toBeInTheDocument();
     // A linha de entrega leva o avatar de quem entregou (spec §6.4.1).
-    expect(shiftCardAvatars()).toEqual([`data:image/svg+xml,${ana.id}`]);
+    expect(shiftCardAvatars()).toEqual([`/api/avatar/v2/${ana.id}`]);
   });
 
   it("confirmada: a linha do meu turno traz o avatar de quem entregou e depois o de quem confirmou", async () => {
@@ -746,8 +743,8 @@ describe("HomeHandovers", () => {
     await renderHome();
 
     expect(shiftCardAvatars()).toEqual([
-      `data:image/svg+xml,${ana.id}`,
-      `data:image/svg+xml,${bia.id}`,
+      `/api/avatar/v2/${ana.id}`,
+      `/api/avatar/v2/${bia.id}`,
     ]);
     expect(
       screen.getByText(

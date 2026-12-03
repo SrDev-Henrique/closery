@@ -174,9 +174,32 @@ describe("screens/legibilidade.mjs", () => {
     expect(Object.keys(legibilidade.states)).toEqual([]);
   });
 
-  it("tem as 27 telas do passe do PR A, sem repetir", () => {
-    expect(audit).toHaveLength(27);
-    expect(new Set(audit.map((entry) => entry.name)).size).toBe(27);
+  it("tem as 27 telas do passe do PR A e as 2 do perfil, sem repetir", () => {
+    expect(audit).toHaveLength(29);
+    expect(new Set(audit.map((entry) => entry.name)).size).toBe(29);
+    expect(
+      audit
+        .filter((entry) => entry.path === "/perfil/configurar")
+        .map((entry) => entry.name),
+    ).toEqual(["perfil-configurar", "perfil-editor"]);
+  });
+
+  it("as telas do perfil são da Ana, e o editor abre pelo 'Criar avatar' e pela aba Fundo", () => {
+    const configurar = audit.find(
+      (entry) => entry.name === "perfil-configurar",
+    );
+    const editor = audit.find((entry) => entry.name === "perfil-editor");
+    expect(configurar).toMatchObject({
+      path: "/perfil/configurar",
+      person: "ana",
+    });
+    expect(configurar?.steps).toBeUndefined();
+    expect(editor).toMatchObject({ path: "/perfil/configurar", person: "ana" });
+    expect(editor?.steps).toEqual([
+      { kind: "click", target: { role: "button", name: "Criar avatar" } },
+      { kind: "click", target: { role: "tab", name: "Fundo" } },
+      { kind: "waitFor", target: { role: "radiogroup", name: "Fundo" } },
+    ]);
   });
 
   it("as quatro de fora do (app) vão sem sessão; o resto, com a Ana ou a Carla", () => {

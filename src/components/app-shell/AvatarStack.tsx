@@ -5,7 +5,7 @@ import { UserAvatar, type UserAvatarSize } from "./UserAvatar";
 export type StackedAvatar = {
   // Chave React: estável e única na pilha (o papel da pessoa ou o id dela).
   id: string;
-  // Data URI de `avatarDataUri(userId)` (src/lib/avatar.ts), gerado no servidor.
+  // URL de `avatarUrl(userId)` (src/lib/avatarUrl.ts).
   src: string;
   // Inclinação em graus; sem ela, o avatar fica reto.
   tilt?: number;

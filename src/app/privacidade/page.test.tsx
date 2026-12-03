@@ -36,6 +36,7 @@ const APPROVED_SECTIONS = [
     paragraphs: [],
     items: [
       "Seu nome e seu e-mail.",
+      "O avatar que você monta (a combinação das partes que escolher, como cabelo, olhos, roupa e fundo), guardado junto do seu nome.",
       "Como você entra: a senha (guardada de forma que ninguém consegue ler) e as passkeys que você cadastrar.",
       "As passagens de turno, as solicitações e os comentários que você escreve, cada um com o seu nome e o horário.",
       "O endereço de rede (IP) e o navegador de cada acesso, para manter a sessão segura e limitar tentativas em excesso.",
@@ -149,6 +150,17 @@ describe("/privacidade", () => {
     ).toBeInTheDocument();
     expect(stored.textContent).not.toMatch(/sem nenhum dado/i);
     expect(stored.textContent).not.toMatch(/sem dados pessoais/i);
+  });
+
+  it("o que guardamos diz que o avatar montado fica guardado junto do nome, logo depois do nome e do e-mail", () => {
+    renderPage();
+    const stored = screen.getByRole("region", { name: "O que guardamos" });
+    const items = within(stored)
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
+    expect(items[0]).toBe("Seu nome e seu e-mail.");
+    expect(items[1]).toMatch(/^O avatar que você monta/);
+    expect(items[1]).toMatch(/guardado junto do seu nome\.$/);
   });
 
   it("quem vê cita o responsável pelo sistema e não diz que ninguém de fora da empresa vê", () => {

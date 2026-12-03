@@ -1298,7 +1298,7 @@ describe("HandoverDetail", () => {
       await renderDetail(id);
 
       expect(avatarSources(railOf())).toEqual([
-        `/api/avatar/v1/${world.ana.id}`,
+        `/api/avatar/v2/${world.ana.id}`,
       ]);
       expect(
         within(railOf()).getByText("Aguardando recebimento."),
@@ -1314,8 +1314,8 @@ describe("HandoverDetail", () => {
       await renderDetail(id);
 
       expect(avatarSources(railOf())).toEqual([
-        `/api/avatar/v1/${world.ana.id}`,
-        `/api/avatar/v1/${world.bia.id}`,
+        `/api/avatar/v2/${world.ana.id}`,
+        `/api/avatar/v2/${world.bia.id}`,
       ]);
       expect(
         within(railOf()).getByText("Observação do recebimento: Tudo conferido"),
@@ -1344,12 +1344,12 @@ describe("HandoverDetail", () => {
         .closest("section") as HTMLElement;
       expect(section).toHaveClass("rounded-[32px]", "bg-card");
       expect(avatarSources(section)).toEqual([
-        `/api/avatar/v1/${world.admin.id}`,
+        `/api/avatar/v2/${world.admin.id}`,
       ]);
       expect(within(section).getByText("1")).toHaveClass("line-through");
       expect(within(section).getByText("2")).toBeInTheDocument();
       expect(avatarSources(railOf())).not.toContain(
-        `/api/avatar/v1/${world.admin.id}`,
+        `/api/avatar/v2/${world.admin.id}`,
       );
     });
 

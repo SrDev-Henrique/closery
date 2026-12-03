@@ -90,10 +90,42 @@ describe("guarda de schema: o que o Better Auth espera existe no Drizzle", () =>
     expect(missing).toEqual([]);
   });
 
-  it("os campos extras do usuário (role, sectorId, deactivatedAt) existem em schema.user", () => {
+  it("os campos extras do usuário (role, sectorId, deactivatedAt, profileCompletedAt, avatarFace, avatarBg) existem em schema.user", () => {
     const columns = getTableColumns(schema.user);
+    expect(Object.keys(AUTH_USER_ADDITIONAL_FIELDS).sort()).toEqual([
+      "avatarBg",
+      "avatarFace",
+      "deactivatedAt",
+      "profileCompletedAt",
+      "role",
+      "sectorId",
+    ]);
     for (const key of Object.keys(AUTH_USER_ADDITIONAL_FIELDS)) {
       expect(columns).toHaveProperty(key);
+    }
+  });
+
+  it("profileCompletedAt é uma data opcional que o cliente não envia (input: false)", () => {
+    expect(AUTH_USER_ADDITIONAL_FIELDS.profileCompletedAt).toEqual({
+      type: "date",
+      required: false,
+      input: false,
+    });
+    expect(getTableColumns(schema.user).profileCompletedAt.name).toBe(
+      "profile_completed_at",
+    );
+  });
+
+  it("o avatar (avatarFace, avatarBg) entra na sessão como campo opcional que o cliente não envia (input: false): só a action do perfil grava", () => {
+    const columns = getTableColumns(schema.user);
+    expect(columns.avatarFace.name).toBe("avatar_face");
+    expect(columns.avatarBg.name).toBe("avatar_bg");
+    for (const key of ["avatarFace", "avatarBg"] as const) {
+      expect(AUTH_USER_ADDITIONAL_FIELDS[key]).toEqual({
+        type: "string",
+        required: false,
+        input: false,
+      });
     }
   });
 

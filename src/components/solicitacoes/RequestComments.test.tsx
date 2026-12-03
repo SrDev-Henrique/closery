@@ -133,7 +133,7 @@ describe("RequestComments", () => {
       expect(avatar).toHaveClass("size-[44px]");
       expect(avatar?.querySelector("img")).toHaveAttribute(
         "src",
-        "/api/avatar/v1/u-bruno",
+        "/api/avatar/v2/u-bruno",
       );
       const angle = Number.parseFloat(avatarTilt(TILTED_ID));
       expect(angle).toBe(1.2);

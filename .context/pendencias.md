@@ -20,7 +20,7 @@
 
 **Severidade:** 🔴 Crítico · 🟠 Alto · 🟡 Médio · ⚪ Baixo (o emoji do título é só severidade).
 
-**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P153.**
+**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P162.**
 
 ```markdown
 #### P999 — Título que nomeia o defeito, não a área 🟠
@@ -128,7 +128,7 @@
 | P89 | "Agora não" do cartão de convite não dá retorno durante o envio | ⚪ | Aberto, não triado |
 | P90 | Foco fraco fora dos cartões coloridos, sem indicador no alto contraste do Windows, e borda de erro abaixo de 3:1 no escuro | 🟡 | Aberto, não triado |
 | P91 | Variantes destructive sem uso ficam fora do guarda de contraste, e o hover do Badge reprova | ⚪ | Aberto, não triado |
-| P92 | Avatares em data URI pesam de 12 a 38 KB e saem duas vezes na página | ⚪ | Aberto, não triado |
+| P92 | Avatares em data URI pesam de 12 a 38 KB e saem duas vezes na página | ⚪ | Resolvido |
 | P93 | Satoshi não tem os glifos ª e º | ⚪ | Aberto, não triado |
 | P94 | Id de quem salvou o rascunho vai ao navegador sem uso | ⚪ | Aberto, não triado |
 | P95 | global-error ignora o tema e as fontes | ⚪ | Aberto, não triado |
@@ -162,7 +162,7 @@
 | P123 | Ambiente de medição visual quebrado: relógio no código de produção, seeds trocados e configurações erradas | 🟡 | Resolvido |
 | P124 | A lista de nomes proibidos foi enfraquecida e não cobre os textos dos protótipos #4 a #6 | 🟠 | Resolvido |
 | P125 | Abaixo de 860px o shell hidrata com o erro #418 e refaz a árvore no cliente | 🟠 | Resolvido |
-| P126 | O avatar de quem está logado vai embutido em toda página do shell | 🟡 | Aberto, não triado |
+| P126 | O avatar de quem está logado vai embutido em toda página do shell | 🟡 | Resolvido |
 | P127 | Pontas soltas do fechamento de Passagens | 🟡 | Aberto, não triado |
 | P128 | Corrigir com motivo: a saída pelo shell e pelo voltar do navegador descarta a correção sem confirmação | 🟡 | Aberto, não triado |
 | P129 | Pontas soltas da Passagem de turno refeita | 🟡 | Aberto, não triado |
@@ -189,6 +189,15 @@
 | P150 | Os estados `vazio` de Setores, Equipe e Administração dos Tweaks não são literalmente vazios | ⚪ | Aberto, não triado |
 | P151 | O painel de Tweaks só tem estados da Ana: faltam o colega, a troca de pessoa, o convite válido e a página "Algo deu errado" | 🟡 | Aberto, não triado |
 | P152 | O `resetVariable` apaga passkeys e convites criados à mão a cada estado, e a "Atividade recente" da Administração não tem estado | ⚪ | Aberto, não triado |
+| P153 | O `updateUser` do Better Auth ainda aceita `name` sem a validação de 1 a 40 do perfil | ⚪ | Aberto, não triado |
+| P154 | O cadastro por convite não limita o nome e o perfil o limita a 40 | ⚪ | Aberto, não triado |
+| P155 | A corrida do avatar só é provada em sequência no SQL, não com duas conexões de verdade | 🟡 | Aberto, não triado |
+| P156 | A imagem do avatar de outras pessoas fica velha até uma navegação completa depois que elas o trocam | ⚪ | Aberto, não triado |
+| P157 | O catálogo de cabelo usa 30 das 63 variantes do DiceBear notionists | ⚪ | Aberto, não triado |
+| P158 | A combinação de avatar de quem foi desativado continua reservada | ⚪ | Aberto, não triado |
+| P159 | O painel de Tweaks não monta no grupo `(foco)`: com o perfil da Ana por completar, o painel some | 🟡 | Resolvido |
+| P160 | Trocar o nome pelo perfil reescreve a autoria histórica sem rastro | 🟡 | Aberto, não triado |
+| P161 | A rota do avatar custa duas consultas por imagem a cada navegação | ⚪ | Aberto, não triado |
 
 ---
 
@@ -623,13 +632,6 @@
 **Correção:** — (opção: medir as duas variantes e o `/90` no `themeContrast.test.ts`, ou um `it.todo` até o primeiro uso; o `--danger` da decisão T9 do roteiro entra na branch D)
 **Registrado em:** 2026-11-27
 
-#### P92 — Avatares em data URI pesam de 12 a 38 KB e saem duas vezes na página ⚪
-**Estado:** Aberto, não triado
-**Arquivos:** `src/lib/avatar.ts` · `src/components/passagens/HomeCards.tsx` · `src/components/app-shell/AuthedSidebar.tsx`
-**Impacto:** cada avatar do DiceBear é um data URI de 12 a 38 KB (cerca de 16 KB na mediana, medido com 40 sementes em 2026-11-27) e sai duas vezes: no atributo do HTML e no payload RSC. O avatar da mesma pessoa se repete na sidebar, no "Convide sua equipe" e nas "Solicitações" vazias. No primeiro acesso do admin, ou com pendente e `continue`, são dezenas de KB só de avatar (o brotli da Vercel reduz bem). O comentário de `avatar.ts` ainda diz "~26 KB".
-**Correção:** — (opção: medir no celular do piloto; se pesar, um `GET` autenticado que devolve o SVG com `Cache-Control: immutable`, ou um avatar menor. A decisão T11 do lote 0 do roteiro mede de novo nas branches C e F, com teto de uns 300 KB de avatar por página)
-**Registrado em:** 2026-11-27
-
 #### P93 — Satoshi não tem os glifos ª e º ⚪
 **Estado:** Aberto, não triado
 **Arquivos:** `src/app/layout.tsx` (`localFont`) · `.context/library-docs.md §17`
@@ -820,13 +822,6 @@
 **Atualização (2026-12-02):** a parte da E (Solicitações) foi refeita pela skill `handoff-visual` na branch `feat/visual-solicitacoes-refeita` (aguarda o merge do dono): busca sempre visível e filtros num sheet que aplica na hora, com pílulas removíveis (`RequestsScope` otimista); seletor de visão em `Segmented` por links; Quadro com trilho e arrastar e soltar (só um atalho, com "Desfazer"); Lista em grupos; Tabela numerada de 20 em 20; vazios e esqueleto no layout novo. Entraram as peças compartilhadas `StatusCircle`, `SwitchRow`, `SheetSection`, o modo link do `Segmented`, a pele `wide` do `FilterSheet`, `ChipGroup size`, `UserAvatar` 26 e os tokens `--column` e `--shadow-card`. As pontas soltas estão na P131. **Correção da Atualização de 2026-12-01 acima:** o `SwitchRow` e o modo link do `Segmented` **não** existiam depois do fechamento de Passagens; nasceram nesta branch (Tasks 5 e 6). A linha antiga fica, por ser histórico; vale esta. A F (Solicitação completa) e a G (Dashboard) seguem.
 **Atualização (2026-12-02):** a parte da F (Solicitação completa, o preview e o Dialog global) foi refeita pela skill `handoff-visual` na branch `feat/visual-solicitacao-detalhe-refeita` (aguarda o merge do dono): a página `/solicitacoes/[id]` em duas colunas com cartões `panel`, cabeçalho próprio (`RequestPageHeader`), Dados e Itens, "Mudar status", linha do tempo e comentários nas duas peles por `layout`; o preview em painel solto e bottom sheet, com a barra fixa e os selos por portal (`RequestSheetStatus`); o `CancelReasonForm` (`dialog` e `inline`); o Dialog global com a casca nova, `dialogMotion` e o X com tooltip (P47); o `error.tsx` do slot (P54); o "Nova solicitação" com só a casca (SF-D1; o desenho do diálogo não chegou). Entraram `Card panel`, `Badge 2xl`, `Button` `danger-solid`/`accent`/`pill-sm`/`pill-dialog`, `UserAvatar` 30, os tokens `--shadow-dialog` e `--shadow-preview` e o tom `on-danger` do campo `surface`. Ficou de fora, por decisão do dono (SF-D4), o passe de pixel consolidado (P135); as pontas soltas estão na P136 e as decisões de regra na P133 e na P134. Resta a G (Dashboard).
 
-#### P126 — O avatar de quem está logado vai embutido em toda página do shell 🟡
-**Estado:** Aberto, não triado
-**Arquivos:** `src/components/app-shell/AuthedSidebar.tsx`
-**Impacto:** o cartão do usuário da barra lateral (`AuthedSidebar.tsx`) põe o data URI do avatar (12 a 38 KB, conforme a semente) no HTML e no payload do RSC de toda página, de 25 a 76 KB a mais por carregamento.
-**Correção:** — (opção: usar a rota `/api/avatar/v1/<semente>` da P120 também no shell, com o cache `immutable`; decisão do dono, que em 2026-12-01 limitou a rota à lista de Passagens)
-**Registrado em:** 2026-12-01
-
 #### P127 — Pontas soltas do fechamento de Passagens 🟡
 **Estado:** Aberto, não triado
 **Arquivos:** `src/components/passagens/HandoverHistory.tsx` · `src/components/passagens/SectorPicker.tsx` · `src/components/ui/select.tsx` · `src/components/admin/PaginationControls.tsx` · `.git/sdd/visual/proto` (fora do git)
@@ -932,6 +927,7 @@
 **Impacto:** dois pontos do handoff do Convite ficaram de fora do restyle. (1) O avatar de quem convidou: a rota `/api/avatar` exige sessão e quem abre o convite ainda não tem; a coluna de texto fica só com o título e a frase (nome, setor, num chip, e papel, em texto). (2) O handoff manda tirar a rota `/bem-vindo` (`src/app/(app)/bem-vindo/` e o espelho no `@detalhe`) e absorver a `PasskeyOffer` no próprio convite. Ficaram como estão: o cadastro por e-mail vai a `/bem-vindo` (o social, pelo `newUserCallbackURL`) e a oferta de passkey continua lá. Sem defeito de dado nem de regra; o fluxo tem um passo a mais do que o desenho.
 **Correção:** — (decisão do dono sobre onde consumir o convite sem `/bem-vindo` e para onde vai o "Agora não": hoje seria o Início, até o "Configurar perfil" existir; para o avatar, a opção é o `avatarDataUri` no servidor, se o id de quem convidou entrar no `findInviteByToken`, ou aceitar a página sem ele)
 **Registrado em:** 2026-12-03
+**Atualização (2026-12-03):** o fluxo do convite agora é convite, `/bem-vindo` (a oferta de passkey) e **Configurar perfil** (`/perfil/configurar`, o primeiro acesso, no grupo `(foco)`, sem o shell): o `requireUser` leva quem tem o perfil por completar a essa tela, e o `/bem-vindo` aceita o perfil incompleto (`allowIncompleteProfile`) para a oferta de passkey acontecer antes. A rota do avatar passou a `/api/avatar/v2/<id>` (`avatarDataUri` deixou de existir; o que a pendência chama de opção do `avatarDataUri` hoje seria uma resposta pública da rota, que segue exigindo sessão). Ficam abertos os dois pontos do texto: o avatar de quem convidou (o convidado ainda não tem sessão) e a decisão de tirar o `/bem-vindo` e absorver a passkey no convite; o "Agora não" e o fim da passkey seguem para o Início (`/`), e o portão do Início leva a Configurar perfil enquanto o perfil estiver por completar.
 
 #### P141 — Tile de status duplicado e logos dos provedores com cor crua fora do alcance do guarda ⚪
 **Estado:** Aberto, não triado
@@ -952,6 +948,7 @@
 **Impacto:** o MVP fecha com o restyle dos handoffs (trilha de restyle do MVP, `architecture.md §10`) sem as funcionalidades novas que eles desenham; nada disso é defeito, é o que ficou para depois. (1) Onboarding (o rascunho no servidor ou gravar direto, e o backfill de `setupCompletedAt` dos administradores que já existem). (2) Configurar perfil e o editor de avatar por partes (o modelo de avatar único, a migração e o backfill de quem já tem conta). (3) As sessões ativas e o IP na tela da Conta. (4) O `admin_event` da "Atividade recente" da Administração (19 Server Actions e o aceite do convite gravando evento; sem `orgId`; atenção à LGPD, porque a tabela guarda nome de pessoa e o nome de referência do convite). (5) A P23, editar o nome da pessoa. (6) A Arc no dashboard (e a remoção do Recharts). (7) O avatar de quem convidou na página do convite. (8) Nos cadastros do admin, o que o handoff desenha além do restyle: a barra do dia e a prévia ao vivo dos Turnos, a prévia ao vivo de Setores, o aviso de "Desativar bloqueado" pré-checado, confirmar antes de desativar (`alertdialog`), a seção "Inativos" recolhida de Itens, o ↑↓ trocando só entre os ativos, "Descartar o que você digitou?" nos modais, o contador nas abas de setor e o setor no cabeçalho do modal. (9) Na Equipe e no hub: o resumo "N ativas · M inativas", o "Descartar o link?" (hoje, com o link do convite ou da nova senha na tela, clicar fora e Esc não fecham o modal: só o X e os botões), o avatar à esquerda do título em "Editar pessoa" e o círculo de check em "Convite gerado", a pilha de avatares com a inclinação alternada de ±4° do desenho (hoje vem de `avatarTilt`), e a "Atividade recente" da Administração (item 4).
 **Correção:** — (cada item volta numa rodada própria depois do MVP, pelos handoffs e specs que já existem; para os cadastros, a spec `docs/superpowers/specs/2026-12-02-visual-cadastros-design.md` §6 e as decisões D4 a D12 dela)
 **Registrado em:** 2026-12-03
+**Atualização (2026-12-03):** o item (2), Configurar perfil e o editor de avatar por partes, foi entregue na branch `feat/perfil-avatar` (PR A, aguarda o merge do dono): a combinação única por pessoa (rosto + fundo, índice único), a migração `0006` com o backfill de quem já tinha conta (perfil concluído, sem avatar), a tela `/perfil/configurar` no grupo `(foco)` e a rota `/api/avatar/v2` (`architecture.md §10`, PA-D1 a PA-D7). Os demais itens seguem abertos (o Onboarding, que é o PR B, e o restante da lista).
 
 #### P144 — A Conta saiu sem o que o dono cortou (sessões ativas e editor de avatar) e com três desvios do handoff 🟡
 **Estado:** Aberto, não triado
@@ -959,6 +956,7 @@
 **Impacto:** o handoff da Conta traz mais do que o restyle entregou. (1) Cortado pelo dono: "Sessões ativas" (`listSessions`, `revokeSession` e `revokeOtherSessions` do Better Auth, o contador e o diálogo de confirmação), o editor de avatar (`AvatarEditor`, o botão "Editar avatar"/"Criar avatar" e o aviso "sem avatar") e o bloco do aparelho atual do cartão "Sessão" (hoje só "Você entrou como {e-mail}.", o "Sair" e o link de privacidade). (2) Desvios do desenho: o avatar é o `UserAvatar` de 84 ampliado por `className` a 188px (160 no celular), porque o componente não tem esse tamanho, e a sombra é o `shadow-toast` no lugar de um `--shadow-avatar` (token novo em `globals.css`, que a sombra do protótipo pediria). (3) O limite de 1040px do conteúdo da Conta, do README, não foi aplicado: vale o container do layout de `(app)` (1240px), para o `h1` alinhar com o das outras telas. Sem perda de dado nem de regra.
 **Correção:** — (decisão do dono se as sessões ativas e o editor de avatar voltam; se sim, um handoff próprio, com testes de comportamento e o E2E; para o avatar, um tamanho 188/160 no `UserAvatar` e o `--shadow-avatar` em `globals.css`, com os dois temas medidos no guarda de contraste)
 **Registrado em:** 2026-12-03
+**Atualização (2026-12-03):** o editor de avatar voltou à Conta no PR A (branch `feat/perfil-avatar`, aguarda o merge do dono), como o cartão "Editar perfil" entre o topo e as passkeys: o mesmo formulário da tela de primeiro acesso (`ProfileSetup` em `mode="edit"`, com o `AvatarEditor` e o nome), e o `ProfileCard` segue decorativo. O avatar do `ProfileCard` leva o `avatarVersion` no `?v=`, então a imagem troca na hora ao salvar. Seguem abertos: as sessões ativas, o bloco do aparelho atual do cartão Sessão, o tamanho 188/160 do `UserAvatar` e o `--shadow-avatar` (itens 1 e 2 do texto, menos o editor).
 
 #### P145 — Pontas soltas da Privacidade, do Erro e da Conta: raios arbitrários, cabeçalho a 320px, import cruzado e ilha de cliente ⚪
 **Estado:** Aberto, não triado
@@ -1014,6 +1012,63 @@
 **Arquivos:** `scripts/visual/seed/world.ts` (`resetVariable`, `removeExtras`, `restoreBaseCatalog`) · `scripts/visual/seed/states/cadastros.ts` (`administracao:cheio`) · `test/visual/resetWorld.test.ts`
 **Impacto:** só de ferramenta. (1) Para os estados `vazio` e `cheio` não deixarem nada para o próximo (regra central: aplicar `cheio`, `vazio`, `cheio` e um estado antigo dá o mesmo banco que o antigo sozinho), o `resetVariable` apaga, a cada estado aplicado, todas as passkeys, os convites criados por alguém na tela e o que não é do mundo base (pessoas, turnos, itens, destinos e setores de fora de `VISUAL_*`), e recria por nome o que um `vazio` apagou (turno, item e destino recriados ganham id novo). Efeito: a passkey ou o convite que a Ana criar à mão no app visual some quando ela escolher outro estado no painel; os convites pendentes já eram cancelados antes. (2) A "Atividade recente" da Administração não tem estado, porque a tabela `admin_event` não existe nesta branch (é uma das funcionalidades adiadas da P143); o `administracao:cheio` mostra o hub sem ela.
 **Correção:** — (o (1) é o preço da regra e só se trata se alguém precisar manter o que criou: nesse caso, um estado "sem reset" ou uma lista do que preservar; o (2) entra no estado `administracao:cheio` quando a P143 trouxer a `admin_event`, com eventos de vários tipos e dias)
+**Registrado em:** 2026-12-03
+
+#### P153 — O `updateUser` do Better Auth ainda aceita `name` sem a validação de 1 a 40 do perfil ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/lib/auth/createAuth.ts` (sem hook em `databaseHooks.user.update`) · `src/features/profile/schemas.ts` (`profileNameSchema`, a regra de 1 a 40) · `src/lib/auth/createAuth.test.ts` (o bloco "campos protegidos: input false vale também no updateUser" cobre papel, setor, desativação, perfil concluído e avatar, mas não o `name`)
+**Impacto:** a tela e a Server Action `saveProfileAction` normalizam o nome (NFC, espaços colapsados, de 1 a 40 caracteres, contando pontos de código), mas o `POST /api/auth/update-user` do Better Auth, que qualquer sessão válida alcança direto, grava o `name` que vier, sem a normalização e sem o teto. A interface nunca chama esse endpoint: só quem monta a requisição à mão (ou um cliente futuro) escreveria um nome de 300 caracteres, vazio ou só com espaços, e a pessoa só alteraria o próprio nome (papel, setor, desativação, perfil e avatar estão fora do `updateUser`, com `input: false`). Sem escalonamento de privilégio.
+**Correção:** — (opção: um `databaseHooks.user.update.before` que passa o `name` pelo mesmo `profileNameSchema` e recusa o que não vale, com o caso no bloco do `createAuth.test.ts`)
+**Registrado em:** 2026-12-03
+
+#### P154 — O cadastro por convite não limita o nome e o perfil o limita a 40 ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/auth/InviteSignup.tsx` (o campo de nome, sem `maxLength`) · `src/lib/auth/createAuth.ts` (`databaseHooks.user.create.before`, que só cuida de papel e setor) · `src/features/profile/schemas.ts` (`PROFILE_NAME_MAX_LENGTH = 40`; o comentário do arquivo fala em 60 para o cadastro, mas nada no código impõe esse limite) · `src/features/admin/names.ts` (`NAME_MAX_LENGTH = 60`, dos cadastros do admin) · `src/components/profile/ProfileSetup.tsx` (o mesmo `profileNameSchema` vale no modo `edit`)
+**Impacto:** quem se cadastra pelo convite com um nome de mais de 40 caracteres chega à tela "Configurar perfil" com o campo já fora do limite e precisa encurtá-lo para entrar (a tela mostra "O nome pode ter no máximo 40 caracteres." e mantém o resto do formulário). Um atrito pequeno no primeiro acesso (a regra de ouro), e dois limites diferentes para o mesmo campo (60 nos cadastros do admin, 40 no perfil, nenhum no convite). Quem é convidado já vem com o nome do convite quando o administrador o preenche. O mesmo limite de 40 contra 60 atrapalha o "Editar perfil" da Conta: quem tem um nome de 41 a 60 caracteres (o teto dos cadastros do admin) não consegue trocar só o avatar sem antes encurtar o nome.
+**Correção:** — (opção: pôr o mesmo limite e a mesma normalização no `InviteSignup` e no `databaseHooks.user.create.before` (de preferência com o `profileNameSchema`), ou subir o limite do perfil para 60 e unir os dois números)
+**Registrado em:** 2026-12-03
+**Atualização (2026-12-03):** na revisão do PR A (`feat/perfil-avatar`) entrou o efeito no "Editar perfil" da Conta: o nome de 41 a 60 caracteres também trava o salvar do avatar por lá, não só o primeiro acesso. Continua aberta; subir o limite do perfil para 60 resolveria os dois lados de uma vez.
+
+#### P155 — A corrida do avatar só é provada em sequência no SQL, não com duas conexões de verdade 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `src/features/profile/saveProfile.ts` (`AVATAR_RACE`, o 23505 do índice `user_avatar_combo_unique`) · `src/features/profile/saveProfile.test.ts` · `drizzle/0006_perfil_avatar.sql` · `src/db/schema/migration0006.test.ts`
+**Impacto:** o PGlite dos testes tem uma conexão só, então a corrida (duas pessoas salvando a mesma combinação ao mesmo tempo) é provada em sequência: o teste força a violação do índice depois da pré-checagem. Isso prova o tratamento (o 23505 vira `AVATAR_RACE`, sem erro 500 e sem gravar nada) e o índice, mas não que duas transações concorrentes no Postgres de verdade (Neon, `READ COMMITTED`) terminem com um vencedor e um erro tratado, nem que a pré-checagem e o índice se comportem igual sob concorrência. É a invariante central do avatar ("único na equipe"): vale uma prova com concorrência real antes de a equipe crescer.
+**Correção:** — (um teste contra um branch efêmero do Neon, ou contra um Postgres de verdade no CI, com duas conexões e dois `saveProfile` em `Promise.all` para a mesma combinação, esperando um `ok` e um `AVATAR_RACE`)
+**Registrado em:** 2026-12-03
+
+#### P156 — A imagem do avatar de outras pessoas fica velha até uma navegação completa depois que elas o trocam ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/app/api/avatar/v2/[seed]/route.ts` (`Cache-Control: private, no-cache` e `ETag`) · `src/lib/avatarUrl.ts` (o `?v=` só existe para quem está logado: `Authz.avatarVersion`) · os componentes que chamam `avatarUrl(id)` sem versão (as listas de Passagens e de Solicitações, a Equipe, os cartões do Início)
+**Impacto:** a rota revalida a cada pedido (`no-cache` mais `ETag`, com 304), mas o navegador reaproveita a imagem que já está carregada no documento: quando o Bruno troca o avatar, a Carla segue vendo o antigo nas páginas que já tem abertas e nas navegações dentro do app (o shell fica montado e as rotas ficam preservadas pelo `<Activity>`) até recarregar a página. A própria pessoa vê a troca na hora (a sidebar e o "Seu perfil" levam `?v=` da combinação). Só estética, e a troca de avatar é rara.
+**Correção:** — (opção: levar a versão de cada pessoa (`avatarVersionOf`, a combinação) nas consultas das listas e passá-la ao `avatarUrl`; ou aceitar o atraso até o próximo carregamento)
+**Registrado em:** 2026-12-03
+
+#### P157 — O catálogo de cabelo usa 30 das 63 variantes do DiceBear notionists ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/lib/avatarParts.ts` (`AVATAR_PARTS`, `hair: { count: 30 }`) · `src/lib/avatarRender.ts` · `drizzle/0006_perfil_avatar.sql` (o sorteio do cabelo dos usuários que já existiam, de 1 a 30)
+**Impacto:** o estilo `notionists` tem 63 variantes de cabelo; o catálogo do Configurar perfil usa as 30 que o handoff escolheu (`variant01` a `variant30`), então 33 penteados nunca aparecem no editor. Sem defeito: é a escolha do desenho, e o editor tem de caber numa grade que se escolhe sem rolar muito. O que limita o catálogo é a chave canônica do rosto (`07-05-06-02-22-00-00-23`, dois dígitos por parte), que comporta até 99 variantes por parte.
+**Correção:** — (opção, se o dono quiser mais penteados: subir `hair.count` num PR próprio; os rostos já gravados seguem válidos e únicos, e a migração `0006` não se refaz)
+**Registrado em:** 2026-12-03
+
+#### P158 — A combinação de avatar de quem foi desativado continua reservada ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/db/schema/auth.ts` (o índice `user_avatar_combo_unique`, sem `where`) · `src/features/profile/takenCombos.ts` (`listTakenCombos` inclui os desativados, de propósito: o índice também os conta) · `src/features/admin/people.ts` (a desativação não mexe no avatar)
+**Impacto:** a pessoa que deixa a equipe (conta desativada, não apagada) segue dona do rosto + fundo dela para sempre: ninguém mais pode montar essa combinação e o editor mostra "EM USO" por alguém que a equipe já não vê (só aparece nas passagens antigas). Com 16 fundos por rosto e milhões de rostos isso não aperta, mas a combinação de quem saiu também não volta ao catálogo; e quem é reativado já a encontra reservada. Sem defeito de dado.
+**Correção:** — (decisão do dono: soltar a combinação ao desativar (anular `avatar_face` e `avatar_bg`, e a equipe passa a ver as iniciais dele nas passagens antigas); ou trocar o índice por um parcial `where deactivated_at is null` e filtrar o `listTakenCombos`, com o cuidado de a reativação recusar se a combinação já foi tomada)
+**Registrado em:** 2026-12-03
+
+#### P160 — Trocar o nome pelo perfil reescreve a autoria histórica sem rastro 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `src/features/handovers/home.ts` · `src/features/handovers/summary.ts` · `src/features/requests/comments.ts` · `src/features/requests/lists.ts` (os nomes de autor, entregador, confirmador e comentarista vêm de um `JOIN` vivo com `user.name`) · `src/features/profile/saveProfile.ts` (grava o nome novo sem registro do antigo)
+**Impacto:** quem troca o nome no perfil (no primeiro acesso ou no "Editar perfil" da Conta) muda o `user.name`, e toda tela que mostra o nome de uma pessoa o lê por `JOIN` vivo: o entregador, o confirmador e o autor de uma correção nas passagens, quem abriu a solicitação e quem comentou. Uma passagem já confirmada passa a mostrar o nome novo, sem registro do nome antigo, do novo, de quem trocou nem de quando. Isso fere o princípio de que nada é sobrescrito em silêncio (`architecture.md` §3, D13): a passagem confirmada é registro operacional, e quem a ler daqui a meses vê a autoria com um nome que a pessoa só passou a usar depois. Os itens já guardam o nome na hora (`itemNameSnapshot`); a pessoa não. A troca é rara e é só da própria pessoa; não há escalonamento de privilégio.
+**Correção:** — (decisão do dono entre: aceitar, registrando o trade-off nas decisões do PA (`architecture.md` §10); registrar a troca (nome antigo, novo, quem, quando) como se faz na correção da passagem; ou travar o nome depois da primeira passagem confirmada, com a mudança só pelo administrador)
+**Registrado em:** 2026-12-03
+
+#### P161 — A rota do avatar custa duas consultas por imagem a cada navegação ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/app/api/avatar/v2/[seed]/route.ts` (`getAuthz` e `findUserAvatar`; `Cache-Control: private, no-cache`) · `src/lib/avatarUrl.ts`
+**Impacto:** com `private, no-cache` o navegador pergunta à rota a cada uso da imagem, e cada pergunta custa duas consultas ao banco (a sessão, em `getAuthz`, e a linha da pessoa, em `findUserAvatar`), mesmo quando a resposta é 304: uma lista com N pessoas gera 2N consultas por navegação. O `immutable` da rota antiga zerava isso (o navegador nem perguntava). Sem defeito hoje, com a equipe pequena e a lista paginada; vira custo se o Neon (CU-h) ou o tempo das listas pesarem.
+**Correção:** — (opção, se pesar: `max-age` curto com `stale-while-revalidate`, ciente da P156: o atraso para ver o avatar novo de outra pessoa sobe de "até a próxima navegação completa" para o `max-age`; quem troca o próprio avatar segue vendo na hora pelo `?v=`)
 **Registrado em:** 2026-12-03
 
 ## 2. Triado, plano pronto
@@ -1409,3 +1464,27 @@ medido e some no tema escuro (1,19:1 sobre o card).
 **Correção:** — (opção: a amostra `SECTOR_COLOR_BG` e o nome da cor no subtítulo do `AdminListRow`)
 **Registrado em:** 2026-11-27
 **Atualização (2026-12-03):** resolvida na branch `feat/visual-cadastros-destinos` (aguarda o merge do dono). O cartão de Setores (`SectorCard`, `src/components/admin/sectors/`) mostra o bloco na cor do setor (`SECTOR_COLOR_BG`) com o nome da cor em mono, e a linha do setor inativo traz a amostra esmaecida; o `AdminListRow` deixou de ser usado por Setores.
+
+#### P92 — Avatares em data URI pesam de 12 a 38 KB e saem duas vezes na página ⚪
+**Estado:** Resolvido
+**Arquivos:** `src/lib/avatar.ts` · `src/components/passagens/HomeCards.tsx` · `src/components/app-shell/AuthedSidebar.tsx`
+**Impacto:** cada avatar do DiceBear é um data URI de 12 a 38 KB (cerca de 16 KB na mediana, medido com 40 sementes em 2026-11-27) e sai duas vezes: no atributo do HTML e no payload RSC. O avatar da mesma pessoa se repete na sidebar, no "Convide sua equipe" e nas "Solicitações" vazias. No primeiro acesso do admin, ou com pendente e `continue`, são dezenas de KB só de avatar (o brotli da Vercel reduz bem). O comentário de `avatar.ts` ainda diz "~26 KB".
+**Correção:** — (opção: medir no celular do piloto; se pesar, um `GET` autenticado que devolve o SVG com `Cache-Control: immutable`, ou um avatar menor. A decisão T11 do lote 0 do roteiro mede de novo nas branches C e F, com teto de uns 300 KB de avatar por página)
+**Registrado em:** 2026-11-27
+**Atualização (2026-12-03):** resolvida na branch `feat/perfil-avatar` (aguarda o merge do dono). O avatar de toda pessoa vem da rota `/api/avatar/v2/<id>` (`avatarUrl(seed, version?)`), com `ETag` e `Cache-Control: private, no-cache`: nenhuma tela embute mais o data URI de 12 a 38 KB no HTML nem no payload RSC, e `avatarDataUri` deixou de existir (a sidebar, a Conta, a Equipe, o Início, as Passagens e as Solicitações usam a URL). A rota ficou em `v2` porque o `v1` desenhava pela semente e as respostas dele estão em cache imutável nos navegadores (`architecture.md §10`, PA-D3). O que resta da troca de imagem (a de outra pessoa só muda numa navegação completa) está na P156.
+
+#### P126 — O avatar de quem está logado vai embutido em toda página do shell 🟡
+**Estado:** Resolvido
+**Arquivos:** `src/components/app-shell/AuthedSidebar.tsx`
+**Impacto:** o cartão do usuário da barra lateral (`AuthedSidebar.tsx`) põe o data URI do avatar (12 a 38 KB, conforme a semente) no HTML e no payload do RSC de toda página, de 25 a 76 KB a mais por carregamento.
+**Correção:** — (opção: usar a rota `/api/avatar/v1/<semente>` da P120 também no shell, com o cache `immutable`; decisão do dono, que em 2026-12-01 limitou a rota à lista de Passagens)
+**Registrado em:** 2026-12-01
+**Atualização (2026-12-03):** resolvida na branch `feat/perfil-avatar` (aguarda o merge do dono). O avatar de toda pessoa vem da rota `/api/avatar/v2/<id>` (`avatarUrl(seed, version?)`), com `ETag` e `Cache-Control: private, no-cache`: nenhuma tela embute mais o data URI de 12 a 38 KB no HTML nem no payload RSC, e `avatarDataUri` deixou de existir (a sidebar, a Conta, a Equipe, o Início, as Passagens e as Solicitações usam a URL). A rota ficou em `v2` porque o `v1` desenhava pela semente e as respostas dele estão em cache imutável nos navegadores (`architecture.md §10`, PA-D3). O que resta da troca de imagem (a de outra pessoa só muda numa navegação completa) está na P156.
+
+#### P159 — O painel de Tweaks não monta no grupo `(foco)`: com o perfil da Ana por completar, o painel some 🟡
+**Estado:** Resolvido
+**Arquivos:** `src/app/(foco)/layout.tsx` · `src/app/(app)/layout.tsx` (onde o `VisualTweaksGate` está montado) · `src/components/visual/VisualTweaksGate.tsx` · `scripts/visual/seed/states/perfil.ts` · `scripts/visual/tweaks.mjs`
+**Impacto:** só de ferramenta. O `VisualTweaksGate` (o painel de Tweaks do app visual) é montado só no layout de `(app)`, e a tela de Configurar perfil mora no grupo `(foco)`. Os estados `perfil:*` reabrem o perfil da Ana, então qualquer página de `(app)` a manda para `/perfil/configurar`, onde o painel não existe: depois de aplicar um estado de Configurar perfil o painel some e não há como aplicar outro (nem o `perfil:completo`) pelo painel. A saída é de linha de comando: `bun run visual:seed state perfil:completo` (ou `bun run visual:seed profiles`, que devolve o perfil concluído às 4 pessoas).
+**Correção:** — (opção: montar `<Suspense><VisualTweaksGate /></Suspense>` no layout de `(foco)`, como o de `(app)` faz; o portão só lê a sessão, não redireciona, então vale para quem tem o perfil por completar; o painel tem de seguir fora das capturas, `data-visual-tweaks`; depois, tirar do `library-docs.md §22` e do `ui-registry.md` (`FocusLayout`) a nota de que o painel não aparece nessa tela)
+**Registrado em:** 2026-12-03
+**Atualização (2026-12-03):** resolvida na branch `feat/perfil-avatar` (aguarda o merge do dono). O `(foco)/layout.tsx` monta `<Suspense fallback={null}><VisualTweaksGate /></Suspense>` depois do `<main>`, como o layout de `(app)`: o portão só lê a sessão (não redireciona) e devolve `null` fora do ambiente visual, então vale para quem tem o perfil por completar, e o painel segue fora das capturas (`data-visual-tweaks`). Depois de aplicar um estado `perfil:*` o painel continua na tela para aplicar outro, inclusive o `perfil:completo`; a volta pela linha de comando segue valendo. As notas de que o painel não aparece nessa tela saíram do `library-docs.md` (§22 e a nota do grupo `(foco)`) e do `ui-registry.md` (`FocusLayout`). Coberto por `src/app/(foco)/layout.test.tsx` (o portão dentro de `<Suspense>`, fora do `<main>` rolável).

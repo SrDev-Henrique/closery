@@ -7,11 +7,12 @@ import {
   hasUseServerDirective,
   listSourceFiles,
   startsWithUseServer,
+  stripComments,
 } from "../../test/actionGuards";
 
 // Guarda de toda Server Action do projeto (P27). Uma Server Action é um
 // endpoint público: qualquer arquivo com "use server" tem de ser um actions.ts
-// do grupo (app), cada função exportada autoriza por conta própria
+// do grupo (app) (ou um dos FEATURE_ACTION_FILES), cada função exportada autoriza por conta própria
 // (`requireAdmin()` sob admin/, `requireUser()` ou `requireAdmin()` no resto)
 // como PRIMEIRA instrução, e nada além de funções async é exportado.
 
@@ -23,6 +24,14 @@ const SRC = join(ROOT, "src");
 // decisão de segurança e entra aqui com o motivo.
 export const AUTH_ACTION_FILES: readonly string[] = [
   "src/app/(auth)/convite/[token]/actions.ts",
+];
+
+// actions.ts de feature (fora do grupo (app)) que são Server Actions de propósito: a tela de perfil não
+// pode morar em (app) (o primeiro acesso usa o grupo (foco), sem o shell) e a Conta a reutiliza, então a
+// action fica com o domínio. Passam pelo mesmo guarda dos de (app): requireUser/requireAdmin como
+// primeira instrução. Entrar aqui exige motivo.
+export const FEATURE_ACTION_FILES: readonly string[] = [
+  "src/features/profile/actions.ts",
 ];
 
 // Quantos actions.ts o guarda precisa achar (um número que só sobe: se cair, a
@@ -44,10 +53,11 @@ export function actionFileProblems(path: string, source: string): string[] {
 
   const problems: string[] = [];
   const isAppActions =
-    path.startsWith(APP_PREFIX) && path.split("/").at(-1) === "actions.ts";
+    (path.startsWith(APP_PREFIX) && path.split("/").at(-1) === "actions.ts") ||
+    FEATURE_ACTION_FILES.includes(path);
   if (!isAppActions) {
     problems.push(
-      `"use server" só pode existir em um actions.ts sob ${APP_PREFIX}: ${path}`,
+      `"use server" só pode existir em um actions.ts sob ${APP_PREFIX} (ou em um dos FEATURE_ACTION_FILES): ${path}`,
     );
     return problems;
   }
@@ -90,7 +100,7 @@ describe("todo arquivo com 'use server' passa pelo guarda", () => {
 
   it("as exceções documentadas existem e continuam sendo 'use server'", () => {
     const paths = files.map(({ path }) => path);
-    for (const exception of AUTH_ACTION_FILES) {
+    for (const exception of [...AUTH_ACTION_FILES, ...FEATURE_ACTION_FILES]) {
       expect(paths, `${exception} deixou de ser uma action`).toContain(
         exception,
       );
@@ -115,6 +125,38 @@ export async function saveAction(input: unknown) {
     expect(
       actionFileProblems("src/app/(app)/passagens/actions.ts", goodUser),
     ).toEqual([]);
+  });
+
+  it("o portão com opções (requireUser({ allowIncompleteProfile: true })) também vale como primeira instrução", () => {
+    const source = `"use server";
+export async function saveAction(input: unknown) {
+  const actor = await requireUser({ allowIncompleteProfile: true });
+  return run({ actor, input });
+}`;
+    expect(
+      actionFileProblems("src/app/(app)/passagens/actions.ts", source),
+    ).toEqual([]);
+  });
+
+  it("o portão com opções só vale como primeira instrução e com um objeto simples de opções", () => {
+    const second = `"use server";
+export async function saveAction(input: unknown) {
+  await save(input);
+  await requireUser({ allowIncompleteProfile: true });
+}`;
+    const nested = `"use server";
+export async function saveAction(input: unknown) {
+  await requireUser({ allowIncompleteProfile: { ok: true } });
+}`;
+    const withCall = `"use server";
+export async function saveAction(input: unknown) {
+  await requireUser(await other());
+}`;
+    for (const source of [second, nested, withCall]) {
+      expect(
+        actionFileProblems("src/app/(app)/passagens/actions.ts", source),
+      ).toHaveLength(1);
+    }
   });
 
   it("action fora do admin pode usar requireAdmin", () => {
@@ -209,6 +251,26 @@ export async function saveAction() {
     ).toHaveLength(1);
   });
 
+  it("a action de perfil (FEATURE_ACTION_FILES) passa pelo mesmo guarda de (app)", () => {
+    expect(
+      actionFileProblems("src/features/profile/actions.ts", goodUser),
+    ).toEqual([]);
+    const semGuarda = `"use server";
+export async function saveProfileAction(input: unknown) {
+  return run({ input });
+}`;
+    expect(
+      actionFileProblems("src/features/profile/actions.ts", semGuarda),
+    ).toHaveLength(1);
+    // Só o arquivo da lista: outro actions.ts da mesma pasta continua reprovado.
+    expect(
+      actionFileProblems("src/features/profile/outras.ts", goodUser),
+    ).toHaveLength(1);
+    expect(
+      actionFileProblems("src/features/profile/actions/extra.ts", goodUser),
+    ).toHaveLength(1);
+  });
+
   it("actions.ts fora do grupo (app) reprova", () => {
     expect(
       actionFileProblems("src/features/handovers/actions.ts", goodUser),
@@ -260,6 +322,37 @@ describe("src/app/(app)/actions.ts (o arquivo real)", () => {
     expect(actionsMissingGuard(sneaky, ["requireAdmin"])).toEqual([
       "dismissInviteCardAction",
     ]);
+  });
+});
+
+describe("src/features/profile/actions.ts (o arquivo real)", () => {
+  const source = readFileSync(
+    join(SRC, "features", "profile", "actions.ts"),
+    "utf8",
+  );
+
+  it("exporta só saveProfileAction, e ela começa com requireUser({ allowIncompleteProfile: true })", () => {
+    expect(source).toContain("export async function saveProfileAction");
+    expect(source.match(/^export\s/gm)).toHaveLength(1);
+    expect(actionsMissingGuard(source, ["requireUser"])).toEqual([]);
+    expect(source).toMatch(
+      /saveProfileAction\([^)]*\)[^{]*\{\s*const actor = await requireUser\(\{ allowIncompleteProfile: true \}\);/,
+    );
+  });
+
+  it("não aceita o id da pessoa da entrada: nenhum campo userId no schema nem na action", () => {
+    const schemas = readFileSync(
+      join(SRC, "features", "profile", "schemas.ts"),
+      "utf8",
+    );
+    expect(stripComments(source)).not.toMatch(/\buserId\b|\bid:/);
+    expect(stripComments(schemas)).not.toMatch(/\buserId\b|\bid:|idSchema/);
+  });
+
+  it("o redirect do primeiro acesso fica fora de qualquer try/catch", () => {
+    const code = stripComments(source);
+    expect(code).toContain('redirect("/")');
+    expect(code).not.toMatch(/\btry\s*\{|\bcatch\s*\(/);
   });
 });
 

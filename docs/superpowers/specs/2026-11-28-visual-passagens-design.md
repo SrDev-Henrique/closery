@@ -1,5 +1,7 @@
 # Visual Passagens — spec de design
 
+> **Aviso (2026-12-03):** o `avatarDataUri` e a rota `/api/avatar/v1/<semente>` citados abaixo foram trocados no PR de Configurar perfil: o avatar de toda pessoa vem da rota `/api/avatar/v2/<id>` (`avatarUrl(seed, version?)`, com `ETag`), `avatarDataUri` não existe mais e o `v1` saiu (`.context/architecture.md §10`, PA-D3; `.context/library-docs.md §19`). O texto abaixo é o do plano ou da spec na data dele.
+
 > **Aviso (2026-12-01):** esta peça foi complementada e corrigida pela spec `docs/superpowers/specs/2026-12-01-visual-passagens-fechamento-design.md` e pelo plano `docs/superpowers/plans/2026-12-01-visual-passagens-fechamento.md`, a partir da auditoria de 2026-11-30 (achados PA-01 a PA-29, `.git/sdd/auditoria/relatorio.md`, fora do git). Onde divergirem, valem as de 2026-12-01. O resto abaixo não foi reescrito.
 
 Data: 2026-11-28 · Branch: `feat/visual-passagens` (base `e72170f`) · Handoff #2

@@ -51,7 +51,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 // 23/11/2026 14:30 em São Paulo. Só o Date é falso: o PGlite continua real.
 const NOW = spDate("2026-11-23", "14:30");
-const AVATAR = "/api/avatar/v1/vazio-lilac";
+const AVATAR = "/api/avatar/v2/vazio-lilac";
 
 async function renderScreen(search: Record<string, string> = {}) {
   render(await RequestsScreen({ searchParams: Promise.resolve(search) }));

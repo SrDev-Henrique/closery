@@ -3,7 +3,8 @@
 //   bun run visual:seed base                                   -> world.json
 //   bun run visual:seed state <tela>:<estado> [--setor=<nome>]  -> state.json
 //   bun run visual:seed reopen-invites                         -> reabre os convites não usados
-//   bun run visual:seed avatars                                -> avatars.json (semente = id)
+//   bun run visual:seed profiles                               -> perfil concluído e avatar único das 4 pessoas
+//   bun run visual:seed avatars                                -> avatars.json (o avatar de cada pessoa do mundo base)
 import { join } from "node:path";
 
 import { isNull } from "drizzle-orm";
@@ -14,12 +15,19 @@ import { defaultNow } from "../clockFile.mjs";
 import { assertVisualDbUrl, parseCliArgs, VISUAL_DB_URL } from "../config.mjs";
 import { VISUAL_DB_FILES, visualDbDir, writeInsideSdd } from "../paths.mjs";
 import { VISUAL_PEOPLE } from "../vocabulary.mjs";
-import { visualAvatarUri } from "./avatarArt";
+import { visualPersonAvatarUri } from "./avatarArt";
+import { VISUAL_PERSON_KEYS } from "./profiles";
 import { STATES, seedState } from "./states/index";
-import { type PersonKey, type SeedDb, seedBase, userIdByEmail } from "./world";
+import {
+  type PersonKey,
+  restoreVisualProfiles,
+  type SeedDb,
+  seedBase,
+  userIdByEmail,
+} from "./world";
 
 const USAGE =
-  "uso: bun run visual:seed base | state <tela>:<estado> [--setor=<nome>] | reopen-invites | avatars";
+  "uso: bun run visual:seed base | state <tela>:<estado> [--setor=<nome>] | reopen-invites | profiles | avatars";
 
 function writeVisualJson(name: string, value: unknown): void {
   writeInsideSdd(
@@ -76,12 +84,24 @@ async function runCommand(
     return;
   }
 
+  // O perfil concluído e o avatar único das quatro pessoas (o `visual:people` roda isto logo depois do cadastro): sem
+  // eles o app visual levaria a Ana a /perfil/configurar. Idempotente, e o `resetVariable` de todo estado faz o mesmo.
+  if (command === "profiles" && args.length === 0) {
+    for (const key of VISUAL_PERSON_KEYS) {
+      await userIdByEmail(db, VISUAL_PEOPLE[key].email);
+    }
+    await db.transaction((tx) => restoreVisualProfiles(tx));
+    console.log(`perfis concluídos: ${VISUAL_PERSON_KEYS.join(", ")}`);
+    return;
+  }
+
+  // O avatar do mundo base de cada pessoa, desenhado da combinação (a mesma que `profiles` e todo estado gravam):
+  // não precisa do banco nem das pessoas cadastradas. Os estados `perfil:*` mexem nas combinações, e as cópias do
+  // protótipo não os usam.
   if (command === "avatars" && args.length === 0) {
     const avatars = {} as Record<PersonKey, string>;
-    for (const key of Object.keys(VISUAL_PEOPLE) as PersonKey[]) {
-      avatars[key] = visualAvatarUri(
-        await userIdByEmail(db, VISUAL_PEOPLE[key].email),
-      );
+    for (const key of VISUAL_PERSON_KEYS) {
+      avatars[key] = visualPersonAvatarUri(key);
     }
     writeVisualJson(VISUAL_DB_FILES.avatars, avatars);
     console.log(`avatares: ${Object.keys(avatars).join(", ")}`);

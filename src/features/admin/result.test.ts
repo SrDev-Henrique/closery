@@ -107,11 +107,13 @@ describe("códigos da Fase 4 (aditivos)", () => {
     NO_CHANGES: true,
     STATUS_CONFLICT: true,
     DESTINATION_INACTIVE: true,
+    AVATAR_TAKEN: true,
+    AVATAR_RACE: true,
     INTERNAL: true,
   };
 
-  it("a lista do contrato tem os 23 códigos, sem repetição", () => {
-    expect(Object.keys(CONTRACT)).toHaveLength(23);
+  it("a lista do contrato tem os 25 códigos, sem repetição", () => {
+    expect(Object.keys(CONTRACT)).toHaveLength(25);
   });
 
   it("fail aceita os 2 códigos novos e os de antes continuam valendo", () => {

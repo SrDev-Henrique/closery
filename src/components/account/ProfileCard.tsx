@@ -7,7 +7,7 @@ import type { Role } from "@/lib/roles";
 // ampliado por `className` para os 188px do handoff (160 no celular): a moldura troca de tamanho, de
 // padding e de raio, e a imagem, que é SVG, acompanha o raio de dentro pelo seletor `[&>img]`. A sombra é
 // o token `shadow-toast` (o mais próximo da do protótipo; a cor não pode entrar em `.tsx`). Servidor:
-// `avatarSrc` vem pronto de quem chama (o gerador é `server-only`).
+// `avatarSrc` vem pronto de quem chama (`avatarUrl(userId)`).
 const AVATAR_CLASS =
   "size-[188px] rounded-[40px] p-1.5 shadow-toast max-md:size-40 [&>img]:rounded-[34px]";
 

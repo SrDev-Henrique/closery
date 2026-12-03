@@ -78,7 +78,7 @@ export async function worldSnapshot(db: TestDb) {
     users: sorted(
       users.map(
         (row) =>
-          `${row.email}|${row.name}|${row.role}|${row.sectorId ? sectorName.get(row.sectorId) : ""}|${row.deactivatedAt?.toISOString() ?? ""}`,
+          `${row.email}|${row.name}|${row.role}|${row.sectorId ? sectorName.get(row.sectorId) : ""}|${row.deactivatedAt?.toISOString() ?? ""}|${row.avatarFace ?? ""}|${row.avatarBg ?? ""}|${row.profileCompletedAt?.toISOString() ?? ""}`,
       ),
     ),
     invites: sorted(

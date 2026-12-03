@@ -53,9 +53,11 @@ function bodyStart(source: string, afterName: number): number {
   return -1;
 }
 
+// Aceita `requireUser()` e também `requireUser({ allowIncompleteProfile: true })`: o argumento é um
+// objeto literal de opções, sem chaves aninhadas (o appPagesAuth.test.ts guarda quem pode passar a opção).
 function firstStatementGuard(allowed: readonly GuardName[]): RegExp {
   return new RegExp(
-    `^\\s*(?:const\\s+[\\w$]+\\s*=\\s*)?await\\s+(?:${allowed.join("|")})\\s*\\(\\s*\\)`,
+    `^\\s*(?:const\\s+[\\w$]+\\s*=\\s*)?await\\s+(?:${allowed.join("|")})\\s*\\(\\s*(?:\\{[^{}]*\\}\\s*)?\\)`,
   );
 }
 

@@ -1,5 +1,7 @@
 # Visual novo: Início e app shell (design)
 
+> **Aviso (2026-12-03):** o `avatarDataUri` e a rota `/api/avatar/v1/<semente>` citados abaixo foram trocados no PR de Configurar perfil: o avatar de toda pessoa vem da rota `/api/avatar/v2/<id>` (`avatarUrl(seed, version?)`, com `ETag`), `avatarDataUri` não existe mais e o `v1` saiu (`.context/architecture.md §10`, PA-D3; `.context/library-docs.md §19`). O texto abaixo é o do plano ou da spec na data dele.
+
 - **Data:** 2026-11-27
 - **Status:** desenho aprovado pelo dono no chat; esta spec registra o que foi aprovado.
 - **Origem:** handoff do Claude Design `design_handoff_inicio`, com README, protótipos `.dc.html` e 19 screenshots.

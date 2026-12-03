@@ -692,7 +692,7 @@ describe("RequestsScreen", () => {
     expect(cells[3]).toHaveTextContent("Ana Teste");
     expect(cells[3]?.querySelector("img")).toHaveAttribute(
       "src",
-      `/api/avatar/v1/${ana.id}`,
+      `/api/avatar/v2/${ana.id}`,
     );
     expect(cells[4]).toHaveTextContent("18/11/2026");
     expect(cells[6]).toHaveTextContent("5");

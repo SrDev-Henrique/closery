@@ -30,6 +30,7 @@ import {
   setStoredTheme,
   tokenColor,
 } from "./estilo";
+import { completeFirstProfile } from "./helpers";
 
 const PASSWORD = "senha-de-teste-123";
 
@@ -107,7 +108,7 @@ async function signUpOperator(
   const { token } = await insertInvite(db, { role: "operator", sectorId });
   await signUpWithInviteToken(page, token, { name, email });
   await page.getByRole("link", { name: "Agora não" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await completeFirstProfile(page);
   return email;
 }
 
@@ -115,7 +116,7 @@ async function signUpAdmin(page: Page, name: string): Promise<void> {
   const { token } = await insertInvite(db, { role: "admin" });
   await signUpWithInviteToken(page, token, { name, email: uniqueEmail() });
   await page.getByRole("link", { name: "Agora não" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await completeFirstProfile(page);
 }
 
 // Setor com um turno 00:00–23:59 e três itens: dois de controle e um de estoque.
@@ -1173,7 +1174,7 @@ test("(p) as artes dos vazios (itens e turnos) respondem 200 com sessão", async
   const data = await seedSector();
   await signUpOperator(page, data.sector.id, "Ana Teste");
   for (const seed of ["vazio-itens", "vazio-turnos"]) {
-    const response = await page.request.get(`/api/avatar/v1/${seed}`);
+    const response = await page.request.get(`/api/avatar/v2/${seed}`);
     expect(response.status(), `a arte ${seed}`).toBe(200);
   }
 });

@@ -21,6 +21,7 @@ import {
   openE2eDb,
 } from "./db";
 import { tokenColor } from "./estilo";
+import { completeFirstProfile } from "./helpers";
 
 const PASSWORD = "senha-de-teste-123";
 
@@ -100,6 +101,9 @@ function signUpWithInviteToken(
 async function registerAdmin(page: Page, name: string, email: string) {
   const { token } = await insertInvite(db, { role: "admin" });
   await signUpWithInviteToken(page, token, { name, email });
+  // O Início e a Administração mandam quem não concluiu o perfil para Configurar perfil.
+  await page.getByRole("link", { name: "Agora não" }).click();
+  await completeFirstProfile(page);
 }
 
 // Linha da lista (<li>) do conteúdo (<main>, fora da barra lateral) que contém
@@ -291,7 +295,7 @@ test("(c) admin desativa o operador: as sessões caem e a próxima navegação v
     email: operatorEmail,
   });
   await operatorPage.getByRole("link", { name: "Agora não" }).click();
-  await expect(operatorPage).toHaveURL(/\/$/);
+  await completeFirstProfile(operatorPage);
   expect(await countSessionsByEmail(db, operatorEmail)).toBeGreaterThan(0);
 
   await page.goto("/admin/equipe");
@@ -345,6 +349,7 @@ test("(d) operador em /admin/setores, /admin/equipe e nas outras rotas vê Pági
     email: uniqueEmail(),
   });
   await page.getByRole("link", { name: "Agora não" }).click();
+  await completeFirstProfile(page);
   await expect(page.getByRole("heading", { name: "Olá, Fábio" })).toBeVisible();
 
   for (const route of [

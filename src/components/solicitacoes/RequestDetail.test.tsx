@@ -291,7 +291,7 @@ describe("RequestDetail", () => {
     const data = screen.getByRole("region", { name: "Dados" });
     expect(data.querySelector("img")).toHaveAttribute(
       "src",
-      `/api/avatar/v1/${ana.id}`,
+      `/api/avatar/v2/${ana.id}`,
     );
   });
 
@@ -573,7 +573,7 @@ describe("RequestDetail", () => {
     const item = screen.getByText("comentário de outra pessoa").closest("li");
     expect(item?.querySelector("img")).toHaveAttribute(
       "src",
-      `/api/avatar/v1/${bia.id}`,
+      `/api/avatar/v2/${bia.id}`,
     );
   });
 

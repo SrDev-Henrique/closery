@@ -224,8 +224,8 @@ describe(".context/pendencias.md", () => {
   });
 
   it("Visual: P81 a P108 entraram como Aberto, não triado (menos as que o PR B fechou)", () => {
-    // P88 fechou nos cadastros refeitos (2026-12-03): o bloco do fim do arquivo confere.
-    const closedByPrB = new Set(["P81", "P83", "P88"]);
+    // P88 fechou nos cadastros refeitos e P92 no avatar por partes (2026-12-03): os blocos do fim do arquivo conferem.
+    const closedByPrB = new Set(["P81", "P83", "P88", "P92"]);
     for (let number = 81; number <= 108; number++) {
       const id = `P${number}`;
       if (closedByPrB.has(id)) continue;
@@ -342,5 +342,32 @@ describe(".context/pendencias.md", () => {
     const p139 = entries.get("P143");
     expect(p139?.state).toBe("Aberto, não triado");
     expect(p139?.section).toBe("1");
+  });
+
+  it("Configurar perfil e avatar por partes (PR A): P92, P126 e P159 resolvidas; P140, P143 e P144 com Atualização; P153 a P158, P160 e P161 abertas", () => {
+    for (const id of ["P92", "P126", "P159"]) {
+      const entry = entries.get(id);
+      expect(entry?.state, id).toBe("Resolvido");
+      expect(entry?.section, id).toBe("5");
+      expect(index.get(id), `${id}: índice`).toBe("Resolvido");
+      expect(entry?.updates, id).toContain("2026-12-03");
+    }
+    for (const id of ["P140", "P143", "P144"]) {
+      const entry = entries.get(id);
+      expect(entry?.state, id).toBe("Aberto, não triado");
+      expect(entry?.section, id).toBe("1");
+      expect(entry?.updates, id).toContain("2026-12-03");
+    }
+    // A P159 (o painel de Tweaks no grupo `(foco)`) foi resolvida na própria branch; a P160 e a P161 entraram
+    // na revisão do PR A.
+    for (const number of [153, 154, 155, 156, 157, 158, 160, 161]) {
+      const id = `P${number}`;
+      const entry = entries.get(id);
+      expect(entry?.state, id).toBe("Aberto, não triado");
+      expect(entry?.section, id).toBe("1");
+      expect(index.get(id), `${id}: índice`).toBe("Aberto, não triado");
+    }
+    // A P154 ganhou a nota do "Editar perfil" e segue aberta.
+    expect(entries.get("P154")?.updates).toContain("2026-12-03");
   });
 });

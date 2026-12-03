@@ -1,7 +1,7 @@
-// As 27 telas do passe de legibilidade do PR A (spec §5.5), para o audit.mjs. Semeie antes o estado
-// rico (bun run visual:seed state geral:rico): {setor} vem do state.json; {pendente}, {corrigida} e
-// {solicitacao} saem de consultas ao banco visual. Larguras extras de 820 onde há tabela ou lista.
-// Sem nome de pessoa: quem vê é a Ana (admin) ou a Carla (operadora), e null é sem sessão.
+// As 27 telas do passe de legibilidade do PR A (spec §5.5) e as 2 do perfil (/perfil/configurar e o editor de
+// avatar), para o audit.mjs. Semeie antes o estado rico (bun run visual:seed state geral:rico): {setor} vem do
+// state.json; {pendente}, {corrigida} e {solicitacao} saem de consultas ao banco visual. Larguras extras de 820
+// onde há tabela ou lista. Sem nome de pessoa: quem vê é a Ana (admin) ou a Carla (operadora), e null é sem sessão.
 
 const SETOR = "setor={setor}";
 const WITH_LIST = [820];
@@ -20,6 +20,21 @@ const legibilidade = {
     { name: "redefinir-senha", path: "/redefinir-senha", person: null },
     { name: "privacidade", path: "/privacidade", person: null },
     { name: "bem-vindo", path: "/bem-vindo", person: "ana" },
+    // As duas do perfil só valem com a Ana por completar o perfil: com o perfil concluído a tela redireciona para o
+    // Início e, com ele por completar, todas as outras telas da Ana levam para cá. Rode-as sozinhas, depois de
+    // `bun run visual:seed state perfil:equipe-com-avatares` (--only=perfil-configurar,perfil-editor), e volte o
+    // banco com `perfil:completo`. O editor abre pelo clique em "Criar avatar", que sorteia o rascunho no navegador.
+    { name: "perfil-configurar", path: "/perfil/configurar", person: "ana" },
+    {
+      name: "perfil-editor",
+      path: "/perfil/configurar",
+      person: "ana",
+      steps: [
+        { kind: "click", target: { role: "button", name: "Criar avatar" } },
+        { kind: "click", target: { role: "tab", name: "Fundo" } },
+        { kind: "waitFor", target: { role: "radiogroup", name: "Fundo" } },
+      ],
+    },
     {
       name: "passagens",
       path: `/passagens?${SETOR}`,

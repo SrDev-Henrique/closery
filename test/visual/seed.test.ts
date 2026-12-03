@@ -159,7 +159,7 @@ describe("seedBase", () => {
 });
 
 describe("seedState", () => {
-  it("STATES tem os estados de todas as telas (Início, Passagens, Dashboard, cadastros, Conta e o rico)", () => {
+  it("STATES tem os estados de todas as telas (Início, Passagens, Dashboard, cadastros, Conta, Configurar perfil e o rico)", () => {
     expect(Object.keys(STATES).sort()).toEqual([
       "administracao:cheio",
       "administracao:vazio",
@@ -208,6 +208,11 @@ describe("seedState", () => {
       "passagens:vazio-admin-escuro",
       "passagens:vazio-operador-claro",
       "passagens:vazio-operador-escuro",
+      "perfil:admin",
+      "perfil:completo",
+      "perfil:criando",
+      "perfil:equipe-com-avatares",
+      "perfil:sem-avatar",
       "setores:cheio",
       "setores:vazio",
       "solicitacao-detalhe:cancelada",

@@ -13,6 +13,8 @@ import { listSourceFiles, stripComments } from "../../test/actionGuards";
 
 const ROOT = process.cwd();
 const APP_GROUP = join(ROOT, "src", "app", "(app)");
+// O grupo (foco): telas sem o shell (a de Configurar perfil, do primeiro acesso). Ainda pode não existir.
+const FOCO_GROUP = join(ROOT, "src", "app", "(foco)");
 
 type PageGuard = "requireUser" | "requireAdmin";
 const ANY_GUARD: readonly PageGuard[] = ["requireUser", "requireAdmin"];
@@ -210,6 +212,90 @@ describe("toda página do grupo (app) chama requireUser ou requireAdmin", () => 
   });
 });
 
+describe("toda página do grupo (foco) chama requireUser", () => {
+  const pages = existsSync(FOCO_GROUP) ? findPages(FOCO_GROUP) : [];
+
+  it("cada página do (foco) chama requireUser/requireAdmin, direto ou num componente de @/components", () => {
+    const missing = pages
+      .filter(
+        (file) =>
+          !pageCallsAuthGuard(
+            readFileSync(file, "utf8"),
+            readComponentFromDisk,
+          ),
+      )
+      .map((file) => relative(ROOT, file).replaceAll("\\", "/"));
+    expect(missing).toEqual([]);
+  });
+});
+
+// Só estes arquivos de runtime podem passar `allowIncompleteProfile` ao portão: quem aceita o perfil
+// por completar fica de fora do redirecionamento para /perfil/configurar. Uma página nova de (app) que
+// copiasse a opção abriria o app inteiro a quem ainda não fez o primeiro acesso. Caminhos relativos a
+// src, com "/". (A tela de Configurar perfil entra aqui quando existir: a lista é de arquivos que PODEM.)
+export const ALLOW_INCOMPLETE_PROFILE_FILES: readonly string[] = [
+  // O portão em si: define a opção.
+  "lib/auth/session.ts",
+  // A sidebar do layout de (app): o /bem-vindo do convidado mostra o shell antes de Configurar perfil.
+  "components/app-shell/AuthedSidebar.tsx",
+  // O passo da passkey logo depois de criar a conta.
+  "app/(app)/bem-vindo/page.tsx",
+  // A tela de primeiro acesso (grupo (foco), sem shell).
+  "app/(foco)/perfil/configurar/page.tsx",
+  // A action que salva o perfil: é o que a tela de primeiro acesso chama.
+  "features/profile/actions.ts",
+];
+
+describe("quem aceita o perfil por completar (allowIncompleteProfile)", () => {
+  const SRC_DIR = join(ROOT, "src");
+  const using = listSourceFiles(
+    SRC_DIR,
+    (name) => /.tsx?$/.test(name) && !/.test.tsx?$/.test(name),
+  )
+    .filter((file) =>
+      stripComments(readFileSync(file, "utf8")).includes(
+        "allowIncompleteProfile",
+      ),
+    )
+    .map((file) => relative(SRC_DIR, file).replaceAll("\\", "/"))
+    .sort();
+
+  it("só os arquivos da lista fechada usam a opção", () => {
+    const unexpected = using.filter(
+      (path) => !ALLOW_INCOMPLETE_PROFILE_FILES.includes(path),
+    );
+    expect(
+      unexpected,
+      `${unexpected.join(", ")} usa allowIncompleteProfile e não está em ALLOW_INCOMPLETE_PROFILE_FILES`,
+    ).toEqual([]);
+  });
+
+  it("a lista não tem entrada repetida, e os arquivos que já existem de fato usam a opção", () => {
+    expect(new Set(ALLOW_INCOMPLETE_PROFILE_FILES).size).toBe(
+      ALLOW_INCOMPLETE_PROFILE_FILES.length,
+    );
+    for (const path of ALLOW_INCOMPLETE_PROFILE_FILES) {
+      if (!existsSync(join(SRC_DIR, path))) continue;
+      expect(
+        using,
+        `${path} deixou de usar a opção: tire-o da lista`,
+      ).toContain(path);
+    }
+  });
+
+  it("a página /bem-vindo e a action de perfil estão entre os que usam (o fluxo do convite depende disso)", () => {
+    expect(using).toContain("app/(app)/bem-vindo/page.tsx");
+    expect(using).toContain("features/profile/actions.ts");
+  });
+
+  it("nenhuma página de (app) além do /bem-vindo usa a opção", () => {
+    const appPages = using.filter(
+      (path) => path.startsWith("app/(app)/") && path.endsWith("page.tsx"),
+    );
+    expect(appPages).toEqual(["app/(app)/bem-vindo/page.tsx"]);
+  });
+});
+
 describe("pageCallsAuthGuard (o guarda de fato falha)", () => {
   const noComponents = () => null;
 
@@ -264,6 +350,15 @@ describe("pageCallsAuthGuard (o guarda de fato falha)", () => {
       pageCallsAuthGuard(viaComponent, () => "await requireAdmin();", [
         "requireAdmin",
       ]),
+    ).toBe(true);
+  });
+
+  it("requireUser com opções (allowIncompleteProfile) conta como o portão da página", () => {
+    expect(
+      pageCallsAuthGuard(
+        "await requireUser({ allowIncompleteProfile: true });",
+        noComponents,
+      ),
     ).toBe(true);
   });
 

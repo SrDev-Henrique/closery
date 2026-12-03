@@ -9,7 +9,7 @@ import {
 import type { SummaryCorrection } from "@/features/handovers/summary";
 import { formatDateTimeBR } from "@/lib/dateTime";
 
-// A correção como a tela a desenha: o `avatarSrc` (a rota `/api/avatar/v1/<id>` de quem
+// A correção como a tela a desenha: o `avatarSrc` (a rota `/api/avatar/v2/<id>` de quem
 // corrigiu, PD-E1) é montado por quem usa; sem ele o marcador é a moldura neutra.
 export type TimelineCorrection = SummaryCorrection & {
   avatarSrc?: string | null;

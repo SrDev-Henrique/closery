@@ -165,12 +165,13 @@ function actualMirror(pages: readonly string[]): string[] {
 const tree = listAppRouteFiles(import.meta.dirname);
 const real = validateRoutes(tree.pages, tree.defaults);
 
-/** As quatro páginas de fora de `(app)` que o dev derrubava (P81). */
+/** As páginas de fora de `(app)`: as quatro que o dev derrubava (P81) e a de Configurar perfil, do grupo `(foco)`. */
 const OUTSIDE_APP: Record<string, string[]> = {
   "/entrar": ["/(auth)/entrar/page"],
   "/convite/[token]": ["/(auth)/convite/[token]/page"],
   "/redefinir-senha": ["/(auth)/redefinir-senha/page"],
   "/privacidade": ["/privacidade/page"],
+  "/perfil/configurar": ["/(foco)/perfil/configurar/page"],
 };
 
 /** O espelho de hoje (spec §4.5, emenda de 2026-11-28): a branch que criar uma página acrescenta a dela. */
@@ -271,7 +272,7 @@ describe("a árvore real de src/app passa no validador estrito do Next", () => {
     expect(real.incompatible).toEqual([]);
   });
 
-  it("2. /entrar, /convite/[token], /redefinir-senha e /privacidade são rotas, sem página do @detalhe", () => {
+  it("2. /entrar, /convite/[token], /redefinir-senha, /privacidade e /perfil/configurar são rotas, sem página do @detalhe", () => {
     for (const [route, appPaths] of Object.entries(OUTSIDE_APP)) {
       expect(real.routes[route], route).toEqual(appPaths);
     }

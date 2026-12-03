@@ -6,10 +6,14 @@ import ContaPage, * as pageModule from "./page";
 vi.mock("@/lib/auth/session", () => ({
   requireUser: () => new Promise(() => {}),
 }));
-vi.mock("@/lib/avatar", () => ({ avatarDataUri: () => "data:avatar" }));
 vi.mock("@/components/auth/PasskeyManager", () => ({
   PasskeyManager: () => null,
 }));
+// O formulário do "Editar perfil" chega à Server Action, que abre o banco ao ser importada.
+vi.mock("@/components/profile/ProfileSetup", () => ({
+  ProfileSetup: () => null,
+}));
+vi.mock("@/db", () => ({ db: {} }));
 
 describe("/conta", () => {
   it("o título 'Conta' aparece já na primeira resposta, antes da sessão chegar", () => {

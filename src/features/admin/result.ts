@@ -21,6 +21,8 @@ export type AdminErrorCode =
   | "NO_CHANGES"
   | "STATUS_CONFLICT"
   | "DESTINATION_INACTIVE"
+  | "AVATAR_TAKEN"
+  | "AVATAR_RACE"
   | "INTERNAL";
 
 /** Chave = nome do campo do formulário; valor = mensagem pt-BR do campo. */

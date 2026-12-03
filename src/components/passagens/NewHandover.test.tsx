@@ -449,7 +449,7 @@ describe("NewHandover", () => {
     await renderPage({ setor: vazio.id });
 
     const art = document.querySelector(
-      'img[src="/api/avatar/v1/vazio-turnos"]',
+      'img[src="/api/avatar/v2/vazio-turnos"]',
     );
     expect(art).not.toBeNull();
     expect(art?.closest(`.${SECTOR_COLOR_BG.peach}`)).not.toBeNull();
@@ -485,7 +485,7 @@ describe("NewHandover", () => {
     await renderPage();
 
     expect(
-      document.querySelector('img[src="/api/avatar/v1/vazio-turnos"]'),
+      document.querySelector('img[src="/api/avatar/v2/vazio-turnos"]'),
     ).not.toBeNull();
     expect(
       screen.queryByRole("link", { name: "Ir para Turnos" }),
@@ -509,7 +509,7 @@ describe("NewHandover", () => {
       }),
     ).toBeInTheDocument();
     expect(
-      document.querySelector('img[src="/api/avatar/v1/vazio-lilac"]'),
+      document.querySelector('img[src="/api/avatar/v2/vazio-lilac"]'),
     ).not.toBeNull();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(document.querySelector('[data-slot="rail"]')).toBeNull();
@@ -530,7 +530,7 @@ describe("NewHandover", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      document.querySelector('img[src="/api/avatar/v1/vazio-lilac"]'),
+      document.querySelector('img[src="/api/avatar/v2/vazio-lilac"]'),
     ).not.toBeNull();
     expect(document.querySelector(".border-dashed")).toBeNull();
   });

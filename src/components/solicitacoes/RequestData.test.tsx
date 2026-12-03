@@ -147,7 +147,7 @@ describe("RequestData — página", () => {
     expect(frame.style.transform).toBe("rotate(-3deg)");
     expect(frame.querySelector("img")).toHaveAttribute(
       "src",
-      `/api/avatar/v1/${USER_ID}`,
+      `/api/avatar/v2/${USER_ID}`,
     );
     const name = screen.getByText("Ana Teste");
     expect(name).toHaveClass("font-heading", "font-bold", "text-[15.5px]");
@@ -231,7 +231,7 @@ describe("RequestData — preview (sheet)", () => {
     expect(frame.style.transform).toBe("rotate(-1.9deg)");
     expect(frame.querySelector("img")).toHaveAttribute(
       "src",
-      `/api/avatar/v1/${USER_ID}`,
+      `/api/avatar/v2/${USER_ID}`,
     );
     expect(
       screen.getByText("Ana Teste em 20/11/2026 às 09:00"),

@@ -80,7 +80,7 @@ describe("HistoryRowItem", () => {
     expect(img).not.toBeNull();
     expect(img).toHaveAttribute(
       "src",
-      "/api/avatar/v1/11111111-1111-4111-8111-111111111111",
+      "/api/avatar/v2/11111111-1111-4111-8111-111111111111",
     );
     expect(img).toHaveAttribute("alt", "");
     expect(screen.getByRole("listitem").innerHTML).not.toContain("data:image");
@@ -104,7 +104,7 @@ describe("HistoryRowItem", () => {
     });
     expect(screen.getByRole("listitem").querySelector("img")).toHaveAttribute(
       "src",
-      "/api/avatar/v1/22222222-2222-4222-8222-222222222222",
+      "/api/avatar/v2/22222222-2222-4222-8222-222222222222",
     );
     cleanup();
     renderRow({
@@ -363,7 +363,7 @@ describe("HistoryRowItem", () => {
     it("o avatar vem da rota, não de data URI", () => {
       renderRow({ row: row(), showSector: false, sectorParam: null });
       expect(document.querySelector("img")?.getAttribute("src")).toBe(
-        "/api/avatar/v1/11111111-1111-4111-8111-111111111111",
+        "/api/avatar/v2/11111111-1111-4111-8111-111111111111",
       );
     });
 

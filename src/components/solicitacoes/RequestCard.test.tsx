@@ -210,7 +210,7 @@ describe("RequestCard", () => {
     expect(frame).toHaveClass("size-[26px]");
     expect(frame?.querySelector("img")).toHaveAttribute(
       "src",
-      `/api/avatar/v1/${ANA_ID}`,
+      `/api/avatar/v2/${ANA_ID}`,
     );
     const tilt = Number.parseFloat(avatarTilt(request.id));
     expect(frame?.style.transform ?? "").toBe(

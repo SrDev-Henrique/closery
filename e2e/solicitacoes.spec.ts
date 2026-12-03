@@ -44,6 +44,7 @@ import {
   tokenColor,
 } from "./estilo";
 import {
+  completeFirstProfile,
   seedComments,
   seedRequestBatch,
   seedTimelineEvents,
@@ -165,7 +166,7 @@ async function signUpOperator(
   const email = uniqueEmail();
   await signUpWithInviteToken(page, token, { name, email });
   await page.getByRole("link", { name: "Agora não" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await completeFirstProfile(page);
   return email;
 }
 
