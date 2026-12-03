@@ -42,13 +42,14 @@ describe("AuthedSidebar", () => {
     });
   });
 
-  it("aceita o perfil por completar (o /bem-vindo do convidado mostra a sidebar antes de Configurar perfil)", async () => {
+  it("aceita o perfil por completar e a configuração inicial por concluir (o /bem-vindo do convidado mostra a sidebar antes de Configurar perfil e, para o primeiro administrador, antes da Configuração)", async () => {
     mocks.requireUser.mockResolvedValue(authz({ profileCompleted: false }));
 
     await AuthedSidebar();
 
     expect(mocks.requireUser).toHaveBeenCalledWith({
       allowIncompleteProfile: true,
+      allowIncompleteSetup: true,
     });
   });
 

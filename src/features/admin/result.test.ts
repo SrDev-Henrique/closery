@@ -81,7 +81,7 @@ describe("códigos da passagem (aditivos)", () => {
   });
 });
 
-describe("códigos da Fase 4 (aditivos)", () => {
+describe("códigos da Fase 4 e da configuração inicial (aditivos)", () => {
   // Record<AdminErrorCode, true> obriga esta lista a bater com a união: um
   // código a mais ou a menos não compila (bun run check-types).
   const CONTRACT: Record<AdminErrorCode, true> = {
@@ -109,11 +109,15 @@ describe("códigos da Fase 4 (aditivos)", () => {
     DESTINATION_INACTIVE: true,
     AVATAR_TAKEN: true,
     AVATAR_RACE: true,
+    SETUP_INCOMPLETE: true,
+    SETUP_COMPLETED: true,
+    IN_USE: true,
+    COPY_UNAVAILABLE: true,
     INTERNAL: true,
   };
 
-  it("a lista do contrato tem os 25 códigos, sem repetição", () => {
-    expect(Object.keys(CONTRACT)).toHaveLength(25);
+  it("a lista do contrato tem os 29 códigos, sem repetição", () => {
+    expect(Object.keys(CONTRACT)).toHaveLength(29);
   });
 
   it("fail aceita os 2 códigos novos e os de antes continuam valendo", () => {
@@ -129,6 +133,29 @@ describe("códigos da Fase 4 (aditivos)", () => {
       code: "DESTINATION_INACTIVE",
       message: "inativo",
       fieldErrors: { destinationId: "inativo" },
+    });
+  });
+});
+
+describe("códigos da configuração inicial (aditivos)", () => {
+  it("fail aceita os 4 códigos novos, com ou sem erro por campo", () => {
+    for (const code of [
+      "SETUP_INCOMPLETE",
+      "SETUP_COMPLETED",
+      "IN_USE",
+      "COPY_UNAVAILABLE",
+    ] as const) {
+      expect(fail(code, "x")).toEqual({ ok: false, code, message: "x" });
+    }
+    expect(
+      fail("SETUP_INCOMPLETE", "Cadastre pelo menos um destino.", {
+        destinos: "Cadastre pelo menos um destino.",
+      }),
+    ).toEqual({
+      ok: false,
+      code: "SETUP_INCOMPLETE",
+      message: "Cadastre pelo menos um destino.",
+      fieldErrors: { destinos: "Cadastre pelo menos um destino." },
     });
   });
 });

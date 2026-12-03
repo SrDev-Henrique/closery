@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { pluralize } from "@/lib/plural";
+import { joinNames, pluralize } from "@/lib/plural";
 
 describe("pluralize", () => {
   it("usa o singular só para 1", () => {
@@ -19,6 +19,25 @@ describe("pluralize", () => {
     );
     expect(pluralize(3, "convite pendente", "convites pendentes")).toBe(
       "3 convites pendentes",
+    );
+  });
+});
+
+describe("joinNames", () => {
+  it("um nome fica como está; dois levam o e; três ou mais usam vírgula e o último com e", () => {
+    expect(joinNames(["ULD"])).toBe("ULD");
+    expect(joinNames(["ULD", "Carga"])).toBe("ULD e Carga");
+    expect(joinNames(["ULD", "Carga", "Doca"])).toBe("ULD, Carga e Doca");
+    expect(joinNames(["A", "B", "C", "D"])).toBe("A, B, C e D");
+  });
+
+  it('lista vazia devolve texto vazio, nunca "undefined"', () => {
+    expect(joinNames([])).toBe("");
+  });
+
+  it("não mexe nos nomes (acento, caixa e o próprio e)", () => {
+    expect(joinNames(["Câmara fria", "Peças e Partes"])).toBe(
+      "Câmara fria e Peças e Partes",
     );
   });
 });

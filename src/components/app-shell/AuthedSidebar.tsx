@@ -8,9 +8,13 @@ import { avatarUrl } from "@/lib/avatarUrl";
 // completar: quem acabou de criar a conta passa pelo /bem-vindo (passkey) dentro deste layout antes
 // da tela de Configurar perfil; cada página decide por conta própria se redireciona. O `?v=` (versão do
 // avatar) troca o `src` quando a pessoa edita o avatar na Conta: com a mesma URL a imagem da sidebar
-// ficaria velha.
+// ficaria velha. O mesmo vale para a configuração inicial por concluir (o primeiro administrador passa pelo
+// /bem-vindo antes da tela de Configuração): quem redireciona é a página, nunca o shell.
 export async function AuthedSidebar() {
-  const authz = await requireUser({ allowIncompleteProfile: true });
+  const authz = await requireUser({
+    allowIncompleteProfile: true,
+    allowIncompleteSetup: true,
+  });
 
   return (
     <AppSidebar

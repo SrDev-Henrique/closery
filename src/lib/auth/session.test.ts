@@ -10,7 +10,7 @@ import {
   vi,
 } from "vitest";
 
-import { user } from "@/db/schema";
+import { operationSettings, user } from "@/db/schema";
 
 import {
   createTestAuth,
@@ -21,14 +21,24 @@ import { createTestDb, resetDb, type TestDb } from "../../../test/db";
 import { insertInvite, insertSector } from "../../../test/fixtures";
 import type { Auth } from "./createAuth";
 
-const holder: { auth: Auth | null; headers: Headers } = vi.hoisted(() => ({
-  auth: null,
-  headers: new Headers(),
-}));
+const holder: { auth: Auth | null; db: unknown; headers: Headers } = vi.hoisted(
+  () => ({
+    auth: null,
+    db: null,
+    headers: new Headers(),
+  }),
+);
 
 vi.mock("@/lib/auth", () => ({
   get auth() {
     return holder.auth;
+  },
+}));
+
+// O portão lê a configuração inicial do banco (getSetupCompletedAt): é o mesmo PGlite do Better Auth.
+vi.mock("@/db", () => ({
+  get db() {
+    return holder.db;
   },
 }));
 
@@ -54,6 +64,7 @@ let db: TestDb;
 
 beforeAll(async () => {
   ({ client, db } = await createTestDb());
+  holder.db = db;
   holder.auth = createTestAuth(db);
 });
 
@@ -66,15 +77,28 @@ beforeEach(async () => {
   holder.headers = new Headers();
 });
 
+// A configuração inicial da operação (operation_settings, uma linha só): `true` grava a conclusão, `false`
+// deixa a data nula e `"absent"` apaga a linha (o banco dos testes, depois do resetDb).
+async function setSetup(state: boolean | "absent"): Promise<void> {
+  await db.delete(operationSettings);
+  if (state === "absent") return;
+  await db
+    .insert(operationSettings)
+    .values({ setupCompletedAt: state ? new Date() : null });
+}
+
 // O cadastro por convite deixa o perfil por completar; os testes de portão que não tratam disso
-// completam o perfil logo depois do cadastro (`incompleteProfile` mantém o primeiro acesso).
+// completam o perfil logo depois do cadastro (`incompleteProfile` mantém o primeiro acesso). A mesma
+// ideia para a configuração inicial: o padrão é a operação já configurada (o portão do administrador não
+// redireciona); `incompleteSetup` deixa a configuração por concluir (a linha com a data nula).
 async function signUpAndLogin(
   role: "admin" | "operator",
   email: string,
-  options: { incompleteProfile?: boolean } = {},
+  options: { incompleteProfile?: boolean; incompleteSetup?: boolean } = {},
 ): Promise<{ sectorId: string | null }> {
   const auth = holder.auth;
   if (!auth) throw new Error("auth não montado");
+  await setSetup(!options.incompleteSetup);
   const sector = role === "operator" ? await insertSector(db) : null;
   const { token } = await insertInvite(db, {
     role,
@@ -253,6 +277,133 @@ describe("requireUser", () => {
   });
 });
 
+describe("requireUser: a configuração inicial por concluir", () => {
+  it.each([
+    ["com a data nula", false],
+    ["com a linha ausente (o banco dos testes, depois do resetDb)", "absent"],
+  ] as const)("administrador %s vai para /configuracao", async (_name, state) => {
+    await signUpAndLogin("admin", "admin@example.com");
+    await setSetup(state);
+
+    await expect(requireUser()).rejects.toThrow("NEXT_REDIRECT /configuracao");
+  });
+
+  it("administrador com a configuração concluída passa", async () => {
+    await signUpAndLogin("admin", "admin@example.com");
+
+    await expect(requireUser()).resolves.toMatchObject({ role: "admin" });
+  });
+
+  it("operador nunca é redirecionado pela configuração, concluída ou não (ela só vale para o administrador)", async () => {
+    await signUpAndLogin("operator", "op@example.com");
+
+    for (const state of [false, "absent", true] as const) {
+      await setSetup(state);
+      await expect(requireUser()).resolves.toMatchObject({ role: "operator" });
+    }
+  });
+
+  it("allowIncompleteSetup devolve o Authz sem redirecionar (o /bem-vindo, a sidebar e as actions da configuração)", async () => {
+    await signUpAndLogin("admin", "admin@example.com", {
+      incompleteSetup: true,
+    });
+
+    await expect(
+      requireUser({ allowIncompleteSetup: true }),
+    ).resolves.toMatchObject({ role: "admin" });
+  });
+
+  it("allowIncompleteSetup false é o mesmo que não passar a opção", async () => {
+    await signUpAndLogin("admin", "admin@example.com", {
+      incompleteSetup: true,
+    });
+
+    await expect(requireUser({ allowIncompleteSetup: false })).rejects.toThrow(
+      "NEXT_REDIRECT /configuracao",
+    );
+  });
+
+  it("a configuração vem ANTES do perfil: administrador com os dois por concluir vai para /configuracao", async () => {
+    await signUpAndLogin("admin", "admin@example.com", {
+      incompleteSetup: true,
+      incompleteProfile: true,
+    });
+
+    await expect(requireUser()).rejects.toThrow("NEXT_REDIRECT /configuracao");
+  });
+
+  it("allowIncompleteSetup só suprime o próprio redirecionamento: o perfil por completar ainda leva a /perfil/configurar", async () => {
+    await signUpAndLogin("admin", "admin@example.com", {
+      incompleteSetup: true,
+      incompleteProfile: true,
+    });
+
+    await expect(requireUser({ allowIncompleteSetup: true })).rejects.toThrow(
+      "NEXT_REDIRECT /perfil/configurar",
+    );
+  });
+
+  it("allowIncompleteProfile não suprime a configuração: o administrador ainda vai para /configuracao", async () => {
+    await signUpAndLogin("admin", "admin@example.com", {
+      incompleteSetup: true,
+      incompleteProfile: true,
+    });
+
+    await expect(requireUser({ allowIncompleteProfile: true })).rejects.toThrow(
+      "NEXT_REDIRECT /configuracao",
+    );
+  });
+
+  it("as duas opções juntas (a tela e as actions da configuração) devolvem o Authz", async () => {
+    await signUpAndLogin("admin", "admin@example.com", {
+      incompleteSetup: true,
+      incompleteProfile: true,
+    });
+
+    await expect(
+      requireUser({ allowIncompleteProfile: true, allowIncompleteSetup: true }),
+    ).resolves.toMatchObject({ role: "admin", profileCompleted: false });
+  });
+
+  it("configuração concluída e perfil por completar: o administrador vai para /perfil/configurar", async () => {
+    await signUpAndLogin("admin", "admin@example.com", {
+      incompleteProfile: true,
+    });
+
+    await expect(requireUser()).rejects.toThrow(
+      "NEXT_REDIRECT /perfil/configurar",
+    );
+  });
+
+  it("a opção não perdoa o resto: sem sessão e desativado continuam indo para /entrar", async () => {
+    await setSetup(false);
+    await expect(requireUser()).rejects.toThrow("NEXT_REDIRECT /entrar");
+    await expect(requireUser({ allowIncompleteSetup: true })).rejects.toThrow(
+      "NEXT_REDIRECT /entrar",
+    );
+
+    await signUpAndLogin("admin", "admin@example.com", {
+      incompleteSetup: true,
+    });
+    await db.update(user).set({ deactivatedAt: new Date() });
+    await expect(requireUser()).rejects.toThrow("NEXT_REDIRECT /entrar");
+    await expect(requireUser({ allowIncompleteSetup: true })).rejects.toThrow(
+      "NEXT_REDIRECT /entrar",
+    );
+  });
+
+  it("concluir a configuração libera o portão na próxima leitura (sem cache entre requisições)", async () => {
+    await signUpAndLogin("admin", "admin@example.com", {
+      incompleteSetup: true,
+    });
+    await expect(requireUser()).rejects.toThrow("NEXT_REDIRECT /configuracao");
+
+    await setSetup(true);
+
+    await expect(requireUser()).resolves.toMatchObject({ role: "admin" });
+  });
+});
+
 describe("requireAdmin", () => {
   it("sem sessão redireciona para /entrar (não 404)", async () => {
     await expect(requireAdmin()).rejects.toThrow("NEXT_REDIRECT /entrar");
@@ -295,5 +446,65 @@ describe("requireAdmin", () => {
     await db.update(user).set({ deactivatedAt: new Date() });
 
     await expect(requireAdmin()).rejects.toThrow("NEXT_REDIRECT /entrar");
+  });
+
+  describe("configuração inicial por concluir", () => {
+    it("admin vai para /configuracao (herda o redirecionamento)", async () => {
+      await signUpAndLogin("admin", "admin@example.com", {
+        incompleteSetup: true,
+      });
+
+      await expect(requireAdmin()).rejects.toThrow(
+        "NEXT_REDIRECT /configuracao",
+      );
+    });
+
+    it("operador recebe o 404, nunca o redirecionamento da configuração", async () => {
+      await signUpAndLogin("operator", "op@example.com", {
+        incompleteSetup: true,
+      });
+
+      await expect(requireAdmin()).rejects.toThrow("NEXT_NOT_FOUND");
+      await expect(
+        requireAdmin({
+          allowIncompleteProfile: true,
+          allowIncompleteSetup: true,
+        }),
+      ).rejects.toThrow("NEXT_NOT_FOUND");
+    });
+
+    it("as duas opções juntas passam o administrador (as actions e a tela da configuração)", async () => {
+      await signUpAndLogin("admin", "admin@example.com", {
+        incompleteSetup: true,
+        incompleteProfile: true,
+      });
+
+      await expect(
+        requireAdmin({
+          allowIncompleteProfile: true,
+          allowIncompleteSetup: true,
+        }),
+      ).resolves.toMatchObject({ role: "admin" });
+    });
+
+    it("com a configuração concluída, o admin passa e a opção não muda nada", async () => {
+      await signUpAndLogin("admin", "admin@example.com");
+
+      await expect(requireAdmin()).resolves.toMatchObject({ role: "admin" });
+      await expect(
+        requireAdmin({ allowIncompleteSetup: true }),
+      ).resolves.toMatchObject({ role: "admin" });
+    });
+
+    it("com a configuração por concluir e o perfil por completar vem primeiro a configuração", async () => {
+      await signUpAndLogin("admin", "admin@example.com", {
+        incompleteSetup: true,
+        incompleteProfile: true,
+      });
+
+      await expect(requireAdmin()).rejects.toThrow(
+        "NEXT_REDIRECT /configuracao",
+      );
+    });
   });
 });

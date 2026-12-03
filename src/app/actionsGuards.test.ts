@@ -29,9 +29,12 @@ export const AUTH_ACTION_FILES: readonly string[] = [
 // actions.ts de feature (fora do grupo (app)) que são Server Actions de propósito: a tela de perfil não
 // pode morar em (app) (o primeiro acesso usa o grupo (foco), sem o shell) e a Conta a reutiliza, então a
 // action fica com o domínio. Passam pelo mesmo guarda dos de (app): requireUser/requireAdmin como
-// primeira instrução. Entrar aqui exige motivo.
+// primeira instrução. Entrar aqui exige motivo. A configuração inicial (/configuracao) é do mesmo jeito: a
+// tela mora fora do painel (o administrador ainda não pode entrar nele, o portão o devolveria para a própria
+// configuração), então as actions dela, que aceitam a configuração por concluir, ficam com o domínio.
 export const FEATURE_ACTION_FILES: readonly string[] = [
   "src/features/profile/actions.ts",
+  "src/features/onboarding/actions.ts",
 ];
 
 // Quantos actions.ts o guarda precisa achar (um número que só sobe: se cair, a
@@ -353,6 +356,58 @@ describe("src/features/profile/actions.ts (o arquivo real)", () => {
     const code = stripComments(source);
     expect(code).toContain('redirect("/")');
     expect(code).not.toMatch(/\btry\s*\{|\bcatch\s*\(/);
+  });
+});
+
+describe("src/features/onboarding/actions.ts (o arquivo real)", () => {
+  const source = readFileSync(
+    join(SRC, "features", "onboarding", "actions.ts"),
+    "utf8",
+  );
+  const code = stripComments(source);
+  const exported = [
+    ...code.matchAll(/^export\s+async\s+function\s+([\w$]+)/gm),
+  ].map((match) => match[1]);
+
+  it("exporta só funções async, e cada uma começa com requireAdmin aceitando a configuração e o perfil por completar", () => {
+    expect(code.match(/^export\s/gm)).toHaveLength(exported.length);
+    expect(exported.length).toBeGreaterThanOrEqual(17);
+    expect(actionsMissingGuard(source, ["requireAdmin"])).toEqual([]);
+    // Nenhuma usa requireUser: toda a configuração é do administrador, e o operador recebe o 404 do portão.
+    expect(code).not.toMatch(/\brequireUser\b/);
+    const gates = code.match(
+      /const actor = await requireAdmin\(\{\s*allowIncompleteProfile: true,\s*allowIncompleteSetup: true,?\s*\}\);/g,
+    );
+    expect(gates).toHaveLength(exported.length);
+  });
+
+  it("quem age vem da sessão: o convite usa o userId do actor, e nenhum schema de entrada tem userId ou actorId", () => {
+    const schemas = readFileSync(
+      join(SRC, "features", "onboarding", "schemas.ts"),
+      "utf8",
+    );
+    expect(code).toContain("actorId: current.userId");
+    expect(stripComments(schemas)).not.toMatch(/\buserId\b|\bactorId\b/);
+  });
+
+  it("só completeSetupAction revalida; as outras deixam o router.refresh() do cliente (revalidate: null)", () => {
+    expect(code.match(/revalidate: null/g)).toHaveLength(exported.length - 1);
+    expect(code.match(/revalidate: "\/\(app\)"/g)).toHaveLength(1);
+    const complete = code.slice(
+      code.indexOf("export async function completeSetupAction"),
+    );
+    expect(complete).toContain('revalidate: "/(app)"');
+  });
+
+  it("o redirect da conclusão fica fora de qualquer try/catch e só depois de um ok", () => {
+    expect(code).not.toMatch(/\btry\s*\{|\bcatch\s*\(/);
+    expect(code).toMatch(/if \(!result\.ok\) return result;\s*redirect\(/);
+  });
+
+  it("a conclusão vai ao Configurar perfil quando o perfil está por completar e ao Início quando já está completo", () => {
+    expect(code).toContain(
+      'redirect(actor.profileCompleted === false ? PROFILE_SETUP_PATH : "/")',
+    );
   });
 });
 

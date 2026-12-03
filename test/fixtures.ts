@@ -12,6 +12,7 @@ import {
   handoverItem,
 } from "@/db/schema/handovers";
 import { invite } from "@/db/schema/invites";
+import { operationSettings } from "@/db/schema/operation";
 import {
   type RequestStatus,
   request,
@@ -57,6 +58,22 @@ export async function deactivateSector(
     .where(eq(sector.id, sectorId))
     .returning({ id: sector.id });
   if (updated.length === 0) throw new Error("fixture: setor inexistente");
+}
+
+// A configuração inicial da operação (operation_settings, uma linha só): grava a data de conclusão, ou nulo
+// para deixá-la por concluir. Cria a linha se ela não existe (o resetDb a apaga). Os testes de portão e de
+// action do administrador partem de uma operação já configurada quando o assunto não é a configuração.
+export async function setSetupCompletedAt(
+  db: Db,
+  at: Date | null,
+): Promise<void> {
+  await db
+    .insert(operationSettings)
+    .values({ setupCompletedAt: at })
+    .onConflictDoUpdate({
+      target: operationSettings.id,
+      set: { setupCompletedAt: at },
+    });
 }
 
 // Turno do setor. Padrões: nome único, 06:00–14:00, ordem = maior do setor + 1;

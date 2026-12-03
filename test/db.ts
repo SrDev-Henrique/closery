@@ -23,6 +23,7 @@ export const TABLES: readonly string[] = [
   "shift",
   "item",
   "destination",
+  "operation_settings",
   "handover",
   "handover_item",
   "handover_correction",

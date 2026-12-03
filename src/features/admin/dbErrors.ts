@@ -29,3 +29,12 @@ export function constraintOf(error: unknown): string | undefined {
 export function isUniqueViolation(error: unknown): boolean {
   return sqlStateOf(error) === "23505";
 }
+
+/**
+ * Chave estrangeira que barra um `DELETE` (algo ainda referencia a linha): SQLSTATE 23001 (`restrict_violation`,
+ * as FKs `ON DELETE RESTRICT` deste schema) ou 23503 (`foreign_key_violation`, FK sem ação declarada).
+ */
+export function isForeignKeyViolation(error: unknown): boolean {
+  const state = sqlStateOf(error);
+  return state === "23001" || state === "23503";
+}
