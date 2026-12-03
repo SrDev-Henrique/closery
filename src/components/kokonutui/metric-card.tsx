@@ -25,6 +25,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { Card } from "@/components/ui/card";
 import {
   computeDelta,
   type Delta,
@@ -229,7 +230,7 @@ function DeltaBadge({ delta }: { delta: Delta }) {
   return (
     <span
       aria-label={deltaAriaLabel(delta)}
-      className="inline-flex shrink-0 items-center gap-1 font-medium text-muted-foreground"
+      className="inline-flex shrink-0 items-center gap-1.5 font-semibold text-muted-foreground"
       role="img"
     >
       <Icon aria-hidden className="size-3.5" />
@@ -254,8 +255,37 @@ function keyTarget(key: string, from: number, last: number): number | null {
   }
 }
 
+// O cartão do dashboard é o `panel` (raio 30). O padding do handoff é 22 nos dois tamanhos (o da variante é
+// 26, e 20 abaixo de 860px) e o `gap-0` deixa o espaçamento por conta das margens de cada linha.
 const CARD =
-  "w-full max-w-md select-none rounded-3xl border border-border bg-card p-5 text-card-foreground";
+  "select-none gap-0 [--card-spacing:--spacing(5.5)] max-md:[--card-spacing:--spacing(5.5)]";
+
+/** O nome do item (e o turno em foco) e, em "Todos os setores", o chip com o setor dele. */
+function MetricHeader({
+  label,
+  focusLabel,
+  context,
+}: {
+  label: string;
+  focusLabel?: string;
+  context?: string | null;
+}) {
+  return (
+    <div className="flex items-baseline justify-between gap-2.5">
+      <p className="min-w-0 flex-1 text-[14.5px] text-muted-foreground leading-[1.35] text-pretty">
+        {label}
+        {focusLabel ? (
+          <span className="text-card-foreground"> · {focusLabel}</span>
+        ) : null}
+      </p>
+      {context ? (
+        <span className="inline-flex h-5.5 max-w-1/2 min-w-0 items-center rounded-full bg-accent px-2.25 font-medium font-mono text-[11px] leading-[normal]">
+          <span className="truncate">{context}</span>
+        </span>
+      ) : null}
+    </div>
+  );
+}
 
 const LINK_FOCUS =
   "rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -265,16 +295,13 @@ export function MetricCard(props: MetricCardProps) {
   // Sem nenhuma passagem com o item não há linha para desenhar: o cartão ensina em vez de mostrar 0.
   if (handoverCount === 0) {
     return (
-      <div className={cn(CARD, className)}>
-        <p className="truncate text-muted-foreground text-sm">{label}</p>
-        {context ? (
-          <p className="truncate text-muted-foreground text-xs">{context}</p>
-        ) : null}
-        <p className="mt-3 font-semibold text-xl tracking-tight">
+      <Card className={cn(CARD, className)} variant="panel">
+        <MetricHeader context={context} label={label} />
+        <p className="mt-3 font-black font-heading text-[22px] leading-[normal] tracking-[-0.02em]">
           Sem passagens no período
         </p>
         <p className="mt-1 text-muted-foreground text-xs">{unit}</p>
-      </div>
+      </Card>
     );
   }
   // O período muda de forma: a chave zera o dia lido e o turno em foco.
@@ -436,23 +463,19 @@ function MetricCardBody({
   const lastDay = info.current.at(-1);
 
   return (
-    <div className={cn(CARD, className)}>
-      <p className="truncate text-muted-foreground text-sm">
-        {label}
-        {focusSegment ? (
-          <span className="text-card-foreground"> · {focusSegment.label}</span>
-        ) : null}
-      </p>
-      {context ? (
-        <p className="truncate text-muted-foreground text-xs">{context}</p>
-      ) : null}
+    <Card className={cn(CARD, className)} variant="panel">
+      <MetricHeader
+        context={context}
+        focusLabel={focusSegment?.label}
+        label={label}
+      />
 
-      <p className="mt-3 font-semibold text-4xl tracking-tight">
+      <p className="mt-2.5 font-black font-heading text-[46px] leading-none tracking-[-0.035em]">
         {read ? (
           <span>
             <span className="sr-only">{withUnit}</span>
             <RollingNumber value={formatted} />
-            <span className="ml-2 font-normal text-base text-muted-foreground">
+            <span className="ml-2 font-normal text-base text-muted-foreground tracking-normal">
               {unit}
             </span>
           </span>
@@ -467,13 +490,13 @@ function MetricCardBody({
             href={numberHref}
           >
             <RollingNumber value={formatted} />
-            <span className="ml-2 font-normal text-base text-muted-foreground">
+            <span className="ml-2 font-normal text-base text-muted-foreground tracking-normal">
               {unit}
             </span>
           </Link>
         )}
       </p>
-      <p className="mt-1 text-muted-foreground text-sm tabular-nums">
+      <p className="mt-2 text-[13.5px] text-muted-foreground tabular-nums">
         {average === null
           ? null
           : `média de ${formatDecimal(average)} por turno · `}
@@ -487,10 +510,10 @@ function MetricCardBody({
           {pluralize(handoverCount, "passagem", "passagens")}
         </Link>
       </p>
-      <div className="mt-1.5 flex min-h-5 flex-wrap items-center gap-x-2 text-sm tabular-nums">
+      <div className="mt-1.5 flex min-h-5.5 flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[13.5px] tabular-nums">
         <DeltaBadge delta={shownDelta} />
         {read ? (
-          <span className="truncate text-muted-foreground">
+          <span className="truncate font-medium font-mono text-muted-foreground text-xs">
             {formatDateBR(read.day.date)} vs{" "}
             {read.twin ? formatDateBR(read.twin.date) : "—"}
           </span>
@@ -514,7 +537,7 @@ function MetricCardBody({
           read && cursor !== null ? cursor + 1 : info.current.length
         }
         aria-valuetext={valueText}
-        className="relative mt-5 h-32 cursor-crosshair touch-pan-y rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
+        className="relative mt-4.5 h-35 cursor-crosshair touch-pan-y rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background"
         onKeyDown={handleKeyDown}
         onPointerCancel={release}
         onPointerDown={handlePointerDown}
@@ -590,14 +613,14 @@ function MetricCardBody({
         {/* A escala: 0 na base e o maior valor desenhado no topo, com a unidade. */}
         <span
           aria-hidden
-          className="pointer-events-none absolute left-0 text-muted-foreground text-xs tabular-nums"
+          className="pointer-events-none absolute left-0 font-medium font-mono text-[11.5px] text-muted-foreground leading-[normal] tabular-nums"
           style={{ bottom: `${100 - (yOf(1) / H) * 100}%` }}
         >
           {formatInteger(info.max)} {unit}
         </span>
         <span
           aria-hidden
-          className="pointer-events-none absolute left-0 text-muted-foreground text-xs tabular-nums"
+          className="pointer-events-none absolute left-0 font-medium font-mono text-[11.5px] text-muted-foreground leading-[normal] tabular-nums"
           style={{ top: `${(yOf(0) / H) * 100}%` }}
         >
           0
@@ -642,7 +665,7 @@ function MetricCardBody({
         />
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-muted-foreground text-xs tabular-nums">
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 font-medium font-mono text-[11.5px] text-muted-foreground leading-[normal] tabular-nums">
         <span>{firstDay ? shortDate(firstDay.date) : ""}</span>
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="flex items-center gap-1.5">
@@ -675,9 +698,11 @@ function MetricCardBody({
       </p>
 
       {segments.length >= 2 ? (
-        <div className="mt-4 border-border border-t pt-4">
-          <p className="font-medium text-sm">Por turno</p>
-          <div aria-hidden className="mt-2 flex h-1.5 gap-0.5">
+        <div className="mt-4.5 flex flex-col gap-2.5 border-border border-t pt-4">
+          <p className="font-bold font-heading text-[15px] leading-[normal]">
+            Por turno
+          </p>
+          <div aria-hidden className="flex h-2 gap-[3px]">
             {segments.map((segment, i) => (
               <span
                 className={cn(
@@ -692,11 +717,11 @@ function MetricCardBody({
               />
             ))}
           </div>
-          <ul className="mt-2.5">
+          <ul>
             {segments.map((segment, i) => (
               <li
                 className={cn(
-                  "flex items-center rounded-lg transition-[background-color,opacity] duration-150 ease-out motion-reduce:transition-none",
+                  "flex items-center rounded-xl transition-[background-color,opacity] duration-150 ease-out motion-reduce:transition-none",
                   // accent, não muted: na paleta nova muted = card e o destaque sumia.
                   focus === i && "bg-accent",
                   focus !== null && focus !== i && "opacity-50",
@@ -710,7 +735,7 @@ function MetricCardBody({
                       : `Mostrar só ${segment.label}`
                   }
                   aria-pressed={focus === i}
-                  className="flex min-h-9 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11"
+                  className="flex min-h-10 min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2.5 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring max-md:min-h-11"
                   onClick={() => setFocus((f) => (f === i ? null : i))}
                   type="button"
                 >
@@ -724,7 +749,7 @@ function MetricCardBody({
                   <span className="flex-1 truncate text-card-foreground">
                     {segment.label}
                   </span>
-                  <span className="w-10 text-right text-muted-foreground tabular-nums">
+                  <span className="w-10 text-right font-medium font-mono text-muted-foreground text-xs tabular-nums">
                     {sharePercent(segment.total, total)}%
                   </span>
                 </button>
@@ -732,7 +757,7 @@ function MetricCardBody({
                   aria-label={`${formatInteger(segment.total)} ${unit} em ${segment.label}: ver as passagens`}
                   className={cn(
                     LINK_FOCUS,
-                    "flex min-h-9 min-w-12 items-center justify-end px-2 font-medium text-sm tabular-nums hover:underline max-md:min-h-11",
+                    "flex min-h-10 min-w-12 items-center justify-end px-2.5 font-bold font-heading text-sm tabular-nums hover:underline max-md:min-h-11",
                   )}
                   href={segment.href}
                 >
@@ -748,6 +773,6 @@ function MetricCardBody({
           </output>
         </div>
       ) : null}
-    </div>
+    </Card>
   );
 }

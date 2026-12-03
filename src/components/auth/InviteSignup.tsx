@@ -1,17 +1,17 @@
 "use client";
 
+import { LogIn } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { armInvite } from "@/app/(auth)/convite/[token]/actions";
-import { Button, buttonVariants } from "@/components/ui/button";
 import {
-  Field,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+  AuthButton,
+  AuthErrorBlock,
+  AuthField,
+  PasswordField,
+} from "@/components/auth/AuthFields";
+import { authButtonClass } from "@/components/auth/authButton";
 import { authClient } from "@/lib/auth/client";
 import type { SocialProvider } from "@/lib/auth/env";
 import {
@@ -32,10 +32,19 @@ type InviteSignupProps = {
 // "Entrar") usam o código, nunca o texto.
 type SignupError = AuthFormError & { code: string | null };
 
+// O que está em curso: o cadastro por e-mail e senha ou o provedor clicado. Só um por vez.
+type Pending = "email" | SocialProvider | null;
+
+// Um erro por vez, então um id fixo serve ao erro do campo e ao bloco (`aria-describedby` do campo).
+const ERROR_ID = "signup-error";
+const PASSWORD_HINT = "Pelo menos 8 caracteres.";
+
 function signupError(code: string | null | undefined): SignupError {
   return { ...authFormError(code), code: code ?? null };
 }
 
+// Devolve só o conteúdo do cartão (o formulário e o bloco "OU" dos provedores, como irmãos): a página
+// põe tudo dentro do `AuthCard`, que dá o espaço de 22px entre eles e o rodapé.
 export function InviteSignup({
   token,
   providers,
@@ -43,18 +52,15 @@ export function InviteSignup({
   initialErrorCode,
 }: InviteSignupProps) {
   const router = useRouter();
-  const uid = useId();
   // Estado controlado: o React 19 limpa formulários não controlados depois
   // de um submit e a pessoa perderia o que digitou quando o servidor recusa.
   const [name, setName] = useState(defaultName);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState<Pending>(null);
   const [error, setError] = useState<SignupError | null>(
     initialErrorCode ? signupError(initialErrorCode) : null,
   );
-
-  const errorId = `${uid}-error`;
 
   // Revalida o convite e grava o cookie antes de qualquer cadastro.
   async function arm(): Promise<boolean> {
@@ -69,11 +75,11 @@ export function InviteSignup({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending) return;
-    setPending(true);
+    setPending("email");
     setError(null);
     try {
       if (!(await arm())) {
-        setPending(false);
+        setPending(null);
         return;
       }
       const { error: signUpError } = await authClient.signUp.email({
@@ -83,24 +89,24 @@ export function InviteSignup({
       });
       if (signUpError) {
         setError(signupError(errorCodeOf(signUpError)));
-        setPending(false);
+        setPending(null);
         return;
       }
       // Sucesso: o botão fica travado até a navegação terminar.
       router.push("/bem-vindo");
     } catch {
       setError(signupError(null));
-      setPending(false);
+      setPending(null);
     }
   }
 
   async function handleSocial(provider: SocialProvider) {
     if (pending) return;
-    setPending(true);
+    setPending(provider);
     setError(null);
     try {
       if (!(await arm())) {
-        setPending(false);
+        setPending(null);
         return;
       }
       const { error: socialError } = await authClient.signIn.social({
@@ -112,12 +118,12 @@ export function InviteSignup({
       });
       if (socialError) {
         setError(signupError(errorCodeOf(socialError)));
-        setPending(false);
+        setPending(null);
       }
       // Sem erro, o navegador está indo para o provedor: mantém travado.
     } catch {
       setError(signupError(null));
-      setPending(false);
+      setPending(null);
     }
   }
 
@@ -126,85 +132,77 @@ export function InviteSignup({
     error?.code === "USER_ALREADY_EXISTS" ||
     error?.code === "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL";
 
-  const fieldError = (field: "email" | "password") =>
-    error?.field === field ? error : null;
+  const emailError = error?.field === "email" ? error : null;
+  const passwordError = error?.field === "password" ? error : null;
+  const blockError = error && error.field === null ? error : null;
 
   return (
-    <div className="flex flex-col gap-6">
-      <form onSubmit={handleSubmit}>
-        <FieldGroup>
-          <Field>
-            <FieldLabel htmlFor={`${uid}-name`}>Nome</FieldLabel>
-            <Input
-              id={`${uid}-name`}
-              name="name"
-              type="text"
-              autoComplete="name"
-              required
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </Field>
+    <>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-[18px]">
+        <AuthField
+          label="Nome"
+          name="name"
+          type="text"
+          autoComplete="name"
+          required
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
 
-          <Field data-invalid={fieldError("email") ? true : undefined}>
-            <FieldLabel htmlFor={`${uid}-email`}>E-mail</FieldLabel>
-            <Input
-              id={`${uid}-email`}
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              aria-invalid={fieldError("email") ? true : undefined}
-              aria-describedby={fieldError("email") ? errorId : undefined}
-            />
-            {fieldError("email") && (
-              <FieldError id={errorId}>{error?.message}</FieldError>
-            )}
-            {showSignInLink && (
-              <Link
-                href="/entrar"
-                className={buttonVariants({ variant: "outline", size: "lg" })}
-              >
-                Entrar
-              </Link>
-            )}
-          </Field>
-
-          <Field data-invalid={fieldError("password") ? true : undefined}>
-            <FieldLabel htmlFor={`${uid}-password`}>Senha</FieldLabel>
-            <Input
-              id={`${uid}-password`}
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              aria-invalid={fieldError("password") ? true : undefined}
-              aria-describedby={fieldError("password") ? errorId : undefined}
-            />
-            {fieldError("password") && (
-              <FieldError id={errorId}>{error?.message}</FieldError>
-            )}
-          </Field>
-
-          {error && error.field === null && (
-            <FieldError id={errorId}>{error.message}</FieldError>
+        <div className="flex flex-col gap-2">
+          <AuthField
+            label="E-mail"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            error={emailError?.message}
+            errorId={ERROR_ID}
+          />
+          {showSignInLink && (
+            <Link
+              href="/entrar"
+              className={authButtonClass("alt", "h-12 gap-2")}
+            >
+              <LogIn aria-hidden="true" className="size-[17px]" />
+              Entrar
+            </Link>
           )}
+        </div>
 
-          <Button type="submit" size="lg" disabled={pending}>
-            Criar conta
-          </Button>
-        </FieldGroup>
+        <PasswordField
+          label="Senha"
+          name="password"
+          autoComplete="new-password"
+          required
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          error={passwordError?.message}
+          errorId={ERROR_ID}
+          hint={passwordError ? undefined : PASSWORD_HINT}
+        />
+
+        {blockError && (
+          <AuthErrorBlock id={ERROR_ID}>{blockError.message}</AuthErrorBlock>
+        )}
+
+        <AuthButton
+          type="submit"
+          pending={pending === "email"}
+          blocked={pending !== null && pending !== "email"}
+        >
+          {pending === "email" ? "Criando conta…" : "Criar conta"}
+        </AuthButton>
       </form>
 
       <SocialButtons
         providers={providers}
         onSelect={handleSocial}
-        disabled={pending}
+        disabled={pending !== null}
+        pendingProvider={pending === "email" ? null : pending}
       />
-    </div>
+    </>
   );
 }

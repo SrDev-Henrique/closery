@@ -3,6 +3,7 @@ import {
   segmentStroke,
   segmentSwatch,
 } from "@/components/dashboard/chartColors";
+import { SectionTitle } from "@/components/dashboard/SectionTitle";
 import { MetricCard } from "@/components/kokonutui/metric-card";
 import { db } from "@/db";
 import { type Authz, isAdmin } from "@/features/authz/authz";
@@ -28,17 +29,13 @@ export async function DashboardControls({
   return (
     <section
       aria-labelledby="dashboard-controls-title"
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-4.5"
     >
-      <div className="flex flex-col gap-1">
-        <h2 id="dashboard-controls-title" className="text-lg font-semibold">
-          Controles
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          Itens de controle: total do período, média por turno e comparação com
-          o período anterior.
-        </p>
-      </div>
+      <SectionTitle
+        id="dashboard-controls-title"
+        title="Controles"
+        description="Itens de controle: total do período, média por turno e comparação com o período anterior."
+      />
       {data.items.length === 0 ? (
         <EmptyState
           title="Nenhum item de controle."
@@ -50,7 +47,7 @@ export async function DashboardControls({
           }
         />
       ) : (
-        <ul className="grid gap-4 lg:grid-cols-2">
+        <ul className="grid gap-4 @min-[900px]/main:grid-cols-2">
           {data.items.map((item) => {
             // O cartão é de um setor: em "Todos os setores" o link vai para o
             // setor do item, nunca para `setor=todos` (F5-17).
@@ -58,8 +55,12 @@ export async function DashboardControls({
               scope.sectorParam === null ? null : item.sectorId,
             );
             return (
-              <li key={`${item.itemId}:${period.from}:${period.to}`}>
+              <li
+                key={`${item.itemId}:${period.from}:${period.to}`}
+                className="min-w-0"
+              >
                 <MetricCard
+                  className="h-full"
                   label={item.name}
                   unit={item.unit}
                   context={scope.showSector ? item.sectorName : null}

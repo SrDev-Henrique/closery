@@ -150,7 +150,7 @@ async function signUpWithInviteToken(
   ).toBeVisible();
   await page.getByLabel("Nome").fill(person.name);
   await page.getByLabel("E-mail").fill(person.email);
-  await page.getByLabel("Senha").fill(PASSWORD);
+  await page.getByLabel("Senha", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Criar conta" }).click();
   await expect(page).toHaveURL(/\/bem-vindo$/);
 }

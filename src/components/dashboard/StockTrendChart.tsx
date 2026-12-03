@@ -42,7 +42,10 @@ export function StockTrendChart({ label, unit, points }: StockTrendChartProps) {
 
   return (
     <div>
-      <ChartContainer className="aspect-auto h-48 w-full" config={config}>
+      <ChartContainer
+        className="aspect-auto h-48 w-full font-mono text-[11.5px]"
+        config={config}
+      >
         <LineChart
           accessibilityLayer
           data={points.map((point) => ({

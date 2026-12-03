@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { InviteSignup } from "./InviteSignup";
 
 const mocks = vi.hoisted(() => ({
@@ -30,13 +31,15 @@ type Props = Partial<Parameters<typeof InviteSignup>[0]>;
 
 function setup(props: Props = {}) {
   return render(
-    <InviteSignup
-      token={TOKEN}
-      providers={[]}
-      defaultName=""
-      initialErrorCode={null}
-      {...props}
-    />,
+    <TooltipProvider>
+      <InviteSignup
+        token={TOKEN}
+        providers={[]}
+        defaultName=""
+        initialErrorCode={null}
+        {...props}
+      />
+    </TooltipProvider>,
   );
 }
 
@@ -113,7 +116,23 @@ describe("InviteSignup", () => {
     );
     expect(mocks.signUpEmail).not.toHaveBeenCalled();
     expect(mocks.push).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Criar conta" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Criar conta" }),
+    ).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("erro em bloco não marca nenhum campo como inválido", async () => {
+    mocks.armInvite.mockResolvedValue({
+      ok: false,
+      message: "Este convite expirou. Peça um novo convite a quem te convidou.",
+    });
+    setup();
+    await fillAndSubmit();
+
+    await screen.findByRole("alert");
+    for (const label of ["Nome", "E-mail", "Senha"]) {
+      expect(screen.getByLabelText(label)).not.toHaveAttribute("aria-invalid");
+    }
   });
 
   it("e-mail já cadastrado: mensagem mapeada, campo marcado e valores preservados", async () => {
@@ -149,15 +168,58 @@ describe("InviteSignup", () => {
     setup();
     await fillAndSubmit();
 
-    await screen.findByRole("alert");
-    expect(screen.getByLabelText("Senha")).toHaveAttribute(
-      "aria-invalid",
-      "true",
-    );
+    const alert = await screen.findByRole("alert");
+    const password = screen.getByLabelText("Senha");
+    expect(password).toHaveAttribute("aria-invalid", "true");
+    expect(password.getAttribute("aria-describedby")).toBe(alert.id);
     expect(screen.getByLabelText("E-mail")).not.toHaveAttribute(
       "aria-invalid",
       "true",
     );
+  });
+
+  it("a dica dos 8 caracteres descreve a senha e some quando o erro é da senha", async () => {
+    mocks.signUpEmail.mockResolvedValue({
+      data: null,
+      error: { code: "PASSWORD_TOO_SHORT" },
+    });
+    setup();
+    const hint = screen.getByText("Pelo menos 8 caracteres.");
+    expect(
+      screen.getByLabelText("Senha").getAttribute("aria-describedby"),
+    ).toBe(hint.id);
+
+    await fillAndSubmit();
+
+    await screen.findByRole("alert");
+    expect(
+      screen.queryByText("Pelo menos 8 caracteres."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("a dica continua quando o erro é de outro campo", async () => {
+    mocks.signUpEmail.mockResolvedValue({
+      data: null,
+      error: { code: "USER_ALREADY_EXISTS" },
+    });
+    setup();
+    await fillAndSubmit();
+
+    await screen.findByRole("alert");
+    expect(screen.getByText("Pelo menos 8 caracteres.")).toBeInTheDocument();
+  });
+
+  it("o olho mostra e esconde a senha sem apagar o que foi digitado", async () => {
+    setup();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Senha"), "senha-segura-1");
+
+    await user.click(screen.getByRole("button", { name: "Mostrar senha" }));
+    expect(screen.getByLabelText("Senha")).toHaveAttribute("type", "text");
+    expect(screen.getByLabelText("Senha")).toHaveValue("senha-segura-1");
+
+    await user.click(screen.getByRole("button", { name: "Esconder senha" }));
+    expect(screen.getByLabelText("Senha")).toHaveAttribute("type", "password");
   });
 
   it("código desconhecido cai no texto padrão, nunca no texto do servidor", async () => {
@@ -178,10 +240,12 @@ describe("InviteSignup", () => {
     await fillAndSubmit();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(FALLBACK);
-    expect(screen.getByRole("button", { name: "Criar conta" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Criar conta" }),
+    ).not.toHaveAttribute("aria-disabled");
   });
 
-  it("trava o duplo clique: botão desabilitado e uma única criação enquanto pendente", async () => {
+  it("trava o duplo clique: botão em curso e uma única criação enquanto pendente", async () => {
     let resolveSignUp: (value: unknown) => void = () => {};
     mocks.signUpEmail.mockReturnValue(
       new Promise((resolve) => {
@@ -191,8 +255,12 @@ describe("InviteSignup", () => {
     setup();
     const user = await fillAndSubmit();
 
-    const submit = screen.getByRole("button", { name: "Criar conta" });
-    await waitFor(() => expect(submit).toBeDisabled());
+    // O texto troca para "Criando conta…" e o botão fica `aria-disabled` (não `disabled`: o foco fica).
+    const submit = await screen.findByRole("button", {
+      name: "Criando conta…",
+    });
+    expect(submit).toHaveAttribute("aria-disabled", "true");
+    expect(submit).not.toBeDisabled();
     await user.click(submit);
     await user.keyboard("{Enter}");
     expect(mocks.signUpEmail).toHaveBeenCalledTimes(1);
@@ -219,9 +287,19 @@ describe("InviteSignup", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("sem provedores não mostra botões sociais", () => {
+  it("sem provedores não mostra botões sociais nem o separador", () => {
     setup({ providers: [] });
     expect(screen.queryByText(/Continuar com/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("separator")).not.toBeInTheDocument();
+  });
+
+  it("com provedores, o separador vem antes dos botões, na ordem recebida", () => {
+    setup({ providers: ["facebook", "google"] });
+    expect(screen.getByRole("separator", { name: "ou" })).toBeInTheDocument();
+    const names = screen
+      .getAllByRole("button", { name: /Continuar com/ })
+      .map((button) => button.textContent);
+    expect(names).toEqual(["Continuar com Facebook", "Continuar com Google"]);
   });
 
   it("social: arma o convite e chama signIn.social com requestSignUp", async () => {
@@ -287,19 +365,52 @@ describe("InviteSignup", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Não foi possível criar a conta. Tente de novo.",
     );
-    expect(screen.getByRole("button", { name: "Criar conta" })).toBeEnabled();
+    expect(
+      screen.getByRole("button", { name: "Criar conta" }),
+    ).not.toHaveAttribute("aria-disabled");
+    expect(
+      screen.getByRole("button", { name: "Continuar com Google" }),
+    ).not.toHaveAttribute("aria-disabled");
   });
 
-  it("enquanto o cadastro está pendente os botões sociais ficam desabilitados", async () => {
+  it("enquanto o cadastro está pendente os botões sociais ficam em curso (aria-disabled) e ignoram o clique", async () => {
     mocks.signUpEmail.mockReturnValue(new Promise(() => {}));
     setup({ providers: ["google"] });
-    await fillAndSubmit();
+    const user = await fillAndSubmit();
 
+    const google = screen.getByRole("button", { name: "Continuar com Google" });
     await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: "Continuar com Google" }),
-      ).toBeDisabled(),
+      expect(google).toHaveAttribute("aria-disabled", "true"),
     );
+    await user.click(google);
+    expect(mocks.signInSocial).not.toHaveBeenCalled();
+    expect(mocks.armInvite).toHaveBeenCalledTimes(1);
+  });
+
+  it("enquanto um provedor está em curso, o outro provedor e o cadastro ignoram o clique", async () => {
+    mocks.signInSocial.mockReturnValue(new Promise(() => {}));
+    setup({ providers: ["google", "facebook"] });
+    const user = userEvent.setup();
+    await user.click(
+      screen.getByRole("button", { name: "Continuar com Google" }),
+    );
+
+    const facebook = screen.getByRole("button", {
+      name: "Continuar com Facebook",
+    });
+    const submit = screen.getByRole("button", { name: "Criar conta" });
+    await waitFor(() =>
+      expect(facebook).toHaveAttribute("aria-disabled", "true"),
+    );
+    expect(submit).toHaveAttribute("aria-disabled", "true");
+    expect(
+      screen.getByRole("button", { name: "Continuar com Google" }),
+    ).toHaveAttribute("aria-disabled", "true");
+
+    await user.click(facebook);
+    await user.click(submit);
+    expect(mocks.signInSocial).toHaveBeenCalledTimes(1);
+    expect(mocks.signUpEmail).not.toHaveBeenCalled();
   });
 
   describe("bloqueio por excesso de tentativas (429)", () => {
@@ -313,7 +424,9 @@ describe("InviteSignup", () => {
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "Muitas tentativas nesta rede. Espere um minuto e tente de novo.",
       );
-      expect(screen.getByRole("button", { name: "Criar conta" })).toBeEnabled();
+      expect(
+        screen.getByRole("button", { name: "Criar conta" }),
+      ).not.toHaveAttribute("aria-disabled");
     });
 
     it("social: 429 sem code mostra a mensagem do limite", async () => {
@@ -338,11 +451,17 @@ describe("InviteSignup", () => {
       setup();
       await fillAndSubmit();
 
-      await screen.findByRole("alert");
-      expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute(
-        "href",
-        "/entrar",
-      );
+      const alert = await screen.findByRole("alert");
+      const link = screen.getByRole("link", { name: "Entrar" });
+      expect(link).toHaveAttribute("href", "/entrar");
+      // A saída vem logo depois do erro e antes do campo de senha: é a ordem de leitura e de foco.
+      expect(
+        alert.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        link.compareDocumentPosition(screen.getByLabelText("Senha")) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     });
 
     it("outros erros não mostram o link", async () => {

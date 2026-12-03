@@ -124,6 +124,14 @@ Valores em `ui-tokens.md`; a decisão e os desvios no `architecture.md §10` (20
   `MOBILE_BREAKPOINT` da sidebar. A faixa de 768 a 859px é celular. Dentro do conteúdo do Início, os
   cortes acima do celular são container queries da área útil (`@container/main`,
   `library-docs.md §20`), nunca da janela; o celular continua no `max-md:`.
+- **Telas públicas (Entrar, Redefinir senha e Convite) têm o próprio casco e os próprios cortes (2026-12-03).** Ficam fora do
+  shell, no layout `(auth)`: o `PublicHeader` e UM `<main>` de até 1120px, e página ou componente de `components/auth` nunca
+  traz `<main>` próprio. Por isso o "celular" delas é o VIEWPORT abaixo de 760px (e o corte de duas colunas, 960px), não o `md`
+  de 860 do app nem uma container query: `min-[760px]`/`min-[960px]` com `max-[760px]`, nunca `max-[759px]` (o Tailwind gera
+  `max-[N]` como `width < N`, e o 759 deixaria o viewport de 759px sem lado). A composição é `AuthColumns` ou `AuthSingleColumn`
+  com o `AuthHero` (o único `h1`) e o `AuthCard` (raio 34, só ali); os campos e botões são os de `AuthFields` (52px e 54px). O
+  botão de uma ação em curso usa `aria-disabled` e ignora o clique, em vez de `disabled`: o foco não sai do botão
+  (`AuthButton`).
 - **Cartão de destaque (`Card variant="feature"`):** raio 32, padding 32 (22 no celular), sem borda,
   sem ring e sem sombra; os cartões se separam pela cor. As cores dele são **fixas**, iguais nos dois
   temas, e a tinta é sempre `--on-pastel` (e as `on-pastel-*`), com os botões `on-pastel` e

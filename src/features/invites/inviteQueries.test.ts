@@ -144,8 +144,8 @@ describe("createInvite", () => {
 });
 
 describe("findInviteByToken", () => {
-  it("valid: devolve papel, setor e quem convidou", async () => {
-    const setor = await insertSector(db, "ULD");
+  it("valid: devolve papel, setor (com a cor dele) e quem convidou", async () => {
+    const setor = await insertSector(db, "ULD", { color: "peach" });
     const admin = await insertUser(db, {
       role: "admin",
       sectorId: null,
@@ -165,6 +165,7 @@ describe("findInviteByToken", () => {
       state: "valid",
       role: "operator",
       sectorName: "ULD",
+      sectorColor: "peach",
       inviterName: "Admin Teste",
       inviteeLabel: "Fulano",
       expiresAt: new Date(NOW.getTime() + INVITE_TTL_MS),
@@ -179,6 +180,7 @@ describe("findInviteByToken", () => {
     expect(found?.state).toBe("valid");
     expect(found?.role).toBe("admin");
     expect(found?.sectorName).toBeNull();
+    expect(found?.sectorColor).toBeNull();
     expect(found?.inviterName).toBeNull();
     expect(found?.inviteeLabel).toBeNull();
   });
