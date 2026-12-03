@@ -239,6 +239,7 @@ export function ResetPasswordForm() {
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-[18px]">
             <PasswordField
+              id={`${uid}-password`}
               label="Senha nova"
               name="password"
               autoComplete="new-password"

@@ -91,7 +91,7 @@ describe("AuthField", () => {
     );
   });
 
-  it("o texto de apoio descreve o campo, antes do erro", () => {
+  it("o texto de apoio descreve o campo, junto com o erro", () => {
     render(
       <AuthField
         label="Senha"

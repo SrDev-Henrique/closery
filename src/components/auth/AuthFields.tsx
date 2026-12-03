@@ -201,6 +201,9 @@ export function PasswordField({
       adornment={
         <Tooltip>
           <TooltipTrigger
+            // Com `id` no campo, o gatilho também tem um fixo: um formulário que só aparece depois da
+            // hidratação (a redefinição lê o token no fragmento) não pode gerar `_r_` no cliente.
+            id={props.id ? `${props.id}-reveal` : undefined}
             render={
               <button
                 type="button"
