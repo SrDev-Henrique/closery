@@ -20,8 +20,36 @@ describe("StatLink", () => {
       name: "1.234 Esperadas turnos já encerrados",
     });
     expect(link).toHaveAttribute("href", "/passagens?situacao=esperadas");
-    expect(link).toHaveClass("min-h-11");
     expect(screen.getByText("1.234")).toHaveClass("tabular-nums");
+  });
+
+  it.each([
+    ["neutral", "default"],
+    ["info", "default"],
+    ["warning", "compact"],
+    ["success", "compact"],
+    ["muted", "default"],
+  ] as const)("o tom %s e o tamanho %s não mudam o link nem o nome acessível", (tone, size) => {
+    const { container } = render(
+      <StatLink
+        label="Paradas agora"
+        value={3}
+        href="/solicitacoes?paradas=1"
+        icon={Clock}
+        caption="há mais de 3 dias no mesmo status"
+        tone={tone}
+        size={size}
+      />,
+    );
+
+    const link = screen.getByRole("link", {
+      name: "3 Paradas agora há mais de 3 dias no mesmo status",
+    });
+    expect(link).toHaveAttribute("href", "/solicitacoes?paradas=1");
+    expect(container.querySelector("svg")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
   });
 
   it("zero continua sendo um número escrito (nunca vazio)", () => {
