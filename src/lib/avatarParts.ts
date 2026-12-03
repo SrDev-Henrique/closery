@@ -131,6 +131,18 @@ export function isValidCombo(value: unknown): value is AvatarCombo {
   );
 }
 
+/**
+ * Os dois avatares são o mesmo (as oito partes e o fundo)? `null` (sem avatar) só é igual a `null`. É o
+ * que diz se o rascunho do editor mudou em relação ao avatar gravado.
+ */
+export function sameAvatar(
+  a: AvatarCombo | null,
+  b: AvatarCombo | null,
+): boolean {
+  if (a === null || b === null) return a === b;
+  return faceKey(a) === faceKey(b) && a.bg === b.bg;
+}
+
 /** A combinação (rosto + fundo) já é de outra pessoa? */
 export function isTaken(
   combo: AvatarCombo,

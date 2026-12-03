@@ -16,7 +16,7 @@ import {
   uniqueEmail,
 } from "./helpers";
 
-// Configurar perfil (primeiro acesso) e "Editar perfil" da Conta. O banco é o mesmo de todos os specs
+// Configurar perfil (primeiro acesso) e o diálogo "Editar avatar" da Conta. O banco é o mesmo de todos os specs
 // (`workers: 1`): cada teste usa uma combinação de avatar só dele (cabelo e fundo próprios), porque a
 // combinação rosto + fundo é única na equipe inteira.
 
@@ -261,7 +261,12 @@ test("erro crítico: a combinação foi tomada por outra pessoa entre montar e s
   expect(saved.avatarBg).toBe(AVATAR_BG_PALETTE[9]);
 });
 
-test("Conta: o Editar perfil muda nome e avatar, avisa com um toast e a sidebar troca a imagem", async ({
+// O diálogo do avatar da Conta: o título nomeia o diálogo ("Criar avatar" ou "Editar avatar").
+function avatarDialog(page: Page, name: "Criar avatar" | "Editar avatar") {
+  return page.getByRole("dialog", { name });
+}
+
+test("Conta: o diálogo cria, edita e remove o avatar, avisa com um toast e a sidebar e o cartão trocam a imagem", async ({
   page,
 }) => {
   test.slow();
@@ -269,39 +274,131 @@ test("Conta: o Editar perfil muda nome e avatar, avisa com um toast e a sidebar 
   const email = await signUpOperator(page, db, world.sector.id, "Bruno Teste");
 
   await page.goto("/conta");
-  const edit = page.getByRole("region", { name: "Editar perfil" });
-  await expect(edit.getByLabel("Nome")).toHaveValue("Bruno Teste");
-  // Aqui não há a prévia nem o botão do primeiro acesso.
+  // O formulário de perfil saiu da Conta: o nome não se edita aqui, só o avatar, e num diálogo.
+  await expect(page.getByRole("region", { name: "Editar perfil" })).toHaveCount(
+    0,
+  );
+  await expect(page.getByRole("textbox", { name: "Nome" })).toHaveCount(0);
   await expect(
-    edit.getByRole("button", { name: "Entrar no Closery" }),
-  ).toHaveCount(0);
+    page.getByText("Você ainda não tem avatar.", { exact: false }),
+  ).toBeVisible();
   const sidebarAvatar = page.locator('img[src^="/api/avatar/v2/"]').first();
   const before = await sidebarAvatar.getAttribute("src");
   expect(before).toMatch(/\?v=i-BT$/);
 
-  await edit.getByLabel("Nome").fill("Bruno Novo");
-  await edit.getByRole("button", { name: "Criar avatar" }).click();
-  await edit.getByRole("radio", { name: "Cabelo 22" }).click();
-  await edit.getByRole("button", { name: /Salvar alterações/ }).click();
+  // Sem avatar os dois controles do cartão se chamam "Criar avatar": o botão com texto abre o diálogo.
+  const card = page.getByRole("region", { name: "Seu perfil" });
+  await expect(card.getByRole("button", { name: "Criar avatar" })).toHaveCount(
+    2,
+  );
+  const opener = card.getByRole("button", { name: "Criar avatar" }).last();
+  await opener.click();
+  const creating = avatarDialog(page, "Criar avatar");
+  await expect(creating).toBeVisible();
+  // O foco entra na aba aberta do seletor, não no X.
+  await expect(creating.getByRole("tab", { name: "Cabelo" })).toBeFocused();
 
-  await expect(page.getByText("Perfil atualizado.")).toBeVisible();
-  await expect(
-    page.getByRole("region", { name: "Seu perfil" }).getByText("Bruno Novo"),
-  ).toBeVisible();
+  // Cancelar descarta: nada foi salvo e o foco volta ao botão que abriu.
+  await creating.getByRole("radio", { name: "Cabelo 22" }).click();
+  await creating.getByRole("button", { name: "Cancelar" }).click();
+  await expect(creating).toBeHidden();
+  await expect(opener).toBeFocused();
+  expect((await profileOf(email)).avatarFace).toBeNull();
+
+  // Criar de verdade: o diálogo fecha, o toast avisa e a imagem troca sem recarregar a página.
+  await opener.click();
+  await creating.getByRole("radio", { name: "Cabelo 22" }).click();
+  await creating.getByRole("button", { name: "Salvar avatar" }).click();
+  await expect(page.getByText("Avatar criado.")).toBeVisible();
+  await expect(creating).toBeHidden();
   await expect(sidebarAvatar).not.toHaveAttribute("src", before ?? "");
   await expect(sidebarAvatar).toHaveAttribute(
     "src",
     new RegExp(`\\?v=${faceWithHair(22)}-`),
   );
-  const saved = await profileOf(email);
-  expect(saved.name).toBe("Bruno Novo");
-  expect(saved.avatarFace).toBe(faceWithHair(22));
+  await expect(
+    page.getByText("Você ainda não tem avatar.", { exact: false }),
+  ).toHaveCount(0);
+  const created = await profileOf(email);
+  expect(created.name, "o nome não muda pela Conta").toBe("Bruno Teste");
+  expect(created.avatarFace).toBe(faceWithHair(22));
 
-  // Remover o avatar volta às iniciais (do nome novo).
-  await edit.getByRole("button", { name: "Remover" }).click();
-  await edit.getByRole("button", { name: /Salvar alterações/ }).click();
-  await expect(sidebarAvatar).toHaveAttribute("src", /\?v=i-BN$/);
+  // Agora o botão é "Editar avatar"; sem mexer em nada o salvar fica desabilitado.
+  const edit = card.getByRole("button", { name: "Editar avatar" }).last();
+  await edit.click();
+  const editing = avatarDialog(page, "Editar avatar");
+  await expect(editing).toBeVisible();
+  await expect(
+    editing.getByRole("button", { name: "Salvar avatar" }),
+  ).toHaveAttribute("aria-disabled", "true");
+  await expect(
+    editing.getByRole("radio", { name: "Cabelo 22" }),
+  ).toHaveAttribute("aria-checked", "true");
+  // Esc também descarta.
+  await editing.getByRole("radio", { name: "Cabelo 7" }).click();
+  await page.keyboard.press("Escape");
+  await expect(editing).toBeHidden();
+  expect((await profileOf(email)).avatarFace).toBe(faceWithHair(22));
+
+  // Remover o avatar volta às iniciais.
+  await edit.click();
+  await editing.getByRole("button", { name: "Remover" }).click();
+  await editing.getByRole("button", { name: "Salvar avatar" }).click();
+  await expect(page.getByText("Avatar removido.")).toBeVisible();
+  await expect(sidebarAvatar).toHaveAttribute("src", /\?v=i-BT$/);
   expect((await profileOf(email)).avatarFace).toBeNull();
+});
+
+test("Conta: a combinação tomada por outra pessoa enquanto o diálogo estava aberto aparece dentro dele e bloqueia a cor", async ({
+  page,
+}) => {
+  test.slow();
+  const world = await seedSector(db);
+  const owner = await insertUser(db, {
+    role: "operator",
+    sectorId: world.sector.id,
+    name: "Dona Recente",
+    profileCompletedAt: new Date(),
+  });
+  await signUpOperator(page, db, world.sector.id, "Caio Teste");
+
+  await page.goto("/conta");
+  const card = page.getByRole("region", { name: "Seu perfil" });
+  await card.getByRole("button", { name: "Criar avatar" }).last().click();
+  const dialog = avatarDialog(page, "Criar avatar");
+  await dialog.getByRole("radio", { name: "Cabelo 24" }).click();
+  await dialog.getByRole("tab", { name: "Fundo" }).click();
+  await dialog
+    .getByRole("radio", { name: "Fundo cor 13", exact: true })
+    .click();
+  await expect(dialog.getByText("Combinação disponível")).toBeVisible();
+
+  // Outra pessoa salva a mesma combinação depois que o diálogo abriu.
+  await db
+    .update(user)
+    .set({ avatarFace: faceWithHair(24), avatarBg: AVATAR_BG_PALETTE[12] })
+    .where(eq(user.id, owner.id));
+
+  await dialog.getByRole("button", { name: "Salvar avatar" }).click();
+
+  await expect(dialog.getByRole("alert")).toHaveText(AVATAR_TAKEN_MESSAGE);
+  await expect(dialog).toBeVisible();
+  await expect(page.getByText("Avatar criado.")).toHaveCount(0);
+  await expect(dialog.getByText("Rosto em uso: troque o fundo")).toBeVisible();
+  await expect(
+    dialog.getByRole("radio", {
+      name: "Fundo cor 13, em uso por outra pessoa",
+    }),
+  ).toHaveAttribute("aria-disabled", "true");
+
+  // Outra cor livre resolve: o aviso some e o avatar salva.
+  await dialog
+    .getByRole("radio", { name: "Fundo cor 14", exact: true })
+    .click();
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Salvar avatar" }).click();
+  await expect(page.getByText("Avatar criado.")).toBeVisible();
+  await expect(dialog).toBeHidden();
 });
 
 test("celular: sem rolagem para os lados, o rodapé com o botão sempre à vista e as abas do avatar rolam", async ({

@@ -71,13 +71,55 @@ const CONTENT_CLASS =
   "fixed inset-x-3 bottom-3 z-50 grid max-h-[calc(100dvh-24px)] grid-cols-[minmax(0,1fr)] gap-[18px] overflow-y-auto overscroll-contain rounded-[32px] bg-card p-6 text-sm text-card-foreground shadow-dialog ring-1 ring-foreground/10 outline-none md:inset-x-auto md:top-1/2 md:bottom-auto md:left-1/2 md:w-[480px] md:-translate-x-1/2 md:-translate-y-1/2";
 const WITH_CLOSE_CLASS = "[&_[data-slot=dialog-header]]:pr-10";
 
+// A variante `lg`: o painel de um editor (o "Editar avatar" da Conta), em vez de um formulário curto. Sem
+// padding nem gap (quem usa monta o cabeçalho, o corpo e o rodapé, cada um com o seu), em coluna, sem
+// rolagem própria (o corpo rola) e em `--background`, para os cartões de dentro se separarem dele. De 860 em
+// diante: 960 de largura por 680 de altura, centrado, e nunca mais que a janela menos 48 (em `dvh`). Abaixo
+// disso o editor ocupa a tela inteira (sem raio, sem as bordas de 12px do painel curto): o handoff da Conta
+// pede tela cheia no celular. Só tamanho e forma: o véu, o movimento, o foco e o Esc são os da casca.
+const LARGE_CLASS =
+  "flex flex-col gap-0 overflow-hidden rounded-[34px] bg-background p-0 max-md:inset-0 max-md:h-dvh max-md:max-h-none max-md:rounded-none md:h-[min(680px,calc(100dvh-48px))] md:w-[min(960px,calc(100%-48px))]";
+
+// O X do painel, com o nome "Fechar" e o tooltip "Fechar" (todo controle só com ícone ganha os dois). A casca
+// o põe no canto; a variante `lg` deixa quem usa pôr o X no cabeçalho, no tamanho e na cor do desenho dele.
+function DialogCloseButton({
+  className,
+  ...props
+}: React.ComponentProps<typeof Button>) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <DialogPrimitive.Close
+            data-slot="dialog-close"
+            render={
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Fechar"
+                className={className}
+                {...props}
+              />
+            }
+          />
+        }
+      >
+        <XIcon aria-hidden="true" />
+      </TooltipTrigger>
+      <TooltipContent side="bottom">Fechar</TooltipContent>
+    </Tooltip>
+  );
+}
+
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  size = "default",
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean;
+  size?: "default" | "lg";
 }) {
   const reduce = usePrefersReducedMotion();
   const preset = dialogMotion(reduce);
@@ -86,8 +128,10 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
+        data-size={size}
         className={cn(
           CONTENT_CLASS,
+          size === "lg" && LARGE_CLASS,
           showCloseButton && WITH_CLOSE_CLASS,
           className,
         )}
@@ -102,26 +146,7 @@ function DialogContent({
       >
         {children}
         {showCloseButton && (
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <DialogPrimitive.Close
-                  data-slot="dialog-close"
-                  render={
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label="Fechar"
-                      className="absolute top-4 right-4"
-                    />
-                  }
-                />
-              }
-            >
-              <XIcon aria-hidden="true" />
-            </TooltipTrigger>
-            <TooltipContent side="bottom">Fechar</TooltipContent>
-          </Tooltip>
+          <DialogCloseButton className="absolute top-4 right-4" />
         )}
       </DialogPrimitive.Popup>
     </DialogPortal>
@@ -198,6 +223,7 @@ function DialogDescription({
 export {
   Dialog,
   DialogClose,
+  DialogCloseButton,
   DialogContent,
   DialogDescription,
   DialogFooter,

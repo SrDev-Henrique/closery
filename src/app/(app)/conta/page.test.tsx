@@ -9,10 +9,7 @@ vi.mock("@/lib/auth/session", () => ({
 vi.mock("@/components/auth/PasskeyManager", () => ({
   PasskeyManager: () => null,
 }));
-// O formulário do "Editar perfil" chega à Server Action, que abre o banco ao ser importada.
-vi.mock("@/components/profile/ProfileSetup", () => ({
-  ProfileSetup: () => null,
-}));
+// O diálogo do "Editar avatar" chega à Server Action, que abre o banco ao ser importada.
 vi.mock("@/db", () => ({ db: {} }));
 
 describe("/conta", () => {

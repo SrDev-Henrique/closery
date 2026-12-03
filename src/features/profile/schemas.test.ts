@@ -16,6 +16,7 @@ import {
   avatarSchema,
   PROFILE_NAME_MAX_LENGTH,
   profileNameSchema,
+  saveAvatarSchema,
   saveProfileSchema,
 } from "./schemas";
 
@@ -214,6 +215,66 @@ describe("saveProfileSchema", () => {
   it("entrada que nem é objeto é recusada", () => {
     for (const value of [null, undefined, 42, "texto", []]) {
       expect(saveProfileSchema.safeParse(value).success, String(value)).toBe(
+        false,
+      );
+    }
+  });
+});
+
+describe("saveAvatarSchema", () => {
+  it("aceita só o avatar, já como o que o banco guarda", () => {
+    expect(saveAvatarSchema.parse({ avatar: COMBO })).toEqual({
+      avatar: { face: "11-03-08-02-20-00-00-06", bg: "ffd5dc" },
+    });
+  });
+
+  it("aceita `avatar: null` (remover: a equipe vê as iniciais)", () => {
+    expect(saveAvatarSchema.parse({ avatar: null })).toEqual({ avatar: null });
+  });
+
+  it("`avatar` ausente ou `undefined` não vale: o diálogo sempre diz o que quer", () => {
+    for (const value of [{}, { avatar: undefined }]) {
+      expect(saveAvatarSchema.safeParse(value).success).toBe(false);
+    }
+  });
+
+  it("não pede nome: um nome na entrada é descartado, e o de 41 a 60 caracteres não atrapalha", () => {
+    const parsed = saveAvatarSchema.parse({
+      avatar: COMBO,
+      name: "a".repeat(60),
+    });
+    expect(Object.keys(parsed)).toEqual(["avatar"]);
+  });
+
+  it("avatar fora do catálogo aparece no campo `avatar`", () => {
+    for (const avatar of [
+      { ...COMBO, hair: 31 },
+      { ...COMBO, bg: "000000" },
+      { face: "11-03-08-02-20-00-00-06", bg: "ffd5dc" },
+      "11-03-08-02-20-00-00-06",
+      {},
+    ]) {
+      const parsed = saveAvatarSchema.safeParse({ avatar });
+      expect(parsed.success, JSON.stringify(avatar)).toBe(false);
+      expect(
+        parsed.error ? firstFieldErrors(parsed.error) : {},
+        JSON.stringify(avatar),
+      ).toEqual({ avatar: AVATAR_INVALID_MESSAGE });
+    }
+  });
+
+  it("não tem campo de id: um `userId` na entrada é descartado", () => {
+    const parsed = saveAvatarSchema.parse({
+      avatar: null,
+      userId: "outra-pessoa",
+      id: "outra-pessoa",
+    });
+    expect(Object.keys(parsed)).toEqual(["avatar"]);
+  });
+
+  it("entrada que nem é objeto é recusada", () => {
+    for (const value of [null, undefined, 42, "texto", []]) {
+      expect(saveAvatarSchema.safeParse(value).success, String(value)).toBe(
         false,
       );
     }

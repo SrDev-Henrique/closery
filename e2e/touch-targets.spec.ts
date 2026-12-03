@@ -795,7 +795,7 @@ test("operador: a página da solicitação, o diálogo de cancelar, o preview ab
     .toEqual([]);
 });
 
-test("primeiro acesso e Conta: o formulário de perfil, as abas e as grades do avatar têm alvos de toque de 44px", async ({
+test("primeiro acesso e Conta: o formulário de perfil, o diálogo do avatar, as abas e as grades têm alvos de toque de 44px", async ({
   page,
 }) => {
   test.slow();
@@ -828,14 +828,33 @@ test("primeiro acesso e Conta: o formulário de perfil, as abas e as grades do a
   await page.getByRole("button", { name: /Entrar no Closery/ }).click();
   await expect(page).toHaveURL(/\/$/);
 
-  // O "Editar perfil" da Conta é o mesmo formulário: com o avatar salvo, já abre o editor.
+  // A Conta: o cartão do perfil (o avatar e o "Editar avatar") e, aberto o diálogo (tela cheia no celular), o
+  // X, as abas, as grades do rosto e do fundo, o "Aleatório" e o rodapé.
   await page.goto("/conta");
+  const card = page.getByRole("region", { name: "Seu perfil" });
   await expect(
-    page.getByRole("region", { name: "Editar perfil" }).getByRole("tab", {
-      name: "Cabelo",
-    }),
+    card.getByRole("button", { name: "Editar avatar" }).last(),
+  ).toBeVisible();
+  expect.soft(await smallTargets(page), "/conta com o avatar").toEqual([]);
+
+  await card.getByRole("button", { name: "Editar avatar" }).last().click();
+  const dialog = page.getByRole("dialog", { name: "Editar avatar" });
+  await expect(dialog.getByRole("tab", { name: "Cabelo" })).toBeVisible();
+  expect
+    .soft(await smallTargets(page), "/conta, diálogo do avatar, aba do rosto")
+    .toEqual([]);
+  await dialog.getByRole("tab", { name: "Fundo" }).click();
+  expect
+    .soft(await smallTargets(page), "/conta, diálogo do avatar, aba Fundo")
+    .toEqual([]);
+  // "Remover" troca o seletor pelo convite para criar: o botão do convite também é alvo de toque.
+  await dialog.getByRole("button", { name: "Remover" }).click();
+  await expect(
+    dialog.getByRole("button", { name: "Criar avatar" }),
   ).toBeVisible();
   expect
-    .soft(await smallTargets(page), "/conta com o editor aberto")
+    .soft(await smallTargets(page), "/conta, diálogo do avatar sem avatar")
     .toEqual([]);
+  await dialog.getByRole("button", { name: "Cancelar" }).click();
+  await expect(dialog).toBeHidden();
 });

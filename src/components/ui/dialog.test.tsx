@@ -20,6 +20,7 @@ import {
 } from "../../../test/motion";
 import {
   Dialog,
+  DialogCloseButton,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -50,12 +51,14 @@ function hover(target: HTMLElement) {
 function view({
   onOpenChange,
   showCloseButton,
+  size,
   className,
   children,
   footer,
 }: {
   onOpenChange?: (open: boolean) => void;
   showCloseButton?: boolean;
+  size?: "default" | "lg";
   className?: string;
   children?: ReactNode;
   footer?: ReactNode;
@@ -66,6 +69,7 @@ function view({
         <Dialog open onOpenChange={onOpenChange}>
           <DialogContent
             showCloseButton={showCloseButton}
+            size={size}
             className={className}
           >
             <DialogHeader>
@@ -397,5 +401,128 @@ describe("DialogContent — entrada (Motion)", () => {
     await waitFor(() => expect(element(POPUP).style.opacity).toBe("1"));
     expect(element(POPUP).style.transform).toBe("");
     await waitFor(() => expect(element(OVERLAY).style.opacity).toBe("1"));
+  });
+});
+
+describe("DialogContent: a variante lg (o editor da Conta)", () => {
+  it("o painel declara o tamanho; o padrão continua o formulário curto", () => {
+    const { unmount } = view();
+    expect(element(POPUP)).toHaveAttribute("data-size", "default");
+    expect(element(POPUP)).toHaveClass("md:w-[480px]", "p-6");
+    unmount();
+
+    view({ size: "lg" });
+    expect(element(POPUP)).toHaveAttribute("data-size", "lg");
+  });
+
+  it("de 860 em diante: 960 por 680, nunca mais que a janela menos 48; abaixo, a tela inteira", () => {
+    view({ size: "lg" });
+
+    const popup = element(POPUP);
+    expect(popup).toHaveClass(
+      "md:h-[min(680px,calc(100dvh-48px))]",
+      "md:w-[min(960px,calc(100%-48px))]",
+      "max-md:inset-0",
+      "max-md:h-dvh",
+      "max-md:rounded-none",
+    );
+    expect(popup).not.toHaveClass("md:w-[480px]");
+  });
+
+  it("sem padding nem gap próprios, em coluna, no fundo da página e sem rolagem do painel", () => {
+    view({ size: "lg" });
+
+    const popup = element(POPUP);
+    expect(popup).toHaveClass(
+      "flex",
+      "flex-col",
+      "gap-0",
+      "p-0",
+      "bg-background",
+      "overflow-hidden",
+    );
+    // Os da casca curta saem: o `cn` (tailwind-merge) deixa só os do editor.
+    for (const dropped of ["bg-card", "p-6", "gap-[18px]", "overflow-y-auto"]) {
+      expect(popup).not.toHaveClass(dropped);
+    }
+  });
+
+  it("o className de quem usa ainda vence a variante", () => {
+    view({ size: "lg", className: "md:w-[720px]" });
+
+    const popup = element(POPUP);
+    expect(popup).toHaveClass("md:w-[720px]");
+    expect(popup.className).not.toContain("md:w-[min(960px");
+  });
+
+  it("o véu, o título e o Esc são os da casca: Esc fecha", async () => {
+    const onOpenChange = vi.fn();
+    view({ size: "lg", onOpenChange, showCloseButton: false });
+    expect(
+      screen.getByRole("dialog", { name: "Cancelar solicitação" }),
+    ).toBeInTheDocument();
+
+    await userEvent.keyboard("{Escape}");
+
+    await waitFor(() =>
+      expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything()),
+    );
+  });
+});
+
+describe("DialogCloseButton", () => {
+  function closeButton(props: { onOpenChange?: (open: boolean) => void } = {}) {
+    return render(
+      <TooltipProvider>
+        <Dialog open onOpenChange={props.onOpenChange}>
+          <DialogContent showCloseButton={false}>
+            <DialogTitle>Editar avatar</DialogTitle>
+            <DialogDescription>Descrição</DialogDescription>
+            <DialogCloseButton variant="surface" size="icon-pill" />
+          </DialogContent>
+        </Dialog>
+      </TooltipProvider>,
+    );
+  }
+
+  it("é um botão só de ícone com o nome 'Fechar', o ícone escondido e o tooltip ao passar o mouse", async () => {
+    closeButton();
+
+    const close = screen.getByRole("button", { name: "Fechar" });
+    expect(close.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    hover(close);
+    await waitFor(() =>
+      expect(
+        document.querySelector('[data-slot="tooltip-content"]'),
+      ).toHaveTextContent("Fechar"),
+    );
+  });
+
+  it("clicar fecha o diálogo", async () => {
+    const onOpenChange = vi.fn();
+    closeButton({ onOpenChange });
+
+    await userEvent.click(screen.getByRole("button", { name: "Fechar" }));
+
+    expect(onOpenChange).toHaveBeenCalledWith(false, expect.anything());
+  });
+
+  it("as props de quem usa chegam ao botão: desabilitado, não fecha", async () => {
+    const onOpenChange = vi.fn();
+    render(
+      <Dialog open onOpenChange={onOpenChange}>
+        <DialogContent showCloseButton={false}>
+          <DialogTitle>Editar avatar</DialogTitle>
+          <DialogDescription>Descrição</DialogDescription>
+          <DialogCloseButton disabled />
+        </DialogContent>
+      </Dialog>,
+    );
+
+    const close = screen.getByRole("button", { name: "Fechar" });
+    expect(close).toBeDisabled();
+    await userEvent.click(close);
+
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 });

@@ -73,7 +73,9 @@
   **fechada** (`ALLOW_INCOMPLETE_PROFILE_FILES` em `appPagesAuth.test.ts`: o portão em si, a sidebar de `(app)`, `/bem-vindo`, a página
   de Configurar perfil e a action que salva o perfil): uma página nova de `(app)` que copiasse a opção abriria o app inteiro a quem ainda
   não fez o primeiro acesso. `requireAdmin()` chama o `requireUser()` padrão, então o administrador com o perfil por completar também
-  é levado à tela.
+  é levado à tela. A action do avatar da Conta (`saveAvatarAction`, só o avatar; o diálogo `AvatarEditorDialog`) **não** está na lista:
+  usa o portão completo, então quem ainda não concluiu o primeiro acesso é levado a `/perfil/configurar` e só `saveProfileAction`
+  grava o perfil por lá.
 - **O portão da configuração inicial por concluir (`requireUser` e `requireAdmin`, PR B, 2026-12-03).** O **administrador** é levado a
   `/configuracao` de qualquer página que use o portão padrão enquanto `operation_settings.setup_completed_at` é nulo (§8), e isso vem
   **antes** do redirecionamento do perfil: o primeiro administrador faz convite → conta → `/bem-vindo` → `/configuracao` → Concluir →

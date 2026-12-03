@@ -3,7 +3,6 @@
 import { ArrowRight, Lock } from "lucide-react";
 import { unstable_rethrow, useRouter } from "next/navigation";
 import { type FormEvent, useId, useRef, useState, useTransition } from "react";
-import { toast } from "sonner";
 
 import {
   AuthButton,
@@ -21,36 +20,31 @@ import {
 } from "@/features/profile/schemas";
 import {
   type AvatarCombo,
-  faceKey,
   isTaken,
   type StoredAvatar,
 } from "@/lib/avatarParts";
 
 import { AvatarEditor } from "./AvatarEditor";
+import { refusedCombo } from "./avatarOptions";
 import { ProfilePreview } from "./ProfilePreview";
 import { useAvatarRenderer } from "./useAvatarRenderer";
 
 type ProfileSetupProps = {
   data: ProfileFormData;
-  /**
-   * `setup`: a tela de primeiro acesso (prévia ao lado, rodapé fixo, "Entrar no Closery").
-   * `edit`: o cartão "Editar perfil" da Conta (sem prévia: o "Seu perfil" de cima já mostra a pessoa).
-   */
-  mode?: "setup" | "edit";
 };
 
 const HELP_TEXT = "Como a equipe vai ver você nas passagens e solicitações.";
 
-// O formulário do perfil (nome + avatar). O mesmo componente serve ao primeiro acesso e à edição na
-// Conta: o que muda é só a casca (`mode`). O rascunho mora aqui e alimenta a prévia e o editor.
+// O formulário do primeiro acesso (nome + avatar): prévia ao lado, rodapé fixo e "Entrar no Closery". Depois
+// disso o nome não se muda mais e o avatar se edita na Conta, num diálogo (`AvatarEditorDialog`), então esta
+// é a única casca do formulário. O rascunho mora aqui e alimenta a prévia e o editor.
 //
 // Salvar chama `saveProfileAction`, que no primeiro acesso termina em `redirect("/")`. No cliente isso
 // chega como um erro que o Next trata sozinho; por isso o `catch` o devolve (`unstable_rethrow`) em vez de
 // engolir, e a ação roda numa transição (um erro de uma transição assíncrona vai ao limite do Next, que
-// navega). Se o perfil já tinha sido concluído em outra aba, a action devolve `ok` sem redirecionar: no
-// modo `setup` isso leva ao Início pelo `router.replace`, em vez de deixar a pessoa numa tela sem saída.
-export function ProfileSetup({ data, mode = "setup" }: ProfileSetupProps) {
-  const setup = mode === "setup";
+// navega). Se o perfil já tinha sido concluído em outra aba, a action devolve `ok` sem redirecionar: isso
+// leva ao Início pelo `router.replace`, em vez de deixar a pessoa numa tela sem saída.
+export function ProfileSetup({ data }: ProfileSetupProps) {
   const router = useRouter();
   const noteId = useId();
   const nameRef = useRef<HTMLInputElement>(null);
@@ -86,8 +80,7 @@ export function ProfileSetup({ data, mode = "setup" }: ProfileSetupProps) {
       try {
         const result = await saveProfileAction({ name, avatar: sent });
         if (result.ok) {
-          if (setup) router.replace("/");
-          else toast.success("Perfil atualizado.");
+          router.replace("/");
           return;
         }
         const nameMessage = result.fieldErrors?.name;
@@ -96,16 +89,9 @@ export function ProfileSetup({ data, mode = "setup" }: ProfileSetupProps) {
           nameRef.current?.focus();
           return;
         }
-        if (
-          (result.code === "AVATAR_TAKEN" || result.code === "AVATAR_RACE") &&
-          sent !== null
-        ) {
-          // A cor passa a aparecer bloqueada e a aba Fundo ganha o aviso.
-          setRefused((current) => [
-            ...current,
-            { face: faceKey(sent), bg: sent.bg },
-          ]);
-        }
+        // A cor passa a aparecer bloqueada e a aba Fundo ganha o aviso.
+        const refusedAvatar = refusedCombo(result, sent);
+        if (refusedAvatar) setRefused((current) => [...current, refusedAvatar]);
         setFormError(result.message);
       } catch (error) {
         unstable_rethrow(error);
@@ -118,18 +104,11 @@ export function ProfileSetup({ data, mode = "setup" }: ProfileSetupProps) {
     draft !== null && renderer.status === "ready"
       ? renderer.render(draft)
       : null;
-  const submitLabel = pending
-    ? "Salvando…"
-    : setup
-      ? "Entrar no Closery"
-      : "Salvar alterações";
-  const note = setup
-    ? draft
-      ? "Dá para mudar tudo isso depois, em Conta."
-      : "Sem avatar, a equipe vê suas iniciais. Dá para criar depois, em Conta."
-    : draft
-      ? "A equipe vê o avatar novo assim que você salvar."
-      : "Sem avatar, a equipe vê suas iniciais.";
+  const submitLabel = pending ? "Salvando…" : "Entrar no Closery";
+  // Só o avatar se muda depois, na Conta: o nome fica como foi escolhido aqui.
+  const note = draft
+    ? "Dá para mudar o avatar depois, em Conta."
+    : "Sem avatar, a equipe vê suas iniciais. Dá para criar depois, em Conta.";
 
   const fields = (
     <div className="flex min-w-0 flex-col gap-4">
@@ -201,27 +180,6 @@ export function ProfileSetup({ data, mode = "setup" }: ProfileSetupProps) {
       )}
     </AuthButton>
   );
-
-  if (!setup) {
-    return (
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        {fields}
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
-          {formError ? (
-            <AuthFieldError className="basis-full">{formError}</AuthFieldError>
-          ) : null}
-          <p
-            id={noteId}
-            data-slot="profile-note"
-            className="min-w-[260px] flex-1 text-[13.5px] leading-normal text-muted-foreground text-pretty max-md:min-w-0"
-          >
-            {note}
-          </p>
-          {submitButton}
-        </div>
-      </form>
-    );
-  }
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-1 flex-col">

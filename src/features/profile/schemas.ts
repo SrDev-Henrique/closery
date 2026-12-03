@@ -51,3 +51,12 @@ export const saveProfileSchema = z.object({
 });
 
 export type SaveProfileInput = z.output<typeof saveProfileSchema>;
+
+// A Conta edita só o avatar (o nome muda no primeiro acesso): sem `name`, então um nome de 41 a 60
+// caracteres, que o `profileNameSchema` recusaria, não impede de salvar. Mesmo `avatarSchema`, mesma
+// regra do `null` (sem avatar) e do ausente (não vale), e o mesmo cuidado de não levar o id da pessoa.
+export const saveAvatarSchema = z.object({
+  avatar: avatarSchema.nullable(),
+});
+
+export type SaveAvatarInput = z.output<typeof saveAvatarSchema>;

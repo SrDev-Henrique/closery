@@ -198,3 +198,26 @@ describe("UserAvatar — moldura e inclinação", () => {
     );
   });
 });
+
+describe("UserAvatar — children (o selo pendurado na moldura)", () => {
+  it("o que se passa entra na moldura depois da imagem, sem mudar a imagem", () => {
+    const { container } = render(
+      <UserAvatar src={SRC} size={84}>
+        <span data-testid="selo" />
+      </UserAvatar>,
+    );
+    const { frame, img } = parts(container);
+    const selo = frame.querySelector('[data-testid="selo"]');
+    expect(selo).not.toBeNull();
+    expect(
+      img.compareDocumentPosition(selo as Node) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(img).toHaveAttribute("alt", "");
+  });
+
+  it("sem children a moldura só tem a imagem", () => {
+    const { container } = render(<UserAvatar src={SRC} size={84} />);
+    expect(parts(container).frame.children).toHaveLength(1);
+  });
+});

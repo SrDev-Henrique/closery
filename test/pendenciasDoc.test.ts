@@ -367,7 +367,8 @@ describe(".context/pendencias.md", () => {
       expect(entry?.section, id).toBe("1");
       expect(index.get(id), `${id}: índice`).toBe("Aberto, não triado");
     }
-    // A P154 ganhou a nota do "Editar perfil" e segue aberta.
+    // A P154 ganhou a nota do "Editar perfil" e, depois, a de que o atrito saiu da Conta (o avatar passou a um
+    // diálogo, sem o nome); segue aberta, só para o primeiro acesso.
     expect(entries.get("P154")?.updates).toContain("2026-12-03");
   });
 });

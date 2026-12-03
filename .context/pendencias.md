@@ -20,7 +20,7 @@
 
 **Severidade:** 🔴 Crítico · 🟠 Alto · 🟡 Médio · ⚪ Baixo (o emoji do título é só severidade).
 
-**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P171.**
+**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P173.**
 
 ```markdown
 #### P999 — Título que nomeia o defeito, não a área 🟠
@@ -207,6 +207,8 @@
 | P168 | Os rótulos da Revisão do Onboarding divergem do handoff: "Confirmar e continuar" no lugar de "Confirmar e salvar" | ⚪ | Aberto, não triado |
 | P169 | De 860 a 1239 px o Onboarding empilha os formulários por container query e o "Ir para …" da Revisão ficou mais discreto: o protótipo não cobre essa faixa | ⚪ | Aberto, não triado |
 | P170 | Os selects do admin (Equipe, Itens e Solicitações) ainda usam o `<select>` nativo, fora do padrão do `Select` do app | 🟡 | Aberto, não triado |
+| P171 | Depois do primeiro acesso ninguém muda o nome de uma pessoa | ⚪ | Aberto, não triado |
+| P172 | O diálogo do avatar da Conta tem duas diferenças em relação ao handoff: "Remover" e o texto "Avatar em uso" | ⚪ | Aberto, não triado |
 
 ---
 
@@ -967,6 +969,7 @@
 **Correção:** — (decisão do dono se as sessões ativas e o editor de avatar voltam; se sim, um handoff próprio, com testes de comportamento e o E2E; para o avatar, um tamanho 188/160 no `UserAvatar` e o `--shadow-avatar` em `globals.css`, com os dois temas medidos no guarda de contraste)
 **Registrado em:** 2026-12-03
 **Atualização (2026-12-03):** o editor de avatar voltou à Conta no PR A (branch `feat/perfil-avatar`, aguarda o merge do dono), como o cartão "Editar perfil" entre o topo e as passkeys: o mesmo formulário da tela de primeiro acesso (`ProfileSetup` em `mode="edit"`, com o `AvatarEditor` e o nome), e o `ProfileCard` segue decorativo. O avatar do `ProfileCard` leva o `avatarVersion` no `?v=`, então a imagem troca na hora ao salvar. Seguem abertos: as sessões ativas, o bloco do aparelho atual do cartão Sessão, o tamanho 188/160 do `UserAvatar` e o `--shadow-avatar` (itens 1 e 2 do texto, menos o editor).
+**Atualização (2026-12-03):** o editor de avatar da Conta saiu do cartão "Editar perfil" e virou um diálogo aberto pelo `ProfileCard` (o avatar com o selo de lápis e o botão "Editar avatar" ou "Criar avatar"), como no handoff da Conta; o aviso "sem avatar" (`NoAvatarNotice`) também entrou. O tamanho 188/160 do avatar é feito por `className` sobre o `UserAvatar` de 84, e a sombra é o `--shadow-toast`. Seguem abertos: as sessões ativas, o bloco do aparelho atual do cartão Sessão e o `--shadow-avatar`.
 
 #### P145 — Pontas soltas da Privacidade, do Erro e da Conta: raios arbitrários, cabeçalho a 320px, import cruzado e ilha de cliente ⚪
 **Estado:** Aberto, não triado
@@ -1034,11 +1037,12 @@
 
 #### P154 — O cadastro por convite não limita o nome e o perfil o limita a 40 ⚪
 **Estado:** Aberto, não triado
-**Arquivos:** `src/components/auth/InviteSignup.tsx` (o campo de nome, sem `maxLength`) · `src/lib/auth/createAuth.ts` (`databaseHooks.user.create.before`, que só cuida de papel e setor) · `src/features/profile/schemas.ts` (`PROFILE_NAME_MAX_LENGTH = 40`; o comentário do arquivo fala em 60 para o cadastro, mas nada no código impõe esse limite) · `src/features/admin/names.ts` (`NAME_MAX_LENGTH = 60`, dos cadastros do admin) · `src/components/profile/ProfileSetup.tsx` (o mesmo `profileNameSchema` vale no modo `edit`)
-**Impacto:** quem se cadastra pelo convite com um nome de mais de 40 caracteres chega à tela "Configurar perfil" com o campo já fora do limite e precisa encurtá-lo para entrar (a tela mostra "O nome pode ter no máximo 40 caracteres." e mantém o resto do formulário). Um atrito pequeno no primeiro acesso (a regra de ouro), e dois limites diferentes para o mesmo campo (60 nos cadastros do admin, 40 no perfil, nenhum no convite). Quem é convidado já vem com o nome do convite quando o administrador o preenche. O mesmo limite de 40 contra 60 atrapalha o "Editar perfil" da Conta: quem tem um nome de 41 a 60 caracteres (o teto dos cadastros do admin) não consegue trocar só o avatar sem antes encurtar o nome.
+**Arquivos:** `src/components/auth/InviteSignup.tsx` (o campo de nome, sem `maxLength`) · `src/lib/auth/createAuth.ts` (`databaseHooks.user.create.before`, que só cuida de papel e setor) · `src/features/profile/schemas.ts` (`PROFILE_NAME_MAX_LENGTH = 40`; o comentário do arquivo fala em 60 para o cadastro, mas nada no código impõe esse limite) · `src/features/admin/names.ts` (`NAME_MAX_LENGTH = 60`, dos cadastros do admin) · `src/components/profile/ProfileSetup.tsx` (o `profileNameSchema` do primeiro acesso)
+**Impacto:** quem se cadastra pelo convite com um nome de mais de 40 caracteres chega à tela "Configurar perfil" com o campo já fora do limite e precisa encurtá-lo para entrar (a tela mostra "O nome pode ter no máximo 40 caracteres." e mantém o resto do formulário). Um atrito pequeno no primeiro acesso (a regra de ouro), e dois limites diferentes para o mesmo campo (60 nos cadastros do admin, 40 no perfil, nenhum no convite). Quem é convidado já vem com o nome do convite quando o administrador o preenche. (A Conta deixou de ter esse atrito: ela edita só o avatar, sem o nome. Ver a Atualização de 2026-12-03 mais abaixo.)
 **Correção:** — (opção: pôr o mesmo limite e a mesma normalização no `InviteSignup` e no `databaseHooks.user.create.before` (de preferência com o `profileNameSchema`), ou subir o limite do perfil para 60 e unir os dois números)
 **Registrado em:** 2026-12-03
 **Atualização (2026-12-03):** na revisão do PR A (`feat/perfil-avatar`) entrou o efeito no "Editar perfil" da Conta: o nome de 41 a 60 caracteres também trava o salvar do avatar por lá, não só o primeiro acesso. Continua aberta; subir o limite do perfil para 60 resolveria os dois lados de uma vez.
+**Atualização (2026-12-03):** o cartão "Editar perfil" saiu da Conta (o avatar passou a se editar num diálogo, `AvatarEditorDialog`, e só o avatar: `saveAvatarAction`, sem o nome), então o atrito de 41 a 60 caracteres na Conta acabou. Continua aberta só para o primeiro acesso (o `ProfileSetup`, que segue com `profileNameSchema` de 40).
 
 #### P155 — A corrida do avatar só é provada em sequência no SQL, não com duas conexões de verdade 🟡
 **Estado:** Aberto, não triado
@@ -1074,6 +1078,7 @@
 **Impacto:** quem troca o nome no perfil (no primeiro acesso ou no "Editar perfil" da Conta) muda o `user.name`, e toda tela que mostra o nome de uma pessoa o lê por `JOIN` vivo: o entregador, o confirmador e o autor de uma correção nas passagens, quem abriu a solicitação e quem comentou. Uma passagem já confirmada passa a mostrar o nome novo, sem registro do nome antigo, do novo, de quem trocou nem de quando. Isso fere o princípio de que nada é sobrescrito em silêncio (`architecture.md` §3, D13): a passagem confirmada é registro operacional, e quem a ler daqui a meses vê a autoria com um nome que a pessoa só passou a usar depois. Os itens já guardam o nome na hora (`itemNameSnapshot`); a pessoa não. A troca é rara e é só da própria pessoa; não há escalonamento de privilégio.
 **Correção:** — (decisão do dono entre: aceitar, registrando o trade-off nas decisões do PA (`architecture.md` §10); registrar a troca (nome antigo, novo, quem, quando) como se faz na correção da passagem; ou travar o nome depois da primeira passagem confirmada, com a mudança só pelo administrador)
 **Registrado em:** 2026-12-03
+**Atualização (2026-12-03):** o cartão "Editar perfil" saiu da Conta: depois do primeiro acesso a própria pessoa não troca mais o nome (só o avatar), então a reescrita sem rastro fica restrita ao primeiro acesso. Continua aberta para o caso em que o nome voltar a poder ser trocado (P171).
 
 #### P161 — A rota do avatar custa duas consultas por imagem a cada navegação ⚪
 **Estado:** Aberto, não triado
@@ -1143,6 +1148,20 @@
 **Arquivos:** `src/components/admin/SelectField.tsx` (`picker="native"`, o padrão) · `src/components/admin/team/InviteForm.tsx` e `PersonForm.tsx` (o "Setor", pelo `RoleSectorFields`, sem `sectorPicker`) · `src/components/admin/items/ItemForm.tsx` (a "Unidade") · `src/components/solicitacoes/RequestForm.tsx` (o destino e o setor, e o `NativeSelect` solto das quantidades por item)
 **Impacto:** o dono apontou, no Onboarding, que a Unidade e o Setor do convite abriam a lista azul do sistema e destoavam do resto do app. A Configuração passou ao `Select` do app (`SelectField picker="popup"`: gatilho de campo, popover arredondado com o check na opção marcada, a mesma lista dos filtros de Passagens), mas só ela: no painel (Equipe, Itens) e em Solicitações o mesmo campo segue o `<select>` nativo, então a mesma Unidade e o mesmo Setor têm duas caras conforme a tela. Não tira funcionalidade nem acessibilidade (o nativo abre o seletor do aparelho, que no celular é bom); é consistência visual.
 **Correção:** — (opção: trocar o padrão do `SelectField` para `"popup"` e passar `sectorPicker="popup"` no `InviteForm` e no `PersonForm`, e levar o `NativeSelect` do `RequestForm` ao `Select`; a lista de Solicitações tem opções longas e conta de itens, então ver no celular antes. Os testes do admin que usam `selectOptions` passam a usar `test/pickOption.ts`)
+**Registrado em:** 2026-12-03
+
+#### P171 — Depois do primeiro acesso ninguém muda o nome de uma pessoa ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/account/ProfileCard.tsx` (só o avatar tem controle) · `src/features/profile/actions.ts` (`saveAvatarAction` grava só o avatar; `saveProfileAction` é do primeiro acesso) · `src/features/admin/schemas.ts` (`updatePersonSchema`: papel e setor, sem nome) · `src/components/profile/ProfileSetup.tsx` (a única tela com o campo "Nome")
+**Impacto:** o handoff da Conta não desenha o campo de nome, e o cartão "Editar perfil" (que o tinha) saiu da Conta. Resultado: quem escolhe o nome errado no primeiro acesso (um apelido, um erro de digitação) fica com ele, e nem o administrador o troca (a edição de pessoa só mexe em papel e setor). Não há perda de dado, e o primeiro acesso mostra o nome vindo do convite já preenchido; é falta de um caminho de correção. Tem o lado bom de fechar a P160 para o que a pessoa faz sozinha: o nome deixa de poder ser reescrito sem rastro por ela.
+**Correção:** — (decisão do dono: aceitar o nome fixo, ou dar ao administrador o campo "Nome" na edição de pessoa, com o registro de quem trocou e quando, o que fecha também a P160; ou voltar o campo à Conta, com o limite da P154)
+**Registrado em:** 2026-12-03
+
+#### P172 — O diálogo do avatar da Conta tem duas diferenças em relação ao handoff: "Remover" e o texto "Avatar em uso" ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/account/AvatarEditorContent.tsx` (o botão "Remover" e o convite de criar dentro do diálogo) · `src/components/profile/AvatarStatusChip.tsx` (o texto único "Rosto em uso: troque o fundo")
+**Impacto:** (1) o handoff da Conta não tem "Remover" no diálogo: quem quer voltar às iniciais não tem como pelo desenho. O diálogo o traz porque o editor que a Conta tinha antes o tinha e tirá-lo perderia uma função; ele só aparece para quem já tem avatar e leva ao convite "Criar avatar" dentro do diálogo, com o toast "Avatar removido." (que o handoff também não lista: "Avatar criado." e "Avatar atualizado."). (2) o handoff prevê o status "Rosto em uso: troque o fundo" ou "Avatar em uso: troque o fundo", sem dizer quando é um e quando é o outro; o app usa o primeiro nos dois lugares (o Configurar perfil e o diálogo). Nenhum dos dois quebra o uso.
+**Correção:** — (decisão do dono: manter o "Remover" ou tirá-lo do diálogo, e dizer quando vale "Avatar em uso")
 **Registrado em:** 2026-12-03
 
 ## 2. Triado, plano pronto
