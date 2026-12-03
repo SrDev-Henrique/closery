@@ -76,7 +76,7 @@ describe("ui-registry.md cobre os componentes das Fases 2 a 5", () => {
   it.each([
     "Chart",
     "MetricCard",
-    "SpendingRing",
+    "SituationDonut",
     "chartColors",
     "usePrefersReducedMotion",
     "StockTrendChart",
@@ -88,7 +88,8 @@ describe("ui-registry.md cobre os componentes das Fases 2 a 5", () => {
   });
 
   it("os componentes do dashboard e do KokonutUI existem em disco (a varredura não é vazia)", () => {
-    expect(kokonutFiles.length).toBeGreaterThanOrEqual(2);
+    // O `spending-ring` saiu (virou o `SituationDonut`, do dashboard): só o `metric-card` fica no KokonutUI.
+    expect(kokonutFiles.length).toBeGreaterThanOrEqual(1);
     expect(dashboardFiles.length).toBeGreaterThanOrEqual(3);
   });
 
