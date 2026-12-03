@@ -1,18 +1,18 @@
-import Link from "next/link";
+import { ErrorHomeLink, ErrorState } from "@/components/app-shell/ErrorState";
+import { PublicHeader } from "@/components/app-shell/PublicHeader";
 
-import { buttonVariants } from "@/components/ui/button";
-
+// URL sem rota (e o `notFound()` de quem está fora do shell): o cabeçalho público e o `<main>` da página.
+// Dentro do shell o 404 é o de `(app)/not-found.tsx`, sem `<main>` próprio.
 export default function NotFound() {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-      <h1 className="text-2xl font-semibold tracking-tight">
-        Página não encontrada
-      </h1>
-      {/* buttonVariants em vez de Button render={<Link />}: o Button do Base UI
-          põe role="button" no <a>, e navegação tem que continuar sendo link. */}
-      <Link href="/" className={buttonVariants()}>
-        Voltar ao início
-      </Link>
-    </main>
+    <>
+      <PublicHeader />
+      <ErrorState
+        placement="public"
+        code="404"
+        title="Página não encontrada"
+        action={<ErrorHomeLink />}
+      />
+    </>
   );
 }

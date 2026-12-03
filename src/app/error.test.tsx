@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -18,6 +18,22 @@ describe("error.tsx", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Tentar de novo" }),
+    ).toBeInTheDocument();
+  });
+
+  it("fica fora do shell: o cabeçalho público (banner) e um único main com o título", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    render(<ErrorPage error={new Error("falha interna")} retry={vi.fn()} />);
+
+    const banner = screen.getByRole("banner");
+    const main = screen.getByRole("main");
+    expect(within(banner).getByText("Closery")).toBeInTheDocument();
+    expect(main).not.toContainElement(banner);
+    expect(
+      within(main).getByRole("heading", { level: 1, name: "Algo deu errado" }),
+    ).toBeInTheDocument();
+    expect(
+      within(main).getByRole("button", { name: "Tentar de novo" }),
     ).toBeInTheDocument();
   });
 

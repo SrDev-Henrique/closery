@@ -2,7 +2,9 @@
 
 import { useEffect } from "react";
 
-import { Button } from "@/components/ui/button";
+import { ErrorRetryButton } from "@/components/app-shell/ErrorRetryButton";
+import { ErrorState } from "@/components/app-shell/ErrorState";
+import { PublicHeader } from "@/components/app-shell/PublicHeader";
 import { logServerError } from "@/lib/logServerError";
 
 type ErrorPageProps = {
@@ -10,15 +12,22 @@ type ErrorPageProps = {
   retry: () => void;
 };
 
+// Erro fora do shell (o layout de (app) também cai aqui): o cabeçalho público e o `<main>` da página.
+// A mensagem do erro nunca aparece; o `logServerError` escreve só o resumo.
 export default function ErrorPage({ error, retry }: ErrorPageProps) {
   useEffect(() => {
     logServerError(error, "error-boundary");
   }, [error]);
 
   return (
-    <main className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-      <h1 className="text-2xl font-semibold tracking-tight">Algo deu errado</h1>
-      <Button onClick={() => retry()}>Tentar de novo</Button>
-    </main>
+    <>
+      <PublicHeader />
+      <ErrorState
+        placement="public"
+        code="Ops"
+        title="Algo deu errado"
+        action={<ErrorRetryButton retry={retry} />}
+      />
+    </>
   );
 }
