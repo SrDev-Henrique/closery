@@ -329,7 +329,7 @@ describe(".context/pendencias.md", () => {
     }
   });
 
-  it("Cadastros refeitos (restyle do MVP): P88 resolvida; P82 e P23 com Atualização; P139 entrou", () => {
+  it("Cadastros refeitos (restyle do MVP): P88 resolvida; P82 e P23 com Atualização; P143 entrou", () => {
     const p88 = entries.get("P88");
     expect(p88?.state).toBe("Resolvido");
     expect(p88?.section).toBe("5");
@@ -339,7 +339,7 @@ describe(".context/pendencias.md", () => {
       expect(entries.get(id)?.state, id).toBe("Aberto, não triado");
       expect(entries.get(id)?.updates, id).toContain("2026-12-03");
     }
-    const p139 = entries.get("P139");
+    const p139 = entries.get("P143");
     expect(p139?.state).toBe("Aberto, não triado");
     expect(p139?.section).toBe("1");
   });

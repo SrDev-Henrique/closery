@@ -7,7 +7,7 @@ Um PR por tela, na ordem `destinos` (piloto), `setores`, `turnos`, `itens`, `equ
 mexe: **P82** (parte do admin), **P88** (fecha), **P23**, **P24**, **P25**, **P32**, **P85**, **P86**, **P96**, **P129** (só
 `Atualização`) e as novas **P137** a **P140** (§3.3).
 
-> **Atualização (2026-12-03): trilha de restyle do MVP.** O dono redirecionou o lote em 2026-12-02: esta spec é só **guia de layout**. A fundação nova (F1 a F18: `Dialog size`, `alert-dialog`, scrim próprio, `SheetHandle`, `DayBar`), as decisões D4 a D12, os pares de pixel (§10) e o plano grande não valem; vale a funcionalidade de hoje, e o que ficou de fora está na P139. Ver `architecture.md §10` ("Trilha de restyle do MVP").
+> **Atualização (2026-12-03): trilha de restyle do MVP.** O dono redirecionou o lote em 2026-12-02: esta spec é só **guia de layout**. A fundação nova (F1 a F18: `Dialog size`, `alert-dialog`, scrim próprio, `SheetHandle`, `DayBar`), as decisões D4 a D12, os pares de pixel (§10) e o plano grande não valem; vale a funcionalidade de hoje, e o que ficou de fora está na P143. Ver `architecture.md §10` ("Trilha de restyle do MVP").
 
 A base é o código da `main` em `bf18639`, conferido em `.git/sdd/visual-cadastros/mapa-atual.md` e em
 `.git/sdd/roadmap/map-cadastros.md` (Etapa 0.5). Onde o mapa e o código divergem, vale o código (§14). Os números de pixel vêm

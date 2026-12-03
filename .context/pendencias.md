@@ -20,7 +20,7 @@
 
 **Severidade:** 🔴 Crítico · 🟠 Alto · 🟡 Médio · ⚪ Baixo (o emoji do título é só severidade).
 
-**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P140.**
+**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P144.**
 
 ```markdown
 #### P999 — Título que nomeia o defeito, não a área 🟠
@@ -173,7 +173,7 @@
 | P134 | O app oferece "Cancelar solicitação" numa solicitação Entregue e o protótipo do handoff não | ⚪ | Aberto, não triado |
 | P135 | A F fechou sem o passe de pixel consolidado | 🟡 | Aberto, não triado |
 | P136 | Pontas soltas da Solicitação completa refeita | 🟡 | Aberto, não triado |
-| P139 | Funcionalidades dos handoffs adiadas para depois do MVP | 🟡 | Aberto, não triado |
+| P143 | Funcionalidades dos handoffs adiadas para depois do MVP | 🟡 | Aberto, não triado |
 
 ---
 
@@ -213,7 +213,7 @@
 **Impacto:** o nome vem do cadastro por convite e ninguém o corrige depois: nome digitado errado fica na lista da Equipe, na saudação e nas passagens futuras; nem a pessoa (em `/conta`) nem o administrador (em `/admin/equipe`) têm tela para isso.
 **Correção:** — (opção: `renamePerson` no domínio com auditoria quando a Fase 3 passar a citar o nome nas passagens; campo "Nome" no diálogo "Editar pessoa" para o admin e em `/conta` para a própria pessoa)
 **Registrado em:** 2026-11-21
-**Atualização (2026-12-03):** adiada para depois do MVP (P139): o handoff da Equipe não desenha o campo "Nome" em "Editar pessoa", e a trilha de restyle do MVP não muda funcionalidade.
+**Atualização (2026-12-03):** adiada para depois do MVP (P143): o handoff da Equipe não desenha o campo "Nome" em "Editar pessoa", e a trilha de restyle do MVP não muda funcionalidade.
 
 #### P24 — Ordem alfabética das listas do admin ignora acento 🟡
 **Estado:** Aberto, não triado
@@ -884,7 +884,7 @@
 **Correção:** — (triar item a item; (2) e (3) cabem num commit só de testes; (1), (4) e (6) pedem a medida no navegador, junto com a P135)
 **Registrado em:** 2026-12-02
 
-#### P139 — Funcionalidades dos handoffs adiadas para depois do MVP 🟡
+#### P143 — Funcionalidades dos handoffs adiadas para depois do MVP 🟡
 **Estado:** Aberto, não triado
 **Arquivos:** `src/components/admin/` · `src/features/admin/` · `src/app/(app)/admin/` · `src/app/(app)/conta/` · `src/app/(app)/bem-vindo/` · `src/components/dashboard/` · `docs/superpowers/specs/2026-12-02-visual-cadastros-design.md`
 **Impacto:** o MVP fecha com o restyle dos handoffs (trilha de restyle do MVP, `architecture.md §10`) sem as funcionalidades novas que eles desenham; nada disso é defeito, é o que ficou para depois. (1) Onboarding (o rascunho no servidor ou gravar direto, e o backfill de `setupCompletedAt` dos administradores que já existem). (2) Configurar perfil e o editor de avatar por partes (o modelo de avatar único, a migração e o backfill de quem já tem conta). (3) As sessões ativas e o IP na tela da Conta. (4) O `admin_event` da "Atividade recente" da Administração (19 Server Actions e o aceite do convite gravando evento; sem `orgId`; atenção à LGPD, porque a tabela guarda nome de pessoa e o nome de referência do convite). (5) A P23, editar o nome da pessoa. (6) A Arc no dashboard (e a remoção do Recharts). (7) O avatar de quem convidou na página do convite. (8) Nos cadastros do admin, o que o handoff desenha além do restyle: a barra do dia e a prévia ao vivo dos Turnos, a prévia ao vivo de Setores, o aviso de "Desativar bloqueado" pré-checado, confirmar antes de desativar (`alertdialog`), a seção "Inativos" recolhida de Itens, o ↑↓ trocando só entre os ativos, "Descartar o que você digitou?" nos modais, o contador nas abas de setor e o setor no cabeçalho do modal.
