@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fail, ok } from "@/features/admin/result";
 
 import { directRun, inviteOf, snapshotOf } from "../../../test/onboardingWorld";
+import { pickOption } from "../../../test/pickOption";
 import { type InviteLink, StepInvites } from "./StepInvites";
 import { REQUIRED_MESSAGES } from "./stepCopy";
 
@@ -79,7 +80,7 @@ describe("StepInvites: formulário", () => {
 
     expect(roleRadio("Operador")).toBeChecked();
     expect(roleRadio("Administrador")).not.toBeChecked();
-    expect(screen.getByLabelText("Setor")).toHaveValue("s1");
+    expect(screen.getByLabelText("Setor")).toHaveTextContent("Doca");
     expect(nameInput()).toHaveValue("");
   });
 
@@ -100,7 +101,7 @@ describe("StepInvites: formulário", () => {
     setup();
 
     await userEvent.type(nameInput(), "Ana Teste");
-    await userEvent.selectOptions(screen.getByLabelText("Setor"), "s2");
+    await pickOption(screen.getByLabelText("Setor"), "Pátio");
     await userEvent.click(createButton());
 
     await waitFor(() =>

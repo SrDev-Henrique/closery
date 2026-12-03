@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import type { ReactNode } from "react";
 
 export type UserAvatarSize = 26 | 30 | 34 | 36 | 40 | 44 | 52 | 64 | 84;
 
@@ -66,19 +67,23 @@ const SIZE_CLASSES: Record<
 };
 
 // Avatar decorativo (alt vazio): o nome da pessoa sempre aparece ao lado.
-// `src` é a URL de `avatarUrl` (src/lib/avatarUrl.ts) ou um data URI do editor.
+// `src` é a URL de `avatarUrl` (src/lib/avatarUrl.ts) ou um data URI do editor. `children` (raro) são o que
+// se pendura na moldura, depois da imagem: o selo de lápis do "Seu perfil" da Conta, que gira com ela. Quem os
+// passa dá `relative` à moldura por `className`.
 export function UserAvatar({
   src,
   size,
   tilt,
   frame = "default",
   className,
+  children,
 }: {
   src: string;
   size: UserAvatarSize;
   tilt?: number;
   frame?: "default" | "on-pastel";
   className?: string;
+  children?: ReactNode;
 }) {
   const sizing = SIZE_CLASSES[size];
   return (
@@ -102,6 +107,7 @@ export function UserAvatar({
         draggable={false}
         className={cn("block size-full", sizing.image)}
       />
+      {children}
     </div>
   );
 }

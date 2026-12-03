@@ -146,10 +146,16 @@ test("primeiro administrador: monta a operação nas seis etapas, conclui e cheg
   // 3. Itens: um item no primeiro setor e a cópia para o segundo.
   await expect(title(page, "Itens")).toBeVisible();
   await page.getByLabel("Nome do item").fill(redes);
+  // A unidade é o Select do app (lista em popover), não o seletor do aparelho: abre pelo gatilho e escolhe pela opção.
+  await page.getByRole("combobox", { name: "Unidade" }).click();
+  await page.getByRole("option", { name: "Rolo", exact: true }).click();
+  await expect(page.getByRole("combobox", { name: "Unidade" })).toContainText(
+    "Rolo",
+  );
   await adicionar(page).click();
-  await expect(
-    page.getByRole("list", { name: `Itens de ${doca}` }).getByText(redes),
-  ).toBeVisible();
+  const docaItems = page.getByRole("list", { name: `Itens de ${doca}` });
+  await expect(docaItems.getByText(redes)).toBeVisible();
+  await expect(docaItems.getByText("Rolo", { exact: true })).toBeVisible();
   await page.getByRole("tab", { name: patio }).click();
   await page
     .getByRole("button", { name: `Copiar os itens de ${doca}` })
@@ -352,6 +358,36 @@ test("permissão: operador recebe 404; administrador com a configuração conclu
   } finally {
     await visitorContext.close();
   }
+});
+
+test("no celular a lista da unidade é do app: oito opções de pelo menos 44px, o Esc fecha só a lista", async ({
+  page,
+}) => {
+  test.slow();
+  await page.setViewportSize({ width: 390, height: 844 });
+  const suffix = unique();
+  const doca = await insertSector(db, `Doca ${suffix}`);
+  await insertShift(db, { sectorId: doca.id });
+  await insertDestination(db, { name: `Balcão ${suffix}` });
+  await signUpFirstAdmin(page);
+  await open(page, "/configuracao?etapa=itens");
+  await expect(title(page, "Itens")).toBeVisible();
+
+  const unit = page.getByRole("combobox", { name: "Unidade" });
+  await unit.click();
+  const options = page.getByRole("option");
+  await expect(options).toHaveCount(8);
+  // O popup entra por escala: a medida só vale depois que ele assenta, então cada opção é sondada até chegar a 44.
+  for (const option of await options.all()) {
+    await expect
+      .poll(async () => (await option.boundingBox())?.height ?? 0)
+      .toBeGreaterThanOrEqual(44);
+  }
+
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await expect(title(page, "Itens")).toBeVisible();
+  await expect(page).toHaveURL(/etapa=itens/);
 });
 
 test("no celular as etapas ficam numa folha: o resumo abre, a etapa alcançada leva até ela e a barra lateral não aparece", async ({

@@ -15,14 +15,12 @@ import { ProfileSetup } from "./ProfileSetup";
 
 const mocks = vi.hoisted(() => ({
   saveProfileAction: vi.fn(),
-  toastSuccess: vi.fn(),
   replace: vi.fn(),
 }));
 
 vi.mock("@/features/profile/actions", () => ({
   saveProfileAction: mocks.saveProfileAction,
 }));
-vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess } }));
 // Só o `useRouter` é trocado: o `unstable_rethrow` é o de verdade (é ele que devolve o redirect ao Next).
 vi.mock("next/navigation", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/navigation")>()),
@@ -259,17 +257,6 @@ describe("ProfileSetup (primeiro acesso)", () => {
     expect(screen.getAllByRole("img", { name: "Seu avatar" })).toHaveLength(1);
   });
 
-  it("no primeiro acesso a action redireciona sozinha: nenhum aviso de sucesso aqui", async () => {
-    render(<ProfileSetup data={operator()} />);
-
-    await userEvent.click(
-      screen.getByRole("button", { name: /Entrar no Closery/ }),
-    );
-
-    await waitFor(() => expect(mocks.saveProfileAction).toHaveBeenCalled());
-    expect(mocks.toastSuccess).not.toHaveBeenCalled();
-  });
-
   it("perfil já concluído em outra aba: a action devolve ok sem redirecionar e a tela vai para o Início", async () => {
     render(<ProfileSetup data={operator()} />);
 
@@ -279,7 +266,6 @@ describe("ProfileSetup (primeiro acesso)", () => {
 
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/"));
     expect(mocks.replace).toHaveBeenCalledTimes(1);
-    expect(mocks.toastSuccess).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
@@ -487,85 +473,5 @@ describe("ProfileSetup (primeiro acesso)", () => {
     expect(alone).toBeTruthy();
     expect(shared).toBeTruthy();
     expect(shared).not.toBe(alone);
-  });
-});
-
-describe("ProfileSetup (edição na Conta)", () => {
-  it("sem a prévia nem o rodapé fixo: o botão é 'Salvar alterações'", () => {
-    render(<ProfileSetup data={operator({ avatar: SUGGESTED })} mode="edit" />);
-
-    expect(
-      screen.queryByRole("region", { name: "Prévia do perfil" }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByRole("contentinfo")).not.toBeInTheDocument();
-    expect(
-      screen.getByRole("button", { name: /Salvar alterações/ }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: /Entrar no Closery/ }),
-    ).not.toBeInTheDocument();
-    // O avatar salvo já abre em edição.
-    expect(screen.getByRole("tablist")).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveAttribute(
-      "data-state",
-      "available",
-    );
-  });
-
-  it("salvar com sucesso avisa com um toast e fica na tela", async () => {
-    render(<ProfileSetup data={operator({ avatar: SUGGESTED })} mode="edit" />);
-    const input = screen.getByLabelText("Nome");
-    await userEvent.clear(input);
-    await userEvent.type(input, "Carla Nova");
-
-    await userEvent.click(
-      screen.getByRole("button", { name: /Salvar alterações/ }),
-    );
-
-    await waitFor(() => {
-      expect(mocks.saveProfileAction).toHaveBeenCalledWith({
-        name: "Carla Nova",
-        avatar: SUGGESTED,
-      });
-    });
-    await waitFor(() =>
-      expect(mocks.toastSuccess).toHaveBeenCalledWith("Perfil atualizado."),
-    );
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-    expect(mocks.replace).not.toHaveBeenCalled();
-  });
-
-  it("remover o avatar e salvar entrega avatar nulo", async () => {
-    render(<ProfileSetup data={operator({ avatar: SUGGESTED })} mode="edit" />);
-
-    await userEvent.click(screen.getByRole("button", { name: "Remover" }));
-    await userEvent.click(
-      screen.getByRole("button", { name: /Salvar alterações/ }),
-    );
-
-    await waitFor(() => {
-      expect(mocks.saveProfileAction).toHaveBeenCalledWith({
-        name: "Carla Teste",
-        avatar: null,
-      });
-    });
-  });
-
-  it("erro do servidor na edição aparece no formulário e não dispara o toast de sucesso", async () => {
-    mocks.saveProfileAction.mockResolvedValueOnce({
-      ok: false,
-      code: "INTERNAL",
-      message: INTERNAL_ERROR_MESSAGE,
-    });
-    render(<ProfileSetup data={operator()} mode="edit" />);
-
-    await userEvent.click(
-      screen.getByRole("button", { name: /Salvar alterações/ }),
-    );
-
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      INTERNAL_ERROR_MESSAGE,
-    );
-    expect(mocks.toastSuccess).not.toHaveBeenCalled();
   });
 });

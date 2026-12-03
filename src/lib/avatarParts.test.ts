@@ -13,6 +13,7 @@ import {
   parseFaceKey,
   randomCombo,
   type StoredAvatar,
+  sameAvatar,
   startingCombo,
 } from "./avatarParts";
 
@@ -254,6 +255,24 @@ describe("isAvatarBackground", () => {
     expect(isAvatarBackground("b6e3f4")).toBe(true);
     expect(isAvatarBackground("b6e3f5")).toBe(false);
     expect(isAvatarBackground(undefined)).toBe(false);
+  });
+});
+
+describe("sameAvatar", () => {
+  it("as oito partes e o fundo iguais: é o mesmo avatar, mesmo em objetos diferentes", () => {
+    expect(sameAvatar(COMBO, { ...COMBO })).toBe(true);
+  });
+
+  it("uma parte ou o fundo diferente: não é o mesmo", () => {
+    expect(sameAvatar(COMBO, { ...COMBO, hair: 12 })).toBe(false);
+    expect(sameAvatar(COMBO, { ...COMBO, beard: 1 })).toBe(false);
+    expect(sameAvatar(COMBO, { ...COMBO, bg: "b6e3f4" })).toBe(false);
+  });
+
+  it("sem avatar (`null`) só é igual a sem avatar", () => {
+    expect(sameAvatar(null, null)).toBe(true);
+    expect(sameAvatar(COMBO, null)).toBe(false);
+    expect(sameAvatar(null, COMBO)).toBe(false);
   });
 });
 

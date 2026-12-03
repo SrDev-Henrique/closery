@@ -53,7 +53,7 @@ export default function Page() {
 }
 
 // Esta é a tela de quem ainda não concluiu o perfil: o portão aceita o perfil por completar (sem isso
-// ele redirecionaria para cá mesmo, em laço). Quem já concluiu volta ao Início; editar depois é em Conta.
+// ele redirecionaria para cá mesmo, em laço). Quem já concluiu volta ao Início; o avatar se edita depois, em Conta.
 async function Greeting() {
   const authz = await requireUser({ allowIncompleteProfile: true });
   return <h1 className={H1_CLASS}>{`${greetingTitle(authz.name)}.`}</h1>;
@@ -65,5 +65,5 @@ async function ProfileSetupContent() {
   const data = await loadProfileFormData(db, authz);
   // A pessoa sumiu entre a sessão e a leitura: a sessão não vale mais.
   if (!data) redirect("/entrar");
-  return <ProfileSetup data={data} mode="setup" />;
+  return <ProfileSetup data={data} />;
 }

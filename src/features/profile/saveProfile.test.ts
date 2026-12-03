@@ -17,8 +17,9 @@ import type { Authz } from "@/features/authz/authz";
 import { authzOf } from "../../../test/authz";
 import { createTestDb, resetDb, type TestDb } from "../../../test/db";
 import { insertSector, insertUser } from "../../../test/fixtures";
+import { AVATAR_COMBO_INDEX } from "./avatarClaim";
 import { AVATAR_RACE_MESSAGE, AVATAR_TAKEN_MESSAGE } from "./messages";
-import { AVATAR_COMBO_INDEX, saveProfile } from "./saveProfile";
+import { saveProfile } from "./saveProfile";
 import type { SaveProfileInput } from "./schemas";
 
 const NOW = new Date("2026-12-03T12:00:00.000Z");

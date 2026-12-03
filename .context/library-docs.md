@@ -73,7 +73,9 @@
   **fechada** (`ALLOW_INCOMPLETE_PROFILE_FILES` em `appPagesAuth.test.ts`: o portão em si, a sidebar de `(app)`, `/bem-vindo`, a página
   de Configurar perfil e a action que salva o perfil): uma página nova de `(app)` que copiasse a opção abriria o app inteiro a quem ainda
   não fez o primeiro acesso. `requireAdmin()` chama o `requireUser()` padrão, então o administrador com o perfil por completar também
-  é levado à tela.
+  é levado à tela. A action do avatar da Conta (`saveAvatarAction`, só o avatar; o diálogo `AvatarEditorDialog`) **não** está na lista:
+  usa o portão completo, então quem ainda não concluiu o primeiro acesso é levado a `/perfil/configurar` e só `saveProfileAction`
+  grava o perfil por lá.
 - **O portão da configuração inicial por concluir (`requireUser` e `requireAdmin`, PR B, 2026-12-03).** O **administrador** é levado a
   `/configuracao` de qualquer página que use o portão padrão enquanto `operation_settings.setup_completed_at` é nulo (§8), e isso vem
   **antes** do redirecionamento do perfil: o primeiro administrador faz convite → conta → `/bem-vindo` → `/configuracao` → Concluir →
@@ -119,6 +121,7 @@
   layout; o popup é um `m.div` (`popupMotion`) e a saída termina na opacidade 0, que é o que o Base UI espera antes de desmontar;
   o chevron gira pelo `chevronMotion`. Os dois com o ramo reduzido (`ui-tokens.md §8`).
   O painel e a opção são partes exportadas (Passagem de turno refeita, Task 4): `SelectPopup` (portal, posicionador, popup e lista; `width` numérico ou `"anchor"`) e `SelectItem` (42px, `Check` reservado; a `className` vence a base). Um gatilho que não é a pílula de filtro (o campo escuro de turno do `ShiftSelect`) monta o `Select.Root` e o `Select.Trigger` do Base UI e usa as duas partes, em vez de copiar o painel.
+  Como campo de formulário (a Unidade e o Setor da Configuração, `fix/onboarding-selects`): o `Select` aceita `id` (o `htmlFor` do rótulo visível), `disabled`, `ariaInvalid`, `ariaDescribedBy`, `popupWidth="anchor"` e `itemClassName`, todos opcionais; a `SelectField` os liga com `picker="popup"` (o desenho do campo vem do `className`). O gatilho do Base UI é um `button` com `role="combobox"` e a lista, `role="listbox"` com `role="option"`: nos testes, abra pelo gatilho e escolha pela opção (`test/pickOption.ts`), nunca por `userEvent.selectOptions`, que é do `<select>` nativo. O popup fechado fica montado no DOM (comportamento do Base UI, de antes), então um seletor de teste de "o popup aberto" usa `[data-open]`.
 - **`Switch` (Base UI) do `SwitchRow` (Solicitações refeita, Task 6).** Doc atual: `node_modules/@base-ui/react/docs/react/components/switch.md`. A linha inteira é o switch: `Switch.Root` com `nativeButton` e `render={<button type="button" />}` (o padrão é um `<span>`); o `<input>` escondido vem ao lado dele e não entra no layout. O estado fica nos atributos `data-checked`/`data-unchecked` do Root: a classe `group/switch` no Root e `group-data-checked/switch:` nos filhos pintam o trilho e o botão. Nome por `aria-labelledby` (o rótulo) e descrição por `aria-describedby`. O botão é o `Switch.Thumb` com `render` de um `m.span` (`initial={false}`, `animate={{ x }}`, `transition={knobTransition(reduce)}`): nada anima na carga nem na hidratação, e o CSS não toca em `transform` (um dono por propriedade). Controlado: `checked` + `onCheckedChange(checked)`; sem o pai trocar o valor, o switch não vira.
 - **`table` (Fase 4).** A Tabela de `/solicitacoes` é a primeira tabela do projeto e vem pelo CLI:
   `bunx shadcn@latest add table --yes`, depois `git status` e `git checkout -- src/components/ui/<arquivo>.tsx`

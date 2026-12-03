@@ -1,9 +1,10 @@
 import { cn } from "cn";
 
-import { Skeleton } from "@/components/ui/skeleton";
 import { SECTOR_COLOR_BG, type SectorColor } from "@/features/sectors/colors";
 import { initialsOf } from "@/lib/names";
 import type { Role } from "@/lib/roles";
+
+import { AvatarTile } from "./AvatarTile";
 
 type ProfilePreviewProps = {
   /** O nome em edição (o rascunho); vazio mostra "Seu nome" apagado (na tinta `muted-foreground`). */
@@ -24,8 +25,8 @@ const CHIP_CLASS =
 
 // A prévia do perfil, ao lado do formulário: o que a equipe vai ver. Acompanha o rascunho em tempo real
 // (nome e avatar). Em coluna e fixa no topo a partir de 980px de janela; abaixo, uma linha no topo
-// (avatar de 104). A moldura é a do `UserAvatar` (`frame`, inclinada -4°) ampliada; fica aqui porque o
-// `UserAvatar` só desenha imagem e este tile também mostra as iniciais. Servidor: sem estado.
+// (avatar de 104). O tile do avatar é o `AvatarTile` (moldura `frame` inclinada −4°, ampliada), o mesmo
+// do editor de avatar da Conta. Servidor: sem estado.
 export function ProfilePreview({
   name,
   fallbackName,
@@ -43,33 +44,14 @@ export function ProfilePreview({
       aria-label="Prévia do perfil"
       className="flex min-w-0 flex-row items-center gap-[18px] rounded-[34px] bg-card p-5 text-left min-[980px]:sticky min-[980px]:top-0 min-[980px]:flex-col min-[980px]:gap-[22px] min-[980px]:px-6 min-[980px]:pt-[34px] min-[980px]:pb-7 min-[980px]:text-center"
     >
-      <div
-        // A inclinação é geometria, não cor: não cabe em token.
-        style={{ transform: "rotate(-4deg)" }}
-        className="box-border size-[104px] flex-none rounded-[28px] bg-frame p-1.5 shadow-toast min-[980px]:size-[188px] min-[980px]:rounded-[40px]"
-      >
-        {avatarSrc !== null ? (
-          // biome-ignore lint/performance/noImgElement: data URI de SVG desenhado no cliente; next/image não otimiza SVG
-          <img
-            src={avatarSrc}
-            alt="Seu avatar"
-            draggable={false}
-            className="block size-full rounded-[23px] bg-accent min-[980px]:rounded-[34px]"
-          />
-        ) : avatarLoading ? (
-          <Skeleton
-            aria-hidden="true"
-            className="size-full rounded-[23px] min-[980px]:rounded-[34px]"
-          />
-        ) : (
-          <span
-            aria-hidden="true"
-            className="grid size-full place-items-center rounded-[23px] bg-accent font-heading text-[34px] font-black tracking-[-0.03em] min-[980px]:rounded-[34px] min-[980px]:text-[56px]"
-          >
-            {initials}
-          </span>
-        )}
-      </div>
+      <AvatarTile
+        src={avatarSrc}
+        loading={avatarLoading}
+        initials={initials}
+        className="size-[104px] rounded-[28px] p-1.5 min-[980px]:size-[188px] min-[980px]:rounded-[40px]"
+        innerClassName="rounded-[23px] min-[980px]:rounded-[34px]"
+        initialsClassName="text-[34px] min-[980px]:text-[56px]"
+      />
       <div className="flex min-w-0 flex-1 flex-col items-start gap-2.5 min-[980px]:items-center">
         <div className="flex max-w-full min-w-0 flex-col gap-1">
           <p

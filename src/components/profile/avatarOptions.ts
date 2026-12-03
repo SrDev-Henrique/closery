@@ -1,8 +1,10 @@
+import type { AdminFailure } from "@/features/admin/result";
 import {
   AVATAR_BG_PALETTE,
   AVATAR_PARTS,
   type AvatarCombo,
   type AvatarPartKey,
+  faceKey,
   isTaken,
   type StoredAvatar,
 } from "@/lib/avatarParts";
@@ -76,4 +78,21 @@ export function avatarHint(tab: AvatarTab, blockedCount: number): string {
   }
   if (blockedCount === 0) return "Todas as cores estão livres para esse rosto.";
   return `${blockedCount === 1 ? "1 cor bloqueada" : `${blockedCount} cores bloqueadas`}: outras pessoas já usam esse mesmo rosto com elas.`;
+}
+
+/**
+ * A combinação que o servidor recusou por já ser de outra pessoa (`AVATAR_TAKEN`, a pré-checagem, ou
+ * `AVATAR_RACE`, o índice único numa corrida), para a tela pô-la entre as "em uso" desta sessão: a cor passa a
+ * aparecer bloqueada e a aba Fundo ganha o aviso. `null` para qualquer outra falha ou sem avatar enviado.
+ * É do Configurar perfil e do diálogo da Conta: a recusa é a mesma nos dois.
+ */
+export function refusedCombo(
+  failure: AdminFailure,
+  sent: AvatarCombo | null,
+): StoredAvatar | null {
+  if (sent === null) return null;
+  if (failure.code !== "AVATAR_TAKEN" && failure.code !== "AVATAR_RACE") {
+    return null;
+  }
+  return { face: faceKey(sent), bg: sent.bg };
 }

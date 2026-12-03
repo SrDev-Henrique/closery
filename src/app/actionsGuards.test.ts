@@ -334,12 +334,23 @@ describe("src/features/profile/actions.ts (o arquivo real)", () => {
     "utf8",
   );
 
-  it("exporta só saveProfileAction, e ela começa com requireUser({ allowIncompleteProfile: true })", () => {
+  it("exporta só saveProfileAction e saveAvatarAction, e as duas começam com o portão de requireUser", () => {
     expect(source).toContain("export async function saveProfileAction");
-    expect(source.match(/^export\s/gm)).toHaveLength(1);
+    expect(source).toContain("export async function saveAvatarAction");
+    expect(source.match(/^export\s/gm)).toHaveLength(2);
     expect(actionsMissingGuard(source, ["requireUser"])).toEqual([]);
+  });
+
+  it("só a do primeiro acesso aceita o perfil por completar: saveProfileAction abre com requireUser({ allowIncompleteProfile: true }) e saveAvatarAction (a da Conta) com o portão completo", () => {
     expect(source).toMatch(
       /saveProfileAction\([^)]*\)[^{]*\{\s*const actor = await requireUser\(\{ allowIncompleteProfile: true \}\);/,
+    );
+    expect(source).toMatch(
+      /saveAvatarAction\([^)]*\)[^{]*\{\s*const actor = await requireUser\(\);/,
+    );
+    // A opção aparece uma vez só no arquivo (na do primeiro acesso): a da Conta não a repete.
+    expect(stripComments(source).match(/allowIncompleteProfile/g)).toHaveLength(
+      1,
     );
   });
 

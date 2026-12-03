@@ -11,6 +11,7 @@ import {
   AVATAR_TABS,
   avatarHint,
   avatarOptions,
+  refusedCombo,
   tabLabel,
 } from "./avatarOptions";
 
@@ -154,5 +155,27 @@ describe("avatarHint", () => {
     expect(avatarHint("bg", 3)).toBe(
       "3 cores bloqueadas: outras pessoas já usam esse mesmo rosto com elas.",
     );
+  });
+});
+
+describe("refusedCombo", () => {
+  const failure = (code: "AVATAR_TAKEN" | "AVATAR_RACE" | "INTERNAL") =>
+    ({ ok: false, code, message: "x" }) as const;
+
+  it("a pré-checagem (AVATAR_TAKEN) e a corrida (AVATAR_RACE) devolvem a combinação enviada, como o banco a guarda", () => {
+    for (const code of ["AVATAR_TAKEN", "AVATAR_RACE"] as const) {
+      expect(refusedCombo(failure(code), DRAFT), code).toEqual({
+        face: faceKey(DRAFT),
+        bg: "ffd5dc",
+      });
+    }
+  });
+
+  it("qualquer outra falha não bloqueia cor nenhuma", () => {
+    expect(refusedCombo(failure("INTERNAL"), DRAFT)).toBeNull();
+  });
+
+  it("sem avatar enviado (remover) não há combinação a bloquear", () => {
+    expect(refusedCombo(failure("AVATAR_TAKEN"), null)).toBeNull();
   });
 });
