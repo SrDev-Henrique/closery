@@ -120,4 +120,54 @@ describe("DestinationRowActions", () => {
     });
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
   });
+
+  it("nome repetido no Editar mostra o erro, mantém o modal aberto e o texto digitado", async () => {
+    mocks.renameDestinationAction.mockResolvedValue({
+      ok: false,
+      code: "NAME_TAKEN",
+      message: "Já existe um destino com este nome.",
+      fieldErrors: { name: "Já existe um destino com este nome." },
+    });
+    render(<DestinationRowActions destination={DESTINATION} />);
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Editar Oficina" }),
+    );
+    const field = await screen.findByLabelText("Nome do destino");
+    await userEvent.clear(field);
+    await userEvent.type(field, "Doca Sul");
+    await userEvent.click(
+      screen.getByRole("button", { name: "Salvar alterações" }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Já existe um destino com este nome.",
+    );
+    expect(
+      screen.getByRole("dialog", { name: "Editar destino" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Nome do destino")).toHaveValue("Doca Sul");
+    expect(mocks.toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it("fechar o modal sem salvar descarta o digitado: ao reabrir volta o nome salvo", async () => {
+    render(<DestinationRowActions destination={DESTINATION} />);
+    const edit = screen.getByRole("button", { name: "Editar Oficina" });
+
+    await userEvent.click(edit);
+    const field = await screen.findByLabelText("Nome do destino");
+    await userEvent.clear(field);
+    await userEvent.type(field, "Outro nome");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+    expect(mocks.renameDestinationAction).not.toHaveBeenCalled();
+
+    await userEvent.click(edit);
+
+    expect(await screen.findByLabelText("Nome do destino")).toHaveValue(
+      "Oficina",
+    );
+  });
 });

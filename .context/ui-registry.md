@@ -601,9 +601,9 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Status:** ✅ pronto (2026-11-21)
 - **Local:** `src/components/admin/InactiveBadge.tsx` (server-safe)
 - **Propósito:** selo "Inativo" (nada se apaga; só desativa).
-- **Como funciona:** `<Badge variant="neutral">Inativo</Badge>` (fundo `accent`, visível sobre o card); sempre texto, nunca só cor.
+- **Como funciona:** `<Badge variant="outline">Inativo</Badge>` com contorno `--border`, Geist Mono 10,5px em maiúsculas por CSS e `muted-foreground`; sempre texto, nunca só cor.
 - **Usa:** `Badge` (variante `neutral`), token `accent`.
-- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-11-27 — Task 15 (legibilidade): variante `neutral` (era `secondary`, igual ao card na paleta nova: a pílula sumia na linha).
+- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-11-27 — Task 15 (legibilidade): variante `neutral` (era `secondary`, igual ao card na paleta nova: a pílula sumia na linha). 2026-12-02 — Restyle do MVP de Destinos (M1): o selo vira `Badge variant="outline"` com contorno de 1px `--border`, 22px de altura, Geist Mono 10,5px em maiúsculas por CSS (o texto segue "Inativo") e `muted-foreground` (6,02:1 no cartão); sem fundo. Vale para todas as telas que o usam (a `neutral` com `accent` saiu).
 
 ### Pagination
 - **Status:** ✏️ estendido (2026-12-01)
@@ -659,7 +659,7 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Propósito:** "Editar" de uma linha em diálogo.
 - **Como funciona:** gatilho `<Button variant="outline" size="sm">Editar</Button>` com `aria-label` "Editar {nome}"; o diálogo tem título e o nome como descrição; `children(close)` recebe a função que fecha (o formulário a chama ao salvar). Fechar sem salvar descarta o digitado (o conteúdo desmonta). Foco entra no diálogo e volta ao gatilho; `Esc` fecha.
 - **Usa:** `Dialog*`, `Button`.
-- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-12-02 — Solicitação completa refeita (Task 7, SF-E15): sem mudança de código; vale a casca nova do Dialog global (raio 32, 480 centrado, preso embaixo no celular, X com tooltip Fechar, P47); os botões moram nos formulários filhos.
+- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-12-02 — Solicitação completa refeita (Task 7, SF-E15): sem mudança de código; vale a casca nova do Dialog global (raio 32, 480 centrado, preso embaixo no celular, X com tooltip Fechar, P47); os botões moram nos formulários filhos. 2026-12-02 — Restyle do MVP de Destinos (M1): Destinos passa a usar o `CadastroDialog`; o `EditDialog` segue em Setores, Turnos, Itens e Equipe até migrarem.
 
 ### ConfirmDialog
 - **Status:** ✅ pronto (2026-11-21)
@@ -675,7 +675,7 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Propósito:** criar ou renomear setor e destino (um único campo de nome).
 - **Como funciona:** controlado; rótulo "Nome do setor"/"Nome do destino"; valida no cliente com `validateName` (as mesmas mensagens do servidor); `onSubmit(nomeNormalizado)`. **Limpa só no sucesso** (criar: volta a vazio; editar: mantém o nome salvo) e chama `onDone`. Se o servidor recusar mostra `fieldErrors.name` (ou a mensagem geral) em `FieldError` ligado ao campo e **preserva o que foi digitado**; o erro some ao digitar; botão travado enquanto envia.
 - **Usa:** `Field*`, `Input`, `Button`, `useAdminAction`, `validateName`.
-- **Histórico:** 2026-11-21 — criado na Fase 2. Exceção documentada a "nunca em branco" (F2-9): o nome é a identidade do registro. 2026-11-27 — `children` opcional, renderizado entre o campo e o botão (a escolha de cor do setor); destinos não usam.
+- **Histórico:** 2026-11-21 — criado na Fase 2. Exceção documentada a "nunca em branco" (F2-9): o nome é a identidade do registro. 2026-11-27 — `children` opcional, renderizado entre o campo e o botão (a escolha de cor do setor); destinos não usam. 2026-12-02 — Restyle do MVP de Destinos (M1): props opcionais `layout="dialog"` (campo `Input surface` de 52px com anel `danger-foreground` no erro, erro com ícone `CircleAlert`, rótulo 14/600, botão `pill-lg` de largura inteira), `placeholder` e `hint` (ajuda ligada ao campo por `aria-describedby`, depois do erro). Sem elas, o formulário de antes (Setores segue inline).
 
 ### ActiveToggleButton
 - **Status:** ✅ pronto (2026-11-21)
@@ -683,7 +683,7 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Propósito:** "Desativar"/"Reativar" de uma linha de cadastro.
 - **Como funciona:** ativo = botão `outline` "Desativar"; inativo = `default` "Reativar"; `aria-label` "{ação} {nome}"; chama `onToggle(!active)`; toast `{Setor|Turno|Item|Destino} desativado.`/`reativado.` no sucesso, toast de erro com a mensagem do servidor na falha; travado enquanto roda.
 - **Usa:** `Button`, `useAdminAction`.
-- **Histórico:** 2026-11-21 — criado na Fase 2.
+- **Histórico:** 2026-11-21 — criado na Fase 2. 2026-12-02 — Restyle do MVP de Destinos (M1): prop opcional `appearance="row"` (a ação de linha do visual novo: `pill-sm` com `ROW_ACTION_CLASS`, 40px e 44 no celular; "Desativar" em `accent` com tinta `danger-foreground` e hover no fundo `danger`, "Reativar" primário). Sem ela, o botão de antes. O clique continua agindo direto, sem confirmação.
 
 ### useAdminAction
 - **Status:** ✅ pronto (2026-11-21)
@@ -692,6 +692,54 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Como funciona:** `run(action, { success?, showError? })` devolve sempre um `AdminResult` (nunca lança): exceção vira `fail("INTERNAL", INTERNAL_ERROR_MESSAGE)`. `success` dispara `toast.success`; erro vira `toast.error(message)` a menos que `showError: false` (formulários mostram o erro inline).
 - **Usa:** `sonner`, `AdminResult`.
 - **Histórico:** 2026-11-21 — criado na Fase 2.
+
+### CadastroDialog
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/CadastroDialog.tsx` (client)
+- **Propósito:** o modal de criar e editar dos cadastros do admin (restyle do MVP, lote `cadastros`): o `Dialog` global controlado por quem o chama, no lugar do `EditDialog` e do formulário inline da página.
+- **Como funciona:** props `{ open, onOpenChange, title, description?, finalFocus?, children }`. `DialogContent` com `DialogHeader` (título em Satoshi 900 26px e, se vier, a descrição) e o conteúdo; o X do primitivo fica, com tooltip "Fechar". O conteúdo desmonta ao fechar: fechar sem salvar descarta o digitado e cada abertura começa do valor salvo. `finalFocus` (a ref do botão que abriu) devolve o foco ao fechar: sem `DialogTrigger`, o primitivo não conhece o gatilho. O "Editar" da linha o usa direto (estado e ref próprios); o "Novo …" vem pelo `CadastroCreateDialog`. O `EditDialog` segue nas telas ainda não migradas.
+- **Usa:** `Dialog`, `DialogContent`, `DialogHeader`, `DialogTitle`, `DialogDescription`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1).
+
+### CadastroCreateDialog
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/CadastroCreateDialog.tsx` (client)
+- **Propósito:** o gatilho do "Novo …" de um cadastro e o modal de criar, num lugar só.
+- **Como funciona:** props `{ title, trigger?: "hero" | "empty", label?, children: (close) => ReactNode }`. `hero` (padrão) é o botão primário do cabeçalho (`pill-md`, 52px, `Plus` de 18px, `pl-[18px]` e gap 8, rótulo = `title`), para o slot `action` do `PageHero`; `empty` é o do cartão de vazio (`pill-dialog`, 48px, sem ícone, Satoshi 15/700) com `label` ("Criar o primeiro destino"). Cada gatilho leva o próprio `CadastroDialog` (só um abre por vez; o foco volta ao botão); `children(close)` recebe a função que fecha o modal quando o formulário salva. Um Server Component não consegue passar essa função: cada cadastro tem um cliente fino em cima (`DestinationCreateDialog`).
+- **Usa:** `CadastroDialog`, `Button`, `Plus`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1).
+
+### CadastroEmpty
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/CadastroEmpty.tsx` (server-safe)
+- **Propósito:** o vazio das listas de cadastro no visual novo (o `EmptyState` de antes serve ao Dashboard e ao Início e não mudou).
+- **Como funciona:** props `{ title, description, action? }`: `Card variant="panel"` (raio 30) com `h2` em Satoshi 900 22px (`tracking-[-0.02em]`), texto de 15px/1,5 em `muted-foreground` (`text-pretty`) e o `action` (o botão que abre o modal de criar) embaixo, `items-start`, gap 16.
+- **Usa:** `Card` (`panel`).
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1).
+
+### CadastroSkeleton
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/CadastroSkeleton.tsx` (server-safe; exporta `CadastroHeroSkeleton` e `CadastroListSkeleton`)
+- **Propósito:** o esqueleto das telas de cadastro, com a mesma grade da tela real (o `AdminListSkeleton` segue nas telas ainda não migradas).
+- **Como funciona:** `CadastroHeroSkeleton` espelha o `PageHero` com ação: `pt-6` (12 no celular), gap 14, voltar de 36, `h1` de 68 (57 com a área útil abaixo de 900, 42 no celular), botão de 52 à direita e a descrição (duas linhas no celular), com 44 de respiro embaixo (32 no celular). `CadastroListSkeleton({ rows = 4 })` é o `Card panel` (`py-1.5`) com `<ul aria-busy="true" aria-label="Carregando">` de linhas de 76 (tile de 44, nome, duas ações; no celular as ações descem para baixo do nome). As duas são separadas para Turnos e Itens porem as abas de setor entre elas.
+- **Usa:** `Card` (`panel`), `Skeleton`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1).
+
+### rowActionStyle
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/rowActionStyle.ts` (`ROW_ACTION_CLASS`)
+- **Propósito:** o tamanho das ações de linha dos cadastros (Editar, Desativar, Reativar) sem criar `size` novo no `Button`.
+- **Como funciona:** `ROW_ACTION_CLASS = "h-10 px-4 max-md:h-11"`: soma-se ao `size="pill-sm"` (Satoshi 14/700, `border-0`); o `h-10` e o `px-4` trocam a altura e o padding dele (40px e 16), e o `max-md:h-11` devolve o alvo de toque de 44 abaixo de 860. "Editar" é `variant="accent"`; "Desativar" e "Reativar" são o `ActiveToggleButton appearance="row"`.
+- **Usa:** `Button` (`pill-sm`).
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1).
+
+### DestinationCreateDialog
+- **Status:** ✅ pronto (2026-12-02)
+- **Local:** `src/components/admin/destinations/DestinationCreateDialog.tsx` (client)
+- **Propósito:** o "Novo destino" do cabeçalho e o "Criar o primeiro destino" do vazio: o mesmo modal.
+- **Como funciona:** `trigger?: "hero" | "empty"`; `CadastroCreateDialog` com título "Novo destino" e o `DestinationCreateForm` dentro, que fecha o modal ao criar. Cliente próprio porque o `children(close)` é uma função e não atravessa a fronteira a partir do `DestinationsAdmin`.
+- **Usa:** `CadastroCreateDialog`, `DestinationCreateForm`.
+- **Histórico:** 2026-12-02 — criado no restyle do MVP de Destinos (M1).
 
 ### SectorsAdmin
 - **Status:** ✅ pronto (2026-11-21)
@@ -729,25 +777,25 @@ Os 15 abaixo são a base das telas `/admin/setores`, `/turnos`, `/itens`, `/dest
 - **Status:** ✅ pronto (2026-11-21)
 - **Local:** `src/components/admin/destinations/DestinationsAdmin.tsx`
 - **Propósito:** conteúdo de `/admin/destinos` (Server Component async).
-- **Como funciona:** igual a `SectorsAdmin`, sem contagens: `requireAdmin()` → `listDestinations` → cabeçalho + cartão "Novo destino" + lista + `Pagination`; vazio vira `EmptyState`.
-- **Usa:** `AdminPageHeader`, `AdminListRow`, `EmptyState`, `Pagination`, `Card*`.
-- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 6).
+- **Como funciona:** `requireAdmin()` → `listDestinations` → `PageHero` (com o `DestinationCreateDialog` na ação) + `Card panel` com uma linha por destino (`DestinationRowActions`) + `Pagination`; vazio vira `CadastroEmpty` com o botão que abre o mesmo modal.
+- **Usa:** `PageHero`, `DestinationCreateDialog`, `DestinationRowActions`, `InactiveBadge`, `CadastroEmpty`, `Pagination`, `Card` (`panel`).
+- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 6). 2026-12-02 — Restyle do MVP de Destinos (M1): `PageHero` (voltar "Administração", botão "Novo destino" na ação), lista num `Card panel` com tile `MapPin` de 44, nome, selo e nota nos inativos (mesma lista, ativos antes) e as ações; vazio no `CadastroEmpty`; o cartão "Novo destino" inline sai (o formulário abre no `CadastroDialog`). A `Pagination` fica.
 
 ### DestinationCreateForm
 - **Status:** ✅ pronto (2026-11-21)
 - **Local:** `src/components/admin/destinations/DestinationCreateForm.tsx`
 - **Propósito:** criar destino ("Criar destino").
-- **Como funciona:** `"use client"`; `NameForm` (entity "destino") → `createDestinationAction`; toast "Destino criado.".
+- **Como funciona:** `"use client"`; `NameForm` (entity "destino", `layout="dialog"`) → `createDestinationAction`; toast "Destino criado."; `onDone` opcional fecha o modal.
 - **Usa:** `NameForm`.
-- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 6).
+- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 6). 2026-12-02 — Restyle do MVP de Destinos (M1): vira o corpo do modal "Novo destino" (`NameForm layout="dialog"`, exemplo "Ex.: Almoxarifado" e ajuda "Vale para todos os setores."), com `onDone` opcional que fecha o modal; quem o abre é o `DestinationCreateDialog`.
 
 ### DestinationRowActions
 - **Status:** ✅ pronto (2026-11-21)
 - **Local:** `src/components/admin/destinations/DestinationRowActions.tsx`
 - **Propósito:** ações da linha de um destino: "Editar" e "Desativar"/"Reativar".
-- **Como funciona:** `"use client"`; `EditDialog` "Editar destino" com `NameForm` e `ActiveToggleButton` → `setDestinationActiveAction` (idempotente).
-- **Usa:** `EditDialog`, `NameForm`, `ActiveToggleButton`.
-- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 6).
+- **Como funciona:** `"use client"`; botão "Editar" abre o `CadastroDialog` "Editar destino" com `NameForm` (nome salvo; fechar sem salvar descarta) e `ActiveToggleButton` → `setDestinationActiveAction` (idempotente).
+- **Usa:** `CadastroDialog`, `NameForm`, `ActiveToggleButton`, `ROW_ACTION_CLASS`.
+- **Histórico:** 2026-11-21 — criado na Fase 2 (Tarefa 6). 2026-12-02 — Restyle do MVP de Destinos (M1): "Editar" (`accent`, `ROW_ACTION_CLASS`, `aria-label` com o nome) abre o `CadastroDialog` "Editar destino" com o `NameForm` do modal (o `EditDialog` sai daqui); "Desativar"/"Reativar" é o `ActiveToggleButton appearance="row"`, que age direto.
 
 ### ShiftsAdmin
 - **Status:** ✅ pronto (2026-11-21)

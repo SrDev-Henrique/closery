@@ -204,6 +204,8 @@ test("(a) admin cria setor, turno, item e destino e os vê nas listas", async ({
   // Destino (global, não depende de setor).
   await page.goto("/admin/destinos");
   await expect(page.getByRole("heading", { name: "Destinos" })).toBeVisible();
+  // O formulário abre no modal "Novo destino" (botão do cabeçalho).
+  await page.getByRole("button", { name: "Novo destino" }).click();
   await page.getByLabel("Nome do destino").fill(destinationName);
   await page.getByRole("button", { name: "Criar destino" }).click();
   await expect(page.getByText("Destino criado.")).toBeVisible();
