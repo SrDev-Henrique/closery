@@ -25,6 +25,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { Card } from "@/components/ui/card";
 import { sharePercent } from "@/features/dashboard/format";
 import { formatInteger } from "@/lib/numberFormat";
 import { cn } from "@/lib/utils";
@@ -53,7 +54,9 @@ export type SpendingRingProps = {
 type RingSpan = { index: number; from: number; to: number };
 
 const TOTAL_LINK =
-  "rounded-sm font-medium text-sm tabular-nums outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:min-w-11 max-md:justify-end";
+  "rounded-sm font-medium font-mono text-[13px] text-muted-foreground tabular-nums outline-none hover:text-foreground hover:underline focus-visible:ring-2 focus-visible:ring-ring max-md:inline-flex max-md:min-h-11 max-md:items-center max-md:min-w-11 max-md:justify-end";
+
+const TITLE = "font-bold font-heading text-[17px] leading-[normal]";
 
 const SIZE = 240;
 const C = SIZE / 2;
@@ -155,11 +158,13 @@ function springStep(
   return Math.abs(state.a - target) < 0.05 && Math.abs(state.v) < 2;
 }
 
+// O cartão do dashboard é o `panel` (raio 30); o padding do handoff é 22 nos dois tamanhos (o da
+// variante é 26, e 20 abaixo de 860px).
 const CARD =
-  "w-full max-w-sm rounded-3xl border border-border bg-card p-5 text-card-foreground";
+  "[--card-spacing:--spacing(5.5)] max-md:[--card-spacing:--spacing(5.5)]";
 
 const ROW =
-  "flex min-h-9 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-xs outline-none transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none max-md:min-h-11";
+  "flex min-h-11 w-full items-center gap-2.5 rounded-2xl px-3 text-left text-sm outline-none transition-colors duration-150 ease-out focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none";
 
 /** A legenda: um link por fatia (todas, inclusive as zeradas), com o número exato. */
 function RingLegend({
@@ -168,15 +173,20 @@ function RingLegend({
   total,
   selectedIndex,
   onSelect,
+  className,
 }: {
   legendLabel: string;
   slices: readonly RingSlice[];
   total: number;
   selectedIndex: number | null;
   onSelect?: (index: number) => void;
+  className?: string;
 }) {
   return (
-    <ul aria-label={legendLabel} className="mt-4 grid grid-cols-1 gap-1">
+    <ul
+      aria-label={legendLabel}
+      className={cn("flex min-w-0 flex-col gap-0.5", className)}
+    >
       {slices.map((slice, i) => {
         const percent = sharePercent(slice.value, total);
         return (
@@ -196,14 +206,19 @@ function RingLegend({
             >
               <span
                 aria-hidden="true"
-                className={cn("size-2 shrink-0 rounded-full", slice.dotClass)}
+                className={cn(
+                  "size-2.25 shrink-0 rounded-full",
+                  slice.dotClass,
+                )}
               />
               {slice.icon}
               <span className="min-w-0 flex-1 truncate">{slice.label}</span>
-              <span className="font-medium tabular-nums">
+              <span className="font-bold font-heading tabular-nums">
                 {formatInteger(slice.value)}
               </span>
-              <span className="w-10 text-right tabular-nums">{percent}%</span>
+              <span className="w-10 text-right font-mono text-muted-foreground text-xs tabular-nums">
+                {percent}%
+              </span>
             </Link>
           </li>
         );
@@ -218,9 +233,9 @@ export function SpendingRing(props: SpendingRingProps) {
     props;
   if (total <= 0 || slices.every((slice) => slice.value <= 0)) {
     return (
-      <div className={cn(CARD, className)}>
-        <div className="flex items-baseline justify-between gap-4">
-          <p className="text-muted-foreground text-sm">{title}</p>
+      <Card className={cn(CARD, className)} variant="panel">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className={TITLE}>{title}</p>
           <Link
             aria-label="0 passagens: ver a lista"
             className={TOTAL_LINK}
@@ -229,14 +244,14 @@ export function SpendingRing(props: SpendingRingProps) {
             0
           </Link>
         </div>
-        <p className="mt-3 text-muted-foreground text-sm">{emptyText}</p>
+        <p className="text-muted-foreground text-sm">{emptyText}</p>
         <RingLegend
           legendLabel={legendLabel}
           selectedIndex={null}
           slices={slices}
           total={total}
         />
-      </div>
+      </Card>
     );
   }
   return <SpendingRingBody {...props} />;
@@ -503,9 +518,9 @@ function SpendingRingBody({
   const selectedSliceIndex = currentSpan ? currentSpan.index : null;
 
   return (
-    <div className={cn(CARD, className)}>
-      <div className="flex items-baseline justify-between gap-4">
-        <p className="text-muted-foreground text-sm">{title}</p>
+    <Card className={cn(CARD, className)} variant="panel">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className={TITLE}>{title}</p>
         <Link
           aria-label={`${formatInteger(total)} passagens: ver a lista`}
           className={TOTAL_LINK}
@@ -515,90 +530,96 @@ function SpendingRingBody({
         </Link>
       </div>
 
-      <div
-        aria-label={`${title}. Use as setas para girar o anel.`}
-        aria-valuemax={spans.length}
-        aria-valuemin={1}
-        aria-valuenow={selected + 1}
-        aria-valuetext={
-          current
-            ? `${current.label}: ${formatInteger(current.value)} (${share}%)`
-            : ""
-        }
-        className={cn(
-          "relative mx-auto mt-3 aspect-square w-full max-w-[240px] touch-none select-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background",
-          dragging ? "cursor-grabbing" : "cursor-grab",
-        )}
-        onKeyDown={handleKeyDown}
-        onLostPointerCapture={release}
-        onPointerCancel={release}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={release}
-        role="slider"
-        tabIndex={0}
-      >
-        <svg
-          aria-hidden="true"
-          className="absolute inset-0 size-full"
-          viewBox={`0 0 ${SIZE} ${SIZE}`}
+      <div className="flex flex-wrap items-center justify-center gap-4.5">
+        <div
+          aria-label={`${title}. Use as setas para girar o anel.`}
+          aria-valuemax={spans.length}
+          aria-valuemin={1}
+          aria-valuenow={selected + 1}
+          aria-valuetext={
+            current
+              ? `${current.label}: ${formatInteger(current.value)} (${share}%)`
+              : ""
+          }
+          className={cn(
+            "relative size-54 flex-none touch-none select-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background",
+            dragging ? "cursor-grabbing" : "cursor-grab",
+          )}
+          onKeyDown={handleKeyDown}
+          onLostPointerCapture={release}
+          onPointerCancel={release}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={release}
+          role="slider"
+          tabIndex={0}
         >
-          <g
-            ref={ringRef}
-            transform={`rotate(${-(spans[0] ? midOf(spans[0]) : 0)} ${C} ${C})`}
+          <svg
+            aria-hidden="true"
+            className="absolute inset-0 size-full"
+            viewBox={`0 0 ${SIZE} ${SIZE}`}
           >
-            {spans.map((span, i) => {
-              const slice = slices[span.index];
-              return (
-                <path
-                  className={cn(
-                    "transition-[stroke-width,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
-                    slice.strokeClass,
-                    i !== selected && "opacity-40 dark:opacity-50",
-                  )}
-                  d={arc(span.from, span.to)}
-                  fill="none"
-                  key={slice.key}
-                  strokeWidth={i === selected ? STROKE + 8 : STROKE}
-                />
-              );
-            })}
-          </g>
-          {/* O marcador para onde o anel gira as fatias. */}
-          <path
-            className="fill-foreground"
-            d={`M${C - 5} 2 L${C + 5} 2 L${C} 8 Z`}
-          />
-        </svg>
+            <g
+              ref={ringRef}
+              transform={`rotate(${-(spans[0] ? midOf(spans[0]) : 0)} ${C} ${C})`}
+            >
+              {spans.map((span, i) => {
+                const slice = slices[span.index];
+                return (
+                  <path
+                    className={cn(
+                      "transition-[stroke-width,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none",
+                      slice.strokeClass,
+                      i !== selected && "opacity-40 dark:opacity-50",
+                    )}
+                    d={arc(span.from, span.to)}
+                    fill="none"
+                    key={slice.key}
+                    strokeWidth={i === selected ? STROKE + 8 : STROKE}
+                  />
+                );
+              })}
+            </g>
+            {/* O marcador para onde o anel gira as fatias. */}
+            <path
+              className="fill-foreground"
+              d={`M${C - 5} 2 L${C + 5} 2 L${C} 8 Z`}
+            />
+          </svg>
 
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <div
-            className="starting:translate-y-1 starting:opacity-0 transition-[opacity,translate] duration-200 ease-out motion-reduce:transition-none"
-            key={current?.key}
-          >
-            <p className="mt-0.5 font-semibold text-2xl tabular-nums tracking-tight">
-              {current ? formatInteger(current.value) : ""}
-            </p>
-            <p className="flex items-center justify-center gap-1.5 text-muted-foreground text-xs">
-              <span
-                className={cn("size-1.5 rounded-full", current?.dotClass)}
-              />
-              {current?.label}
-            </p>
-            <p className="mt-0.5 text-muted-foreground text-xs tabular-nums">
-              {share}% do total
-            </p>
+          <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+            <div
+              className="starting:translate-y-1 starting:opacity-0 transition-[opacity,translate] duration-200 ease-out motion-reduce:transition-none"
+              key={current?.key}
+            >
+              <p className="font-black font-heading text-4xl leading-none tracking-[-0.03em] tabular-nums">
+                {current ? formatInteger(current.value) : ""}
+              </p>
+              <p className="mx-auto mt-1 flex max-w-28 items-center justify-center gap-1.5 font-semibold text-[12.5px] text-muted-foreground leading-tight">
+                <span
+                  className={cn(
+                    "size-1.5 shrink-0 rounded-full",
+                    current?.dotClass,
+                  )}
+                />
+                {current?.label}
+              </p>
+              <p className="mt-0.5 font-medium font-mono text-[11.5px] text-muted-foreground leading-[normal] tabular-nums">
+                {share}% do total
+              </p>
+            </div>
           </div>
         </div>
-      </div>
 
-      <RingLegend
-        legendLabel={legendLabel}
-        onSelect={selectSlice}
-        selectedIndex={selectedSliceIndex}
-        slices={slices}
-        total={total}
-      />
-    </div>
+        <RingLegend
+          className="flex-1 basis-55"
+          legendLabel={legendLabel}
+          onSelect={selectSlice}
+          selectedIndex={selectedSliceIndex}
+          slices={slices}
+          total={total}
+        />
+      </div>
+    </Card>
   );
 }
