@@ -224,6 +224,111 @@ describe("Select — popup", () => {
   });
 });
 
+describe("Select — campo de formulário (id, disabled, aria-invalid, aria-describedby, teclado)", () => {
+  function renderField(props: Partial<Parameters<typeof Select>[0]> = {}) {
+    return render(
+      <MotionTree>
+        <label htmlFor="campo-unidade">Unidade</label>
+        <p id="dica-unidade">Escolha a unidade do item.</p>
+        <Select
+          id="campo-unidade"
+          label="Unidade"
+          value="all"
+          options={OPTIONS}
+          onValueChange={vi.fn()}
+          popupWidth="anchor"
+          {...props}
+        />
+      </MotionTree>,
+    );
+  }
+
+  it("o rótulo visível aponta para o gatilho pelo id e clicar nele abre a lista", async () => {
+    const user = userEvent.setup();
+    renderField();
+
+    expect(screen.getByLabelText("Unidade")).toBe(screen.getByRole("combobox"));
+    await user.click(screen.getByText("Unidade", { selector: "label" }));
+
+    expect(await screen.findByRole("listbox")).toBeInTheDocument();
+  });
+
+  it("abre, mostra as opções com a marcada e escolhe uma com o valor certo", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    renderField({ onValueChange });
+
+    await user.click(screen.getByRole("combobox"));
+
+    expect(
+      await screen.findByRole("option", { name: "Todas", selected: true }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("option", { name: "Entregues" }));
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("delivered");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  });
+
+  it("desabilitado: não abre, não escolhe e sai do foco", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    renderField({ disabled: true, onValueChange });
+
+    const trigger = screen.getByRole("combobox");
+    expect(trigger).toBeDisabled();
+    await user.click(trigger);
+    await user.tab();
+
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(trigger).not.toHaveFocus();
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("ariaInvalid e ariaDescribedBy ligam o erro e a descrição ao gatilho", () => {
+    renderField({ ariaInvalid: true, ariaDescribedBy: "dica-unidade" });
+
+    const trigger = screen.getByRole("combobox");
+    expect(trigger).toBeInvalid();
+    expect(trigger).toHaveAccessibleDescription("Escolha a unidade do item.");
+  });
+
+  it("sem erro o gatilho não é inválido", () => {
+    renderField();
+
+    expect(screen.getByRole("combobox")).toBeValid();
+  });
+
+  it("teclado: as setas abrem a lista e movem a escolha, Enter confirma", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    renderField({ onValueChange });
+
+    await user.tab();
+    expect(screen.getByRole("combobox")).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(await screen.findByRole("listbox")).toBeInTheDocument();
+    await user.keyboard("{ArrowDown}");
+    await user.keyboard("{Enter}");
+
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("delivered");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  });
+
+  it("teclado: Esc fecha a lista sem escolher e o foco volta ao gatilho", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    renderField({ onValueChange });
+
+    await user.tab();
+    await user.keyboard("{ArrowDown}");
+    await screen.findByRole("listbox");
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(onValueChange).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByRole("combobox")).toHaveFocus());
+  });
+});
+
 describe("Select — Motion", () => {
   let restoreMedia: () => void = () => {};
 

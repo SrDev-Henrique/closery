@@ -10,6 +10,7 @@ import {
   readySnapshot,
   snapshotOf,
 } from "../../../test/onboardingWorld";
+import { pickOption } from "../../../test/pickOption";
 import { StepItems } from "./StepItems";
 import { itemNameTakenMessage, REQUIRED_MESSAGES } from "./stepCopy";
 
@@ -63,17 +64,24 @@ describe("StepItems: formulário", () => {
 
     expect(kindRadio("Controle")).toBeChecked();
     expect(kindRadio("Estoque")).not.toBeChecked();
-    expect(unitSelect()).toHaveValue("unidade");
+    expect(unitSelect()).toHaveTextContent("Unidade");
     expect(nameInput()).toHaveValue("");
   });
 
-  it("a unidade é uma escolha fechada (nunca um campo de texto) e não oferece 'Outro'", () => {
+  it("a unidade é uma escolha fechada (nunca um campo de texto): a lista traz as oito unidades e não oferece 'Outro'", async () => {
     setup();
 
-    expect(unitSelect().tagName).toBe("SELECT");
+    expect(screen.queryByRole("option")).not.toBeInTheDocument();
+    await userEvent.click(unitSelect());
+
+    const list = await screen.findByRole("listbox");
+    expect(within(list).getAllByRole("option")).toHaveLength(8);
     expect(
-      within(unitSelect()).queryByRole("option", { name: /Outro/ }),
+      within(list).queryByRole("option", { name: /Outro/ }),
     ).not.toBeInTheDocument();
+    expect(
+      within(list).getByRole("option", { name: "Unidade", selected: true }),
+    ).toBeInTheDocument();
   });
 
   it("a ajuda do tipo acompanha o tipo marcado", async () => {
@@ -104,7 +112,7 @@ describe("StepItems: formulário", () => {
 
     await userEvent.type(nameInput(), "Redes avariadas");
     await userEvent.click(kindRadio("Estoque"));
-    await userEvent.selectOptions(unitSelect(), "rolo");
+    await pickOption(unitSelect(), "Rolo");
     await userEvent.click(addButton());
 
     await waitFor(() =>
@@ -123,13 +131,13 @@ describe("StepItems: formulário", () => {
 
     await userEvent.type(nameInput(), "Cintas");
     await userEvent.click(kindRadio("Estoque"));
-    await userEvent.selectOptions(unitSelect(), "caixa");
+    await pickOption(unitSelect(), "Caixa");
     await userEvent.click(addButton());
 
     await waitFor(() => expect(nameInput()).toHaveValue(""));
     expect(nameInput()).toHaveFocus();
     expect(kindRadio("Estoque")).toBeChecked();
-    expect(unitSelect()).toHaveValue("caixa");
+    expect(unitSelect()).toHaveTextContent("Caixa");
   });
 
   it("nome repetido no setor: a mensagem nomeia o setor e o texto digitado fica", async () => {

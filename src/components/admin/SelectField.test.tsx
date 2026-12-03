@@ -1,7 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { MotionTree } from "../../../test/motion";
+import { pickOption } from "../../../test/pickOption";
 import { SelectField } from "./SelectField";
 
 const options = [
@@ -198,5 +200,141 @@ describe("SelectField", () => {
       await userEvent.selectOptions(select, "rolo");
       expect(onValueChange).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('SelectField picker="popup" (o Select do app no lugar do <select> nativo)', () => {
+  function renderPopup(props: Partial<Parameters<typeof SelectField>[0]> = {}) {
+    return render(
+      <MotionTree>
+        <SelectField
+          layout="dialog"
+          picker="popup"
+          label="Unidade"
+          value="unidade"
+          options={options}
+          onValueChange={vi.fn()}
+          {...props}
+        />
+      </MotionTree>,
+    );
+  }
+
+  it("o rótulo nomeia o campo, que mostra a opção atual e só lista as opções depois de aberto", async () => {
+    renderPopup({ value: "rolo" });
+
+    const field = screen.getByRole("combobox", { name: "Unidade" });
+    expect(field).toHaveTextContent("Rolo");
+    expect(screen.queryByRole("option")).not.toBeInTheDocument();
+
+    await userEvent.click(field);
+
+    const listed = await screen.findAllByRole("option");
+    expect(listed).toHaveLength(3);
+    expect(screen.getByRole("option", { name: "Rolo", selected: true })).toBe(
+      listed[1],
+    );
+  });
+
+  it("escolher uma opção avisa uma vez com o valor e fecha a lista", async () => {
+    const onValueChange = vi.fn();
+    renderPopup({ onValueChange });
+
+    await pickOption(screen.getByRole("combobox", { name: "Unidade" }), "Rolo");
+
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("rolo");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  });
+
+  it("a opção 'Outro…' é escolhida como qualquer outra", async () => {
+    const onValueChange = vi.fn();
+    renderPopup({ onValueChange });
+
+    await pickOption(
+      screen.getByRole("combobox", { name: "Unidade" }),
+      "Outro…",
+    );
+
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("outro");
+  });
+
+  it("respeita o id recebido para ligar o rótulo, e clicar no rótulo abre a lista", async () => {
+    renderPopup({ id: "unidade-do-item" });
+
+    const field = screen.getByRole("combobox", { name: "Unidade" });
+    expect(field).toHaveAttribute("id", "unidade-do-item");
+    await userEvent.click(screen.getByText("Unidade", { selector: "label" }));
+
+    expect(await screen.findByRole("listbox")).toBeInTheDocument();
+  });
+
+  it("mostra a descrição ligada ao campo", () => {
+    renderPopup({ description: "Só para operador." });
+
+    expect(
+      screen.getByRole("combobox", { name: "Unidade" }),
+    ).toHaveAccessibleDescription("Só para operador.");
+  });
+
+  it("com erro marca o campo inválido e anuncia a mensagem", () => {
+    renderPopup({ error: "Escolha uma unidade." });
+
+    const field = screen.getByRole("combobox", { name: "Unidade" });
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Escolha uma unidade.");
+    expect(field).toBeInvalid();
+    expect(field).toHaveAccessibleDescription("Escolha uma unidade.");
+  });
+
+  it("sem erro não marca inválido", () => {
+    renderPopup();
+
+    expect(screen.getByRole("combobox", { name: "Unidade" })).toBeValid();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("desabilitado não abre nem aceita escolha", async () => {
+    const onValueChange = vi.fn();
+    renderPopup({ disabled: true, onValueChange });
+
+    const field = screen.getByRole("combobox", { name: "Unidade" });
+    expect(field).toBeDisabled();
+    await userEvent.click(field);
+
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(onValueChange).not.toHaveBeenCalled();
+  });
+
+  it("teclado: seta abre a lista, seta move, Enter escolhe; Esc fecha sem escolher", async () => {
+    const onValueChange = vi.fn();
+    renderPopup({ onValueChange });
+
+    await userEvent.tab();
+    expect(screen.getByRole("combobox", { name: "Unidade" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}");
+    await screen.findByRole("listbox");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+    expect(onValueChange).not.toHaveBeenCalled();
+
+    await userEvent.keyboard("{ArrowDown}");
+    await screen.findByRole("listbox");
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+
+    expect(onValueChange).toHaveBeenCalledExactlyOnceWith("rolo");
+  });
+
+  it("sem picker o campo continua o <select> nativo (as opções já estão na tela)", () => {
+    render(
+      <SelectField
+        layout="dialog"
+        label="Unidade"
+        value="unidade"
+        options={options}
+        onValueChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByRole("option")).toHaveLength(3);
   });
 });

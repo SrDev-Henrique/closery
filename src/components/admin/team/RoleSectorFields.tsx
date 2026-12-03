@@ -22,7 +22,8 @@ const ROLE_SEGMENTS: SegmentedOption[] = ROLE_OPTIONS.map((option) => ({
 // modal só para o Operador e, para o Administrador, a nota de que ele vê todos os setores. `sectorId` já vem
 // resolvido por quem chama (o setor marcado existe na lista). `noSectorSlot` é o que aparece no lugar do setor
 // quando o papel é Operador e não há nenhum setor ativo (o convite explica e leva a Setores); sem ele o select
-// aparece vazio e o formulário recusa ao enviar (a edição).
+// aparece vazio e o formulário recusa ao enviar (a edição). `sectorPicker` escolhe o controle do setor: `"native"`
+// (o padrão, o `<select>` do aparelho, que a Equipe usa) ou `"popup"` (o `Select` do app, que a Configuração usa).
 export function RoleSectorFields({
   role,
   onRoleChange,
@@ -32,6 +33,7 @@ export function RoleSectorFields({
   sectorError,
   disabled = false,
   noSectorSlot,
+  sectorPicker = "native",
 }: {
   role: Role;
   onRoleChange: (role: Role) => void;
@@ -41,6 +43,7 @@ export function RoleSectorFields({
   sectorError?: string;
   disabled?: boolean;
   noSectorSlot?: ReactNode;
+  sectorPicker?: "native" | "popup";
 }) {
   return (
     <>
@@ -76,6 +79,7 @@ export function RoleSectorFields({
       ) : (
         <SelectField
           layout="dialog"
+          picker={sectorPicker}
           label="Setor"
           value={sectorId}
           onValueChange={onSectorChange}

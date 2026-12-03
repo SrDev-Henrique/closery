@@ -136,6 +136,12 @@ export function SelectItem({
  * elas e o `Check` reservado. Entrada e saída do popup e o giro do chevron são do Motion (presets de
  * `src/lib/motion.ts`); nenhuma classe de transição de CSS corre atrás deles. O painel e as opções são
  * as partes `SelectPopup` e `SelectItem`, que o campo de turno também usa.
+ *
+ * Para servir de campo de formulário (a Unidade e o Setor da Configuração, pelo `SelectField picker="popup"`) tem
+ * props opcionais, todas sem efeito quando ausentes: `id` (o `htmlFor` do rótulo visível), `disabled` (não abre e
+ * sai do foco), `ariaInvalid` e `ariaDescribedBy` (o erro e a descrição do campo), `popupWidth="anchor"` (o popup
+ * com a largura do gatilho) e `itemClassName` (a classe de cada opção). O desenho do campo (52px, `accent`, raio 16)
+ * vem do `className` de quem monta.
  */
 export function Select({
   value,
@@ -146,6 +152,12 @@ export function Select({
   popupMinWidth,
   className,
   eyebrow,
+  id,
+  disabled = false,
+  ariaInvalid,
+  ariaDescribedBy,
+  popupWidth,
+  itemClassName,
 }: {
   value: string | null;
   onValueChange: (value: string) => void;
@@ -157,6 +169,17 @@ export function Select({
   className?: string;
   // Rótulo mono curto dentro do gatilho (usado pelas pílulas de filtro).
   eyebrow?: string;
+  // O `id` do gatilho: um `<label htmlFor>` visível aponta para ele (clicar no rótulo abre a lista).
+  id?: string;
+  // Sem interação: o gatilho não abre, não recebe foco e fica a .6 de opacidade.
+  disabled?: boolean;
+  // Liga o erro do campo ao gatilho (`aria-invalid` e `aria-describedby`).
+  ariaInvalid?: boolean;
+  ariaDescribedBy?: string;
+  // `"anchor"`: o popup tem a largura do gatilho (campo de formulário). Sem ela vale `popupMinWidth`.
+  popupWidth?: "anchor";
+  // Soma-se às classes de cada opção (o campo de formulário leva a opção a 44px no celular).
+  itemClassName?: string;
 }) {
   const reduce = usePrefersReducedMotion();
   const [open, setOpen] = useState(false);
@@ -169,14 +192,18 @@ export function Select({
       items={options}
       open={open}
       onOpenChange={(next) => setOpen(next)}
+      disabled={disabled}
     >
       <BaseSelect.Trigger
+        id={id}
         aria-label={label}
+        aria-invalid={ariaInvalid ? true : undefined}
+        aria-describedby={ariaDescribedBy}
         className={cn(
           "flex h-11 max-w-[320px] min-w-0 items-center justify-between gap-2 rounded-full bg-card pr-3.5 pl-4",
           "font-heading text-sm font-bold leading-[normal] select-none",
           "transition-colors hover:bg-accent focus-visible:outline-solid focus-visible:ring-3 focus-visible:ring-ring/50",
-          "outline-none",
+          "outline-none data-disabled:cursor-not-allowed data-disabled:opacity-60",
           className,
         )}
       >
@@ -206,12 +233,16 @@ export function Select({
           </m.span>
         </BaseSelect.Icon>
       </BaseSelect.Trigger>
-      <SelectPopup open={open} width={popupMinWidth}>
+      <SelectPopup
+        open={open}
+        width={popupWidth === "anchor" ? "anchor" : popupMinWidth}
+      >
         {options.map((option) => (
           <SelectItem
             key={option.value}
             value={option.value}
             disabled={option.disabled}
+            className={itemClassName}
           >
             <BaseSelect.ItemText>{option.label}</BaseSelect.ItemText>
           </SelectItem>

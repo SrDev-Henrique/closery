@@ -188,6 +188,7 @@ function InviteForm({
             sectors={sectors}
             sectorId={effectiveSectorId}
             onSectorChange={setSectorId}
+            sectorPicker="popup"
             disabled={sending}
             noSectorSlot={
               <p className="text-[14.5px] leading-[1.45] text-muted-foreground">

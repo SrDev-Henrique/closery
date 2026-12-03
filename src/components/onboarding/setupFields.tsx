@@ -111,7 +111,15 @@ function isItemKind(value: string): value is ItemKind {
   return ITEM_KINDS.some((kind) => kind === value);
 }
 
-/** O tipo do item (Controle ou Estoque): um segmentado que nunca fica vazio, com a ajuda do tipo marcado. */
+/**
+ * O tipo do item (Controle ou Estoque): um segmentado que nunca fica vazio, com a ajuda do tipo marcado.
+ *
+ * `min-w-[15rem]` (240px): na grade de quatro colunas do formulário de adicionar o segmentado cai na largura
+ * mínima e cada opção divide ela ao meio. Com 200px sobravam 96px por opção para o ícone de 16px, o espaço de 7px e
+ * o rótulo em negrito (cerca de 61px) mais 12px de respiro: o ícone encostava na ponta arredondada do thumb, e
+ * em 859px, 1240px e 1440px cada opção tinha 6px de folga de cada lado. Com 240px cada opção tem 116px e o
+ * conteúdo fica com cerca de 16px de ar em volta do ícone e do rótulo.
+ */
 export function KindField({
   value,
   onChange,
@@ -138,7 +146,7 @@ export function KindField({
         onValueChange={(id) => {
           if (isItemKind(id)) onChange(id);
         }}
-        className="mt-0.5 h-13 w-full min-w-[12.5rem] bg-accent"
+        className="mt-0.5 h-13 w-full min-w-[15rem] bg-accent"
         itemClassName="max-md:my-0"
       />
       {showHelp && (
@@ -194,6 +202,7 @@ export function UnitField({
     >
       <SelectField
         layout="dialog"
+        picker="popup"
         label="Unidade"
         value={value}
         onValueChange={(next) => {

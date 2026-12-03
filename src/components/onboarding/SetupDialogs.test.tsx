@@ -13,6 +13,7 @@ import {
   shiftOf,
   snapshotOf,
 } from "../../../test/onboardingWorld";
+import { pickOption } from "../../../test/pickOption";
 import {
   EditDialog,
   type EntryTarget,
@@ -402,10 +403,10 @@ describe("EditDialog: item", () => {
     await screen.findByRole("dialog");
     expect(screen.getByLabelText("Nome do item")).toHaveValue(item.name);
     expect(screen.getByRole("radio", { name: "Controle" })).toBeChecked();
-    expect(screen.getByLabelText("Unidade")).toHaveValue("unidade");
+    expect(screen.getByLabelText("Unidade")).toHaveTextContent("Unidade");
 
     await userEvent.click(screen.getByRole("radio", { name: "Estoque" }));
-    await userEvent.selectOptions(screen.getByLabelText("Unidade"), "rolo");
+    await pickOption(screen.getByLabelText("Unidade"), "Rolo");
     await userEvent.click(save());
 
     await waitFor(() =>
@@ -428,7 +429,7 @@ describe("EditDialog: item", () => {
     });
     await screen.findByRole("dialog");
 
-    expect(screen.getByLabelText("Unidade")).toHaveValue("outro");
+    expect(screen.getByLabelText("Unidade")).toHaveTextContent("Outro…");
     expect(screen.getByLabelText("Outra unidade")).toHaveValue("maço");
 
     await userEvent.click(save());

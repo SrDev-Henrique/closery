@@ -20,7 +20,7 @@
 
 **Severidade:** 🔴 Crítico · 🟠 Alto · 🟡 Médio · ⚪ Baixo (o emoji do título é só severidade).
 
-**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P170.**
+**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P171.**
 
 ```markdown
 #### P999 — Título que nomeia o defeito, não a área 🟠
@@ -206,6 +206,7 @@
 | P167 | O portão do administrador custa uma consulta por requisição para ler a configuração inicial, que depois de concluída nunca muda | ⚪ | Aberto, não triado |
 | P168 | Os rótulos da Revisão do Onboarding divergem do handoff: "Confirmar e continuar" no lugar de "Confirmar e salvar" | ⚪ | Aberto, não triado |
 | P169 | De 860 a 1239 px o Onboarding empilha os formulários por container query e o "Ir para …" da Revisão ficou mais discreto: o protótipo não cobre essa faixa | ⚪ | Aberto, não triado |
+| P170 | Os selects do admin (Equipe, Itens e Solicitações) ainda usam o `<select>` nativo, fora do padrão do `Select` do app | 🟡 | Aberto, não triado |
 
 ---
 
@@ -1135,6 +1136,13 @@
 **Arquivos:** `src/components/onboarding/OnboardingScreen.tsx` (`@container/setup` na área útil) · `src/components/onboarding/StepShifts.tsx` e `StepItems.tsx` e `StepInvites.tsx` (`@min-[700px]/setup`, `@min-[780px]/setup`, `@min-[790px]/setup` nas grades dos formulários) · `src/components/onboarding/StepReview.tsx` (o botão "Ir para {etapa}": `bg-foreground/10`, 32px no desktop e 44px no celular)
 **Impacto:** o protótipo não cobre a faixa de 860 a 1239 px. Nela a tela tem a barra lateral de 340px e a área útil fica estreita (de uns 440 a uns 820 px de conteúdo), então os formulários de turno, item e convite escolhem grade ou coluna pela largura **da área útil** (container query), e não pela da tela: a faixa intermediária ganha formulários empilhados que o protótipo nunca desenhou. No mesmo bloco, o botão "Ir para {etapa}" da Revisão (translúcido sobre o fundo de perigo, `bg-foreground/10`) ficou mais discreto que o resto da tela, e não há original contra o qual conferir. Nenhum defeito de uso conhecido: é desenho que ninguém comparou com um original.
 **Correção:** — (olhar do desenhista: ver a faixa de 860 a 1239 px nos dois temas e dizer se o empilhado serve ou se ele quer outra grade; e se o "Ir para …" pede mais peso)
+**Registrado em:** 2026-12-03
+
+#### P170 — Os selects do admin (Equipe, Itens e Solicitações) ainda usam o `<select>` nativo, fora do padrão do `Select` do app 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/admin/SelectField.tsx` (`picker="native"`, o padrão) · `src/components/admin/team/InviteForm.tsx` e `PersonForm.tsx` (o "Setor", pelo `RoleSectorFields`, sem `sectorPicker`) · `src/components/admin/items/ItemForm.tsx` (a "Unidade") · `src/components/solicitacoes/RequestForm.tsx` (o destino e o setor, e o `NativeSelect` solto das quantidades por item)
+**Impacto:** o dono apontou, no Onboarding, que a Unidade e o Setor do convite abriam a lista azul do sistema e destoavam do resto do app. A Configuração passou ao `Select` do app (`SelectField picker="popup"`: gatilho de campo, popover arredondado com o check na opção marcada, a mesma lista dos filtros de Passagens), mas só ela: no painel (Equipe, Itens) e em Solicitações o mesmo campo segue o `<select>` nativo, então a mesma Unidade e o mesmo Setor têm duas caras conforme a tela. Não tira funcionalidade nem acessibilidade (o nativo abre o seletor do aparelho, que no celular é bom); é consistência visual.
+**Correção:** — (opção: trocar o padrão do `SelectField` para `"popup"` e passar `sectorPicker="popup"` no `InviteForm` e no `PersonForm`, e levar o `NativeSelect` do `RequestForm` ao `Select`; a lista de Solicitações tem opções longas e conta de itens, então ver no celular antes. Os testes do admin que usam `selectOptions` passam a usar `test/pickOption.ts`)
 **Registrado em:** 2026-12-03
 
 ## 2. Triado, plano pronto
