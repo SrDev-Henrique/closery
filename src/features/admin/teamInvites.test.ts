@@ -311,6 +311,29 @@ describe("listPendingInvites", () => {
     });
   });
 
+  it("traz a cor do setor do convite (a bolinha do cartão) e nenhuma para o de administrador", async () => {
+    const carga = await insertSector(db, "Carga", { color: "peach" });
+    await insertInvite(db, {
+      role: "operator",
+      sectorId: carga.id,
+      inviteeLabel: "Operador",
+      now: NOW,
+    });
+    await insertInvite(db, { inviteeLabel: "Admin", now: NOW });
+
+    const { rows } = await listPendingInvites(db, { page: 1 }, NOW);
+
+    expect(
+      rows.map((row) => [row.inviteeLabel, row.sectorName, row.sectorColor]),
+    ).toEqual(
+      expect.arrayContaining([
+        ["Operador", "Carga", "peach"],
+        ["Admin", null, null],
+      ]),
+    );
+    expect(rows).toHaveLength(2);
+  });
+
   it("convite cancelado some da lista", async () => {
     const { id } = await insertInvite(db, { now: NOW });
     expect((await listPendingInvites(db, { page: 1 }, NOW)).total).toBe(1);

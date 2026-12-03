@@ -235,6 +235,8 @@ test("(b) convite de operador para o setor novo: ele se cadastra e a Equipe most
 
   await page.goto("/admin/equipe");
   await expect(page.getByRole("heading", { name: "Equipe" })).toBeVisible();
+  // O formulário saiu da página e virou o modal "Convidar pessoa".
+  await page.getByRole("button", { name: "Convidar pessoa" }).click();
   await page.getByLabel("Nome de referência (opcional)").fill("Davi da ULD");
   // Papel já vem em Operador; o setor é escolhido pelo nome, não pelo id.
   await page.getByLabel("Setor", { exact: true }).selectOption({

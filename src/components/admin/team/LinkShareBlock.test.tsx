@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { InviteLinkCard } from "./InviteLinkCard";
+import { LinkShareBlock } from "./LinkShareBlock";
 
 const mocks = vi.hoisted(() => ({
   toastSuccess: vi.fn(),
@@ -14,23 +15,28 @@ vi.mock("sonner", () => ({
   toast: { success: mocks.toastSuccess, error: mocks.toastError },
 }));
 
-const URL_OF_INVITE = "https://closery.example.test/convite/token-de-teste";
-// 17:30 UTC = 14:30 em São Paulo (UTC-3, sem horário de verão em 2026).
-const EXPIRES_AT = new Date("2026-11-28T17:30:00.000Z");
+const LINK = "https://closery.example.test/convite/token-de-teste";
 
 function defineNavigator(name: "clipboard" | "share", value: unknown) {
   Object.defineProperty(navigator, name, { configurable: true, value });
 }
 
-function setup(onReset = vi.fn()) {
+function setup(
+  props: Partial<Parameters<typeof LinkShareBlock>[0]> = {},
+  children?: ReactNode,
+) {
   render(
-    <InviteLinkCard
-      url={URL_OF_INVITE}
-      expiresAt={EXPIRES_AT}
-      onReset={onReset}
-    />,
+    <LinkShareBlock
+      url={LINK}
+      fieldLabel="Link do convite"
+      note="Válido até o fim do mundo."
+      shareTitle="Convite para o Closery"
+      shareText="Você foi convidado para o Closery."
+      {...props}
+    >
+      {children}
+    </LinkShareBlock>,
   );
-  return { onReset };
 }
 
 beforeEach(() => {
@@ -45,35 +51,45 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, "share");
 });
 
-describe("InviteLinkCard", () => {
-  it("mostra o título, o link somente leitura e a validade", () => {
+describe("LinkShareBlock", () => {
+  it("mostra o link somente leitura com o nome dado e a nota", () => {
     setup();
 
-    expect(
-      screen.getByRole("heading", { name: "Convite gerado" }),
-    ).toBeInTheDocument();
     const field = screen.getByLabelText("Link do convite");
-    expect(field).toHaveValue(URL_OF_INVITE);
+    expect(field).toHaveValue(LINK);
     expect(field).toHaveAttribute("readonly");
-    expect(
-      screen.getByText(
-        "Válido até 28/11/2026, 14:30. O link aparece só agora: se perder, cancele o convite e gere outro.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Válido até o fim do mundo.")).toBeInTheDocument();
   });
 
-  it("o título 'Convite gerado' recebe o foco ao montar e não entra na ordem de tab", () => {
+  it("o nome acessível do campo é o que a tela pede", () => {
+    setup({ fieldLabel: "Link para copiar" });
+
+    expect(screen.getByLabelText("Link para copiar")).toHaveValue(LINK);
+  });
+
+  it("o campo seleciona o link inteiro ao receber o foco", () => {
+    setup();
+    const field = screen.getByLabelText<HTMLInputElement>("Link do convite");
+
+    field.focus();
+
+    expect(field.selectionStart).toBe(0);
+    expect(field.selectionEnd).toBe(LINK.length);
+  });
+
+  it("o botão de ícone do campo copia o link e tem nome próprio, sem repetir o 'Copiar link'", async () => {
     setup();
 
-    const title = screen.getByRole("heading", {
-      level: 3,
-      name: "Convite gerado",
-    });
-    expect(title).toHaveFocus();
-    expect(title).toHaveAttribute("tabindex", "-1");
+    fireEvent.click(screen.getByRole("button", { name: "Copiar o link" }));
+
+    await waitFor(() => expect(mocks.writeText).toHaveBeenCalledWith(LINK));
+    expect(mocks.toastSuccess).toHaveBeenCalledWith("Link copiado.");
+    expect(screen.getAllByRole("button", { name: "Copiar link" })).toHaveLength(
+      1,
+    );
   });
 
-  it("Copiar link copia o link e avisa", async () => {
+  it("'Copiar link' copia o link e avisa", async () => {
     setup();
 
     fireEvent.click(screen.getByRole("button", { name: "Copiar link" }));
@@ -81,7 +97,7 @@ describe("InviteLinkCard", () => {
     await waitFor(() =>
       expect(mocks.toastSuccess).toHaveBeenCalledWith("Link copiado."),
     );
-    expect(mocks.writeText).toHaveBeenCalledWith(URL_OF_INVITE);
+    expect(mocks.writeText).toHaveBeenCalledWith(LINK);
     expect(mocks.toastError).not.toHaveBeenCalled();
   });
 
@@ -116,6 +132,7 @@ describe("InviteLinkCard", () => {
 
   it("sem navigator.share não mostra Compartilhar", () => {
     setup();
+
     expect(
       screen.queryByRole("button", { name: "Compartilhar" }),
     ).not.toBeInTheDocument();
@@ -133,7 +150,7 @@ describe("InviteLinkCard", () => {
       expect(mocks.share).toHaveBeenCalledWith({
         title: "Convite para o Closery",
         text: "Você foi convidado para o Closery.",
-        url: URL_OF_INVITE,
+        url: LINK,
       }),
     );
     expect(mocks.toastError).not.toHaveBeenCalled();
@@ -167,19 +184,34 @@ describe("InviteLinkCard", () => {
       await screen.findByRole("button", { name: "Compartilhar" }),
     );
 
-    await waitFor(() =>
-      expect(mocks.writeText).toHaveBeenCalledWith(URL_OF_INVITE),
-    );
+    await waitFor(() => expect(mocks.writeText).toHaveBeenCalledWith(LINK));
     expect(mocks.toastSuccess).toHaveBeenCalledWith("Link copiado.");
   });
 
-  it("Gerar outro convite chama onReset", () => {
-    const { onReset } = setup();
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Gerar outro convite" }),
+  it("o foco vai ao 'Copiar link' só quando pedido", () => {
+    const { unmount } = render(
+      <LinkShareBlock
+        url={LINK}
+        fieldLabel="Link do convite"
+        note="Nota."
+        shareTitle="t"
+        shareText="x"
+      />,
     );
+    expect(
+      screen.getByRole("button", { name: "Copiar link" }),
+    ).not.toHaveFocus();
+    unmount();
 
-    expect(onReset).toHaveBeenCalledTimes(1);
+    setup({ autoFocusCopy: true });
+    expect(screen.getByRole("button", { name: "Copiar link" })).toHaveFocus();
+  });
+
+  it("mostra o que vier em children depois dos botões", () => {
+    setup({}, <button type="button">Gerar outro convite</button>);
+
+    expect(
+      screen.getByRole("button", { name: "Gerar outro convite" }),
+    ).toBeInTheDocument();
   });
 });

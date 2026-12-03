@@ -8,9 +8,11 @@ import { CadastroDialog } from "./CadastroDialog";
 function Controlled({
   onOpenChange,
   description,
+  locked,
 }: {
   onOpenChange?: (open: boolean) => void;
   description?: string;
+  locked?: boolean;
 }) {
   const [open, setOpen] = useState(true);
   return (
@@ -26,6 +28,7 @@ function Controlled({
         }}
         title="Editar destino"
         description={description}
+        locked={locked}
       >
         <label htmlFor="campo">Nome do destino</label>
         <input id="campo" defaultValue="Doca Norte" />
@@ -112,5 +115,61 @@ describe("CadastroDialog", () => {
     expect(await screen.findByLabelText("Nome do destino")).toHaveValue(
       "Doca Norte",
     );
+  });
+
+  it("sem `locked`, clicar fora fecha", async () => {
+    render(<Controlled />);
+    await screen.findByRole("dialog", { name: "Editar destino" });
+
+    const overlay = document.querySelector('[data-slot="dialog-overlay"]');
+    expect(overlay).not.toBeNull();
+    await userEvent.click(overlay as Element);
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+  });
+
+  describe("com `locked` (o que aparece uma vez só)", () => {
+    it("Esc não fecha nem avisa o pai", async () => {
+      const onOpenChange = vi.fn();
+      render(<Controlled locked onOpenChange={onOpenChange} />);
+      await screen.findByRole("dialog", { name: "Editar destino" });
+
+      await userEvent.keyboard("{Escape}");
+
+      expect(onOpenChange).not.toHaveBeenCalled();
+      expect(
+        screen.getByRole("dialog", { name: "Editar destino" }),
+      ).toBeInTheDocument();
+    });
+
+    it("clicar fora não fecha nem avisa o pai", async () => {
+      const onOpenChange = vi.fn();
+      render(<Controlled locked onOpenChange={onOpenChange} />);
+      await screen.findByRole("dialog", { name: "Editar destino" });
+
+      const overlay = document.querySelector('[data-slot="dialog-overlay"]');
+      expect(overlay).not.toBeNull();
+      await userEvent.click(overlay as Element);
+
+      expect(onOpenChange).not.toHaveBeenCalled();
+      expect(
+        screen.getByRole("dialog", { name: "Editar destino" }),
+      ).toBeInTheDocument();
+    });
+
+    it("o X continua fechando", async () => {
+      const onOpenChange = vi.fn();
+      render(<Controlled locked onOpenChange={onOpenChange} />);
+      await screen.findByRole("dialog", { name: "Editar destino" });
+
+      await userEvent.click(screen.getByRole("button", { name: "Fechar" }));
+
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+      );
+    });
   });
 });

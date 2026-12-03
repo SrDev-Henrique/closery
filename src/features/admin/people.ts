@@ -5,6 +5,7 @@ import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import { session, user, verification } from "@/db/schema/auth";
 import { sector } from "@/db/schema/sectors";
 import type { Db } from "@/db/types";
+import type { SectorColor } from "@/features/sectors/colors";
 import type { Role } from "@/lib/roles";
 import {
   LAST_ADMIN_MESSAGE,
@@ -25,6 +26,7 @@ export type PersonRow = {
   role: Role;
   sectorId: string | null;
   sectorName: string | null;
+  sectorColor: SectorColor | null;
   sectorActive: boolean | null;
   active: boolean;
 };
@@ -45,6 +47,7 @@ export async function listPeople(
       role: user.role,
       sectorId: user.sectorId,
       sectorName: sector.name,
+      sectorColor: sector.color,
       sectorActive: sector.active,
       deactivatedAt: user.deactivatedAt,
     })

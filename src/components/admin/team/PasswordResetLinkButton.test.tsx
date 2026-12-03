@@ -85,7 +85,7 @@ describe("PasswordResetLinkButton", () => {
     expect(field).toHaveAttribute("readonly");
     expect(
       screen.getByText(
-        "Válido até 26/11/2026, 09:00, uma vez só. Quem abrir o link troca a senha e todos os acessos abertos dessa pessoa são encerrados. O link aparece só agora: se perder, gere outro (o anterior deixa de valer).",
+        "Válido até 26/11/2026 às 09:00, uma vez só. Quem abrir o link troca a senha e todos os acessos abertos dessa pessoa são encerrados. O link aparece só agora: se perder, gere outro (o anterior deixa de valer).",
       ),
     ).toBeInTheDocument();
   });
@@ -177,19 +177,7 @@ describe("PasswordResetLinkButton", () => {
     });
   });
 
-  it("'Copiar link' e 'Compartilhar' usam a pílula de 48 do diálogo, com as variantes de hoje", async () => {
-    defineNavigator("share", mocks.share);
-    const { user } = renderButton();
-    await user.click(screen.getByRole("button", GENERATE));
-
-    const copy = await screen.findByRole("button", { name: "Copiar link" });
-    const share = await screen.findByRole("button", { name: "Compartilhar" });
-
-    expect(copy).toHaveClass("h-12", "px-5", "bg-primary");
-    expect(share).toHaveClass("h-12", "px-5", "border", "border-input");
-  });
-
-  it("link comprido (600 caracteres sem espaço) fica inteiro no campo e o corpo do diálogo pode encolher", async () => {
+  it("link comprido (600 caracteres sem espaço) fica inteiro no campo", async () => {
     const longUrl = `https://closery.example.test/redefinir-senha#token=${"a".repeat(600)}`;
     mocks.createPasswordResetLinkAction.mockResolvedValue({
       ok: true,
@@ -202,8 +190,22 @@ describe("PasswordResetLinkButton", () => {
     const field = await screen.findByLabelText("Link para copiar");
 
     expect(field).toHaveValue(longUrl);
-    // Sem o `min-w-0` o filho da grade do painel cresce até o tamanho do texto e o diálogo rola na horizontal.
-    expect(field.parentElement).toHaveClass("min-w-0");
+  });
+
+  it("Esc e clicar fora não fecham o diálogo: o link aparece uma vez só", async () => {
+    const { user } = renderButton();
+    await user.click(screen.getByRole("button", GENERATE));
+    await screen.findByRole("dialog", { name: "Link de nova senha" });
+
+    await user.keyboard("{Escape}");
+    const overlay = document.querySelector('[data-slot="dialog-overlay"]');
+    expect(overlay).not.toBeNull();
+    await user.click(overlay as Element);
+
+    expect(
+      screen.getByRole("dialog", { name: "Link de nova senha" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Link para copiar")).toHaveValue(URL_OK);
   });
 
   it("fechar o diálogo descarta o link: gerar de novo chama a action outra vez", async () => {

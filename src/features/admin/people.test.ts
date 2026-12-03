@@ -128,6 +128,33 @@ describe("listPeople", () => {
     });
   });
 
+  it("traz a cor do setor (a bolinha da linha) e nenhuma para o administrador", async () => {
+    const carga = await insertSector(db, "Carga", { color: "peach" });
+    const rampa = await insertSector(db, "Rampa", {
+      active: false,
+      color: "green",
+    });
+    await insertUser(db, {
+      role: "operator",
+      sectorId: carga.id,
+      name: "A Operadora",
+    });
+    await insertUser(db, {
+      role: "operator",
+      sectorId: rampa.id,
+      name: "B Operador",
+    });
+    await insertUser(db, { role: "admin", sectorId: null, name: "C Admin" });
+
+    const { rows } = await listPeople(db, { page: 1 });
+
+    expect(rows.map((row) => row.sectorColor)).toEqual([
+      "peach",
+      "green",
+      null,
+    ]);
+  });
+
   it("banco vazio: página 1 de 1 sem linhas", async () => {
     const page = await listPeople(db, { page: 1 });
     expect(page).toMatchObject({ rows: [], total: 0, page: 1, pageCount: 1 });

@@ -1,4 +1,5 @@
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Page } from "@/features/admin/pagination";
@@ -43,6 +44,7 @@ function person(overrides: Partial<PersonRow> = {}): PersonRow {
     role: "operator",
     sectorId: SECTOR_ID,
     sectorName: "Almoxarifado",
+    sectorColor: "lilac",
     sectorActive: true,
     active: true,
     ...overrides,
@@ -57,6 +59,7 @@ function pendingInvite(
     inviteeLabel: "Maria do Turno",
     role: "operator",
     sectorName: "Almoxarifado",
+    sectorColor: "lilac",
     inviterName: "Carla Admin",
     expiresAt: EXPIRES_AT,
     createdAt: new Date("2026-11-21T17:30:00.000Z"),
@@ -106,20 +109,24 @@ beforeEach(() => {
 });
 
 describe("TeamAdmin", () => {
-  it("mostra título, texto, link de volta e as três seções", async () => {
+  it("mostra título, texto, link de volta, o botão que abre o convite e as duas seções", async () => {
     await renderTeam();
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Equipe" }),
     ).toBeInTheDocument();
     expect(screen.getByText("Pessoas, papéis e convites.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Administração" })).toHaveAttribute(
+      "href",
+      "/admin",
+    );
+    // O formulário de convite não está mais na página: só o botão que abre o modal.
     expect(
-      screen.getByRole("link", { name: "Voltar para Administração" }),
-    ).toHaveAttribute("href", "/admin");
-    expect(screen.getByText("Convidar pessoa")).toBeInTheDocument();
+      screen.getAllByRole("button", { name: "Convidar pessoa" }).length,
+    ).toBeGreaterThan(0);
     expect(
-      screen.getByRole("button", { name: "Gerar convite" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("button", { name: "Gerar convite" }),
+    ).not.toBeInTheDocument();
     expect(
       screen.getByRole("heading", { level: 2, name: "Convites pendentes" }),
     ).toBeInTheDocument();
@@ -128,9 +135,20 @@ describe("TeamAdmin", () => {
     ).toBeInTheDocument();
   });
 
-  it("o formulário de convite oferece os setores ativos", async () => {
+  it("Convidar pessoa abre o modal com o formulário, que oferece os setores ativos", async () => {
     await renderTeam();
-    expect(screen.getByLabelText("Setor")).toHaveValue(SECTOR_ID);
+    const user = userEvent.setup();
+
+    const [trigger] = screen.getAllByRole("button", {
+      name: "Convidar pessoa",
+    });
+    if (!trigger) throw new Error("sem botão Convidar pessoa");
+    await user.click(trigger);
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Convidar pessoa",
+    });
+    expect(within(dialog).getByLabelText("Setor")).toHaveValue(SECTOR_ID);
   });
 
   describe("convites pendentes", () => {
@@ -143,7 +161,7 @@ describe("TeamAdmin", () => {
         within(row).getByText("Operador · Almoxarifado"),
       ).toBeInTheDocument();
       expect(
-        within(row).getByText("Válido até 28/11/2026, 14:30"),
+        within(row).getByText("Válido até 28/11/2026 às 14:30"),
       ).toBeInTheDocument();
       expect(
         within(row).getByText("Convidado por Carla Admin"),
@@ -184,7 +202,7 @@ describe("TeamAdmin", () => {
       ).toBeInTheDocument();
     });
 
-    it("sem convites: estado vazio", async () => {
+    it("sem convites: estado vazio, com o que fazer e sem botão", async () => {
       mocks.listPendingInvites.mockResolvedValue(page([]));
 
       await renderTeam();
@@ -192,7 +210,30 @@ describe("TeamAdmin", () => {
       expect(
         invitesSection().getByText("Nenhum convite pendente."),
       ).toBeInTheDocument();
+      expect(
+        invitesSection().getByText(
+          "Quem você convidar aparece aqui até aceitar o convite.",
+        ),
+      ).toBeInTheDocument();
       expect(invitesSection().queryByRole("list")).not.toBeInTheDocument();
+      expect(invitesSection().queryByRole("button")).not.toBeInTheDocument();
+    });
+
+    it("cada convite é um item de lista e o contador mostra o total, não o da página", async () => {
+      mocks.listPendingInvites.mockResolvedValue(
+        page(
+          [
+            pendingInvite(),
+            pendingInvite({ id: "44444444-4444-4444-8444-444444444444" }),
+          ],
+          { total: 60, pageCount: 2 },
+        ),
+      );
+
+      await renderTeam();
+
+      expect(invitesSection().getAllByRole("listitem")).toHaveLength(2);
+      expect(invitesSection().getByText("60")).toBeInTheDocument();
     });
 
     it("lê a página de ?convites= (com a hora atual) e cai na 1 se for inválida", async () => {
@@ -271,6 +312,7 @@ describe("TeamAdmin", () => {
             role: "admin",
             sectorId: null,
             sectorName: null,
+            sectorColor: null,
             sectorActive: null,
           }),
         ]),
@@ -281,6 +323,7 @@ describe("TeamAdmin", () => {
       const row = peopleSection().getByRole("listitem");
       expect(within(row).getByText("Você")).toBeInTheDocument();
       expect(within(row).getByText("Administrador")).toBeInTheDocument();
+      expect(within(row).getByText("Todos os setores")).toBeInTheDocument();
       expect(
         within(row).getByText(
           "Peça a outro administrador para mudar a sua conta.",
@@ -304,7 +347,7 @@ describe("TeamAdmin", () => {
       ).toBeInTheDocument();
     });
 
-    it("pessoa inativa mostra o selo e Reativar", async () => {
+    it("pessoa inativa mostra o selo, Editar e Reativar, sem Nova senha nem Desativar", async () => {
       mocks.listPeople.mockResolvedValue(page([person({ active: false })]));
 
       await renderTeam();
@@ -312,8 +355,31 @@ describe("TeamAdmin", () => {
       const row = peopleSection().getByRole("listitem");
       expect(within(row).getByText("Inativo")).toBeInTheDocument();
       expect(
-        within(row).getByRole("button", { name: "Reativar Bruno Fictício" }),
-      ).toBeInTheDocument();
+        within(row)
+          .getAllByRole("button")
+          .map((button) => button.getAttribute("aria-label")),
+      ).toEqual(["Editar Bruno Fictício", "Reativar Bruno Fictício"]);
+    });
+
+    it("cada pessoa é um item de lista e o contador mostra o total, não o da página", async () => {
+      mocks.listPeople.mockResolvedValue(
+        page(
+          [
+            person(),
+            person({
+              id: "pessoa-2",
+              name: "Carla Fictícia",
+              email: "c@e.test",
+            }),
+          ],
+          { total: 120, pageCount: 3 },
+        ),
+      );
+
+      await renderTeam();
+
+      expect(peopleSection().getAllByRole("listitem")).toHaveLength(2);
+      expect(peopleSection().getByText("120")).toBeInTheDocument();
     });
 
     it("setor inativo da pessoa aparece com (inativo)", async () => {
@@ -326,17 +392,6 @@ describe("TeamAdmin", () => {
       expect(
         peopleSection().getByText("Almoxarifado (inativo)"),
       ).toBeInTheDocument();
-    });
-
-    it("sem pessoas: estado vazio", async () => {
-      mocks.listPeople.mockResolvedValue(page([]));
-
-      await renderTeam();
-
-      expect(
-        peopleSection().getByText("Nenhuma pessoa ainda."),
-      ).toBeInTheDocument();
-      expect(peopleSection().queryByRole("list")).not.toBeInTheDocument();
     });
 
     it("lê a página de ?pagina=, cai na 1 se for inválida e usa o primeiro valor repetido", async () => {

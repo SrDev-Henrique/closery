@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { type LucideIcon, Plus } from "lucide-react";
 import { type ReactNode, useRef, useState } from "react";
 
 import { CadastroDialog } from "@/components/admin/CadastroDialog";
@@ -15,6 +15,9 @@ import { Button } from "@/components/ui/button";
 // recebe `close` e a função fecha o modal quando ele salva. Vem de quem chama (um componente cliente por
 // cadastro): uma função não atravessa a fronteira entre Server e Client Component. `description` é a linha
 // sob o título do modal (o setor em que o turno ou o item será criado).
+// Opcionais para o modal que muda de fase (o convite da Equipe: o formulário e depois o link): `icon` troca o
+// `Plus` do botão do cabeçalho, `locked` impede fechar por clique fora e Esc (o `CadastroDialog`) e
+// `onOpenChange` avisa cada abertura e fechamento, para quem guarda o que o modal mostra voltar ao começo.
 export type CadastroTrigger = "hero" | "hero-mobile" | "empty";
 
 const TRIGGER_CLASS: Record<CadastroTrigger, string | undefined> = {
@@ -28,6 +31,9 @@ export function CadastroCreateDialog({
   description,
   trigger = "hero",
   label,
+  icon: Icon = Plus,
+  locked = false,
+  onOpenChange,
   children,
 }: {
   /** Título do modal e, no `hero`, o rótulo do botão ("Novo destino"). */
@@ -36,11 +42,22 @@ export function CadastroCreateDialog({
   trigger?: CadastroTrigger;
   /** Rótulo do botão quando não é o título ("Criar o primeiro destino"). */
   label?: string;
+  /** O ícone do botão do cabeçalho (`hero` e `hero-mobile`); o padrão é o `Plus`. */
+  icon?: LucideIcon;
+  /** Com `true`, clicar fora e Esc não fecham o modal; o X e `close` continuam fechando. */
+  locked?: boolean;
+  /** Chamado com `true` ao abrir e `false` ao fechar, por qualquer caminho. */
+  onOpenChange?: (open: boolean) => void;
   children: (close: () => void) => ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const hero = trigger !== "empty";
+
+  function setOpen(next: boolean) {
+    setOpenState(next);
+    onOpenChange?.(next);
+  }
 
   return (
     <>
@@ -53,7 +70,7 @@ export function CadastroCreateDialog({
         className={TRIGGER_CLASS[trigger]}
         onClick={() => setOpen(true)}
       >
-        {hero ? <Plus aria-hidden="true" strokeWidth={2.4} /> : null}
+        {hero ? <Icon aria-hidden="true" strokeWidth={2.4} /> : null}
         {label ?? title}
       </Button>
       <CadastroDialog
@@ -62,6 +79,7 @@ export function CadastroCreateDialog({
         title={title}
         description={description}
         finalFocus={triggerRef}
+        locked={locked}
       >
         {children(() => setOpen(false))}
       </CadastroDialog>

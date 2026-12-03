@@ -1,23 +1,18 @@
-import { AdminListRow } from "@/components/admin/AdminListRow";
-import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { EmptyState } from "@/components/admin/EmptyState";
+import { CadastroEmpty } from "@/components/admin/CadastroEmpty";
 import { Pagination } from "@/components/admin/Pagination";
-import { Badge } from "@/components/ui/badge";
+import { PageHero } from "@/components/app-shell/PageHero";
+import { Card } from "@/components/ui/card";
 import { db } from "@/db";
 import { parsePage } from "@/features/admin/pagination";
-import { listPeople, type PersonRow } from "@/features/admin/people";
+import { listPeople } from "@/features/admin/people";
 import { listActiveSectors } from "@/features/admin/sectors";
-import {
-  listPendingInvites,
-  type PendingInviteRow,
-} from "@/features/admin/teamInvites";
+import { listPendingInvites } from "@/features/admin/teamInvites";
 import { requireAdmin } from "@/lib/auth/session";
-import { formatDateTimeBR } from "@/lib/dateTime";
-import { InviteForm } from "./InviteForm";
-import { PasswordResetLinkButton } from "./PasswordResetLinkButton";
-import { PendingInviteActions } from "./PendingInviteActions";
-import { PersonRowActions } from "./PersonRowActions";
-import { ROLE_LABELS } from "./roleOptions";
+import { cn } from "@/lib/utils";
+import { InviteCard } from "./InviteCard";
+import { InviteDialog } from "./InviteDialog";
+import { PersonListRow } from "./PersonListRow";
+import { INVITE_GRID_CLASS, PEOPLE_COLUMNS_CLASS } from "./teamGrid";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -25,17 +20,33 @@ function single(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function sectorText(person: PersonRow): string | null {
-  if (!person.sectorName) return null;
-  return person.sectorActive === false
-    ? `${person.sectorName} (inativo)`
-    : person.sectorName;
-}
+// Os rótulos das colunas da tabela de pessoas, só com a área útil de 1000px ou mais (abaixo disso a linha empilha
+// e o cabeçalho some). Enfeite: `aria-hidden`, cada linha já se descreve sozinha.
+const COLUMN_LABELS = ["Pessoa", "Papel e setor", "Ações"] as const;
 
-function inviteRoleText(invite: PendingInviteRow): string {
-  return invite.role === "admin" || !invite.sectorName
-    ? ROLE_LABELS.admin
-    : `${ROLE_LABELS.operator} · ${invite.sectorName}`;
+// O título de uma seção ("Convites pendentes", "Pessoas") com o contador do total (não o da página).
+function SectionHeading({
+  id,
+  title,
+  count,
+}: {
+  id: string;
+  title: string;
+  count: number;
+}) {
+  return (
+    <div className="flex items-center gap-3">
+      <h2
+        id={id}
+        className="font-heading text-[32px] leading-[normal] font-black tracking-[-0.03em] max-md:text-[26px]"
+      >
+        {title}
+      </h2>
+      <span className="grid h-7 min-w-7 place-items-center rounded-full bg-card px-2 font-mono text-[12.5px] leading-[normal] font-medium tabular-nums">
+        {count}
+      </span>
+    </div>
+  );
 }
 
 export async function TeamAdmin({
@@ -58,123 +69,93 @@ export async function TeamAdmin({
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <AdminPageHeader
+    <div className="flex flex-col">
+      <PageHero
         title="Equipe"
-        description="Pessoas, papéis e convites."
+        subtitle="Pessoas, papéis e convites."
         backHref="/admin"
-      />
-
-      <InviteForm sectors={sectors} />
-
-      <section
-        className="flex flex-col gap-3"
-        aria-labelledby="pending-invites-title"
+        backLabel="Administração"
+        action={<InviteDialog sectors={sectors} />}
+        className="pb-11 max-md:pb-8"
       >
-        <h2 id="pending-invites-title" className="text-base font-medium">
-          Convites pendentes
-        </h2>
-        {invites.rows.length === 0 ? (
-          <EmptyState title="Nenhum convite pendente." />
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {invites.rows.map((invite) => (
-              <AdminListRow
-                key={invite.id}
-                title={invite.inviteeLabel ?? "Sem nome de referência"}
-                badges={
-                  <Badge variant="outline">{inviteRoleText(invite)}</Badge>
-                }
-                subtitle={
-                  <div className="flex flex-col">
-                    <span>Válido até {formatDateTimeBR(invite.expiresAt)}</span>
-                    <span>
-                      {invite.inviterName
-                        ? `Convidado por ${invite.inviterName}`
-                        : "Convidado pelo sistema"}
-                    </span>
-                  </div>
-                }
-                actions={
-                  <PendingInviteActions
-                    id={invite.id}
-                    label={invite.inviteeLabel ?? "sem nome"}
-                  />
-                }
-              />
-            ))}
-          </ul>
-        )}
-        <Pagination
-          page={invites.page}
-          pageCount={invites.pageCount}
-          pathname="/admin/equipe"
-          params={pageParams}
-          param="convites"
-          label="Paginação dos convites pendentes"
-        />
-      </section>
+        <InviteDialog sectors={sectors} trigger="hero-mobile" />
+      </PageHero>
 
-      <section className="flex flex-col gap-3" aria-labelledby="people-title">
-        <h2 id="people-title" className="text-base font-medium">
-          Pessoas
-        </h2>
-        {people.rows.length === 0 ? (
-          <EmptyState title="Nenhuma pessoa ainda." />
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {people.rows.map((person) => {
-              const isSelf = person.id === actor.userId;
-              const sector = sectorText(person);
-              return (
-                <AdminListRow
+      <div className="flex flex-col gap-12 max-md:gap-10">
+        <section
+          className="flex flex-col gap-5"
+          aria-labelledby="pending-invites-title"
+        >
+          <SectionHeading
+            id="pending-invites-title"
+            title="Convites pendentes"
+            count={invites.total}
+          />
+          {invites.rows.length === 0 ? (
+            <CadastroEmpty
+              title="Nenhum convite pendente."
+              description="Quem você convidar aparece aqui até aceitar o convite."
+            />
+          ) : (
+            <ul className={INVITE_GRID_CLASS}>
+              {invites.rows.map((invite) => (
+                <InviteCard key={invite.id} invite={invite} />
+              ))}
+            </ul>
+          )}
+          <Pagination
+            page={invites.page}
+            pageCount={invites.pageCount}
+            pathname="/admin/equipe"
+            params={pageParams}
+            param="convites"
+            label="Paginação dos convites pendentes"
+          />
+        </section>
+
+        <section className="flex flex-col gap-5" aria-labelledby="people-title">
+          <SectionHeading
+            id="people-title"
+            title="Pessoas"
+            count={people.total}
+          />
+          <Card variant="panel" className="gap-0 py-2 max-md:py-1">
+            <div
+              aria-hidden="true"
+              className={cn(
+                "hidden border-b border-border pt-3 pb-2.5 font-mono text-[11px] leading-[normal] font-medium tracking-[0.08em] text-muted-foreground uppercase @min-[1000px]/main:grid",
+                PEOPLE_COLUMNS_CLASS,
+              )}
+            >
+              {COLUMN_LABELS.map((label) => (
+                <span
+                  key={label}
+                  className={label === "Ações" ? "text-right" : undefined}
+                >
+                  {label}
+                </span>
+              ))}
+            </div>
+            <ul className="flex flex-col">
+              {people.rows.map((person) => (
+                <PersonListRow
                   key={person.id}
-                  title={person.name}
-                  inactive={!person.active}
-                  subtitle={
-                    <div className="flex flex-col">
-                      <span>{person.email}</span>
-                      {sector && <span>{sector}</span>}
-                    </div>
-                  }
-                  badges={
-                    <>
-                      <Badge variant="outline">
-                        {ROLE_LABELS[person.role]}
-                      </Badge>
-                      {isSelf && <Badge>Você</Badge>}
-                    </>
-                  }
-                  notes={
-                    isSelf ? (
-                      <p className="text-sm text-muted-foreground">
-                        Peça a outro administrador para mudar a sua conta.
-                      </p>
-                    ) : undefined
-                  }
-                  actions={
-                    isSelf ? (
-                      <PasswordResetLinkButton
-                        personId={person.id}
-                        personName={person.name}
-                      />
-                    ) : (
-                      <PersonRowActions person={person} sectors={sectors} />
-                    )
-                  }
+                  person={person}
+                  isSelf={person.id === actor.userId}
+                  sectors={sectors}
                 />
-              );
-            })}
-          </ul>
-        )}
-        <Pagination
-          page={people.page}
-          pageCount={people.pageCount}
-          pathname="/admin/equipe"
-          params={pageParams}
-          label="Paginação das pessoas"
-        />
-      </section>
+              ))}
+            </ul>
+          </Card>
+          <Pagination
+            page={people.page}
+            pageCount={people.pageCount}
+            pathname="/admin/equipe"
+            params={pageParams}
+            label="Paginação das pessoas"
+          />
+        </section>
+      </div>
     </div>
   );
 }
