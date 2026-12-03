@@ -49,6 +49,7 @@ Leia nesta ordem antes de qualquer implementação:
 | `bun run visual:db` | banco visual: PGlite em disco (`.git/sdd/visual-db/`), com as migrações, na porta 54332; idempotente. O app visual sobe depois dele, só no `localhost` e na porta 3202, com o relógio visual: `bun run visual:app` (build e `next start`; `bun run visual:app dev` para iterar; deixe em segundo plano) |
 | `bun run visual:seed <base \| state <tela>:<estado> [--setor=<nome>] \| reopen-invites \| avatars>` | o mundo visual, o estado de uma tela e os avatares, só com pessoas e textos inventados |
 | `bun run visual:people` | cadastra Ana, Bruno, Carla e Diego Teste pela API do app visual |
+| `bun run visual:tweaks` | o processo local do painel "Tweaks" do app visual (127.0.0.1:3203, deixe em segundo plano): aplica no banco visual o estado que a Ana escolhe no painel e devolve o caminho da tela; recusa outro banco que não o visual e estado desconhecido (`library-docs.md §22`) |
 | `bun run visual:proto --config=<caminho em .git/sdd>` | cópias do protótipo com pessoas, avatares e textos inventados; erro se sobrar um termo da lista de nomes |
 | `bun run visual:pairs --screen=<tela> --out=<pasta em .git/sdd>` | pares protótipo × app (página e regiões), com a diferença e o `results.json` |
 | `bun run visual:audit --screen=legibilidade --out=<pasta em .git/sdd>` | auditoria de legibilidade: contraste, alvo de toque, rolagem horizontal, borda de campo e fundo que some |

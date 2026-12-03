@@ -750,6 +750,7 @@ trocas, cópias, capturas e a lista de nomes) fica em `.git/sdd/`. O processo qu
 | `env.sh` | exporta `DATABASE_URL` e `DATABASE_URL_POOLED` (54332), `DATABASE_POOL_MAX=1`, `BETTER_AUTH_URL` (3202) e o segredo; esvazia social e Sentry | `. scripts/visual/env.sh` |
 | `seed/index.ts` (bun) | `base` (`world.json`), `state <tela>:<estado> [--setor=<nome>]` (`state.json`), `reopen-invites`, `avatars` (`avatars.json`) | `bun run visual:seed …` |
 | `people.mjs` | cadastra as 4 pessoas pela API, com o cookie do convite; "já existe" conta como sucesso | `bun run visual:people` |
+| `tweaks-server.ts` (bun) | o processo local dos Tweaks na 3203: aplica o estado que o painel do app pede (`GET /manifest`, `POST /apply`; abaixo) | `bun run visual:tweaks` |
 | `proto.mjs` | cópias do protótipo: as trocas na ordem (erro pelo número da troca), os `default` do `data-props`, sobra de termo da lista = erro | `bun run visual:proto --config=<relativo a .git/sdd>` |
 | `capture.mjs` | captura avulsa do app ou de uma cópia | `node scripts/visual/capture.mjs app <caminho> <LxA> <dark\|light> <saída> [pessoa]` · `… proto <arquivo> <LxA> <saída>` |
 | `pairs.mjs` | semeia cada estado, roda os passos, captura os dois lados na mesma altura, mascara e mede página e regiões | `bun run visual:pairs --screen=<tela> --out=<pasta> [estado …] [--sizes=] [--sufixo=]` |
@@ -814,6 +815,67 @@ nos dois lados, ou em nenhum, é recusada (não há o que declarar).
 recusam sumir ou criar um cabeçalho `###`. `node scripts/visual/registry-diff.mjs <base> [head]` compara os `###` do
 `ui-registry.md` e os `####` do `pendencias.md` entre dois commits e sai com 1 se algum sumiu (um título renomeado
 aparece como SUMIU e NOVO): é a conferência de toda revisão por tarefa. Teste: `test/visual/docs.test.ts`.
+
+**Tweaks** (`bun run visual:tweaks`): o painel de estados do app visual. Um botão "Tweaks" no canto inferior direito do
+app abre um painel não modal com as telas em pastas (Início, Passagens, Passagem de turno, Solicitações, Dashboard,
+Cadastros, Equipe, Administração, Conta e as Públicas); escolher um estado aplica os dados dele no banco visual e leva o
+app ao caminho da tela, sem rodar `visual:seed state` à mão. Decisão: `architecture.md §10` (2026-12-03, "Tweaks");
+componentes: `ui-registry.md` (`VisualTweaks`, `VisualTweaksGate`).
+
+- **Como usar.** `bun run visual:db`, `bun run visual:app` (o `env.sh` liga o painel) e, em outro terminal, `bun run
+  visual:tweaks`; entrar como Ana Teste (`ana.teste@example.com`, a senha de teste do `vocabulary.mjs`) e usar o botão.
+  Sem o processo local no ar, o painel avisa "O processo de tweaks não responde. Rode `bun run visual:tweaks`.".
+- **O processo local** (`tweaks-server.ts`, `node:http` rodado pelo Bun) escuta só em `127.0.0.1:3203`
+  (`VISUAL_TWEAKS_PORT` e `VISUAL_TWEAKS_URL` em `config.mjs`; a 3203 não está em `FORBIDDEN_PORTS`). A lógica pura
+  mora em `tweaksCore.mjs`, o REGISTRO das pastas, telas e estados (escrito à mão, rótulos em português, só estados da Ana)
+  em `tweaks.mjs` e o token em `tweaksToken.mjs`. O `assertVisualDbUrl` roda antes de abrir qualquer conexão (outro host ou
+  outra porta = recusa no arranque), e cada estado grava o `state.json` como o `visual:seed state`.
+- **O contrato.** Toda requisição leva `x-tweaks-token`. `GET /manifest` devolve `{ groups: [{ id, label, screens: [{ id,
+  label, states: [{ id, label, seed, path }] }], links? }] }`, só com o que está no REGISTRO **e** em `STATES`; os `links` são
+  as telas sem sessão (pasta "Públicas": Entrar, Redefinir senha, Convite indisponível, Privacidade e Página não
+  encontrada), cada uma com a nota "Abra numa janela anônima" e o botão de copiar o endereço. `POST /apply` com `{ seed,
+  sector? }` devolve `{ ok: true, path }` com o caminho já resolvido (`{setor}`, `{handover}` e `{request}` trocados pelos
+  ids que o `seedState` devolve) ou `{ ok: false, error }`, sempre mensagem curta (nunca SQL nem caminho de disco): 400
+  (corpo, campo extra ou estado desconhecido), 401 (token), 403 (`Host` ou `Origin`), 404 e 405 (rota e método), 413 (corpo
+  acima de 1 KB), 409 (o dia visual virou, ou a base está incompleta), 503 (banco fora) e 500. O CORS vale só para
+  `http://localhost:3202` e `http://127.0.0.1:3202`. Ordem das conferências: `Host` (`127.0.0.1:3203` ou `localhost:3203`,
+  contra o DNS rebinding), `Origin` (sem ela passa, com o token certo; `null` e qualquer outra = 403), token em tempo
+  constante, rota, método, tamanho e corpo. Um estado por vez: a fila impede que dois cliques rodem o `seedState` em
+  paralelo.
+- **As variáveis do app**, que só o `env.sh` liga: `VISUAL_TWEAKS=1`, `VISUAL_TWEAKS_URL=http://127.0.0.1:3203` e
+  `VISUAL_TWEAKS_TOKEN`. O token são os 32 primeiros caracteres hexadecimais de `sha256("closery-tweaks:" + segredo)`, com
+  o segredo de `.git/sdd/visual-db/secret`: o `env.sh` o calcula por um `node -e` (sem node o token fica vazio e o painel não
+  liga) e o processo local pela mesma regra, `tweaksToken.mjs`; `test/visual/tweaksToken.test.ts` confere que os dois dão o
+  mesmo valor. O segredo nunca é impresso (o `tweaksToken.mjs` também o lê, só para derivar o token). As variáveis são lidas
+  a cada render do servidor (nada de `NEXT_PUBLIC_*`): o `build` e o `next start` do app visual têm de usar o mesmo `env.sh`
+  (o `visual:app` já usa).
+- **O portão no app** (`VisualTweaksGate`, decisão pura em `src/lib/visualTweaks.ts`): o painel só existe com TODAS as
+  condições: `VISUAL_TWEAKS === "1"`, a URL exatamente `http://127.0.0.1:3203`, token de 32 hexadecimais, a `DATABASE_URL` e
+  a conexão que o app usa (a `_POOLED` vence) em `127.0.0.1:54332`, `VERCEL` indefinida e a sessão da
+  `ana.teste@example.com`. O ambiente é conferido antes da sessão: em produção e no dev com o Neon o `Gate` devolve `null`
+  sem ler a sessão e nada vai para o HTML; qualquer dúvida também é `null`. Ao painel só descem a URL e o token. **O código
+  de seed nunca entra no pacote do app:** o painel é um cliente fino que só fala HTTP com o processo local (`fetch` com
+  `credentials: "omit"`) e lê a resposta como dado (só caminho que começa com `/` navega).
+- **Os 14 estados novos**, `<tela>:vazio` e `<tela>:cheio` das telas `/admin/destinos`, `/admin/setores`, `/admin/turnos`,
+  `/admin/itens`, `/admin/equipe`, `/admin` e `/conta` (`seed/states/cadastros.ts` e `conta.ts`; os textos inventados estão
+  em `TWEAKS_TEXTS`, no fim do `vocabulary.mjs`). `vazio` é a lista sem linhas; `cheio`, muitas linhas com nomes longos e de
+  comprimentos variados e ao menos uma página cheia (20 por página na operação, 50 no admin). **Três `vazio` não são
+  literais:** `setores:vazio` desativa os 4 setores (a tela mostra "Nenhum setor ainda." e os 4 em "Inativos": as pessoas
+  moram nos setores), `equipe:vazio` mantém as 4 pessoas do mundo e zera os convites pendentes e `administracao:vazio` é o
+  primeiro acesso (setores, destinos e as 3 outras pessoas desativados, sem apagar nada); o vazio puro é a P150.
+- **O que o `resetVariable` apaga agora.** O `seedState` zera a parte variável antes de cada estado, e o `resetVariable`
+  também apaga o que não é do mundo base (todas as passkeys, os convites criados por alguém na tela, e as pessoas, turnos,
+  itens, destinos e setores de fora de `VISUAL_*`) e recria por nome o que um `vazio` apagou (turno, item e destino recriados
+  ganham id novo; os setores e as quatro pessoas nunca saem). Efeito colateral: **passkey e convite criados à mão no app
+  visual somem no próximo estado aplicado** (P152). Aplicar `cheio`, `vazio`, `cheio` e um estado antigo deixa o banco igual
+  ao de aplicar o antigo sozinho (`test/visual/cadastrosStates.test.ts`).
+- **Fora das capturas.** O botão e o painel levam `data-visual-tweaks`; o `HIDE_DEV_CSS` do `capture.mjs` (que o `audit.mjs`
+  importa) esconde `[data-visual-tweaks]`, então `pairs`, `capture` e `audit` rodados como Ana não o põem nas imagens.
+- **O que o painel ainda não faz** (P151): só estados da Ana (para o colega, entre como Diego), a troca de pessoa, o convite
+  válido e a página "Algo deu errado".
+- **Testes:** `test/visual/tweaksCore.test.ts`, `tweaksRegistry.test.ts`, `tweaksToken.test.ts`, `tweaksServer.test.ts`,
+  `cadastrosStates.test.ts` e `resetWorld.test.ts`; no app, `src/lib/visualTweaks.test.ts` e os de
+  `src/components/visual/`.
 
 ## 23. Motion (`motion` 14.14.0) · emenda do PR B
 
