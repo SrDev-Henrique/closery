@@ -1,6 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-
+import { destination, sector } from "@/db/schema";
 import {
   commentsOf,
   countCorrections,
@@ -9,12 +10,16 @@ import {
   forceRequestStatus,
   handoverItemsOf,
   handoverOf,
+  isolateOperation,
   requestByDescription,
   requestOf,
+  setupCompletedAtOf,
   userIdByEmail,
 } from "../e2e/db";
+
 import { createTestDb, resetDb, type TestDb } from "./db";
 import {
+  insertDestination,
   insertHandover,
   insertHandoverCorrection,
   insertHandoverItem,
@@ -25,6 +30,7 @@ import {
   insertSession,
   insertShift,
   insertUser,
+  setSetupCompletedAt,
 } from "./fixtures";
 
 let client: PGlite;
@@ -406,5 +412,72 @@ describe("helpers das solicitações no E2E", () => {
       ),
     ).rejects.toThrow();
     expect((await requestOf(db, created.id))?.status).toBe("requested");
+  });
+});
+
+describe("setupCompletedAtOf e isolateOperation (helpers do E2E da configuração inicial)", () => {
+  const DONE = new Date("2026-12-01T12:00:00Z");
+
+  async function activeOf(table: typeof sector | typeof destination) {
+    const rows = await db
+      .select({ id: table.id })
+      .from(table)
+      .where(eq(table.active, true));
+    return rows.map((row) => row.id).sort();
+  }
+
+  it("setupCompletedAtOf: nulo sem linha e nulo por concluir; a data quando concluída", async () => {
+    expect(await setupCompletedAtOf(db)).toBeNull();
+
+    await setSetupCompletedAt(db, null);
+    expect(await setupCompletedAtOf(db)).toBeNull();
+
+    await setSetupCompletedAt(db, DONE);
+    expect(await setupCompletedAtOf(db)).toEqual(DONE);
+  });
+
+  it("reabre a configuração e tira de uso o que estava ativo, sem apagar nada", async () => {
+    await setSetupCompletedAt(db, DONE);
+    const doca = await insertSector(db, "Doca");
+    const patio = await insertSector(db, "Pátio");
+    const balcao = await insertDestination(db, { name: "Balcão" });
+
+    await isolateOperation(db);
+
+    expect(await setupCompletedAtOf(db)).toBeNull();
+    expect(await activeOf(sector)).toEqual([]);
+    expect(await activeOf(destination)).toEqual([]);
+    // Nada foi apagado: continuam lá, só fora de uso.
+    const all = await db.select({ id: sector.id }).from(sector);
+    expect(all.map((row) => row.id).sort()).toEqual([doca.id, patio.id].sort());
+    expect(balcao.id).toBeTruthy();
+  });
+
+  it("restore: o que o teste cadastrou sai de uso, o que estava ativo volta e a configuração volta ao que era", async () => {
+    await setSetupCompletedAt(db, DONE);
+    const doca = await insertSector(db, "Doca");
+    const velho = await insertSector(db, "Velho", { active: false });
+    const balcao = await insertDestination(db, { name: "Balcão" });
+    const restore = await isolateOperation(db);
+    // Durante o teste a operação é cadastrada do zero.
+    const novo = await insertSector(db, "Norte");
+    const novoDestino = await insertDestination(db, { name: "Oficina" });
+
+    await restore();
+
+    expect(await activeOf(sector)).toEqual([doca.id]);
+    expect(await activeOf(destination)).toEqual([balcao.id]);
+    expect(novo.id).not.toBe(velho.id);
+    expect(novoDestino.id).not.toBe(balcao.id);
+    expect(await setupCompletedAtOf(db)).toEqual(DONE);
+  });
+
+  it("restore devolve a configuração por concluir se era assim que estava", async () => {
+    await setSetupCompletedAt(db, null);
+    const restore = await isolateOperation(db);
+
+    await restore();
+
+    expect(await setupCompletedAtOf(db)).toBeNull();
   });
 });

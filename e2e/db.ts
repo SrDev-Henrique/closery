@@ -3,20 +3,25 @@ import type { Pool } from "pg";
 
 import { createDb, createPool } from "@/db/client";
 import {
+  destination,
   type HandoverStatus,
   handover,
   handoverCorrection,
   handoverItem,
   invite,
+  operationSettings,
   type RequestStatus,
   request,
   requestComment,
   requestStatusEvent,
+  sector,
   session,
   user,
 } from "@/db/schema";
 import type { Db } from "@/db/types";
 import type { HandoverRef } from "@/features/handovers/types";
+
+import { setSetupCompletedAt } from "../test/fixtures";
 
 // Portas e URLs fixas do E2E: o banco (PGlite via socket) e o app (next start).
 export const E2E_DB_PORT = 54329;
@@ -39,6 +44,7 @@ export {
   insertSector,
   insertShift,
   insertUser,
+  setSetupCompletedAt,
 } from "../test/fixtures";
 
 export function openE2eDb(): { pool: Pool; db: Db } {
@@ -104,6 +110,68 @@ export async function isolateFirstAccess(
           .set({ cancelledAt: null })
           .where(inArray(invite.id, changed.inviteIds));
       }
+    });
+  };
+}
+
+// Quando a configuração inicial da operação foi concluída (nulo = por concluir). Lê direto a tabela: o módulo
+// do app que faz isso é `server-only` e não carrega fora do Next.
+export async function setupCompletedAtOf(db: Db): Promise<Date | null> {
+  const [row] = await db
+    .select({ completedAt: operationSettings.setupCompletedAt })
+    .from(operationSettings);
+  return row?.completedAt ?? null;
+}
+
+// Deixa o banco como a configuração inicial exige para ser refeita do zero: reabre a configuração (por concluir)
+// e tira de uso os setores e os destinos ativos, sem apagar nada (a tela só conta o que está ativo). Chame ANTES
+// de cadastrar o admin do teste. Devolve `restore`: tira de uso o que o teste cadastrou, reativa EXATAMENTE os
+// setores e destinos que esta chamada desativou e devolve a configuração ao estado em que estava. Guarde o
+// `restore` e chame no `test.afterEach` (ou `afterAll`) do arquivo, para os specs seguintes acharem o banco
+// como antes.
+export async function isolateOperation(db: Db): Promise<() => Promise<void>> {
+  const before = await setupCompletedAtOf(db);
+  const changed = await db.transaction(async (tx) => {
+    const sectors = await tx
+      .update(sector)
+      .set({ active: false })
+      .where(eq(sector.active, true))
+      .returning({ id: sector.id });
+    const destinations = await tx
+      .update(destination)
+      .set({ active: false })
+      .where(eq(destination.active, true))
+      .returning({ id: destination.id });
+    await setSetupCompletedAt(tx, null);
+    return {
+      sectorIds: sectors.map((row) => row.id),
+      destinationIds: destinations.map((row) => row.id),
+    };
+  });
+
+  return async () => {
+    await db.transaction(async (tx) => {
+      await tx
+        .update(sector)
+        .set({ active: false })
+        .where(eq(sector.active, true));
+      await tx
+        .update(destination)
+        .set({ active: false })
+        .where(eq(destination.active, true));
+      if (changed.sectorIds.length > 0) {
+        await tx
+          .update(sector)
+          .set({ active: true })
+          .where(inArray(sector.id, changed.sectorIds));
+      }
+      if (changed.destinationIds.length > 0) {
+        await tx
+          .update(destination)
+          .set({ active: true })
+          .where(inArray(destination.id, changed.destinationIds));
+      }
+      await setSetupCompletedAt(tx, before);
     });
   };
 }

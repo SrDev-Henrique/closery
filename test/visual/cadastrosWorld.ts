@@ -6,6 +6,7 @@ import { passkey, user } from "@/db/schema/auth";
 import { destination, item, shift } from "@/db/schema/catalog";
 import { handover } from "@/db/schema/handovers";
 import { invite } from "@/db/schema/invites";
+import { operationSettings } from "@/db/schema/operation";
 import { request } from "@/db/schema/requests";
 import { sector } from "@/db/schema/sectors";
 
@@ -88,6 +89,10 @@ export async function worldSnapshot(db: TestDb) {
       ),
     ),
     passkeys: await db.$count(passkey),
+    // A configuração inicial da operação: o instante em que foi concluída, ou vazio (por concluir ou sem a linha).
+    setup: (await db.select().from(operationSettings)).map(
+      (row) => row.setupCompletedAt?.toISOString() ?? "",
+    ),
     handovers: sorted(
       (await db.select().from(handover)).map(
         (row) =>

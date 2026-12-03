@@ -3,8 +3,10 @@
 import { VISUAL_PEOPLE, VISUAL_SECTORS } from "../../vocabulary.mjs";
 import {
   DEFAULT_SECTOR,
+  findSectorId,
   type PersonKey,
   resetVariable,
+  restoreBaseSectors,
   type SeedDb,
   sectorIdByName,
   userIdByEmail,
@@ -21,6 +23,7 @@ import { CONTA_STATES } from "./conta";
 import { DASHBOARD_STATES } from "./dashboard";
 import { GERAL_STATES } from "./geral";
 import { INICIO_STATES } from "./inicio";
+import { ONBOARDING_STATES } from "./onboarding";
 import { PASSAGEM_DE_TURNO_STATES } from "./passagem-de-turno";
 import { PASSAGENS_STATES } from "./passagens";
 import { PERFIL_STATES } from "./perfil";
@@ -40,6 +43,8 @@ export type StateSeeder = (
 export type StateFile = {
   state: string;
   sector: string;
+  // Os ids de DEPOIS do estado. Só o `onboarding:vazio` apaga setores: nele `sectorId` é "" e `sectors` fica vazio, e o
+  // caminho que precisar de `{setor}` falha com a mensagem do painel em vez de abrir um setor que não existe mais.
   sectorId: string;
   sectors: Record<string, string>;
   users: Record<PersonKey, string>;
@@ -79,11 +84,15 @@ export const STATES: Record<string, StateSeeder> = Object.freeze({
   ...prefixed("administracao", ADMINISTRACAO_STATES),
   ...prefixed("conta", CONTA_STATES),
   ...prefixed("perfil", PERFIL_STATES),
+  ...prefixed("onboarding", ONBOARDING_STATES),
 });
 
 /**
  * Zera a parte variável e monta o estado, numa transação. Confere antes de apagar qualquer coisa:
- * o nome do estado ("estado desconhecido: <nome>"), o setor e as quatro pessoas.
+ * o nome do estado ("estado desconhecido: <nome>"), o setor e as quatro pessoas. Antes de procurar os setores, recria os
+ * do mundo base que um `onboarding:vazio` apagou (`restoreBaseSectors`: só acrescenta, nunca apaga), para qualquer
+ * estado, inclusive o `onboarding:concluido`, poder rodar depois dele. O arquivo devolvido traz os ids de depois do
+ * estado: um setor recriado ganha id novo, e o `onboarding:vazio` não deixa nenhum.
  */
 export async function seedState(
   db: SeedDb,
@@ -95,10 +104,10 @@ export async function seedState(
   const sector = options.sector ?? DEFAULT_SECTOR;
   const now = options.now ?? new Date();
 
-  const sectorId = await sectorIdByName(db, sector);
-  const sectors: Record<string, string> = {};
+  await restoreBaseSectors(db);
+  await sectorIdByName(db, sector);
   for (const { name: sectorName } of VISUAL_SECTORS) {
-    sectors[sectorName] = await sectorIdByName(db, sectorName);
+    await sectorIdByName(db, sectorName);
   }
   const users = {} as Record<PersonKey, string>;
   for (const key of Object.keys(VISUAL_PEOPLE) as PersonKey[]) {
@@ -111,6 +120,12 @@ export async function seedState(
     const result = await seeder(tx, { sector, now });
     if (typeof result === "object") produced = result;
   });
+  const sectors: Record<string, string> = {};
+  for (const { name: sectorName } of VISUAL_SECTORS) {
+    const id = await findSectorId(db, sectorName);
+    if (id) sectors[sectorName] = id;
+  }
+  const sectorId = (await findSectorId(db, sector)) ?? "";
   const firstRequest = await db.query.request.findFirst({
     orderBy: (r, { asc }) => [asc(r.createdAt), asc(r.id)],
   });

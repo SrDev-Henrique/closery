@@ -137,6 +137,15 @@ padrão). No go-live, a ordem B4 → B5 já garante isso. Se a `0005` um dia che
 está no ar, aplique-a fora do horário da passagem e só então faça o deploy. No dev, rode o
 `db:migrate` antes de subir o `bun run dev`.
 
+**A `0006` e a `0007` seguem a mesma regra** (migração antes do deploy). A `0006` traz o avatar e o
+perfil concluído (`user.avatar_face`, `avatar_bg`, `profile_completed_at`); a `0007` traz a tabela
+`operation_settings`, com a **linha única da configuração da operação**. Código novo num banco sem a
+`0007` dá erro em **toda página de administrador** (`relation "operation_settings" does not exist`:
+o portão lê a tabela para decidir se leva o administrador a `/configuracao`). Num banco **vazio** (o
+de produção) a `0007` insere a linha com `setup_completed_at` nulo, e é isso que leva o primeiro
+administrador ao Onboarding (B10); num banco que já tem algum setor ela marca a configuração como
+concluída na hora (P166).
+
 1. **Dono**, no console do Neon: uma branch de segurança a partir da `main` do projeto novo.
 2. **Dono** abre um Git Bash novo, na pasta do repositório, **fora da sessão do agente**, e cola a
    URL **direta** (não imprime nada):
@@ -157,8 +166,12 @@ bun run db:migrate
 ```
 
 5. No SQL Editor do Neon (projeto de produção): `select count(*) from drizzle.__drizzle_migrations;`
-   deve dar **6** (da `0000` à `0005`, com a cor do setor do visual novo). Se a branch do visual novo
-   ainda não estiver na `main`, são **5**.
+   deve dar **8** (da `0000` à `0007`: a cor do setor, o avatar e o perfil, e a configuração da
+   operação). Se alguma delas ainda não estiver na `main`, o número é o de arquivos `.sql` de
+   `drizzle/`. Confira também que a configuração nasceu por concluir:
+   `select setup_completed_at from operation_settings;` deve dar **uma linha com o valor nulo**
+   (com uma data, o banco já tinha setor e o Onboarding não vai aparecer: pare e fale com o
+   Controlador, P166).
 6. `exit` (a URL some com o shell).
 
 ### B5. Vercel
@@ -244,20 +257,45 @@ bun run admin:invite --confirmar-host=<host impresso> --label "Administrador"
 
 ### B9. Primeiro administrador
 
-**Dono** (o Controlador guia, sem ver senha nem link):
+**Dono** (o Controlador guia, sem ver senha nem link). O primeiro acesso do administrador tem uma
+ordem que o app impõe: **convite → conta → passkey (`/bem-vindo`) → Configuração da operação
+(`/configuracao`, B10) → Concluir → Configurar perfil → Início**. Enquanto a configuração não for
+concluída, **toda** página do app (inclusive `/conta` e `/admin/equipe`) leva o administrador de volta
+a `/configuracao`; por isso os passos 2 e 3 abaixo só valem **depois do B10**.
 
-1. Abre o link, cadastra e-mail e senha e cria a passkey no celular; cria uma **segunda** passkey em
-   outro aparelho (`/conta` mostra 2).
-2. Autoteste da redefinição: `/admin/equipe` → `Nova senha` na própria linha → abre o link numa
+1. Abre o link, cadastra e-mail e senha e cria a passkey no celular (o `/bem-vindo` oferece). O app
+   leva sozinho à Configuração da operação: **faça o B10 agora**. Ao concluir, o app abre a tela
+   Configurar perfil (o nome e o avatar do administrador, que a equipe vai ver) e, depois dela, o Início.
+2. De volta ao B9, já no Início: cria uma **segunda** passkey em outro aparelho (`/conta` mostra 2).
+3. Autoteste da redefinição: `/admin/equipe` → `Nova senha` na própria linha → abre o link numa
    janela anônima → troca a senha → `Senha alterada` → todas as sessões caem → entra de novo com a
    passkey e com a senha nova.
-3. Conferir no DevTools que o cookie de sessão é o `__Secure-…session_token`.
+4. Conferir no DevTools que o cookie de sessão é o `__Secure-…session_token`.
 
-### B10. Cadastro inicial
+### B10. Configuração da operação (o Onboarding)
 
-**Dono** (administrador), **pela interface**: setor ULD, turnos reais, itens e destinos validados
-com o usuário final (P5, spec §15). Nada vem do repositório. **Nenhuma passagem de teste em
-produção.**
+**Dono** (administrador), **pela interface**, em `/configuracao`: o app abre essa tela sozinho logo
+depois da passkey do B9. São seis etapas, e cada uma **grava na hora** (não há rascunho): Setores
+(o ULD e os demais, cada um com a sua cor), Turnos (horários reais; o aviso de sobreposição só
+avisa; "copiar de outro setor" poupa digitação), Itens (nome, unidade e tipo, controle ou estoque;
+também dá para copiar), Destinos, Revisão (lista o que falta, e cada pendência leva à etapa dela) e
+Convites. Valores validados com o usuário final (P5, spec §15). Nada vem do repositório. **Nenhuma
+passagem de teste em produção.**
+
+- **Quem sai e volta cai onde falta algo**, ou na Revisão se nada falta (P162). Recarregar não perde o
+  que já foi salvo.
+- **Excluir de verdade só até Concluir.** Durante a configuração, setor, turno, item e destino se
+  excluem (a tela avisa o que sai junto); depois de Concluir só se **desativa**, em `/admin` (P164).
+- **Concluir só vale sem pendência** (todo setor ativo com turno e item, e ao menos um destino), e o
+  servidor confere de novo. Concluir libera o app para todos os administradores e leva ao Configurar
+  perfil.
+- **Convites: deixe a etapa em branco.** Ninguém é convidado antes da aprovação da empresa (B12) nem
+  fora do dia −1 (B14): **conclua sem criar nenhum convite aqui**. Um convite criado na etapa vale 7
+  dias e o link só aparece **uma vez**, na hora da criação (depois de recarregar só dá para
+  cancelá-lo, P163). Os convites reais saem pelo B14.
+- **Se o administrador ficar preso** (a Revisão aponta uma pendência que ele não consegue resolver),
+  leia a mensagem da etapa: não há atalho para pular. A linha única da configuração só se mexe pelo
+  SQL do Neon, com o Dono presente e o Controlador de olho (`operation_settings`).
 
 ### B11. Ensaio funcional
 
@@ -278,6 +316,13 @@ apontam para a 3201. Erro genérico de login no ensaio quase sempre é `BETTER_A
 porta.
 
 Uma passagem completa (rascunho → entregar → outra conta confirma) e uma solicitação.
+
+Para **ensaiar o Onboarding** (B10) o ensaio local precisa de um banco com a configuração por
+concluir, e a branch de dev do Neon já tem setor, então nasce concluída (P166). Duas saídas: o app
+visual (`bun run visual:app` e o estado `onboarding:vazio` do painel de Tweaks, que não toca no Neon:
+`.context/library-docs.md §22`) ou, **só na branch de dev**, `update operation_settings set
+setup_completed_at = null;` no SQL Editor (o administrador do ensaio é levado a `/configuracao` até
+concluir de novo; nunca isso em produção).
 
 ### B12. LGPD (P64)
 
@@ -303,8 +348,11 @@ Uma passagem completa (rascunho → entregar → outra conta confirma) e uma sol
 
 ### B14. Convites reais (dia −1)
 
-**Dono** (administrador): um convite por operador em `/admin/equipe`, entregue em mãos ou por
-WhatsApp; cada pessoa cria a passkey no próprio celular. **[confirma]** antes do primeiro convite.
+**Dono** (administrador): um convite por operador em `/admin/equipe` (a configuração do B10 já foi
+concluída, senão o administrador nem chega lá), entregue em mãos ou por WhatsApp; cada pessoa cria a
+passkey no próprio celular **e, em seguida, escolhe o nome e o avatar** na tela Configurar perfil (o
+rosto e o fundo são únicos na equipe; as combinações já usadas aparecem bloqueadas, "EM USO").
+**[confirma]** antes do primeiro convite.
 
 Cartão de treinamento, 6 linhas: como entregar o turno; como receber; o dia operacional é o dia em
 que o turno **começou**; "Esqueceu a senha? Peça o link ao administrador"; onde ver a página
@@ -369,6 +417,10 @@ go/no-go. **Controlador:** registra cada achado em `.context/pendencias.md` como
 
 - O host impresso não confere: **pare**, `exit`, nada foi escrito (o `db:migrate` e o
   `admin:invite` só rodam depois da conferência).
+- O administrador **não consegue sair de `/configuracao`** (toda página o devolve a ela): a Revisão
+  lista o que falta, e o Concluir só vale com pelo menos um setor ativo, cada um com turno e item, e
+  um destino ativo. Se o app der erro em **toda** página de administrador logo depois de um deploy,
+  confira se a `0007` foi aplicada (B4, passo 5): sem a tabela `operation_settings` o portão falha.
 - O smoke reprova: leia a linha `[FALHOU]`; o `x-vercel-id` cru entra em P63. Não convide ninguém
   antes de o smoke dar `10 OK`.
 - O link de nova senha de alguém vazou e **ainda não foi usado**: gere outro (o anterior deixa de

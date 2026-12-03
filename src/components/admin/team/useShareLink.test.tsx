@@ -51,6 +51,24 @@ describe("useShareLink: copiar", () => {
     expect(mocks.toastError).not.toHaveBeenCalled();
   });
 
+  it("devolve se copiou: true com sucesso, false se o navegador recusou", async () => {
+    const { result } = renderHook(() => useShareLink(INPUT));
+
+    let copied: boolean | undefined;
+    await act(async () => {
+      copied = await result.current.copy();
+    });
+    expect(copied).toBe(true);
+
+    mocks.writeText.mockRejectedValue(
+      new DOMException("negado", "NotAllowedError"),
+    );
+    await act(async () => {
+      copied = await result.current.copy();
+    });
+    expect(copied).toBe(false);
+  });
+
   it("copiar recusado pelo navegador avisa como copiar à mão", async () => {
     mocks.writeText.mockRejectedValue(
       new DOMException("negado", "NotAllowedError"),

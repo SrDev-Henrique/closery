@@ -20,12 +20,15 @@ export function useShareLink({
     setCanShare(typeof navigator.share === "function");
   }, []);
 
-  async function copy() {
+  // Devolve se copiou: quem mostra o estado "link copiado" (a Configuração) precisa saber.
+  async function copy(): Promise<boolean> {
     try {
       await navigator.clipboard.writeText(url);
       toast.success("Link copiado.");
+      return true;
     } catch {
       toast.error("Não foi possível copiar. Selecione o link e copie.");
+      return false;
     }
   }
 

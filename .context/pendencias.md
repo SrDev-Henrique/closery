@@ -20,7 +20,7 @@
 
 **Severidade:** 🔴 Crítico · 🟠 Alto · 🟡 Médio · ⚪ Baixo (o emoji do título é só severidade).
 
-**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P162.**
+**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P168.**
 
 ```markdown
 #### P999 — Título que nomeia o defeito, não a área 🟠
@@ -198,6 +198,12 @@
 | P159 | O painel de Tweaks não monta no grupo `(foco)`: com o perfil da Ana por completar, o painel some | 🟡 | Resolvido |
 | P160 | Trocar o nome pelo perfil reescreve a autoria histórica sem rastro | 🟡 | Aberto, não triado |
 | P161 | A rota do avatar custa duas consultas por imagem a cada navegação | ⚪ | Aberto, não triado |
+| P162 | O rascunho do Onboarding não é persistido: a etapa inicial deriva dos dados e quem parou em Convites volta à Revisão | ⚪ | Aberto, não triado |
+| P163 | O link do convite só existe no momento da criação: depois de recarregar, a lista do Onboarding só oferece Cancelar | ⚪ | Aberto, não triado |
+| P164 | O Onboarding só exclui de verdade antes da conclusão: depois é Desativar no painel | ⚪ | Aberto, não triado |
+| P165 | A Web Share API não existe em todo navegador de computador: o convite do Onboarding recua para copiar | ⚪ | Aberto, não triado |
+| P166 | A migração `0007` marca a configuração como concluída em qualquer banco que tenha um setor, mesmo incompleto | ⚪ | Aberto, não triado |
+| P167 | O portão do administrador custa uma consulta por requisição para ler a configuração inicial, que depois de concluída nunca muda | ⚪ | Aberto, não triado |
 
 ---
 
@@ -949,6 +955,7 @@
 **Correção:** — (cada item volta numa rodada própria depois do MVP, pelos handoffs e specs que já existem; para os cadastros, a spec `docs/superpowers/specs/2026-12-02-visual-cadastros-design.md` §6 e as decisões D4 a D12 dela)
 **Registrado em:** 2026-12-03
 **Atualização (2026-12-03):** o item (2), Configurar perfil e o editor de avatar por partes, foi entregue na branch `feat/perfil-avatar` (PR A, aguarda o merge do dono): a combinação única por pessoa (rosto + fundo, índice único), a migração `0006` com o backfill de quem já tinha conta (perfil concluído, sem avatar), a tela `/perfil/configurar` no grupo `(foco)` e a rota `/api/avatar/v2` (`architecture.md §10`, PA-D1 a PA-D7). Os demais itens seguem abertos (o Onboarding, que é o PR B, e o restante da lista).
+**Atualização (2026-12-03):** o item (1), o Onboarding, foi entregue na branch `feat/onboarding` (PR B, aguarda o merge do dono): a tela `/configuracao` (seis etapas, cada uma gravando direto, sem rascunho), a tabela `operation_settings` de linha única com a migração `0007` (que marca os bancos que já têm setor como concluídos, o backfill que o item pedia) e o redirecionamento do administrador antes do perfil (`architecture.md §10`, PB-D1 a PB-D8). Ficam abertos o restante da lista e as pontas soltas do Onboarding (P162 a P167).
 
 #### P144 — A Conta saiu sem o que o dono cortou (sessões ativas e editor de avatar) e com três desvios do handoff 🟡
 **Estado:** Aberto, não triado
@@ -999,6 +1006,7 @@
 **Impacto:** só de ferramenta, sem defeito no app. Das sete telas com `vazio`, quatro (Destinos, Turnos, Itens e Conta) ficam com 0 linhas; as outras três não: `setores:vazio` desativa os 4 setores (a tela mostra "Nenhum setor ainda." e os 4 em "Inativos"), porque as pessoas moram nos setores (`user.sector_id`), os convites os citam e o `seedState` procura setores e pessoas antes de zerar; `equipe:vazio` mantém as 4 pessoas do mundo (a Ana olha e as outras têm sessão) e só zera os convites pendentes; `administracao:vazio` é o primeiro acesso (setores, destinos e as 3 outras pessoas desativados, nada apagado), então o hub (que só conta o que está ativo) mostra tudo em 0. Quem quiser ver o estado vazio de verdade dessas três telas não o encontra no painel.
 **Correção:** — (follow-up de uns 60 linhas, se o dono quiser: rebaixar os 3 operadores a administradores sem setor, apagar os convites de operador (se algum ainda não foi usado, o `visual:people` quebra) e mover as buscas do `seedState` para depois do `resetVariable`; o `resetVariable` já recria por nome o que um `vazio` apagou, e o teste de ordem dos 14 estados cobre o resto)
 **Registrado em:** 2026-12-03
+**Atualização (2026-12-03):** a técnica do follow-up entrou no PR B (`feat/onboarding`) para um estado novo, o `onboarding:vazio`: os três operadores viram administradores desativados e sem setor, os convites que citam setor saem, setores, turnos, itens e destinos são apagados de verdade, e o `seedState` recria os setores que faltam (`restoreBaseSectors`) **antes** de procurá-los, com o arquivo de estado devolvendo os ids de depois. Continua aberta para os `vazio` de Setores, Equipe e Administração (que seguem desativando em vez de apagar); o caminho agora existe e o `onboarding:vazio` é o exemplo, com o preço aceito de perder os três convites de operador do mundo (`library-docs.md §22`, `test/visual/onboardingStates.test.ts`).
 
 #### P151 — O painel de Tweaks só tem estados da Ana: faltam o colega, a troca de pessoa, o convite válido e a página "Algo deu errado" 🟡
 **Estado:** Aberto, não triado
@@ -1069,6 +1077,48 @@
 **Arquivos:** `src/app/api/avatar/v2/[seed]/route.ts` (`getAuthz` e `findUserAvatar`; `Cache-Control: private, no-cache`) · `src/lib/avatarUrl.ts`
 **Impacto:** com `private, no-cache` o navegador pergunta à rota a cada uso da imagem, e cada pergunta custa duas consultas ao banco (a sessão, em `getAuthz`, e a linha da pessoa, em `findUserAvatar`), mesmo quando a resposta é 304: uma lista com N pessoas gera 2N consultas por navegação. O `immutable` da rota antiga zerava isso (o navegador nem perguntava). Sem defeito hoje, com a equipe pequena e a lista paginada; vira custo se o Neon (CU-h) ou o tempo das listas pesarem.
 **Correção:** — (opção, se pesar: `max-age` curto com `stale-while-revalidate`, ciente da P156: o atraso para ver o avatar novo de outra pessoa sobe de "até a próxima navegação completa" para o `max-age`; quem troca o próprio avatar segue vendo na hora pelo `?v=`)
+**Registrado em:** 2026-12-03
+
+#### P162 — O rascunho do Onboarding não é persistido: a etapa inicial deriva dos dados e quem parou em Convites volta à Revisão ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/features/onboarding/validation.ts` (`initialStep`, `resolveStep`) · `src/features/onboarding/snapshot.ts` · a tela `/configuracao` (`src/components/onboarding/`)
+**Impacto:** não há tabela de rascunho nem etapa guardada (PB-D2): setor, turno, item e destino gravam no momento em que a pessoa os confirma, e a tela abre na primeira etapa que tem pendência, ou na Revisão se não tem nenhuma. Quem sai depois de revisar e volta cai de novo na Revisão, não na etapa em que estava; quem parou em Convites (a última, que não tem pendência) também volta à Revisão e precisa avançar mais um passo. Os convites já criados seguem pendentes e aparecem na etapa. Nada se perde: só o lugar. O que não vira dado (a aba de setor selecionada em Turnos ou Itens, o formulário aberto pela metade) também não volta.
+**Correção:** — (opção, se atrapalhar: guardar a última etapa vista num cookie da própria tela, sem tabela, só para a pessoa continuar de onde saiu; as pendências continuam mandando sobre ele, e o `resolveStep` já nunca deixa pular uma)
+**Registrado em:** 2026-12-03
+
+#### P163 — O link do convite só existe no momento da criação: depois de recarregar, a lista do Onboarding só oferece Cancelar ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/features/onboarding/actions.ts` (`createInviteAction`, que devolve o link uma vez) · `src/features/onboarding/snapshot.ts` (`SetupInvite`, sem o link) · `src/features/admin/teamInvites.ts` (`createTeamInvite`: só o hash SHA-256 do token vai para o banco) · a etapa Convites de `/configuracao`
+**Impacto:** o banco guarda só o hash do token (D4), então o link existe uma vez só, na resposta da criação. Na etapa Convites, quem cria o convite vê o link e o botão de copiar ou compartilhar naquele momento; se recarregar a página ou voltar depois, o convite continua na lista (nome, papel, setor, validade), mas só dá para **cancelá-lo**: o link não volta, e é preciso cancelar e criar outro. Igual ao que `/admin/equipe` já faz hoje (o link do convite que aparece uma vez), mas no Onboarding a pessoa tem mais chance de sair no meio e voltar.
+**Correção:** — (aceitar, que é a decisão de segurança; ou, se incomodar, "Gerar novo link" no cartão do convite, que cancela o antigo e cria o novo com o mesmo setor, papel e nome de referência, numa transação)
+**Registrado em:** 2026-12-03
+
+#### P164 — O Onboarding só exclui de verdade antes da conclusão: depois é Desativar no painel ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/features/onboarding/structure.ts` (`deleteSector`, `deleteShift`, `deleteItem`, `deleteDestination`, `copyShifts`, `copyItems`, todos com `lockSetupState` e `SETUP_COMPLETED`) · `src/features/onboarding/messages.ts` (`SETUP_COMPLETED_MESSAGE`) · `src/features/onboarding/completeSetup.ts`
+**Impacto:** enquanto a configuração não foi concluída, o Onboarding exclui setor, turno, item e destino de verdade e copia turnos e itens entre setores (PB-D5); depois do `Concluir`, essas ações recusam com `SETUP_COMPLETED` ("A configuração inicial já foi concluída. Para mexer no que já está salvo, use Administração."), e o administrador só **desativa** pelo painel, como sempre. Quem erra um cadastro minutos depois de concluir não consegue excluí-lo (só desativar, e o nome continua ocupado: o nome único vale também para os inativos); a cópia de turnos e de itens entre setores também deixa de existir no painel. Sem perda de dado.
+**Correção:** — (opção: levar "Copiar de outro setor" para as telas de Turnos e Itens do painel, que são o lugar certo depois da conclusão; para excluir, só se aparecer um caso real e se a regra "Nada se apaga" de `architecture.md §6` for reaberta com o dono)
+**Registrado em:** 2026-12-03
+
+#### P165 — A Web Share API não existe em todo navegador de computador: o convite do Onboarding recua para copiar ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** a etapa Convites de `/configuracao` (`src/components/onboarding/`) · `src/components/admin/team/useShareLink.ts` e `LinkShareBlock.tsx` (o mesmo padrão, da Equipe)
+**Impacto:** o convite é entregue em mãos ou por WhatsApp (runbook B14): onde o navegador tem `navigator.share` (celular, e alguns de computador), o botão "Compartilhar" abre a folha do sistema; onde não tem (a maioria dos navegadores de computador), só aparece **Copiar**, e a pessoa cola o link onde quiser. Não é defeito: é o recuo previsto, o mesmo da Equipe (`canShare` só vale depois de montar; um erro que não seja fechar a folha também cai em copiar). Quem monta o convite num computador e quer mandá-lo por WhatsApp Web cola o link à mão.
+**Correção:** — (nenhuma por enquanto; se a equipe só tiver computador, tirar o botão "Compartilhar" do Onboarding e deixar só o copiar)
+**Registrado em:** 2026-12-03
+
+#### P166 — A migração `0007` marca a configuração como concluída em qualquer banco que tenha um setor, mesmo incompleto ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `drizzle/0007_onboarding.sql` (`CASE WHEN EXISTS (SELECT 1 FROM "sector")`) · `src/db/schema/migration0007.test.ts`
+**Impacto:** a regra da migração é "se o banco já tem algum setor, a operação já foi montada à mão e `setup_completed_at` vale agora" (PB-D1): foi escolhida para nenhum administrador atual ser levado à configuração. Ela não olha turnos, itens nem destinos: um banco com **um setor** e mais nada (um banco de dev com sobra de teste, ou uma produção em que alguém só criou o setor ULD antes do deploy) entra como concluído, e o administrador nunca vê o Onboarding; vai ao painel, como antes. A produção real nasce vazia (nenhum setor) e não é afetada; um banco de dev que já tenha setores (o Neon de dev, por exemplo) nasce concluído e só mostra o Onboarding depois de reaberto à mão. Sem perda de dado nem de acesso.
+**Correção:** — (nada, se a produção continuar nascendo vazia; senão, reabrir a configuração à mão: `update operation_settings set setup_completed_at = null` num banco que se queira ver na tela)
+**Registrado em:** 2026-12-03
+
+#### P167 — O portão do administrador custa uma consulta por requisição para ler a configuração inicial, que depois de concluída nunca muda ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/lib/auth/session.ts` (`requireUser`, que chama `isSetupComplete()` para todo administrador) · `src/features/onboarding/setup.ts` (`getSetupCompletedAt`, `cache()` por requisição) · `src/features/onboarding/setupState.ts` (`readSetupCompletedAt`)
+**Impacto:** o redirecionamento do perfil lê a sessão (de graça, `profileCompletedAt` vem nela); o da configuração lê `operation_settings` no banco, uma consulta de uma linha por requisição de administrador (o `cache()` evita repetir dentro da mesma requisição, não entre elas). Sem defeito e barato com a equipe pequena; é consulta a mais no Neon (CU-h) e latência em toda página de administrador. O valor só vai de nulo a uma data, uma vez: depois de concluída nunca volta a nulo (PB-D1).
+**Correção:** — (opção, se pesar: pôr `setupCompletedAt` na sessão, como `profileCompletedAt`, e ler do banco só enquanto for nulo; ou memoizar o "concluída" por processo, já que o valor é monotônico, com a leitura do banco só enquanto for nulo)
 **Registrado em:** 2026-12-03
 
 ## 2. Triado, plano pronto

@@ -74,6 +74,24 @@
   de Configurar perfil e a action que salva o perfil): uma página nova de `(app)` que copiasse a opção abriria o app inteiro a quem ainda
   não fez o primeiro acesso. `requireAdmin()` chama o `requireUser()` padrão, então o administrador com o perfil por completar também
   é levado à tela.
+- **O portão da configuração inicial por concluir (`requireUser` e `requireAdmin`, PR B, 2026-12-03).** O **administrador** é levado a
+  `/configuracao` de qualquer página que use o portão padrão enquanto `operation_settings.setup_completed_at` é nulo (§8), e isso vem
+  **antes** do redirecionamento do perfil: o primeiro administrador faz convite → conta → `/bem-vindo` → `/configuracao` → Concluir →
+  `/perfil/configurar` → `/`. O **operador nunca** é redirecionado por ele. `requireUser({ allowIncompleteSetup: true })` é a saída, e
+  `requireAdmin(opções)` repassa as mesmas opções ao portão (a ação do onboarding usa as duas: `allowIncompleteProfile` e
+  `allowIncompleteSetup`). A lista de quem pode é **fechada** (`ALLOW_INCOMPLETE_SETUP_FILES` em `appPagesAuth.test.ts`: o portão, a
+  sidebar de `(app)`, o `/bem-vindo`, as actions do onboarding e a tela de configuração), e uma página nova de `(app)` que copiasse a opção
+  abriria o app inteiro ao administrador antes de a operação estar montada; a página de Configurar perfil e a action do perfil **não** a
+  usam. A leitura é `getSetupCompletedAt()` (`src/features/onboarding/setup.ts`, `cache()` por requisição, só dentro de `<Suspense>`, nunca
+  em `"use cache"`), e a escrita é uma só: `completeSetup`. Decisão: `architecture.md §10` (2026-12-03, PB-D3).
+- **A tela `/configuracao` e as actions do onboarding.** A tela é de administrador e mora fora de `(app)`, no grupo `(configuracao)` (o do shell
+  desenharia a sidebar do app, que o administrador ainda não pode usar), com `requireAdmin({ allowIncompleteProfile: true,
+  allowIncompleteSetup: true })`; o operador recebe o `notFound` do portão e o administrador que já concluiu vai a `/admin`. Como a de
+  `(foco)`, não ganha página nula no slot `@detalhe` (§14: o espelho vale só para `(app)`) e lê a sessão dentro de `<Suspense>`. As Server
+  Actions moram em `src/features/onboarding/actions.ts` (`FEATURE_ACTION_FILES` do `actionsGuards.test.ts`, como as do perfil): 17 funções
+  `async`, cada uma com `requireAdmin({ allowIncompleteProfile: true, allowIncompleteSetup: true })` na primeira linha, que delegam às
+  mesmas funções de `src/features/admin/*` (§12) e só **concluir** revalida (`/(app)`); as demais deixam o `router.refresh()` do cliente.
+  O guarda `routeStructure` varre a árvore inteira de `src/app` e o `appPagesAuth` varre `(configuracao)` como varre `(app)` e `(foco)` (toda página chama `requireAdmin`; a página está nas listas fechadas de quem usa `allowIncompleteSetup`). O layout monta o `VisualTweaksGate` dentro de `<Suspense fallback={null}>`, como os de `(app)` e `(foco)`.
 
 ## 2. shadcn/ui (`base-nova`) + Base UI
 
@@ -320,6 +338,7 @@
 - **Cookie do convite (T10).** `closery_invite`, `httpOnly`, `SameSite=Lax` (Strict não volta no callback OAuth), `Secure` em produção, `path=/`, 1 h; gravado por `armInvite`, nunca por página; apagado no `user.create.after` depois do cadastro (P16).
 - **Campos adicionais** (`role`, `sectorId`, `deactivatedAt`, `profileCompletedAt`, `avatarFace`, `avatarBg`) com `input: false`: o valor enviado pelo cliente é descartado (ou dá 400); só o hook define `role` e `sectorId`, e só a action do perfil (`saveProfile`) grava o perfil e o avatar. Os três últimos entram na sessão (`AUTH_USER_ADDITIONAL_FIELDS`, `schemaGuard.test.ts`) para o `toAuthz` calcular `profileCompleted` e `avatarVersion` (o `?v=` do avatar, `§19`); o `getSession` do Better Auth não traz campo que não está na lista. **O `POST /api/auth/update-user` (o `updateUser` do Better Auth) ainda grava o `name` sem a regra de 1 a 40 caracteres do perfil (P153):** a interface nunca o chama, o nome do perfil passa pela `saveProfileAction` (Zod, NFC, espaços colapsados), e só quem monta a requisição à mão escreve um nome fora da regra; papel, setor, desativação, perfil e avatar ficam fora do `updateUser` (`input: false`).
 - **Sessão no servidor.** `getAuthz()` (`cache()` do React) dentro de `<Suspense>` (Cache Components); nunca em função `"use cache"`; Server Component não grava cookie: por isso `getAuthz` lê com `query: { disableRefresh: true }` (sem renovar; a checagem de expiração vem antes) e a única renovação é do `SessionKeepAlive` (cliente, no layout `(app)`): `authClient.getSession()` uma vez ao montar, e o `/api/auth/get-session` HTTP regrava banco e cookie juntos quando a sessão passa do `updateAge` (1 dia). Conferido em `better-auth/dist/api/routes/session.mjs`: expiração ~linhas 156-166, `disableRefresh` ~linhas 171-182 e 187, ramo `needsRefresh` → `updateSession` + `setSessionCookie` ~linhas 201-216.
+- **A configuração da operação (PR B).** Não é dado de sessão: `operation_settings` é uma tabela de **linha única** (`id = 'operation'`, check `operation_settings_singleton`; `setup_completed_at` nulo = por concluir; gravado uma vez; linha ausente vale nulo) lida por `getSetupCompletedAt()` (`cache()` por requisição) no portão do administrador (§1). Diferente do perfil, o valor **não** entra em `AUTH_USER_ADDITIONAL_FIELDS`: é da operação, não da pessoa, e muda para todos os administradores de uma vez. Quem escreve é `completeSetup` (transação com a linha travada `FOR UPDATE`; as exclusões e cópias do onboarding a travam com `FOR SHARE` e recusam depois da conclusão); `lockSetupState` garante a linha antes de travá-la. A `0007` insere a linha: concluída se o banco já tem setor, nula se não tem. Nos testes, `setSetupCompletedAt(db, data | null)` (`test/fixtures.ts`) grava ou apaga; o `resetDb` esvazia a tabela (`TABLES` em `test/db.ts`).
 - **Passkey.** `addPasskey` exige sessão recente (`SESSION_NOT_FRESH`); `rpID` e origem derivam de `BETTER_AUTH_URL`; passkey de `localhost` não vale em produção e o domínio de preview da Vercel é outro. Login: `autoComplete="username webauthn"` + `signIn.passkey({ autoFill: true })` e o botão.
 - **Env.** `BETTER_AUTH_SECRET` (≥ 32 caracteres) e `BETTER_AUTH_URL` precisam existir também no build e na Vercel.
 
@@ -784,7 +803,7 @@ trocas, cópias, capturas e a lista de nomes) fica em `.git/sdd/`. O processo qu
 | `db.ts` (bun) | PGlite em disco com as migrações de `./drizzle`, servido na 54332; porta de pé com o banco visual: avisa e sai 0 | `bun run visual:db` |
 | `app.sh` | `bun run visual:app [dev]`: `env.sh`, âncora do relógio, `--require clock.cjs`, build e `next start` (ou `next dev`) na 3202 | `bun run visual:app` |
 | `env.sh` | exporta `DATABASE_URL` e `DATABASE_URL_POOLED` (54332), `DATABASE_POOL_MAX=1`, `BETTER_AUTH_URL` (3202) e o segredo; esvazia social e Sentry | `. scripts/visual/env.sh` |
-| `seed/index.ts` (bun) | `base` (`world.json`), `state <tela>:<estado> [--setor=<nome>]` (`state.json`), `reopen-invites`, `profiles` (devolve o perfil concluído e o avatar do mundo às 4 pessoas), `avatars` (`avatars.json`, sem banco) | `bun run visual:seed …` |
+| `seed/index.ts` (bun) | `base` (`world.json`; o mundo já nasce com a configuração inicial da operação concluída, `SETUP_COMPLETED_AT`), `state <tela>:<estado> [--setor=<nome>]` (`state.json`), `reopen-invites`, `profiles` (devolve o perfil concluído e o avatar do mundo às 4 pessoas), `avatars` (`avatars.json`, sem banco) | `bun run visual:seed …` |
 | `people.mjs` | cadastra as 4 pessoas pela API, com o cookie do convite; "já existe" conta como sucesso. O `visual:people` encadeia o `seed profiles` logo depois: quem acaba de se cadastrar nasce com o perfil por completar e, sem isso, a Ana seria levada a `/perfil/configurar` | `bun run visual:people` |
 | `tweaks-server.ts` (bun) | o processo local dos Tweaks na 3203: aplica o estado que o painel do app pede (`GET /manifest`, `POST /apply`; abaixo) | `bun run visual:tweaks` |
 | `proto.mjs` | cópias do protótipo: as trocas na ordem (erro pelo número da troca), os `default` do `data-props`, sobra de termo da lista = erro | `bun run visual:proto --config=<relativo a .git/sdd>` |
@@ -854,7 +873,7 @@ aparece como SUMIU e NOVO): é a conferência de toda revisão por tarefa. Teste
 
 **Tweaks** (`bun run visual:tweaks`): o painel de estados do app visual. Um botão "Tweaks" no canto inferior direito do
 app abre um painel não modal com as telas em pastas (Início, Passagens, Passagem de turno, Solicitações, Dashboard,
-Cadastros, Equipe, Administração, Conta, Configurar perfil e as Públicas); escolher um estado aplica os dados dele no banco visual e leva o
+Cadastros, Equipe, Administração, Conta, Configurar perfil, Onboarding e as Públicas); escolher um estado aplica os dados dele no banco visual e leva o
 app ao caminho da tela, sem rodar `visual:seed state` à mão. Decisão: `architecture.md §10` (2026-12-03, "Tweaks");
 componentes: `ui-registry.md` (`VisualTweaks`, `VisualTweaksGate`).
 
@@ -907,6 +926,26 @@ componentes: `ui-registry.md` (`VisualTweaks`, `VisualTweaksGate`).
   Carla e Diego no rosto que o "Criar avatar" sugere, cada um com um fundo, para a aba Fundo mostrar três cores "EM USO" e o rascunho
   da Ana abrir livre nesse rosto) e `perfil:completo` (não faz nada: o `resetVariable` já devolveu o perfil concluído; é o "volta ao
   normal"). Nenhum deixa nada para o próximo. **O painel aparece nessa tela também** (P159, resolvida): o `(foco)/layout.tsx` monta o `VisualTweaksGate` dentro de `<Suspense>`, como o de `(app)`, então, depois de aplicar um desses estados, o próprio painel aplica o seguinte (inclusive `perfil:completo`); a linha de comando segue valendo: `bun run visual:seed state perfil:completo`.
+- **Os 4 estados de Onboarding** (`seed/states/onboarding.ts`; pasta "Onboarding" do painel, todos abrem `/configuracao`). O mundo visual nasce com a
+  configuração inicial **concluída** (`seedBase` e `resetVariable` gravam `operation_settings.setup_completed_at = SETUP_COMPLETED_AT`; sem isso o
+  `requireAdmin` levaria a Ana a `/configuracao` em toda página), e só estes estados a reabrem. A etapa em que a tela abre vem dos dados
+  (`initialStep`, `architecture.md §10`, PB-D2), não de um campo: `onboarding:vazio` (nenhum setor, turno, item, destino nem convite; abre em **Setores**,
+  vazia), `onboarding:exemplo` (três setores do mundo, ULD, Carga e Operações, cada um com turnos e itens, os 5 destinos e **um** convite pendente de
+  operador do ULD; abre na **Revisão** e dá para concluir de verdade), `onboarding:pendencia` (o exemplo com a Carga sem nenhum item; abre em **Itens**
+  com "Carga ainda não tem itens." e o servidor recusa o Concluir) e `onboarding:concluido` (não faz nada: o `resetVariable` já devolveu o mundo e a
+  configuração concluída; é o "volta ao normal", e a tela de um administrador com a configuração concluída leva a `/admin`). O `--setor` não conta
+  para eles. **O `onboarding:vazio` apaga o mundo de verdade e é o único estado que apaga setores:** as passagens e solicitações saem no reset, os
+  turnos, itens, destinos e setores saem no estado, os convites que citam setor também (os três de operador, já usados no cadastro), e Bruno, Carla e
+  Diego, que não têm mais setor onde morar (o CHECK `user_operator_needs_sector`), viram **administradores desativados e sem setor** (a conta, a senha
+  e o perfil ficam). O próximo estado, **qualquer** um, repõe tudo: o `seedState` chama `restoreBaseSectors` antes de procurar os setores (recria os
+  que faltam, por nome, na ordem do vocabulário, **com id novo**) e o `resetVariable` faz o resto (turnos, itens e destinos por nome, papel e setor das
+  pessoas, desativação nula, configuração concluída). O `state.json` traz os ids de **depois** do estado: no `vazio` o `sectorId` é vazio e `sectors`
+  é `{}` (o caminho do estado não usa `{setor}`). **Efeitos:** os três convites de operador do mundo não voltam (só servem ao `visual:people`, para
+  quem ainda não existe), e os setores recriados têm id novo, então um link com o id antigo do setor deixa de abrir. **O painel aparece nesta tela:** o
+  layout do grupo da configuração monta o `VisualTweaksGate` dentro de `<Suspense>`, como o de `(app)` e o de `(foco)`, para o `onboarding:concluido`
+  poder ser aplicado pelo próprio painel; a volta pela linha de comando é `bun run visual:seed state onboarding:concluido`. Testes:
+  `test/visual/onboardingStates.test.ts` (o `vazio` em fila com os outros estados, a pendência e a revisão conferidas com as mesmas funções que a
+  tela usa, e o "não deixa nada para o próximo", que só descarta os convites de operador do mundo, e os prova à parte).
 - **O mundo visual tem perfil e avatar** (`seed/profiles.ts`, módulo puro). Cada pessoa do mundo (as 4 e as de fora que os `cheio`
   criam) nasce com o perfil concluído (`PROFILE_COMPLETED_AT`) e uma **combinação única** sorteada com o gerador semeado
   (`mulberry32` sobre `VISUAL_PROFILE_SEED`, `randomCombo` e `faceKey`), na mesma ordem sempre: o `personCombo(chave)` das 4 e o
@@ -916,7 +955,8 @@ componentes: `ui-registry.md` (`VisualTweaks`, `VisualTweaksGate`).
 - **O que o `resetVariable` apaga agora.** O `seedState` zera a parte variável antes de cada estado, e o `resetVariable`
   também apaga o que não é do mundo base (todas as passkeys, os convites criados por alguém na tela, e as pessoas, turnos,
   itens, destinos e setores de fora de `VISUAL_*`) e recria por nome o que um `vazio` apagou (turno, item e destino recriados
-  ganham id novo; os setores e as quatro pessoas nunca saem). Ele também devolve às 4 pessoas o nome, o perfil concluído, a combinação
+  ganham id novo; as quatro pessoas nunca saem, e os setores só saem no `onboarding:vazio`, que o próximo estado recria com `restoreBaseSectors`, com id
+  novo). Ele também marca a configuração inicial da operação como concluída (`SETUP_COMPLETED_AT`) e devolve às 4 pessoas o nome, o perfil concluído, a combinação
   de avatar e, se o setor base ULD existe, o papel e o setor do mundo (`restoreVisualProfiles`, que zera os avatares antes de regravá-los
   para o índice único não brigar no meio do caminho); ele só mexe nas 4 (as de fora o `resetVariable` apaga, como antes). Efeito colateral: **passkey e convite criados à mão no app
   visual somem no próximo estado aplicado** (P152). Aplicar `cheio`, `vazio`, `cheio` e um estado antigo deixa o banco igual
@@ -926,7 +966,7 @@ componentes: `ui-registry.md` (`VisualTweaks`, `VisualTweaksGate`).
 - **O que o painel ainda não faz** (P151): só estados da Ana (para o colega, entre como Diego), a troca de pessoa, o convite
   válido e a página "Algo deu errado".
 - **Testes:** `test/visual/tweaksCore.test.ts`, `tweaksRegistry.test.ts`, `tweaksToken.test.ts`, `tweaksServer.test.ts`,
-  `cadastrosStates.test.ts`, `resetWorld.test.ts`, `profiles.test.ts` e `perfilStates.test.ts`; no app, `src/lib/visualTweaks.test.ts` e os de
+  `cadastrosStates.test.ts`, `resetWorld.test.ts`, `profiles.test.ts`, `perfilStates.test.ts` e `onboardingStates.test.ts`; no app, `src/lib/visualTweaks.test.ts` e os de
   `src/components/visual/`.
 
 ## 23. Motion (`motion` 14.14.0) · emenda do PR B

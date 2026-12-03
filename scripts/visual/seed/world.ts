@@ -42,6 +42,7 @@ import {
   insertItem,
   insertSector,
   insertShift,
+  setSetupCompletedAt,
 } from "../../../test/fixtures";
 import {
   VISUAL_DESTINATIONS,
@@ -69,6 +70,13 @@ export const DEFAULT_SECTOR = "ULD";
 
 // Turnos "antigos": o histórico só gera "sem passagem" a partir do createdAt do turno.
 export const SHIFTS_CREATED_AT = new Date("2026-10-01T12:00:00Z");
+
+/**
+ * Quando o mundo visual concluiu a configuração inicial (`operation_settings.setup_completed_at`): o mesmo instante
+ * antigo dos turnos, antes de qualquer dado dos estados. Sem ele o app visual levaria a Ana a `/configuracao` em toda
+ * página: o `seedBase` e o `resetVariable` o gravam, e só os estados `onboarding:*` o apagam.
+ */
+export const SETUP_COMPLETED_AT = new Date("2026-10-01T12:00:00Z");
 const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/;
 const MINUTES_PER_DAY = 1440;
 // O `time` do Postgres volta como "HH:MM:SS"; o vocabulário é "HH:MM".
@@ -76,7 +84,8 @@ const TIME_LENGTH = 5;
 
 /**
  * O mundo inteiro, uma vez: 4 setores, 3 turnos em cada, 9 itens, 5 destinos e um convite por
- * pessoa (a Ana admin, sem setor; os operadores no ULD). Lança se o banco já tem setores.
+ * pessoa (a Ana admin, sem setor; os operadores no ULD), com a configuração inicial da operação concluída
+ * (`SETUP_COMPLETED_AT`). Lança se o banco já tem setores.
  */
 export async function seedBase(db: SeedDb): Promise<WorldFile> {
   return db.transaction(async (tx) => {
@@ -114,6 +123,7 @@ export async function seedBase(db: SeedDb): Promise<WorldFile> {
     for (const name of VISUAL_DESTINATIONS) {
       await insertDestination(tx, { name });
     }
+    await setSetupCompletedAt(tx, SETUP_COMPLETED_AT);
 
     const operatorsSector = sectors[DEFAULT_SECTOR];
     if (!operatorsSector) {
@@ -158,6 +168,31 @@ async function splitSectors(
 }
 
 const lowerOf = (value: string) => value.toLowerCase();
+
+/**
+ * Recria os setores do mundo base que não existem (por nome, sem diferença de caixa), com a cor do vocabulário e um
+ * `createdAt` crescente na ordem do vocabulário (o app ordena os setores por criação: todos no mesmo instante
+ * empatariam pelo id sorteado). É o que desfaz o `onboarding:vazio`, o único estado que apaga setores: o
+ * `seedState` o chama antes de procurá-los, e o `resetVariable` antes de recriar turnos e itens, que dependem deles.
+ * Sem nada faltando não escreve nada (os ids dos setores que existem nunca mudam). Os turnos, itens e destinos voltam
+ * pelo `restoreBaseCatalog`, e as pessoas pelo `restoreVisualProfiles`.
+ */
+export async function restoreBaseSectors(db: SeedDb): Promise<void> {
+  const { base } = await splitSectors(db);
+  const have = new Set(base.map((entry) => entry.name));
+  const missing = VISUAL_SECTORS.flatMap((entry, index) =>
+    have.has(entry.name)
+      ? []
+      : [
+          {
+            name: entry.name,
+            color: entry.color,
+            createdAt: new Date(SHIFTS_CREATED_AT.getTime() + index * 1000),
+          },
+        ],
+  );
+  if (missing.length > 0) await db.insert(sector).values(missing);
+}
 
 /**
  * Apaga tudo o que não é do mundo base, na ordem das chaves estrangeiras: passkeys, convites de fora (os
@@ -412,8 +447,10 @@ export async function restoreVisualProfiles(db: SeedDb): Promise<void> {
  * fonte e o próximo não pode herdar); todos os setores e itens ativos (`sem-itens` e `resumo-inativo`
  * da Passagem de turno os desligam); todas as pessoas ativas; todos os destinos ativos (`solicitacoes:varias` e `:poucas`
  * desativam o Box 7); os itens de volta a `control` em `unidade`; os convites pendentes cancelados (o primeiro acesso exige zero pendentes);
- * o perfil das quatro pessoas (nome, papel, setor, avatar único e perfil concluído: `restoreVisualProfiles`).
- * Os setores e as quatro pessoas do mundo base nunca saem (os ids deles ficam); um turno, item ou destino recriado ganha id novo.
+ * o perfil das quatro pessoas (nome, papel, setor, avatar único e perfil concluído: `restoreVisualProfiles`) e a
+ * configuração inicial da operação concluída (`SETUP_COMPLETED_AT`: só os estados `onboarding:*` a reabrem).
+ * Os setores e as quatro pessoas do mundo base só saem no `onboarding:vazio`, e aí o `restoreBaseSectors` os recria
+ * (com id novo, como o turno, o item e o destino recriados); em qualquer outro estado os ids deles ficam.
  */
 export async function resetVariable(db: SeedDb): Promise<void> {
   await db.delete(requestComment);
@@ -423,6 +460,7 @@ export async function resetVariable(db: SeedDb): Promise<void> {
   await db.delete(handoverCorrection);
   await db.delete(handoverItem);
   await db.delete(handover);
+  await restoreBaseSectors(db);
   await removeExtras(db);
   await restoreBaseCatalog(db);
   await db.update(shift).set({ active: true, createdAt: SHIFTS_CREATED_AT });
@@ -435,6 +473,19 @@ export async function resetVariable(db: SeedDb): Promise<void> {
     .update(invite)
     .set({ cancelledAt: new Date() })
     .where(and(isNull(invite.usedAt), isNull(invite.cancelledAt)));
+  await setSetupCompletedAt(db, SETUP_COMPLETED_AT);
+}
+
+/** Id do setor pelo nome, ou `null` se ele não existe. */
+export async function findSectorId(
+  db: SeedDb,
+  name: string,
+): Promise<string | null> {
+  const [row] = await db
+    .select({ id: sector.id })
+    .from(sector)
+    .where(eq(sector.name, name));
+  return row?.id ?? null;
 }
 
 /** Id do setor pelo nome; lança "setor <nome> não existe". */
@@ -442,12 +493,9 @@ export async function sectorIdByName(
   db: SeedDb,
   name: string,
 ): Promise<string> {
-  const [row] = await db
-    .select({ id: sector.id })
-    .from(sector)
-    .where(eq(sector.name, name));
-  if (!row) throw new Error(`setor ${name} não existe`);
-  return row.id;
+  const id = await findSectorId(db, name);
+  if (!id) throw new Error(`setor ${name} não existe`);
+  return id;
 }
 
 /** Id da pessoa pelo e-mail; lança se ela ainda não se cadastrou. */

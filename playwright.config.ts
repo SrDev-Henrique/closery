@@ -18,6 +18,10 @@ const TRACE = process.env.CI
 
 export default defineConfig({
   testDir: "./e2e",
+  // Marca a configuração inicial da operação como concluída antes de qualquer spec (sem isso todo
+  // administrador criado pelos specs cairia em /configuracao). O e2e/onboarding.spec.ts a reabre só durante
+  // os testes dele. O Playwright sobe os `webServer` (o banco entre eles) antes de rodar o globalSetup.
+  globalSetup: "./e2e/global-setup.ts",
   // Um único PGlite serializa tudo: testes em paralelo só se atrapalhariam.
   workers: 1,
   fullyParallel: false,
