@@ -121,7 +121,7 @@ describe("RequestListRow", () => {
       '[data-slot="user-avatar"]',
     );
     const image = frame?.querySelector("img");
-    expect(image).toHaveAttribute("src", `/api/avatar/v1/${CREATOR_ID}`);
+    expect(image).toHaveAttribute("src", `/api/avatar/v2/${CREATOR_ID}`);
     expect(image).toHaveAttribute("alt", "");
     expect(frame?.className).toContain("size-[44px]");
     expect(frame?.style.transform).toBe("rotate(3.9deg)");

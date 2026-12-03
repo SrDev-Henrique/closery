@@ -67,7 +67,7 @@ describe("DeliveryTimeline", () => {
     expect(avatars()[0]?.style.transform).toBe("rotate(-4deg)");
     expect(avatars()[0]?.querySelector("img")).toHaveAttribute(
       "src",
-      "/api/avatar/v1/u-bruno",
+      "/api/avatar/v2/u-bruno",
     );
   });
 
@@ -84,7 +84,7 @@ describe("DeliveryTimeline", () => {
     expect(avatars()[1]?.style.transform).toBe("rotate(3deg)");
     expect(avatars()[1]?.querySelector("img")).toHaveAttribute(
       "src",
-      "/api/avatar/v1/u-carla",
+      "/api/avatar/v2/u-carla",
     );
   });
 

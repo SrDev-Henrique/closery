@@ -31,6 +31,9 @@ export const AUTH_USER_ADDITIONAL_FIELDS = {
   },
   sectorId: { type: "string", required: false, input: false },
   deactivatedAt: { type: "date", required: false, input: false },
+  // Nulo até a pessoa passar pela tela "Configurar perfil" (primeiro acesso). Só a action do
+  // perfil grava; o cliente nunca envia (input: false).
+  profileCompletedAt: { type: "date", required: false, input: false },
 } satisfies Record<string, DBFieldAttribute>;
 
 // O que o portão do convite grava no usuário novo: papel e setor vêm sempre do

@@ -66,9 +66,12 @@ beforeEach(async () => {
   holder.headers = new Headers();
 });
 
+// O cadastro por convite deixa o perfil por completar; os testes de portão que não tratam disso
+// completam o perfil logo depois do cadastro (`incompleteProfile` mantém o primeiro acesso).
 async function signUpAndLogin(
   role: "admin" | "operator",
   email: string,
+  options: { incompleteProfile?: boolean } = {},
 ): Promise<{ sectorId: string | null }> {
   const auth = holder.auth;
   if (!auth) throw new Error("auth não montado");
@@ -82,6 +85,12 @@ async function signUpAndLogin(
     email,
     password: PASSWORD,
   });
+  if (!options.incompleteProfile) {
+    await db
+      .update(user)
+      .set({ profileCompletedAt: new Date() })
+      .where(eq(user.email, email));
+  }
   const { headers } = await auth.api.signInEmail({
     body: { email, password: PASSWORD },
     returnHeaders: true,
@@ -170,6 +179,78 @@ describe("requireUser", () => {
 
     await expect(requireUser()).resolves.toMatchObject({ role: "operator" });
   });
+
+  describe("primeiro acesso (perfil por completar)", () => {
+    it("o cadastro por convite nasce com o perfil por completar: getAuthz diz profileCompleted false", async () => {
+      await signUpAndLogin("operator", "op@example.com", {
+        incompleteProfile: true,
+      });
+
+      expect(await getAuthz()).toMatchObject({ profileCompleted: false });
+    });
+
+    it.each([
+      "operator",
+      "admin",
+    ] as const)("%s com o perfil por completar vai para /perfil/configurar", async (role) => {
+      await signUpAndLogin(role, "quem@example.com", {
+        incompleteProfile: true,
+      });
+
+      await expect(requireUser()).rejects.toThrow(
+        "NEXT_REDIRECT /perfil/configurar",
+      );
+    });
+
+    it("com allowIncompleteProfile devolve o Authz sem redirecionar (a tela de perfil, o /bem-vindo e a action)", async () => {
+      await signUpAndLogin("operator", "op@example.com", {
+        incompleteProfile: true,
+      });
+
+      await expect(
+        requireUser({ allowIncompleteProfile: true }),
+      ).resolves.toMatchObject({ profileCompleted: false, role: "operator" });
+    });
+
+    it("allowIncompleteProfile false é o mesmo que não passar a opção", async () => {
+      await signUpAndLogin("operator", "op@example.com", {
+        incompleteProfile: true,
+      });
+
+      await expect(
+        requireUser({ allowIncompleteProfile: false }),
+      ).rejects.toThrow("NEXT_REDIRECT /perfil/configurar");
+    });
+
+    it("allowIncompleteProfile não perdoa o resto: sem sessão e desativado continuam indo para /entrar", async () => {
+      await expect(
+        requireUser({ allowIncompleteProfile: true }),
+      ).rejects.toThrow("NEXT_REDIRECT /entrar");
+
+      await signUpAndLogin("operator", "op@example.com", {
+        incompleteProfile: true,
+      });
+      await db.update(user).set({ deactivatedAt: new Date() });
+      await expect(
+        requireUser({ allowIncompleteProfile: true }),
+      ).rejects.toThrow("NEXT_REDIRECT /entrar");
+    });
+
+    it("concluir o perfil libera o portão na próxima leitura (sem cache de sessão)", async () => {
+      await signUpAndLogin("operator", "op@example.com", {
+        incompleteProfile: true,
+      });
+      await expect(requireUser()).rejects.toThrow(
+        "NEXT_REDIRECT /perfil/configurar",
+      );
+
+      await db.update(user).set({ profileCompletedAt: new Date() });
+
+      await expect(requireUser()).resolves.toMatchObject({
+        profileCompleted: true,
+      });
+    });
+  });
 });
 
 describe("requireAdmin", () => {
@@ -187,6 +268,26 @@ describe("requireAdmin", () => {
     await signUpAndLogin("admin", "admin@example.com");
 
     await expect(requireAdmin()).resolves.toMatchObject({ role: "admin" });
+  });
+
+  it("admin com o perfil por completar também vai para /perfil/configurar (herda o redirecionamento)", async () => {
+    await signUpAndLogin("admin", "admin@example.com", {
+      incompleteProfile: true,
+    });
+
+    await expect(requireAdmin()).rejects.toThrow(
+      "NEXT_REDIRECT /perfil/configurar",
+    );
+  });
+
+  it("operador com o perfil por completar ainda não vê nem o 404: primeiro termina o perfil", async () => {
+    await signUpAndLogin("operator", "op@example.com", {
+      incompleteProfile: true,
+    });
+
+    await expect(requireAdmin()).rejects.toThrow(
+      "NEXT_REDIRECT /perfil/configurar",
+    );
   });
 
   it("admin desativado com sessão aberta é barrado", async () => {

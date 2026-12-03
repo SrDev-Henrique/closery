@@ -66,7 +66,7 @@ const SIZE_CLASSES: Record<
 };
 
 // Avatar decorativo (alt vazio): o nome da pessoa sempre aparece ao lado.
-// `src` é o data URI de `avatarDataUri` (src/lib/avatar.ts), gerado no servidor.
+// `src` é a URL de `avatarUrl` (src/lib/avatarUrl.ts) ou um data URI do editor.
 export function UserAvatar({
   src,
   size,
@@ -93,7 +93,7 @@ export function UserAvatar({
       // A inclinação é geometria, não cor: não cabe em token.
       style={tilt ? { transform: `rotate(${tilt}deg)` } : undefined}
     >
-      {/* biome-ignore lint/performance/noImgElement: data URI de SVG gerado no servidor; next/image não otimiza SVG nem data URI */}
+      {/* biome-ignore lint/performance/noImgElement: SVG da rota de avatar (ou data URI do editor); next/image não otimiza SVG */}
       <img
         src={src}
         alt=""

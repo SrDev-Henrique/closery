@@ -6,7 +6,6 @@ import ContaPage, * as pageModule from "./page";
 vi.mock("@/lib/auth/session", () => ({
   requireUser: () => new Promise(() => {}),
 }));
-vi.mock("@/lib/avatar", () => ({ avatarDataUri: () => "data:avatar" }));
 vi.mock("@/components/auth/PasskeyManager", () => ({
   PasskeyManager: () => null,
 }));

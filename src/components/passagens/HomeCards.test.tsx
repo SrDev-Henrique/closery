@@ -14,9 +14,6 @@ vi.mock("@/app/(app)/actions", () => ({
   dismissInviteCardAction: vi.fn(),
   chooseSectorAction: vi.fn(),
 }));
-vi.mock("@/lib/avatar", () => ({
-  avatarDataUri: (seed: string) => `data:image/svg+xml,${seed}`,
-}));
 
 const SECTOR_ID = "11111111-1111-4111-8111-111111111111";
 const SHIFT = {
@@ -154,7 +151,7 @@ describe("HomeCards", () => {
       "Solicitações",
     ]);
     expect(
-      container.querySelector('img[src="data:image/svg+xml,u-bruno"]'),
+      container.querySelector('img[src="/api/avatar/v2/u-bruno"]'),
     ).not.toBeNull();
   });
 
@@ -172,7 +169,7 @@ describe("HomeCards", () => {
       "Solicitações",
     ]);
     expect(
-      container.querySelector('img[src="data:image/svg+xml,u-admin"]'),
+      container.querySelector('img[src="/api/avatar/v2/u-admin"]'),
     ).not.toBeNull();
     expect(
       screen.getByRole("button", { name: "Agora não" }),
@@ -207,7 +204,7 @@ describe("HomeCards", () => {
     ).toBeInTheDocument();
     expect(requests.querySelector("img")).toHaveAttribute(
       "src",
-      "data:image/svg+xml,u-admin",
+      "/api/avatar/v2/u-admin",
     );
     expect(container.querySelectorAll("img").length).toBeGreaterThanOrEqual(2);
   });
@@ -241,7 +238,7 @@ describe("HomeCards", () => {
     });
 
     expect(
-      container.querySelector('img[src="data:image/svg+xml,u-carla"]'),
+      container.querySelector('img[src="/api/avatar/v2/u-carla"]'),
     ).not.toBeNull();
   });
 
@@ -260,7 +257,7 @@ describe("HomeCards", () => {
   });
 
   describe("avatares da linha de entrega do meu turno (spec §6.4.1)", () => {
-    // As sementes (o mock devolve `data:image/svg+xml,<id>`), na ordem do DOM.
+    // As URLs (`/api/avatar/v2/<id>`), na ordem do DOM.
     function shiftCardAvatars(): (string | null)[] {
       const card = screen
         .getByRole("heading", { name: "Passagem do meu turno" })
@@ -276,15 +273,15 @@ describe("HomeCards", () => {
     it("entregue: o avatar usa o id de quem entregou", () => {
       renderCards({ home: home({ mine: DELIVERED }) });
 
-      expect(shiftCardAvatars()).toEqual(["data:image/svg+xml,u-ana"]);
+      expect(shiftCardAvatars()).toEqual(["/api/avatar/v2/u-ana"]);
     });
 
     it("confirmada: a pilha traz quem entregou e depois quem confirmou, pelos ids", () => {
       renderCards({ home: home({ mine: CONFIRMED }) });
 
       expect(shiftCardAvatars()).toEqual([
-        "data:image/svg+xml,u-ana",
-        "data:image/svg+xml,u-bruno",
+        "/api/avatar/v2/u-ana",
+        "/api/avatar/v2/u-bruno",
       ]);
     });
 
@@ -293,7 +290,7 @@ describe("HomeCards", () => {
         home: home({ mine: { ...CONFIRMED, confirmedById: null } }),
       });
 
-      expect(shiftCardAvatars()).toEqual(["data:image/svg+xml,u-ana"]);
+      expect(shiftCardAvatars()).toEqual(["/api/avatar/v2/u-ana"]);
     });
 
     it("confirmada com id vazio de quem entregou e o id de quem confirmou: só o avatar de quem confirmou", () => {
@@ -301,7 +298,7 @@ describe("HomeCards", () => {
         home: home({ mine: { ...CONFIRMED, deliveredById: "" } }),
       });
 
-      expect(shiftCardAvatars()).toEqual(["data:image/svg+xml,u-bruno"]);
+      expect(shiftCardAvatars()).toEqual(["/api/avatar/v2/u-bruno"]);
     });
 
     // Comportamento aceito e documentado (revisão do pack, Minor 2): o avatar
@@ -317,8 +314,8 @@ describe("HomeCards", () => {
         screen.getByText(/Confirmada por outra pessoa às/),
       ).toBeInTheDocument();
       expect(shiftCardAvatars()).toEqual([
-        "data:image/svg+xml,u-ana",
-        "data:image/svg+xml,u-bruno",
+        "/api/avatar/v2/u-ana",
+        "/api/avatar/v2/u-bruno",
       ]);
     });
 

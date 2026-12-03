@@ -8,6 +8,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -33,13 +34,39 @@ export const user = pgTable(
       onDelete: "restrict",
     }),
     deactivatedAt: timestamp("deactivated_at"),
+    // Avatar montado pela pessoa: `avatarFace` é a chave canônica das oito partes do rosto
+    // (`src/lib/avatarParts.ts`, ex.: `11-03-08-02-20-00-00-06`; `00` = sem barba/óculos) e
+    // `avatarBg` é o fundo (hex sem `#`, um dos 16 da paleta). As duas nulas = sem avatar (a
+    // equipe vê as iniciais). Rosto e fundo juntos são únicos na equipe (índice abaixo).
+    avatarFace: text("avatar_face"),
+    avatarBg: text("avatar_bg"),
+    // Nulo = a pessoa ainda não passou pela tela "Configurar perfil" (primeiro acesso). Grava-se
+    // uma vez e nunca volta a nulo.
+    profileCompletedAt: timestamp("profile_completed_at"),
   },
   (table) => [
     index("user_sector_id_idx").on(table.sectorId),
+    // Nulo não conflita: quem não tem avatar não disputa combinação com ninguém.
+    uniqueIndex("user_avatar_combo_unique").on(
+      table.avatarFace,
+      table.avatarBg,
+    ),
     check("user_role_valid", sql`${table.role} in ('admin', 'operator')`),
     check(
       "user_operator_needs_sector",
       sql`${table.role} = 'admin' or ${table.sectorId} is not null`,
+    ),
+    check(
+      "user_avatar_both_or_none",
+      sql`(${table.avatarFace} is null) = (${table.avatarBg} is null)`,
+    ),
+    check(
+      "user_avatar_face_format",
+      sql`${table.avatarFace} is null or ${table.avatarFace} ~ '^[0-9]{2}(-[0-9]{2}){7}$'`,
+    ),
+    check(
+      "user_avatar_bg_format",
+      sql`${table.avatarBg} is null or ${table.avatarBg} ~ '^[0-9a-f]{6}$'`,
     ),
   ],
 );

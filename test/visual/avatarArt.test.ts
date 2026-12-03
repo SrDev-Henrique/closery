@@ -1,18 +1,22 @@
 import { describe, expect, it } from "vitest";
 
-import { avatarDataUri } from "@/lib/avatar";
+import { avatarArtSvg } from "@/lib/avatar";
+import { AVATAR_ART_SEEDS } from "@/lib/avatarUrl";
 import { visualAvatarUri } from "../../scripts/visual/seed/avatarArt";
 
-// A arte das cópias do protótipo é a do app: mesma semente (o id do usuário), mesmo
-// data URI. Se o src/lib/avatar.ts mudar de fundo ou de estilo, este teste reprova.
+// A arte dos vazios nas cópias do protótipo é a do app: mesma semente, mesmo data URI. Se o
+// src/lib/avatar.ts mudar de fundo ou de estilo, este teste reprova. O avatar das pessoas deixou de
+// ser desenhado pela semente (agora é a combinação que a pessoa montou, src/lib/avatarRender.ts): o
+// que este script desenha para uma pessoa é só um avatar de teste, e o alinhamento com as combinações
+// do mundo visual fica com o seed visual (PR A, fase A3).
 
 describe("visualAvatarUri", () => {
-  it.each([
-    "0d4f6f1c2a3b4c5d6e7f8091a2b3c4d5",
-    "id-com-hifen",
-    "X",
-  ])("dá a mesma arte do app para a semente %s", (seed) => {
-    expect(visualAvatarUri(seed)).toBe(avatarDataUri(seed));
+  it.each(
+    AVATAR_ART_SEEDS,
+  )("dá a mesma arte do app para a semente de arte %s", (seed) => {
+    expect(visualAvatarUri(seed)).toBe(
+      `data:image/svg+xml;charset=utf-8,${encodeURIComponent(avatarArtSvg(seed))}`,
+    );
   });
 
   it("sementes diferentes dão artes diferentes", () => {

@@ -1,58 +1,64 @@
 import { createHash } from "node:crypto";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { AVATAR_BACKGROUNDS, avatarDataUri, avatarSvg } from "./avatar";
+import {
+  AVATAR_BACKGROUNDS,
+  avatarArtSvg,
+  initialsSvg,
+  isAvatarArtSeed,
+} from "./avatar";
+import { AVATAR_ART_SEEDS } from "./avatarUrl";
 
-describe("avatarDataUri", () => {
-  it("devolve um data URI de SVG", () => {
-    const uri = avatarDataUri("usuario-1");
-    expect(uri.startsWith("data:image/svg+xml")).toBe(true);
-    expect(decodeURIComponent(uri.slice(uri.indexOf(",") + 1))).toContain(
-      "<svg",
-    );
+const sha256 = (text: string) =>
+  createHash("sha256").update(text).digest("hex");
+
+describe("avatarArtSvg (a arte fixa dos vazios)", () => {
+  it("trava a saída: o SHA-256 de cada arte não muda (troca de versão do DiceBear que mude a arte falha aqui)", () => {
+    // Os mesmos valores da arte antes do avatar montado pela pessoa: o desenho dos vazios não mudou.
+    expect({
+      "vazio-lilac": sha256(avatarArtSvg("vazio-lilac")),
+      "vazio-itens": sha256(avatarArtSvg("vazio-itens")),
+      "vazio-turnos": sha256(avatarArtSvg("vazio-turnos")),
+    }).toEqual({
+      "vazio-lilac":
+        "714b3439d62ed4178deeb1b502ee602f7eb890b8f2cc202eada24b4a74959795",
+      "vazio-itens":
+        "670dc73f445f777d11178825643a14d5d700ad7809288edec0d314f7c106ff89",
+      "vazio-turnos":
+        "c493e8870b820f2df0b82f0650acd0bdea6bb2ff8dabb86a32ce688990c62ec4",
+    });
   });
 
-  it("é determinístico: a mesma semente dá exatamente o mesmo resultado", () => {
-    expect(avatarDataUri("usuario-1")).toBe(avatarDataUri("usuario-1"));
+  it.each(AVATAR_ART_SEEDS)("devolve o SVG cru da arte %s", (seed) => {
+    const svg = avatarArtSvg(seed);
+    expect(svg.startsWith("<svg")).toBe(true);
+    expect(svg).toContain("</svg>");
   });
 
-  it("é determinístico mesmo sem o cache (instância nova do módulo)", async () => {
-    const primeiro = avatarDataUri("usuario-fixo");
-    const { vi } = await import("vitest");
+  it("é determinístico, mesmo sem o cache (instância nova do módulo)", async () => {
+    const first = avatarArtSvg("vazio-itens");
+    expect(avatarArtSvg("vazio-itens")).toBe(first);
+
     vi.resetModules();
-    const outroModulo = await import("./avatar");
-    expect(outroModulo.avatarDataUri("usuario-fixo")).toBe(primeiro);
+    const otherModule = await import("./avatar");
+    expect(otherModule.avatarArtSvg("vazio-itens")).toBe(first);
   });
 
-  it("trava a saída: o SHA-256 do data URI de uma semente fixa não muda (troca de versão do DiceBear que mude a arte falha aqui)", () => {
-    const uri = avatarDataUri("00000000-0000-4000-8000-000000000001");
-    expect(createHash("sha256").update(uri).digest("hex")).toBe(
-      "0c4c7daa68bf5cca1ddc3ec5ac577e3eefd4725f93351b7110f2216f5bc4ad57",
+  it("as três artes são diferentes entre si", () => {
+    expect(new Set(AVATAR_ART_SEEDS.map(avatarArtSvg)).size).toBe(
+      AVATAR_ART_SEEDS.length,
     );
   });
 
-  it("sementes diferentes dão avatares diferentes", () => {
-    expect(avatarDataUri("usuario-1")).not.toBe(avatarDataUri("usuario-2"));
-  });
-
-  it("semente de uma letra e semente longa com acento funcionam", () => {
-    expect(avatarDataUri("a").startsWith("data:image/svg+xml")).toBe(true);
-    const longa = `ação-${"x".repeat(500)}`;
-    expect(avatarDataUri(longa).startsWith("data:image/svg+xml")).toBe(true);
-  });
-
-  it.each([
-    "",
-    "   ",
-    "\n\t",
-  ])("semente vazia (%j) lança erro claro em vez de gerar um avatar anônimo", (seed) => {
-    expect(() => avatarDataUri(seed)).toThrow(
-      "avatarDataUri: a semente não pode ser vazia",
+  it("semente que não é de arte lança erro (nunca desenha o id de alguém)", () => {
+    // @ts-expect-error uma semente fora da lista nem compila: o teste prova o erro em tempo de execução.
+    expect(() => avatarArtSvg("0e3a7b6c-1d2f-4a5b-8c9d-0123456789ab")).toThrow(
+      "avatarArtSvg: semente de arte desconhecida",
     );
   });
 
-  it("exporta os quatro fundos pastel da spec (única exceção de cor crua do projeto)", () => {
+  it("exporta os quatro fundos pastel da arte (a única exceção de cor crua do projeto)", () => {
     expect(AVATAR_BACKGROUNDS).toEqual([
       "#b6e3f4",
       "#ffdfbf",
@@ -62,28 +68,72 @@ describe("avatarDataUri", () => {
   });
 });
 
-describe("avatarSvg", () => {
-  it("devolve o SVG cru", () => {
-    const svg = avatarSvg("usuario-1");
+describe("isAvatarArtSeed", () => {
+  it.each(AVATAR_ART_SEEDS)("%s é semente de arte", (seed) => {
+    expect(isAvatarArtSeed(seed)).toBe(true);
+  });
+
+  it.each([
+    "",
+    "vazio",
+    "Vazio-Lilac",
+    "vazio-lilac ",
+    "0e3a7b6c-1d2f-4a5b-8c9d-0123456789ab",
+  ])("%j não é", (seed) => {
+    expect(isAvatarArtSeed(seed)).toBe(false);
+  });
+});
+
+describe("initialsSvg (quem ainda não montou o avatar)", () => {
+  function letters(svg: string): string {
+    const match = svg.match(/<text[^>]*>([^<]*)<\/text>/);
+    return match?.[1] ?? "";
+  }
+
+  it("é um SVG com as iniciais do nome", () => {
+    const svg = initialsSvg("Carla Teste");
     expect(svg.startsWith("<svg")).toBe(true);
     expect(svg).toContain("</svg>");
+    expect(letters(svg)).toBe("CT");
   });
 
-  it("é determinístico e sementes diferentes dão SVGs diferentes", () => {
-    expect(avatarSvg("usuario-1")).toBe(avatarSvg("usuario-1"));
-    expect(avatarSvg("usuario-1")).not.toBe(avatarSvg("usuario-2"));
+  it("nome de uma palavra só: uma letra", () => {
+    expect(letters(initialsSvg("Ana"))).toBe("A");
   });
 
-  it("o data URI é derivado do SVG (mesma arte, mesmo byte)", () => {
-    const seed = "00000000-0000-4000-8000-000000000001";
-    expect(avatarDataUri(seed)).toBe(
-      `data:image/svg+xml;charset=utf-8,${encodeURIComponent(avatarSvg(seed))}`,
-    );
+  it("só as duas primeiras palavras contam, em maiúsculas", () => {
+    expect(letters(initialsSvg("maria da silva souza"))).toBe("MD");
   });
 
-  it.each(["", "   "])("semente vazia (%j) lança erro claro", (seed) => {
-    expect(() => avatarSvg(seed)).toThrow(
-      "avatarSvg: a semente não pode ser vazia",
-    );
+  it("espaços sobrando e acentos não atrapalham", () => {
+    expect(letters(initialsSvg("   álvaro   éder  "))).toBe("ÁÉ");
+  });
+
+  it("letra fora do plano básico (emoji, ideograma) vale como uma letra só", () => {
+    expect(letters(initialsSvg("李 雷"))).toBe("李雷");
+    expect(Array.from(letters(initialsSvg("😀 Ana")))).toEqual(["😀", "A"]);
+  });
+
+  it("nome vazio ou só de espaços vira um ponto de interrogação", () => {
+    expect(letters(initialsSvg(""))).toBe("?");
+    expect(letters(initialsSvg("   "))).toBe("?");
+  });
+
+  it("escapa o que é marcação: nunca injeta tag pelo nome", () => {
+    const svg = initialsSvg('& <b> "x"');
+    expect(letters(svg)).toBe("&amp;&lt;");
+    expect(svg).not.toContain("<b>");
+    // Só as tags do próprio SVG: svg, rect, text.
+    expect(svg.match(/<[a-z]+/g)).toEqual(["<svg", "<rect", "<text"]);
+  });
+
+  it("não tem script nem referência externa", () => {
+    const svg = initialsSvg("Ana Teste");
+    expect(svg).not.toMatch(/<script|href=|url\(|<image|<foreignObject/i);
+  });
+
+  it("é determinístico e depende só do nome", () => {
+    expect(initialsSvg("Ana Teste")).toBe(initialsSvg("Ana Teste"));
+    expect(initialsSvg("Ana Teste")).not.toBe(initialsSvg("Bia Teste"));
   });
 });

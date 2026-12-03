@@ -8,7 +8,7 @@ import { UserAvatar } from "@/components/app-shell/UserAvatar";
 import { formatDateAtTimeBR } from "@/features/handovers/saoPaulo";
 
 // Quem aparece na linha do tempo: o nome sempre; o avatar só quando a pessoa tem id (a
-// rota `/api/avatar/v1/<id>`, PD-E1). Id nulo nunca vira semente vazia: sem `avatarSrc`, o
+// rota `/api/avatar/v2/<id>`, PD-E1). Id nulo nunca vira semente vazia: sem `avatarSrc`, o
 // marcador é um tile neutro.
 export type TimelinePerson = { name: string; avatarSrc: string | null };
 

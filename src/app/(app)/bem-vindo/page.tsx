@@ -16,8 +16,10 @@ export default function Page() {
   );
 }
 
-// A sessão é dado de requisição: só pode ser lida dentro do <Suspense>.
+// A sessão é dado de requisição: só pode ser lida dentro do <Suspense>. O convidado chega aqui logo
+// depois de criar a conta, ainda com o perfil por completar (a tela seguinte é a de Configurar perfil),
+// então este portão aceita o perfil incompleto.
 async function WelcomeContent() {
-  await requireUser();
+  await requireUser({ allowIncompleteProfile: true });
   return <PasskeyOffer />;
 }

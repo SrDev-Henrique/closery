@@ -164,7 +164,7 @@ describe("RequestTable", () => {
     const frame = cell?.querySelector<HTMLElement>('[data-slot="user-avatar"]');
     expect(frame?.querySelector("img")).toHaveAttribute(
       "src",
-      `/api/avatar/v1/${CREATOR_ID}`,
+      `/api/avatar/v2/${CREATOR_ID}`,
     );
     expect(frame?.className).toContain("26px");
     expect(frame?.style.transform).toBe("rotate(3.9deg)");

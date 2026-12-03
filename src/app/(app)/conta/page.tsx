@@ -6,7 +6,7 @@ import { PageHero } from "@/components/app-shell/PageHero";
 import { PasskeyManager } from "@/components/auth/PasskeyManager";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth/session";
-import { avatarDataUri } from "@/lib/avatar";
+import { avatarUrl } from "@/lib/avatarUrl";
 
 export const metadata: Metadata = { title: "Conta" };
 
@@ -28,8 +28,8 @@ export default function Page() {
   );
 }
 
-// A sessão é dado de requisição: só pode ser lida dentro do <Suspense>. O avatar nasce aqui (o gerador é
-// server-only), com o id como semente, como na sidebar.
+// A sessão é dado de requisição: só pode ser lida dentro do <Suspense>. O avatar é a URL da rota, com o id
+// como semente, como na sidebar.
 async function AccountContent() {
   const { userId, name, email, role } = await requireUser();
   return (
@@ -39,7 +39,7 @@ async function AccountContent() {
           name={name}
           email={email}
           role={role}
-          avatarSrc={avatarDataUri(userId)}
+          avatarSrc={avatarUrl(userId)}
         />
         <SessionCard email={email} />
       </div>

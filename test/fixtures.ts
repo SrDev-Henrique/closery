@@ -167,6 +167,11 @@ export async function insertUser(
     name?: string;
     email?: string;
     deactivatedAt?: Date | null;
+    // Avatar montado (rosto + fundo) e fim do primeiro acesso; sem eles o usuário nasce como o
+    // cadastro por convite o deixa: sem avatar e com o perfil por completar.
+    avatarFace?: string | null;
+    avatarBg?: string | null;
+    profileCompletedAt?: Date | null;
   },
 ): Promise<{ id: string }> {
   const id = randomUUID().replaceAll("-", "");
@@ -179,6 +184,9 @@ export async function insertUser(
       role: input.role,
       sectorId: input.sectorId,
       deactivatedAt: input.deactivatedAt ?? null,
+      avatarFace: input.avatarFace ?? null,
+      avatarBg: input.avatarBg ?? null,
+      profileCompletedAt: input.profileCompletedAt ?? null,
     })
     .returning({ id: user.id });
   if (!created) throw new Error("fixture: usuário não criado");

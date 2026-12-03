@@ -56,7 +56,7 @@ describe("CorrectionsTimeline — visual do handoff", () => {
     expect(avatar?.style.transform).toBe("rotate(-3deg)");
     expect(avatar?.querySelector("img")).toHaveAttribute(
       "src",
-      "/api/avatar/v1/u-ana",
+      "/api/avatar/v2/u-ana",
     );
   });
 

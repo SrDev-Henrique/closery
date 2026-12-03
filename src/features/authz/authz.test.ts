@@ -94,6 +94,83 @@ describe("toAuthz", () => {
   it.each([null, undefined])("user %s → null", (user) => {
     expect(toAuthz(user)).toBeNull();
   });
+
+  describe("perfil por completar (profileCompletedAt)", () => {
+    it("sem o campo na sessão, o Authz não ganha profileCompleted (ausente = completo)", () => {
+      const authz = toAuthz({ ...BASE, role: "admin", sectorId: null });
+      expect(authz).not.toBeNull();
+      expect(authz).not.toHaveProperty("profileCompleted");
+    });
+
+    it("nulo = perfil por completar (false), para admin e para operador", () => {
+      expect(
+        toAuthz({
+          ...BASE,
+          role: "admin",
+          sectorId: null,
+          profileCompletedAt: null,
+        })?.profileCompleted,
+      ).toBe(false);
+      expect(
+        toAuthz({
+          ...BASE,
+          role: "operator",
+          sectorId: SECTOR_A,
+          profileCompletedAt: null,
+        })?.profileCompleted,
+      ).toBe(false);
+    });
+
+    it.each([
+      ["Date", new Date("2026-12-03T10:00:00Z")],
+      ["string ISO", "2026-12-03T10:00:00.000Z"],
+    ])("data (%s) = perfil completo (true)", (_label, profileCompletedAt) => {
+      expect(
+        toAuthz({
+          ...BASE,
+          role: "operator",
+          sectorId: SECTOR_A,
+          profileCompletedAt,
+        })?.profileCompleted,
+      ).toBe(true);
+    });
+
+    it("o campo não muda o resto do Authz nem libera quem seria recusado", () => {
+      expect(
+        toAuthz({
+          ...BASE,
+          role: "operator",
+          sectorId: SECTOR_A,
+          profileCompletedAt: null,
+        }),
+      ).toEqual({
+        userId: "u1",
+        name: "Pessoa Um",
+        email: "um@example.com",
+        role: "operator",
+        sectorId: SECTOR_A,
+        profileCompleted: false,
+      });
+      // Desativado e operador sem setor continuam recusados, completo ou não.
+      expect(
+        toAuthz({
+          ...BASE,
+          role: "admin",
+          sectorId: null,
+          deactivatedAt: new Date(0),
+          profileCompletedAt: new Date(),
+        }),
+      ).toBeNull();
+      expect(
+        toAuthz({
+          ...BASE,
+          role: "operator",
+          sectorId: null,
+          profileCompletedAt: new Date(),
+        }),
+      ).toBeNull();
+    });
+  });
 });
 
 describe("isAdmin", () => {

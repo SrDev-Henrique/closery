@@ -5,12 +5,12 @@ import { AVATAR_ART_SEEDS, AVATAR_SEED_PATTERN, avatarUrl } from "./avatarUrl";
 describe("avatarUrl", () => {
   it("monta o caminho versionado com a semente", () => {
     expect(avatarUrl("a1b2c3d4e5f60718293a4b5c6d7e8f90")).toBe(
-      "/api/avatar/v1/a1b2c3d4e5f60718293a4b5c6d7e8f90",
+      "/api/avatar/v2/a1b2c3d4e5f60718293a4b5c6d7e8f90",
     );
   });
 
   it("codifica o que não é seguro num segmento de caminho", () => {
-    expect(avatarUrl("a b/c")).toBe("/api/avatar/v1/a%20b%2Fc");
+    expect(avatarUrl("a b/c")).toBe("/api/avatar/v2/a%20b%2Fc");
   });
 
   it.each([
@@ -39,7 +39,7 @@ describe("avatarUrl", () => {
     "vazio-itens",
     "vazio-turnos",
   ])("avatarUrl monta o caminho da arte %s", (seed) => {
-    expect(avatarUrl(seed)).toBe(`/api/avatar/v1/${seed}`);
+    expect(avatarUrl(seed)).toBe(`/api/avatar/v2/${seed}`);
   });
 });
 
