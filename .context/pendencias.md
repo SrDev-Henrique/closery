@@ -20,7 +20,7 @@
 
 **Severidade:** 🔴 Crítico · 🟠 Alto · 🟡 Médio · ⚪ Baixo (o emoji do título é só severidade).
 
-**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P173.**
+**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P178.**
 
 ```markdown
 #### P999 — Título que nomeia o defeito, não a área 🟠
@@ -209,6 +209,11 @@
 | P170 | Os selects do admin (Equipe, Itens e Solicitações) ainda usam o `<select>` nativo, fora do padrão do `Select` do app | 🟡 | Aberto, não triado |
 | P171 | Depois do primeiro acesso ninguém muda o nome de uma pessoa | ⚪ | Aberto, não triado |
 | P172 | O diálogo do avatar da Conta tem duas diferenças em relação ao handoff: "Remover" e o texto "Avatar em uso" | ⚪ | Aberto, não triado |
+| P173 | Demo: as contas criadas por visitantes nunca saem, e o teto de 300 contas é brando | ⚪ | Aberto, não triado |
+| P174 | Demo: quem se cadastra vê nome e e-mail dos outros e pode desativar ou mudar o papel de contas que não são do mundo inventado | ⚪ | Aberto, não triado |
+| P175 | Demo: a conta de visitante é compartilhada, então um visitante derruba as sessões dos outros | ⚪ | Aberto, não triado |
+| P176 | O cron do reset da demo também existe no projeto de produção (um `vercel.json` só) e lá só responde 404 | ⚪ | Aberto, não triado |
+| P177 | O guarda de "banco de dev" do `demo:seed` é um prefixo de host fixo no código, e a rota de reset não tem guarda de host | ⚪ | Aberto, não triado |
 
 ---
 
@@ -1163,6 +1168,41 @@
 **Impacto:** (1) o handoff da Conta não tem "Remover" no diálogo: quem quer voltar às iniciais não tem como pelo desenho. O diálogo o traz porque o editor que a Conta tinha antes o tinha e tirá-lo perderia uma função; ele só aparece para quem já tem avatar e leva ao convite "Criar avatar" dentro do diálogo, com o toast "Avatar removido." (que o handoff também não lista: "Avatar criado." e "Avatar atualizado."). (2) o handoff prevê o status "Rosto em uso: troque o fundo" ou "Avatar em uso: troque o fundo", sem dizer quando é um e quando é o outro; o app usa o primeiro nos dois lugares (o Configurar perfil e o diálogo). Nenhum dos dois quebra o uso.
 **Correção:** — (decisão do dono: manter o "Remover" ou tirá-lo do diálogo, e dizer quando vale "Avatar em uso")
 **Registrado em:** 2026-12-03
+
+#### P173 — Demo: as contas criadas por visitantes nunca saem, e o teto de 300 contas é brando ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/features/demo/world/restore.ts` (o reset mantém todos os usuários, sessões, contas de login e passkeys) · `src/features/demo/signup.ts` (o teto `DEMO_MAX_ACCOUNTS`, conta as desativadas também; a checagem e a criação não são uma transação só)
+**Impacto:** só na instalação da demo. O reset diário devolve a operação ao mundo inventado, mas mantém as contas de quem se cadastrou (pedido do dono), então elas se acumulam até o teto de 300, e dali em diante ninguém mais cria conta: o botão "Criar conta" passa a recusar com "O limite de contas da demonstração foi atingido". Como a checagem não é atômica, dois cadastros simultâneos no 300º lugar podem passar os dois. O cadastro tem o rate limit de 10 por minuto por IP, o que torna o enchimento deliberado lento mas não impossível. Nada disso existe sem `CLOSERY_DEMO=1`.
+**Correção:** — (opção: o reset apaga, com o resto da operação, as contas fora do domínio reservado sem sessão válida e criadas há mais de N dias, junto de passkeys e contas de login delas; o teto passa a ser a rede de segurança)
+**Registrado em:** 2026-12-03
+
+#### P174 — Demo: quem se cadastra vê nome e e-mail dos outros e pode desativar ou mudar o papel de contas que não são do mundo inventado ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/features/demo/protectedAccounts.ts` (só o domínio reservado é protegido) · `src/features/admin/people.ts` (`setPersonActive`, `updatePerson`) · `src/app/(app)/admin/equipe/*` (a lista de pessoas mostra nome e e-mail) · `src/features/privacy/privacyContent.ts` (o aviso da demo)
+**Impacto:** só na demo. Todo cadastro é administrador da mesma empresa inventada (decisão do dono), então a Equipe mostra o nome e o e-mail de quem criou conta a quem usa a demonstração, e um administrador pode desativar ou rebaixar a conta de outra pessoa que se cadastrou (a recusa vale só para as contas do mundo inventado). O link de nova senha, que seria tomada de conta, ficou desligado para qualquer conta na demo (a revisão de segurança do commit apontou). Mitigações aceitas: o aviso diz para usar e-mail inventado e que ele aparece para os outros, as contas são descartáveis e não há dado real.
+**Correção:** — (opção: na demo, a lista da Equipe mascara o e-mail das contas fora do domínio reservado e as ações de desativar e mudar papel valem só para o mundo inventado, ou cada cadastro ganha um mundo isolado, o que é bem maior)
+**Registrado em:** 2026-12-03
+
+#### P175 — Demo: a conta de visitante é compartilhada, então um visitante derruba as sessões dos outros ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/lib/auth/createAuth.ts` (sem `hooks.before` para a conta do visitante) · `src/features/demo/visitorLogin.ts` (a sessão não guarda mais IP nem navegador)
+**Impacto:** só na demo. Quem entra como visitante pode chamar, pelos endpoints do Better Auth, `revoke-other-sessions`/`revoke-sessions` (derruba quem está usando a mesma conta) e `update-user` (troca nome e avatar do visitante: o reset diário devolve o perfil original, as sessões não voltam). O vazamento de IP e navegador pelo `list-sessions` foi fechado (o login do visitante já não grava os dois). Não há dado real na conta, e quem for derrubado clica "Entrar como visitante" de novo.
+**Correção:** — (opção: um `hooks.before` do Better Auth, ligado só na demo, que recusa `revoke-*`, `list-sessions`, `update-user` e `change-*` quando a sessão é a do visitante)
+**Registrado em:** 2026-12-03
+
+#### P176 — O cron do reset da demo também existe no projeto de produção (um `vercel.json` só) e lá só responde 404 ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `vercel.json` (`crons`) · `src/app/api/demo/reset/route.ts` (o 404 antes de qualquer autenticação, com teste)
+**Impacto:** a produção e a demo compartilham o `vercel.json`, então a produção também agenda uma chamada por dia a `/api/demo/reset`, que lá responde 404 por desenho (as duas primeiras instruções da rota são `await connection()` e o `isDemoMode()`; o teste prova). Custa uma invocação diária e uma linha de 404 no log. Não abre nada: sem `CLOSERY_DEMO=1` a rota não existe, mesmo com o segredo certo.
+**Correção:** — (opção: tirar o `crons` do `vercel.json` e criar o cron só no projeto da demo, pelo painel da Vercel ou por um segundo arquivo de configuração por projeto)
+**Registrado em:** 2026-12-03
+
+#### P177 — O guarda de "banco de dev" do `demo:seed` é um prefixo de host fixo no código, e a rota de reset não tem guarda de host ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/features/demo/world/seedCli.ts` (`DEV_DATABASE_HOST_PREFIXES = ["ep-long-math"]`) · `src/app/api/demo/reset/route.ts` (só a flag e o `CRON_SECRET`)
+**Impacto:** só se alguém errar o ambiente. O script recusa o banco de dev pelo prefixo do host (`ep-long-math…`, a branch de dev do Neon desde 2026-11-28): se a branch for recriada com outro `ep-…`, a recusa deixa de valer sem aviso, e sobra a trava do `--confirmar-host` (o dono compara o host impresso). A rota de reset não confere host nenhum: um `.env.local` de dev que tenha `CLOSERY_DEMO=1` e `CRON_SECRET` apagaria a operação do banco de dev num `GET` com o segredo. São duas travas (a flag e o segredo) e o `.env.example` diz "nunca no dev", mas é mais fraco que o script.
+**Correção:** — (opção: o script e a rota recusam também quando o host resolvido é o mesmo das URLs de banco do `.env.local` que o `loadEnvConfig` carregou; e o prefixo de dev passa a vir de uma constante só, que o `neon-dev-host` do projeto atualiza)
+**Registrado em:** 2026-12-04
 
 ## 2. Triado, plano pronto
 

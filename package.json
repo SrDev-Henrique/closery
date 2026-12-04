@@ -18,6 +18,7 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "admin:invite": "bun scripts/adminInvite.ts",
+    "demo:seed": "bun scripts/demoSeed.ts",
     "db:hosts": "bun scripts/dbHosts.ts",
     "test": "vitest run",
     "test:watch": "vitest",

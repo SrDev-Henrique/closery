@@ -14,12 +14,15 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { FieldError } from "@/components/ui/field";
+import { DEMO_PASSKEY_NOTE } from "@/features/demo/copy";
 import { authClient } from "@/lib/auth/client";
 import { cn } from "@/lib/utils";
 import { authFormError, errorCodeOf } from "./authFormError";
 import { passkeyErrorCode } from "./passkeyErrorCode";
 
-export function PasskeyOffer() {
+// `demo` (só com `CLOSERY_DEMO=1`): a demonstração não redefine senha, então a frase sobre pedir o link ao
+// administrador sai e entra a da demonstração.
+export function PasskeyOffer({ demo = false }: { demo?: boolean }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,9 +56,15 @@ export function PasskeyOffer() {
           Conta criada
         </CardTitle>
         <CardDescription>
-          A passkey é a forma mais rápida de entrar: você usa a digital, o rosto
-          ou o PIN do aparelho, sem digitar senha. Se esquecer a senha, peça ao
-          administrador um link para criar outra.
+          {demo ? (
+            DEMO_PASSKEY_NOTE
+          ) : (
+            <>
+              A passkey é a forma mais rápida de entrar: você usa a digital, o
+              rosto ou o PIN do aparelho, sem digitar senha. Se esquecer a
+              senha, peça ao administrador um link para criar outra.
+            </>
+          )}
         </CardDescription>
       </CardHeader>
       {error && (

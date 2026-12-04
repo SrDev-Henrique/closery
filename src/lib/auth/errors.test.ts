@@ -11,6 +11,11 @@ const EXPECTED: ReadonlyArray<readonly [string, string]> = [
     "SIGNUP_INVITE_ONLY",
     "O cadastro é só por convite. Abra de novo o link que você recebeu.",
   ],
+  [
+    "SIGNUP_DEMO_EMAIL_RESERVED",
+    "Este e-mail é reservado à demonstração. Use outro e-mail.",
+  ],
+  ["SIGNUP_DEMO_LIMIT", "O limite de contas da demonstração foi atingido."],
   ["signup_disabled", "Conta não encontrada. Peça um convite."],
   [
     "ACCOUNT_DEACTIVATED",
@@ -64,7 +69,7 @@ describe("authErrorMessage", () => {
     );
   });
 
-  it("o mapa tem exatamente os 21 códigos do contrato", () => {
+  it("o mapa tem exatamente os 23 códigos do contrato", () => {
     expect(Object.keys(AUTH_ERROR_MESSAGES).sort()).toEqual(
       EXPECTED.map(([code]) => code).sort(),
     );

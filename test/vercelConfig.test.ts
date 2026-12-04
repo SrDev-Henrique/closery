@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
+import { DEMO_RESET_PATH } from "@/features/demo/constants";
+
 // Guarda da configuração de produção: lê os próprios arquivos do repositório
 // (caminho relativo à raiz, como o pendenciasDoc.test.ts).
 function readJson(file: string) {
@@ -32,6 +34,14 @@ describe("vercel.json", () => {
 
   it("não fixa bunVersion: as funções rodam em Node", () => {
     expect(vercel.bunVersion).toBeUndefined();
+  });
+
+  // O cron do reset diário da demonstração. Ele existe também no deploy de produção (o mesmo vercel.json); lá a
+  // rota responde 404 sem o `CLOSERY_DEMO` (`src/app/api/demo/reset/route.test.ts`). O caminho é o da constante.
+  it("agenda só o reset da demonstração, 1 vez por dia, no caminho da constante DEMO_RESET_PATH", () => {
+    expect(vercel.crons).toEqual([
+      { path: DEMO_RESET_PATH, schedule: "0 6 * * *" },
+    ]);
   });
 });
 

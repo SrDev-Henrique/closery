@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
+import { Copy, Pencil, Plus } from "lucide-react";
 import { type FormEvent, type RefObject, useId, useRef, useState } from "react";
 
 import {
@@ -27,12 +27,19 @@ import { cn } from "@/lib/utils";
 
 import { KindField, LabeledInput, UnitField } from "./setupFields";
 import { copySourceFor, formatUnit } from "./setupRules";
-import { RowIconButton, SectorTabs, SetupEmpty } from "./setupUi";
+import {
+  RemoveRowButton,
+  RowIconButton,
+  SectorTabs,
+  SetupEmpty,
+} from "./setupUi";
 import {
   copiedMessage,
   itemNameTakenMessage,
   REQUIRED_MESSAGES,
 } from "./stepCopy";
+import { InactiveItems } from "./TourInactive";
+import { useTour } from "./tourContext";
 import type { SetupRun } from "./useSetupRunner";
 
 type StepItemsProps = {
@@ -115,7 +122,9 @@ function ItemsPanel({
 }) {
   const nameRef = useRef<HTMLInputElement>(null);
   const [copying, setCopying] = useState(false);
-  const source = copySourceFor(sectors, sector.id, "items");
+  // No tour da demonstração a cópia entre setores não existe (como excluir, só vale antes de concluir).
+  const tour = useTour() !== null;
+  const source = tour ? null : copySourceFor(sectors, sector.id, "items");
 
   async function copy() {
     if (!source || copying) return;
@@ -180,10 +189,8 @@ function ItemsPanel({
                   icon={Pencil}
                   onClick={() => onEdit(item)}
                 />
-                <RowIconButton
-                  label={`Excluir ${item.name}`}
-                  icon={Trash2}
-                  tone="danger"
+                <RemoveRowButton
+                  name={item.name}
                   onClick={() => onDelete(item)}
                 />
               </div>
@@ -191,6 +198,7 @@ function ItemsPanel({
           ))}
         </ul>
       )}
+      <InactiveItems sectorId={sector.id} />
     </Card>
   );
 }

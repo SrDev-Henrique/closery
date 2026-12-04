@@ -15,7 +15,8 @@ const TEXT_HEADERS = {
 };
 
 export async function GET(request: Request): Promise<Response> {
-  const actor = await requireUser();
+  // Download, não página: na demonstração o tour pendente não o redireciona (só o portão de página).
+  const actor = await requireUser({ allowPendingTour: true });
   const params = queryRecord(new URL(request.url).search);
   const now = new Date();
 

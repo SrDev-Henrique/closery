@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, Pencil, Plus, Trash2 } from "lucide-react";
+import { MapPin, Pencil, Plus } from "lucide-react";
 import { type FormEvent, useId, useRef, useState } from "react";
 
 import { DialogFieldError } from "@/components/admin/dialogField";
@@ -11,8 +11,9 @@ import { createDestinationAction } from "@/features/onboarding/actions";
 import type { SetupDestination } from "@/features/onboarding/snapshot";
 
 import { LabeledInput } from "./setupFields";
-import { RowIconButton, SetupEmpty } from "./setupUi";
+import { RemoveRowButton, RowIconButton, SetupEmpty } from "./setupUi";
 import { EMPTY_DESTINATIONS, REQUIRED_MESSAGES } from "./stepCopy";
+import { InactiveDestinations } from "./TourInactive";
 import type { SetupRun } from "./useSetupRunner";
 
 type StepDestinationsProps = {
@@ -124,10 +125,8 @@ export function StepDestinations({
                   icon={Pencil}
                   onClick={() => onEdit(destination)}
                 />
-                <RowIconButton
-                  label={`Excluir ${destination.name}`}
-                  icon={Trash2}
-                  tone="danger"
+                <RemoveRowButton
+                  name={destination.name}
                   onClick={() => onDelete(destination)}
                 />
               </div>
@@ -135,6 +134,7 @@ export function StepDestinations({
           ))}
         </ul>
       )}
+      <InactiveDestinations />
       {total > destinations.length && (
         <p className="text-[13.5px] text-muted-foreground">
           Mostrando {destinations.length} de {total} destinos.

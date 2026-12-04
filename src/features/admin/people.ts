@@ -5,6 +5,11 @@ import { and, asc, count, eq, isNull, sql } from "drizzle-orm";
 import { session, user, verification } from "@/db/schema/auth";
 import { sector } from "@/db/schema/sectors";
 import type { Db } from "@/db/types";
+import {
+  isProtectedAccount,
+  PROTECTED_CHANGE_MESSAGE,
+  PROTECTED_DEACTIVATE_MESSAGE,
+} from "@/features/demo/protectedAccounts";
 import type { SectorColor } from "@/features/sectors/colors";
 import type { Role } from "@/lib/roles";
 import {
@@ -99,6 +104,7 @@ export async function updatePerson(
     const [target] = await tx
       .select({
         id: user.id,
+        email: user.email,
         role: user.role,
         deactivatedAt: user.deactivatedAt,
       })
@@ -107,6 +113,10 @@ export async function updatePerson(
       .limit(1);
     if (!target) {
       return fail("NOT_FOUND", notFoundMessage("pessoa"));
+    }
+    // Só na demonstração: conta do mundo inventado não muda de papel nem de setor (antes de qualquer escrita).
+    if (isProtectedAccount(target.email)) {
+      return fail("FORBIDDEN", PROTECTED_CHANGE_MESSAGE);
     }
 
     let nextSectorId: string | null = null;
@@ -164,6 +174,7 @@ export async function setPersonActive(
     const [target] = await tx
       .select({
         id: user.id,
+        email: user.email,
         role: user.role,
         sectorId: user.sectorId,
         deactivatedAt: user.deactivatedAt,
@@ -176,6 +187,10 @@ export async function setPersonActive(
     }
 
     if (!input.active) {
+      // Só na demonstração: conta do mundo inventado não é desativada (antes de qualquer escrita).
+      if (isProtectedAccount(target.email)) {
+        return fail("FORBIDDEN", PROTECTED_DEACTIVATE_MESSAGE);
+      }
       if (input.actorId === input.userId) {
         return fail("SELF_CHANGE", SELF_DEACTIVATE_MESSAGE);
       }

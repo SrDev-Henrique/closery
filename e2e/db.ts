@@ -29,6 +29,13 @@ export const E2E_APP_PORT = 3200;
 export const E2E_DATABASE_URL = `postgres://postgres:postgres@127.0.0.1:${E2E_DB_PORT}/postgres`;
 export const E2E_BASE_URL = `http://localhost:${E2E_APP_PORT}`;
 
+// O segundo servidor, o da demonstração pública: o mesmo build e o mesmo banco, com `CLOSERY_DEMO=1`. Os valores
+// abaixo só existem no E2E (a senha do visitante e o segredo do cron são de mentira).
+export const E2E_DEMO_PORT = 3201;
+export const E2E_DEMO_URL = `http://localhost:${E2E_DEMO_PORT}`;
+export const E2E_DEMO_VISITOR_PASSWORD = "visitante-e2e-senha-0123";
+export const E2E_DEMO_CRON_SECRET = "e2e-segredo-do-cron-nao-usar-em-producao";
+
 export { buildInviteUrl } from "@/features/invites/inviteUrl";
 export {
   insertDestination,

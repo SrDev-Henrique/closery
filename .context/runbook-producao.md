@@ -460,3 +460,77 @@ go/no-go. **Controlador:** registra cada achado em `.context/pendencias.md` como
     resposta da Fontshare`, `sem woff2 no peso …` ou `URL de fonte inesperada: …`): o Fontshare
     mudou o endereço ou o formato da resposta, e esperar não resolve. Como no SHA-256, não há
     deploy novo até o `scripts/fontsCheck.mjs` ser ajustado num PR com CI verde (P102).
+
+---
+
+## Demo (instalação pública para portfólio)
+
+> **Outra instalação, não a produção.** Um projeto novo na Vercel e um projeto novo no Neon (nunca o banco
+> de produção nem o de dev). O mesmo código serve as duas; **uma variável decide**: com `CLOSERY_DEMO=1`
+> o app abre o cadastro (quem cria conta vira administrador da empresa inventada), oferece "Entrar como
+> visitante", roda o tour da Configuração a cada login de administrador, protege as contas do mundo
+> inventado e ganha a rota de reset diário. Sem a variável nada disso existe (cada item tem teste).
+> Decisão e trade-offs: `architecture.md §10` (modo demo); pendências P173 a P177.
+
+### Variáveis do projeto da demo (ambiente Production)
+
+| Variável | Valor | Observação |
+|---|---|---|
+| `CLOSERY_DEMO` | `1` | **Só neste projeto.** Nunca no de produção |
+| `DATABASE_URL_POOLED` | URL **com pooler** do Neon **da demo**, `sslmode=verify-full` | Sensitive |
+| `BETTER_AUTH_URL` | `https://<projeto-demo>.vercel.app`, sem barra final | O host vira o `rpID` das passkeys |
+| `BETTER_AUTH_SECRET` | 32 bytes aleatórios em base64, **diferente** do de produção | Sensitive |
+| `DEMO_VISITOR_PASSWORD` | no mínimo 8 caracteres | Sensitive. Só o servidor a lê; o `demo:seed` grava o hash. Nunca aparece na tela |
+| `CRON_SECRET` | 32 bytes aleatórios | Sensitive. A Vercel o envia ao cron como `Authorization: Bearer` |
+
+Valem as mesmas regras de B5 (região `gru1`, previews desligados, sem `DATABASE_URL` na Vercel).
+
+### Ordem
+
+1. **Migrar** o banco da demo, como em B4: a URL direta só no shell, `bun run db:hosts` para conferir
+   que o host é o **da demo** (não o de produção nem o `ep-long-math…` de dev), `bun run db:migrate`.
+2. **Rodar o seed** (cria o mundo inventado e o visitante). Num Git Bash novo, na pasta do repositório,
+   como em B8 (a URL do **pooler da demo** e as senhas só neste shell; o que já está exportado vale mais
+   que o `.env.local`):
+
+```bash
+read -rs DATABASE_URL_POOLED
+read -rs DEMO_VISITOR_PASSWORD
+export DATABASE_URL_POOLED DEMO_VISITOR_PASSWORD CLOSERY_DEMO=1
+bun run demo:seed
+```
+
+   Sem a flag o script **só mostra o host do banco e recusa**: compare o host impresso com o do Neon
+   da demo e rode de novo com `--confirmar-host=<host impresso>`. Ele recusa também sem
+   `CLOSERY_DEMO=1`, sem `DEMO_VISITOR_PASSWORD` (mínimo 8 caracteres) e se o host for o de dev. Rodar de
+   novo é seguro: devolve a operação ao mundo inventado (a mesma restauração do cron) e regrava o hash da
+   senha do visitante. `exit` no fim.
+3. **Deploy e cron.** O cron está no `vercel.json` (`0 6 * * *`: 06:00 UTC, 03:00 em Brasília; o Hobby
+   permite um por dia) e só passa a existir depois de um deploy de Production. Confira em Settings →
+   Cron Jobs que `/api/demo/reset` aparece.
+4. **Conferir** (as três linhas abaixo, no navegador ou com `curl`):
+   - `/entrar` mostra "Entrar como visitante" e "Criar conta"; o visitante cai no tour da Configuração;
+   - `GET /api/demo/reset` **sem** segredo responde `401`; **com** `Authorization: Bearer <CRON_SECRET>`
+     responde `200 {"ok":true}` e o mundo volta ao original (as contas dos visitantes ficam);
+   - o mesmo `GET` no projeto de **produção** responde `404`, mesmo com um segredo (o cron existe lá
+     também, P176; o 404 é o desenho).
+
+### O que o reset diário faz
+
+Devolve **a operação** ao mundo inventado: apaga passagens, solicitações (e comentários), correções,
+convites e cadastros (setores, turnos, itens, destinos) e os recria com as datas relativas a hoje.
+**Mantém** usuários, sessões, contas de login e passkeys (quem criou conta continua entrando; só perde o setor, que o reset recria). O
+visitante e os funcionários inventados voltam ao perfil original.
+
+### Se algo der errado
+
+- Trocou `DEMO_VISITOR_PASSWORD`: rode o passo 2 de novo (grava o hash novo). Sem isso "Entrar como
+  visitante" responde "O acesso de visitante está indisponível agora." (a mensagem é a mesma para toda
+  falha, de propósito).
+- O cron não rodou: veja o log da rota na Vercel. `401` = o `CRON_SECRET` do projeto não é o que o cron
+  enviou (a Vercel só o envia se a variável existe antes do deploy: faça um redeploy); `503` = falta o
+  `CRON_SECRET`; `404` = falta `CLOSERY_DEMO=1`. Para restaurar na hora: `curl -H "Authorization: Bearer
+  <CRON_SECRET>" https://<projeto-demo>.vercel.app/api/demo/reset`.
+- "O limite de contas da demonstração foi atingido": são 300 contas fora do mundo inventado (P173).
+- Nunca rode `demo:seed` contra o banco de produção: ele apaga a operação. O script recusa o host de dev,
+  mas **só a flag `--confirmar-host` protege os outros**: leia o host impresso antes de confirmar.

@@ -24,6 +24,9 @@ const SRC = join(ROOT, "src");
 // decisão de segurança e entra aqui com o motivo.
 export const AUTH_ACTION_FILES: readonly string[] = [
   "src/app/(auth)/convite/[token]/actions.ts",
+  // "Entrar como visitante" da demonstração: quem chama ainda não tem sessão. O guarda dela é o modo demo, a
+  // primeira instrução (`describe` do arquivo real, abaixo), mais o limite de tentativas por IP.
+  "src/features/demo/visitorLogin.ts",
 ];
 
 // actions.ts de feature (fora do grupo (app)) que são Server Actions de propósito: a tela de perfil não
@@ -35,6 +38,8 @@ export const AUTH_ACTION_FILES: readonly string[] = [
 export const FEATURE_ACTION_FILES: readonly string[] = [
   "src/features/profile/actions.ts",
   "src/features/onboarding/actions.ts",
+  // Concluir e pular o tour da demonstração: a tela do tour é `/configuracao`, fora do painel.
+  "src/features/demo/actions.ts",
 ];
 
 // Quantos actions.ts o guarda precisa achar (um número que só sobe: se cair, a
@@ -418,6 +423,69 @@ describe("src/features/onboarding/actions.ts (o arquivo real)", () => {
   it("a conclusão vai ao Configurar perfil quando o perfil está por completar e ao Início quando já está completo", () => {
     expect(code).toContain(
       'redirect(actor.profileCompleted === false ? PROFILE_SETUP_PATH : "/")',
+    );
+  });
+});
+
+describe("src/features/demo/actions.ts (o arquivo real)", () => {
+  const source = readFileSync(
+    join(SRC, "features", "demo", "actions.ts"),
+    "utf8",
+  );
+  const code = stripComments(source);
+
+  it("exporta só completeTourAction e skipTourAction, as duas começando com requireAdmin() (operador recebe o 404)", () => {
+    const exported = [
+      ...code.matchAll(/^export\s+async\s+function\s+([\w$]+)/gm),
+    ].map((match) => match[1]);
+    expect(exported).toEqual(["completeTourAction", "skipTourAction"]);
+    expect(code.match(/^export\s/gm)).toHaveLength(2);
+    expect(actionsMissingGuard(source, ["requireAdmin"])).toEqual([]);
+    expect(code).not.toMatch(/\brequireUser\b/);
+  });
+
+  it("nenhuma das duas aceita as opções que dispensam o portão (a action do tour usa o portão completo)", () => {
+    expect(code).not.toMatch(/allowIncomplete|allowPendingTour/);
+  });
+
+  it("recusa fora do modo demo ANTES de gravar o cookie", () => {
+    const run = code.slice(code.indexOf("run: async"));
+    expect(run.indexOf("isDemoMode()")).toBeGreaterThan(-1);
+    expect(run.indexOf("isDemoMode()")).toBeLessThan(
+      run.indexOf("writeTourCookie("),
+    );
+  });
+});
+
+describe("src/features/demo/visitorLogin.ts (o arquivo real, ação pública)", () => {
+  const source = readFileSync(
+    join(SRC, "features", "demo", "visitorLogin.ts"),
+    "utf8",
+  );
+  const code = stripComments(source);
+
+  it("começa com 'use server' e exporta só signInAsVisitorAction (função async)", () => {
+    expect(startsWithUseServer(source)).toBe(true);
+    expect(code.match(/^export\s/gm)).toHaveLength(1);
+    expect(code).toMatch(
+      /^export\s+async\s+function\s+signInAsVisitorAction\b/m,
+    );
+  });
+
+  it("a primeira instrução do corpo é a recusa fora do modo demo (nada de banco, ambiente ou cookie antes)", () => {
+    const start = code.indexOf("export async function signInAsVisitorAction");
+    const body = code.slice(code.indexOf("{", code.indexOf("> {", start)) + 1);
+    expect(body.trimStart()).toMatch(/^if \(!isDemoMode\(\)\) return fail\(/);
+  });
+
+  it("a senha nunca sai: só é lida do ambiente do servidor, depois do limite, e só vai ao signInEmail", () => {
+    expect(code.match(/\bpassword\b/g)?.length).toBeGreaterThan(0);
+    // O valor lido do ambiente aparece em `body: { email, password }` e na checagem, nunca num retorno.
+    expect(code).not.toMatch(/ok\(\{[^}]*password/);
+    expect(code).not.toMatch(/fail\([^)]*password/);
+    expect(code).not.toMatch(/logServerError\([^)]*password/);
+    expect(code.indexOf("takeVisitorLoginSlot(")).toBeLessThan(
+      code.indexOf("process.env"),
     );
   });
 });

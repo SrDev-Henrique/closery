@@ -1,6 +1,6 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
+import { type LucideIcon, PowerOff, Trash2 } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useId, useRef } from "react";
 
 import { rovingTarget } from "@/components/profile/roving";
@@ -13,6 +13,8 @@ import {
 import type { SetupSector } from "@/features/onboarding/snapshot";
 import { SECTOR_COLOR_BG, type SectorColor } from "@/features/sectors/colors";
 import { cn } from "@/lib/utils";
+
+import { useTour } from "./tourContext";
 
 // As peças que as etapas da Configuração repartem: a bolinha do setor, o botão redondo de ação de linha, o
 // vazio tracejado e as abas de setor de Turnos e Itens.
@@ -99,6 +101,32 @@ export function RowIconButton({
       </TooltipTrigger>
       <TooltipContent>{label}</TooltipContent>
     </Tooltip>
+  );
+}
+
+/**
+ * O botão de tirar um registro de uso: "Excluir {nome}" na Configuração e "Desativar {nome}" no tour da demonstração
+ * (depois da configuração nada se exclui). É o `RowIconButton` com o rótulo e o ícone do modo; o que o clique faz
+ * (o modal de excluir ou o de desativar) é de quem o chama.
+ */
+export function RemoveRowButton({
+  name,
+  appearance,
+  onClick,
+}: {
+  name: string;
+  appearance?: keyof typeof APPEARANCE;
+  onClick: () => void;
+}) {
+  const tour = useTour() !== null;
+  return (
+    <RowIconButton
+      label={`${tour ? "Desativar" : "Excluir"} ${name}`}
+      icon={tour ? PowerOff : Trash2}
+      tone={tour ? "default" : "danger"}
+      appearance={appearance}
+      onClick={onClick}
+    />
   );
 }
 

@@ -35,6 +35,8 @@ const CLIENT_CODES = ["RATE_LIMITED"] as const;
 // Better Auth, sem objeto de erro exportado).
 const OWN_OR_OAUTH_CODES = [
   "SIGNUP_INVITE_ONLY",
+  "SIGNUP_DEMO_EMAIL_RESERVED",
+  "SIGNUP_DEMO_LIMIT",
   "ACCOUNT_DEACTIVATED",
   "signup_disabled",
   "email_not_found",

@@ -16,20 +16,26 @@ import ConfiguracaoPage, * as pageModule from "./page";
 
 const mocks = vi.hoisted(() => ({
   requireAdmin: vi.fn(),
+  getTourState: vi.fn(),
   isSetupComplete: vi.fn(),
   loadSetupSnapshot: vi.fn(),
+  loadInactiveCatalog: vi.fn(),
   screen: vi.fn(),
 }));
 
 // A sessão é dado de requisição: por padrão ela nunca chega, então o Suspense mantém o esqueleto na tela.
 vi.mock("@/lib/auth/session", () => ({
   requireAdmin: mocks.requireAdmin,
+  getTourState: mocks.getTourState,
 }));
 vi.mock("@/features/onboarding/setup", () => ({
   isSetupComplete: mocks.isSetupComplete,
 }));
 vi.mock("@/features/onboarding/snapshot", () => ({
   loadSetupSnapshot: mocks.loadSetupSnapshot,
+}));
+vi.mock("@/features/onboarding/tourInactive", () => ({
+  loadInactiveCatalog: mocks.loadInactiveCatalog,
 }));
 // A tela chega às Server Actions, que abrem o banco ao serem importadas.
 vi.mock("@/components/onboarding/OnboardingScreen", () => ({
@@ -114,10 +120,19 @@ describe("/configuracao: o conteúdo depois da sessão", () => {
 
   it("com a configuração já concluída, o administrador volta ao painel e nada da operação é lido", async () => {
     mocks.isSetupComplete.mockResolvedValue(true);
+    mocks.getTourState.mockResolvedValue({ demo: false, pending: false });
 
     await expect(renderContent({})).rejects.toThrow("NEXT_REDIRECT /admin");
 
     expect(mocks.loadSetupSnapshot).not.toHaveBeenCalled();
+    expect(mocks.loadInactiveCatalog).not.toHaveBeenCalled();
+  });
+
+  it("enquanto a configuração não está concluída, o tour nem é consultado", async () => {
+    await renderContent({});
+
+    expect(mocks.getTourState).not.toHaveBeenCalled();
+    expect(mocks.loadInactiveCatalog).not.toHaveBeenCalled();
   });
 
   it("operador recebe 404 (o portão lança) e nada é lido nem redirecionado", async () => {
@@ -228,5 +243,94 @@ describe("/configuracao: o conteúdo depois da sessão", () => {
         step,
       );
     }
+  });
+});
+
+describe("/configuracao: o tour da demonstração", () => {
+  beforeEach(() => {
+    mocks.requireAdmin.mockResolvedValue({ ...ADMIN, profileCompleted: true });
+    mocks.isSetupComplete.mockResolvedValue(true);
+    mocks.getTourState.mockResolvedValue({ demo: true, pending: true });
+    mocks.loadSetupSnapshot.mockResolvedValue(readySnapshot());
+    mocks.loadInactiveCatalog.mockResolvedValue({
+      sectors: [],
+      shifts: [],
+      items: [],
+      destinations: [],
+    });
+  });
+
+  it("com a demonstração ligada e o tour por fazer, a tela abre em modo tour com os dados e os desativados", async () => {
+    const snapshot = readySnapshot();
+    const inactive = {
+      sectors: [],
+      shifts: [],
+      items: [],
+      destinations: [{ id: "d9", name: "Antigo" }],
+    };
+    mocks.loadSetupSnapshot.mockResolvedValue(snapshot);
+    mocks.loadInactiveCatalog.mockResolvedValue(inactive);
+
+    const screen = await renderContent({});
+
+    expect(screen.type).toBe(mocks.screen);
+    expect(screen.props).toMatchObject({
+      mode: "tour",
+      snapshot,
+      inactive,
+      profilePending: false,
+      user: { name: "Ana Teste", email: "ana@example.test" },
+    });
+  });
+
+  it("o portão continua aceitando a configuração concluída e o perfil por completar (o tour não cria laço)", async () => {
+    await renderContent({});
+
+    expect(mocks.requireAdmin).toHaveBeenCalledWith({
+      allowIncompleteProfile: true,
+      allowIncompleteSetup: true,
+    });
+  });
+
+  it("abre na primeira etapa, ou na pedida; etapa desconhecida cai na primeira (nada é cobrado no tour)", async () => {
+    expect((await renderContent({})).props.initialStep).toBe("setores");
+    expect((await renderContent({ etapa: "destinos" })).props.initialStep).toBe(
+      "destinos",
+    );
+    expect(
+      (await renderContent({ etapa: ["convites", "setores"] })).props
+        .initialStep,
+    ).toBe("convites");
+    expect((await renderContent({ etapa: "nada" })).props.initialStep).toBe(
+      "setores",
+    );
+  });
+
+  it("sem a demonstração ligada, o administrador volta ao painel como sempre", async () => {
+    mocks.getTourState.mockResolvedValue({ demo: false, pending: false });
+
+    await expect(renderContent({})).rejects.toThrow("NEXT_REDIRECT /admin");
+
+    expect(mocks.loadSetupSnapshot).not.toHaveBeenCalled();
+    expect(mocks.loadInactiveCatalog).not.toHaveBeenCalled();
+  });
+
+  it("na demonstração, mas com o tour já feito (ou pulado) nesta sessão: vai ao Início, nunca ao painel (o refresh do cliente não pode vencer a navegação)", async () => {
+    mocks.getTourState.mockResolvedValue({ demo: true, pending: false });
+
+    await expect(renderContent({})).rejects.toThrow("NEXT_REDIRECT /");
+
+    expect(mocks.loadSetupSnapshot).not.toHaveBeenCalled();
+  });
+
+  it("operador recebe 404 (o portão lança) e o tour nem é consultado", async () => {
+    mocks.requireAdmin.mockImplementation(() => {
+      throw new Error("NEXT_NOT_FOUND");
+    });
+
+    await expect(renderContent({})).rejects.toThrow("NEXT_NOT_FOUND");
+
+    expect(mocks.getTourState).not.toHaveBeenCalled();
+    expect(mocks.loadSetupSnapshot).not.toHaveBeenCalled();
   });
 });

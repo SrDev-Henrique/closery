@@ -11,6 +11,11 @@
 
 ## ▸ Próximo passo
 
+- **2026-12-04 — O modo demo (instalação pública para portfólio, `feat/modo-demo`, da `main` em `4869cb5`) está pronto para o
+  PR**: o servidor, o mundo inventado, o tour e o E2E estão nos commits da branch; falta o PR com o CI verde e o merge pelo
+  dono. Depois do merge, a sessão de origem guia o projeto da demo (Vercel e Neon): migrar, `demo:seed` e o cron
+  (`runbook-producao.md`, seção "Demo"). Abertas: P173 a P177.
+
 - **2026-12-03 — O PR B (Onboarding do primeiro administrador, `feat/onboarding`, da `main` com o PR A mergeado) está em
   construção**: o backend está no commit `bad1d79` (a tabela `operation_settings`, a migração `0007`, o redirecionamento do
   administrador para `/configuracao` antes do perfil e as Server Actions do onboarding), e esta fase trouxe o processo visual
@@ -376,6 +381,18 @@ Decisões PB-D1 a PB-D8 em `architecture.md §10`; o portão, a rota e as açõe
 - ⬜ Testes de componente das etapas e o E2E do fluxo (primeiro administrador, as seis etapas, Concluir, Configurar perfil; operador 404; administrador concluído em `/admin`; pendência trava; Concluir recusado no servidor)
 - ⬜ Portão a rodar: `check-types`, `lint`, `test`, `test:e2e` com o build de produção, `build` e `visual:names --range=main...HEAD`; depois o PR e o merge pelo dono
 
+## Modo demo (instalação pública para portfólio, 2026-12-04) · 🟡
+
+Decisão e trade-offs em `architecture.md §10` ("Modo demo"); a rota em `§9`; as variáveis e a ordem em `runbook-producao.md` (seção "Demo"); a exceção à T7 e o cadastro aberto em `library-docs.md §8`; os componentes em `ui-registry.md` (a seção do modo demo).
+
+- ✅ Constantes e a flag (`CLOSERY_DEMO=1`, `isDemoMode()` lida em runtime) e o contrato do reset (commit `c4472ba`).
+- ✅ Mundo inventado, restauração e `demo:seed` (commit `2000e4c`): 3 setores, 7 turnos, 15 itens, 5 destinos, 9 usuários, 40 passagens (35 confirmadas, 6 corrigidas), 15 solicitações com 22 comentários, datas relativas ao relógio real; `restoreDemoWorld` numa transação; o script recusa sem a flag, sem `CLOSERY_DEMO`, sem a senha do visitante e com o host de dev.
+- ✅ Servidor (commit `a2676cb`): cadastro aberto como administrador (o `user.create.before`), `signInAsVisitorAction` com rate limit próprio, tour por cookie de sessão (`requireUser`, `getTourState`, `completeTourAction`, `skipTourAction`), contas protegidas, `GET /api/demo/reset` (404 sem a flag antes de qualquer auth) e o cron no `vercel.json`.
+- ✅ Revisão de segurança do commit (`06d4bee`): a sessão do visitante não guarda IP nem navegador, e o link de nova senha fica desligado para qualquer conta na demo; o resto virou P174 e P175.
+- ✅ Interface (commit `838d9a3`): `/entrar` com "Entrar como visitante" e "Criar conta", o modo tour do `OnboardingScreen` (Desativar/Reativar, Convites explicado, "Concluir" e "Pular para o Início"), o aviso de `/privacidade`, o E2E com o segundo servidor (3201) e o projeto `demo`.
+- ✅ Correção do E2E: o `router.refresh()` do "Concluir" re-renderizava `/configuracao` já com o cookie e a página redirecionava ao painel, que vencia a navegação para o Início; na demo ela agora redireciona ao Início. O `demo-restore` apaga as contas dos specs normais depois do restore (o teto de 300 contas).
+- ⬜ Portão a rodar no CI: `check-types`, `lint`, `test`, `test:e2e`; depois o merge pelo dono e o projeto da demo (Vercel e Neon).
+
 ## Histórico
 
 - **2026-11-20** — Projeto criado; contexto escrito; planilha analisada; brainstorm concluído
@@ -406,3 +423,4 @@ Decisões PB-D1 a PB-D8 em `architecture.md §10`; o portão, a rota e as açõe
 - **2026-12-03** — Configurar perfil e avatar por partes (PR A, `feat/perfil-avatar`): a tela de primeiro acesso `/perfil/configurar` num grupo `(foco)` fora do shell, o avatar que cada pessoa monta de partes (oito partes do `notionists` e um de 16 fundos, único na equipe: o índice `user_avatar_combo_unique` decide a corrida), o redirecionamento do `requireUser` para quem tem o perfil por completar, a migração `0006` com o backfill de quem já existe e a rota `/api/avatar/v2/<id>` (combinação, iniciais ou arte fixa, com `ETag`) no lugar do `v1` e do `avatarDataUri`; o "Editar perfil" na Conta (o mesmo formulário), a linha nova da Privacidade e cinco estados novos no painel de Tweaks. P92, P126 e P159 resolvidas; P153 a P158, P160 e P161 abertas; P140, P143, P144 e P154 atualizadas. Falta o portão e o merge pelo dono; o Onboarding é o PR B.
 - **2026-12-03** — Onboarding do primeiro administrador (PR B, `feat/onboarding`): a tela `/configuracao` (seis etapas, cada uma gravando direto, sem rascunho: Setores, Turnos, Itens, Destinos, Revisão e Convites), a tabela `operation_settings` de linha única e a migração `0007` (que marca os bancos que já têm setor como concluídos), o redirecionamento do administrador antes do perfil (convite → conta → `/bem-vindo` → `/configuracao` → Concluir → Configurar perfil → Início), as Server Actions próprias do onboarding (as do painel não mudam), excluir de verdade só até a conclusão e a cópia de turnos e itens entre setores, mais quatro estados `onboarding:*` no painel de Tweaks (o `vazio` apaga setores de verdade) e o go-live do runbook ajustado (B4, B9, B10, B11 e B14). P143 e P150 atualizadas; P162 a P169 abertas. Falta o portão e o merge pelo dono.
 - **2026-12-03** — Selects da Configuração no padrão do app (`fix/onboarding-selects`, depois do PR #33): a "Unidade" (formulário de adicionar e modal de editar) e o "Setor" do "Novo convite" passam a usar o `Select` do app, pelo `SelectField picker="popup"` (e o `sectorPicker` do `RoleSectorFields`); o "Tipo" ganhou largura mínima de 240px, porque na grade de quatro colunas cada opção ficava com 96px e o ícone encostava na borda do thumb (o corte não se reproduziu como pixel perdido em nenhum navegador testado). O `Select` ganhou props opcionais de campo de formulário, sem mudar os filtros de Passagens. Os selects do admin seguem nativos: P170 aberta.
+- **2026-12-04** — Modo demo (instalação pública para portfólio): uma variável (`CLOSERY_DEMO=1`) liga o cadastro aberto como administrador, "Entrar como visitante", o tour da Configuração a cada login de administrador, as contas inventadas protegidas, o mundo inventado rico (40 passagens, 15 solicitações) e o reset diário por cron (`/api/demo/reset`, 404 sem a variável); sem migração; P173 a P177.

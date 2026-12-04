@@ -1,8 +1,10 @@
 import { FileWarning } from "lucide-react";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
 import { PublicHeader } from "@/components/app-shell/PublicHeader";
 import { BackLink } from "@/components/privacy/BackLink";
+import { DemoPrivacyNotice } from "@/components/privacy/DemoPrivacyNotice";
 import { PrivacyIndex } from "@/components/privacy/PrivacyIndex";
 import { PrivacySectionBlock } from "@/components/privacy/PrivacySectionBlock";
 import {
@@ -16,7 +18,8 @@ export const metadata: Metadata = { title: "Privacidade" };
 
 // Página pública (fora de (app), liberada no proxy): quem ainda não entrou
 // também precisa poder ler antes de aceitar um convite. Estática: sem sessão,
-// sem banco. Casco próprio (não há layout em /privacidade): o cabeçalho público com o "Voltar" e UM
+// sem banco; só o aviso da demonstração pública (`DemoPrivacyNotice`) lê o modo demo na requisição, atrás do
+// próprio <Suspense>, e na produção não sai nada dele. Casco próprio (não há layout em /privacidade): o cabeçalho público com o "Voltar" e UM
 // `<main>`, de 1120px.
 //
 // Cortes do VIEWPORT (a página está fora do shell): a partir de 1000px são duas colunas (a lateral de 380px
@@ -32,6 +35,10 @@ export default function Page() {
             <h1 className="font-heading text-[44px] leading-[0.95] font-black tracking-[-0.04em] text-balance min-[760px]:text-[60px] min-[1000px]:text-[64px]">
               Privacidade e seus dados
             </h1>
+
+            <Suspense fallback={null}>
+              <DemoPrivacyNotice />
+            </Suspense>
 
             {PRIVACY_DRAFT && (
               <div

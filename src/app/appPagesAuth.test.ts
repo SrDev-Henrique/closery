@@ -407,6 +407,57 @@ describe("quem aceita a configuração inicial por concluir (allowIncompleteSetu
   });
 });
 
+// Só estes arquivos de runtime podem passar `allowPendingTour` ao portão: quem aceita o tour pendente da
+// demonstração fica de fora do redirecionamento do administrador para o tour. É para quem NÃO é página (route
+// handler); Server Action o portão já dispensa pelo cabeçalho `next-action`. Uma página nova que copiasse a
+// opção furaria o tour. Caminhos relativos a src, com "/". (A lista é de arquivos que PODEM usar a opção.)
+export const ALLOW_PENDING_TOUR_FILES: readonly string[] = [
+  // O portão em si: define a opção.
+  "lib/auth/session.ts",
+  // O CSV do dashboard: um download, não uma página.
+  "app/api/dashboard/export/route.ts",
+];
+
+describe("quem aceita o tour pendente (allowPendingTour)", () => {
+  const SRC_DIR = join(ROOT, "src");
+  const using = listSourceFiles(
+    SRC_DIR,
+    (name) => /.tsx?$/.test(name) && !/.test.tsx?$/.test(name),
+  )
+    .filter((file) =>
+      stripComments(readFileSync(file, "utf8")).includes("allowPendingTour"),
+    )
+    .map((file) => relative(SRC_DIR, file).replaceAll("\\", "/"))
+    .sort();
+
+  it("só os arquivos da lista fechada usam a opção", () => {
+    const unexpected = using.filter(
+      (path) => !ALLOW_PENDING_TOUR_FILES.includes(path),
+    );
+    expect(
+      unexpected,
+      `${unexpected.join(", ")} usa allowPendingTour e não está em ALLOW_PENDING_TOUR_FILES`,
+    ).toEqual([]);
+  });
+
+  it("a lista não tem entrada repetida, e os arquivos que já existem de fato usam a opção", () => {
+    expect(new Set(ALLOW_PENDING_TOUR_FILES).size).toBe(
+      ALLOW_PENDING_TOUR_FILES.length,
+    );
+    for (const path of ALLOW_PENDING_TOUR_FILES) {
+      if (!existsSync(join(SRC_DIR, path))) continue;
+      expect(
+        using,
+        `${path} deixou de usar a opção: tire-o da lista`,
+      ).toContain(path);
+    }
+  });
+
+  it("nenhuma página, de qualquer grupo, usa a opção (página sempre passa pelo tour)", () => {
+    expect(using.filter((path) => path.endsWith("page.tsx"))).toEqual([]);
+  });
+});
+
 describe("pageCallsAuthGuard (o guarda de fato falha)", () => {
   const noComponents = () => null;
 
