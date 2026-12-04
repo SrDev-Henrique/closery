@@ -95,6 +95,8 @@ describe("AVATAR_SEED_PATTERN", () => {
     "vazio-lilac",
     "0e3a7b6c-1d2f-4a5b-8c9d-0123456789ab",
     "a_B-9",
+    "a.b",
+    "demo-nome.sobrenome",
     "x".repeat(64),
   ])("aceita %s", (seed) => {
     expect(AVATAR_SEED_PATTERN.test(seed)).toBe(true);
@@ -107,7 +109,10 @@ describe("AVATAR_SEED_PATTERN", () => {
     "ação",
     "../etc",
     "a/b",
-    "a.b",
+    ".a",
+    "a..b",
+    ".",
+    "..",
     "%41",
     "a\n",
   ])("recusa %j", (seed) => {

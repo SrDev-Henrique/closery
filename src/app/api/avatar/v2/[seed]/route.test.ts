@@ -367,7 +367,8 @@ describe("GET /api/avatar/v2/[seed]", () => {
       ["com espaço", "a b"],
       ["com acento", "ação"],
       ["com barra de volta", "a..b/c"],
-      ["com ponto", "a.b"],
+      ["com dois pontos seguidos", "a..b"],
+      ["começando com ponto", ".a"],
       ["com 65 caracteres", "x".repeat(65)],
     ])("400 para semente %s, sem tocar o banco", async (_name, seed) => {
       const response = await call(seed);
@@ -384,6 +385,10 @@ describe("GET /api/avatar/v2/[seed]", () => {
       const response = await call("ninguem-por-aqui");
       expect(response.status).toBe(404);
       expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+    });
+
+    it("aceita o ponto no meio, como nos ids das pessoas da demo (demo-nome.sobrenome), e responde 404 se não existe", async () => {
+      expect((await call("demo-nome.sobrenome")).status).toBe(404);
     });
 
     it("aceita a semente com 64 caracteres (limite) e responde 404 se não existe", async () => {

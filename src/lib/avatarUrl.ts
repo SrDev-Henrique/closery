@@ -8,9 +8,12 @@ export const AVATAR_ART_SEEDS = [
   "vazio-turnos",
 ] as const;
 
-// Formato aceito pela rota. Ids de usuário (uuid ou 32 caracteres) e as
-// sementes de arte cabem; o resto é 400 e nunca chega ao banco.
-export const AVATAR_SEED_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+// Formato aceito pela rota. Ids de usuário (uuid ou 32 caracteres), as
+// sementes de arte e os ids das pessoas da demo (`demo-nome.sobrenome`) cabem;
+// o resto é 400 e nunca chega ao banco. O ponto só vale no meio e sozinho:
+// nada de ponto no começo nem `..`, que lembraria um caminho.
+export const AVATAR_SEED_PATTERN =
+  /^[A-Za-z0-9_-](?:[A-Za-z0-9_-]|\.(?!\.)){0,63}$/;
 
 // Caminho versionado: o `v2` muda se o estilo ou o jeito de desenhar o avatar mudar. O `v1` desenhava
 // o avatar pela semente (o id) e saía com cache imutável nos navegadores: a v2 desenha pela combinação
