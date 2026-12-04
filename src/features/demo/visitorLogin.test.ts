@@ -178,7 +178,7 @@ describe("signInAsVisitorAction: com a demonstração ligada", () => {
     expect(line).toMatch(/Path=\//);
   });
 
-  it("a sessão guarda o IP e o navegador da requisição (para o log de quem entrou)", async () => {
+  it("a sessão da conta compartilhada NÃO guarda o IP nem o navegador de quem entrou", async () => {
     demoOn();
     const visitor = await createVisitor();
 
@@ -188,10 +188,8 @@ describe("signInAsVisitorAction: com a demonstração ligada", () => {
       .select()
       .from(session)
       .where(eq(session.userId, visitor.id));
-    expect(row).toMatchObject({
-      ipAddress: VISITOR_IP,
-      userAgent: "NavegadorDeTeste/1.0",
-    });
+    expect(row?.ipAddress).not.toBe(VISITOR_IP);
+    expect(row?.userAgent).not.toBe("NavegadorDeTeste/1.0");
   });
 
   it("a senha nunca sai: nem no retorno, nem no cookie, nem no log", async () => {
@@ -211,7 +209,7 @@ describe("signInAsVisitorAction: com a demonstração ligada", () => {
     expect(consoleError).toHaveBeenCalled();
   });
 
-  it("o signInEmail não recebe o cookie da requisição: só o IP e o navegador", async () => {
+  it("o signInEmail não recebe cabeçalho nenhum da requisição, e a sessão compartilhada não guarda IP nem navegador", async () => {
     demoOn();
     await createVisitor();
     mocks.requestHeaders.current = new Headers({
@@ -226,10 +224,7 @@ describe("signInAsVisitorAction: com a demonstração ligada", () => {
 
     const sent = spy.mock.calls[0]?.[0]?.headers;
     if (!(sent instanceof Headers)) throw new Error("sem cabeçalhos enviados");
-    expect(sent.has("cookie")).toBe(false);
-    expect(sent.has("origin")).toBe(false);
-    expect(sent.get("x-forwarded-for")).toBe(VISITOR_IP);
-    expect(sent.get("user-agent")).toBe("NavegadorDeTeste/1.0");
+    expect([...sent.keys()]).toEqual([]);
   });
 });
 

@@ -7,10 +7,8 @@ import { eq } from "drizzle-orm";
 import { user, verification } from "@/db/schema/auth";
 import type { Db } from "@/db/types";
 import type { Authz } from "@/features/authz/authz";
-import {
-  isProtectedAccount,
-  PROTECTED_RESET_MESSAGE,
-} from "@/features/demo/protectedAccounts";
+import { isDemoMode } from "@/features/demo/demoMode";
+import { DEMO_RESET_LINK_DISABLED_MESSAGE } from "@/features/demo/protectedAccounts";
 import { isHttpUrl } from "@/features/invites/inviteUrl";
 import { type Auth, RESET_PASSWORD_PREFIX } from "@/lib/auth/createAuth";
 import {
@@ -69,9 +67,10 @@ export async function createPasswordResetLink(
     .where(eq(user.id, input.userId))
     .limit(1);
   if (!person) return fail("NOT_FOUND", notFoundMessage("pessoa"));
-  // Só na demonstração: conta do mundo inventado nunca tem a senha redefinida (antes de qualquer escrita).
-  if (isProtectedAccount(person.email)) {
-    return fail("FORBIDDEN", PROTECTED_RESET_MESSAGE);
+  // Só na demonstração: todo administrador é de uma instalação pública, e o link de nova senha de OUTRA conta
+  // seria tomada de conta. Fica desligado para qualquer conta (antes de qualquer escrita).
+  if (isDemoMode()) {
+    return fail("FORBIDDEN", DEMO_RESET_LINK_DISABLED_MESSAGE);
   }
   if (person.deactivatedAt) {
     return fail("PERSON_INACTIVE", PERSON_RESET_INACTIVE_MESSAGE);

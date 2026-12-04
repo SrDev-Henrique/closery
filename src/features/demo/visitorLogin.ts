@@ -24,9 +24,9 @@ import { clientBucketOf, takeVisitorLoginSlot } from "./visitorRateLimit";
 // IP). Falha de qualquer tipo devolve a mesma mensagem genérica.
 //
 // A sessão vira cookie à mão (`forwardAuthCookies`), porque o projeto não usa o plugin `nextCookies()`
-// (`createAuth.ts`). O `signInEmail` recebe só o IP e o navegador da requisição, nunca o `cookie` dela: sem
-// contexto de requisição o Better Auth não confere origem, e a conferência de origem de uma Server Action é a do
-// próprio Next.
+// (`createAuth.ts`). O `signInEmail` não recebe cabeçalho nenhum da requisição (nem `cookie`, nem IP, nem
+// navegador): sem contexto de requisição o Better Auth não confere origem, e a conferência de origem de uma
+// Server Action é a do próprio Next.
 export async function signInAsVisitorAction(): Promise<
   AdminResult<{ destination: string }>
 > {
@@ -45,15 +45,12 @@ export async function signInAsVisitorAction(): Promise<
       return fail("INTERNAL", VISITOR_UNAVAILABLE_MESSAGE);
     }
 
-    const forwarded = new Headers();
-    for (const name of ["x-forwarded-for", "user-agent"]) {
-      const value = requestHeaders.get(name);
-      if (value) forwarded.set(name, value);
-    }
-
+    // Nenhum cabeçalho da requisição vai ao `signInEmail`: a conta do visitante é COMPARTILHADA, e a sessão
+    // guarda o IP e o navegador de quem a abriu (`list-sessions` os devolveria a todo visitante). O limite de
+    // tentativas já leu o IP acima, por conta própria.
     const { headers: responseHeaders } = await auth.api.signInEmail({
       body: { email: DEMO_VISITOR_EMAIL, password },
-      headers: forwarded,
+      headers: new Headers(),
       returnHeaders: true,
     });
     const { names } = await forwardAuthCookies(responseHeaders);

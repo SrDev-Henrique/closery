@@ -26,10 +26,10 @@ import {
 } from "../../../test/fixtures";
 import { DEMO_EMAIL_DOMAIN, DEMO_VISITOR_EMAIL } from "./constants";
 import {
+  DEMO_RESET_LINK_DISABLED_MESSAGE,
   isProtectedAccount,
   PROTECTED_CHANGE_MESSAGE,
   PROTECTED_DEACTIVATE_MESSAGE,
-  PROTECTED_RESET_MESSAGE,
 } from "./protectedAccounts";
 
 const NOW = new Date("2026-12-03T12:00:00.000Z");
@@ -129,7 +129,7 @@ describe("isProtectedAccount", () => {
 });
 
 describe("desativar (setPersonActive)", () => {
-  it("na demonstração recusa a conta protegida ANTES de escrever: a pessoa, a sessão e o link seguem como estavam", async () => {
+  it("na demonstração recusa o link da conta do mundo inventado ANTES de escrever: a pessoa, a sessão e o link seguem como estavam", async () => {
     demoOn();
     const actor = await insertUser(db, { role: "admin", sectorId: null });
     const target = await protectedAdmin();
@@ -262,7 +262,7 @@ describe("desativar (setPersonActive)", () => {
 });
 
 describe("mudar papel e setor (updatePerson)", () => {
-  it("na demonstração recusa a conta protegida ANTES de escrever: papel e setor seguem como estavam", async () => {
+  it("na demonstração recusa o link da conta do mundo inventado ANTES de escrever: papel e setor seguem como estavam", async () => {
     demoOn();
     const actor = await insertUser(db, { role: "admin", sectorId: null });
     const sector = await insertSector(db);
@@ -369,7 +369,7 @@ describe("link de redefinição de senha (createPasswordResetLink)", () => {
     );
   }
 
-  it("na demonstração recusa a conta protegida ANTES de escrever: o link que já existia continua, nenhum novo nasce", async () => {
+  it("na demonstração recusa o link da conta do mundo inventado ANTES de escrever: o link que já existia continua, nenhum novo nasce", async () => {
     demoOn();
     const admin = await insertUser(db, { role: "admin", sectorId: null });
     const target = await protectedAdmin();
@@ -379,7 +379,7 @@ describe("link de redefinição de senha (createPasswordResetLink)", () => {
     expect(result).toEqual({
       ok: false,
       code: "FORBIDDEN",
-      message: PROTECTED_RESET_MESSAGE,
+      message: DEMO_RESET_LINK_DISABLED_MESSAGE,
     });
     const rows = await db
       .select()
@@ -388,7 +388,7 @@ describe("link de redefinição de senha (createPasswordResetLink)", () => {
     expect(rows.map((row) => row.id)).toEqual([`reset-${target.id}`]);
   });
 
-  it("recusa o visitante também", async () => {
+  it("recusa o link do visitante também", async () => {
     demoOn();
     const admin = await insertUser(db, { role: "admin", sectorId: null });
     const visitor = await protectedAdmin(DEMO_VISITOR_EMAIL);
@@ -397,12 +397,35 @@ describe("link de redefinição de senha (createPasswordResetLink)", () => {
 
     expect(result).toMatchObject({
       ok: false,
-      message: PROTECTED_RESET_MESSAGE,
+      message: DEMO_RESET_LINK_DISABLED_MESSAGE,
     });
   });
 
-  it("na demonstração, quem não é do domínio reservado recebe o link normalmente", async () => {
+  it("na demonstração, o link fica desligado para TODA conta: quem se cadastrou também não tem a conta tomada por outro administrador", async () => {
     demoOn();
+    const admin = await insertUser(db, { role: "admin", sectorId: null });
+    const target = await insertUser(db, {
+      role: "admin",
+      sectorId: null,
+      email: "colega@exemplo.test",
+    });
+
+    const result = await resetFor(adminActor(admin.id), target.id);
+
+    expect(result).toEqual({
+      ok: false,
+      code: "FORBIDDEN",
+      message: DEMO_RESET_LINK_DISABLED_MESSAGE,
+    });
+    expect(
+      await db
+        .select()
+        .from(verification)
+        .where(eq(verification.value, target.id)),
+    ).toHaveLength(0);
+  });
+
+  it("sem a variável, quem não é do domínio reservado recebe o link normalmente", async () => {
     const admin = await insertUser(db, { role: "admin", sectorId: null });
     const target = await insertUser(db, {
       role: "admin",
