@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { OnboardingScreen } from "@/components/onboarding/OnboardingScreen";
 import { OnboardingSkeleton } from "@/components/onboarding/OnboardingSkeleton";
 import { db } from "@/db";
+import { DEMO_HOME_PATH } from "@/features/demo/constants";
 import { isSetupComplete } from "@/features/onboarding/setup";
 import { loadSetupSnapshot } from "@/features/onboarding/snapshot";
 import { loadInactiveCatalog } from "@/features/onboarding/tourInactive";
@@ -42,7 +43,12 @@ async function OnboardingContent({ searchParams }: PageProps) {
   });
   const setupComplete = await isSetupComplete();
   const tour = setupComplete ? await getTourState() : null;
-  if (setupComplete && !(tour?.demo && tour.pending)) redirect("/admin");
+  if (setupComplete && !(tour?.demo && tour.pending)) {
+    // Na demonstração, quem acabou de concluir ou pular o tour está a caminho do Início (o `router.refresh()` do
+    // cliente re-renderiza ESTA página com o cookie já gravado): mandá-lo ao painel venceria a navegação para o
+    // Início. Fora da demonstração o destino é o painel, como sempre.
+    redirect(tour?.demo ? DEMO_HOME_PATH : "/admin");
+  }
 
   const { etapa } = await searchParams;
   const [snapshot, inactive] = await Promise.all([

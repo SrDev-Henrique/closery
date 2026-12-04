@@ -315,10 +315,10 @@ describe("/configuracao: o tour da demonstração", () => {
     expect(mocks.loadInactiveCatalog).not.toHaveBeenCalled();
   });
 
-  it("na demonstração, mas com o tour já feito (ou pulado) nesta sessão: volta ao painel", async () => {
+  it("na demonstração, mas com o tour já feito (ou pulado) nesta sessão: vai ao Início, nunca ao painel (o refresh do cliente não pode vencer a navegação)", async () => {
     mocks.getTourState.mockResolvedValue({ demo: true, pending: false });
 
-    await expect(renderContent({})).rejects.toThrow("NEXT_REDIRECT /admin");
+    await expect(renderContent({})).rejects.toThrow("NEXT_REDIRECT /");
 
     expect(mocks.loadSetupSnapshot).not.toHaveBeenCalled();
   });
