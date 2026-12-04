@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CloudCheck,
+  Info,
   LoaderCircle,
   X,
 } from "lucide-react";
@@ -17,6 +18,10 @@ import {
   useState,
   useTransition,
 } from "react";
+import { setDestinationActiveAction } from "@/app/(app)/admin/destinos/actions";
+import { setItemActiveAction } from "@/app/(app)/admin/itens/actions";
+import { setSectorActiveAction } from "@/app/(app)/admin/setores/actions";
+import { setShiftActiveAction } from "@/app/(app)/admin/turnos/actions";
 import { DialogFieldError } from "@/components/admin/dialogField";
 import { ThemeSwitch } from "@/components/app-shell/ThemeSwitch";
 import { ToastOffsetMarker } from "@/components/app-shell/ToastOffsetMarker";
@@ -28,6 +33,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { INTERNAL_ERROR_MESSAGE } from "@/features/admin/result";
+import { completeTourAction, skipTourAction } from "@/features/demo/actions";
 import {
   cancelInviteAction,
   completeSetupAction,
@@ -40,6 +46,7 @@ import type {
   SetupInvite,
   SetupSnapshot,
 } from "@/features/onboarding/snapshot";
+import type { InactiveCatalog } from "@/features/onboarding/tourInactive";
 import {
   pendingsByStep,
   SETUP_STEP_LABELS,
@@ -85,6 +92,20 @@ import {
   stepAnnouncement,
   stepIndex,
 } from "./stepperModel";
+import { TourInvites } from "./TourInvites";
+import { type ReactivateTarget, TourProvider } from "./tourContext";
+import {
+  DEACTIVATED_TOAST,
+  deactivateCopy,
+  REACTIVATED_TOAST,
+  TOUR_COMPLETE_BUSY_LABEL,
+  TOUR_COMPLETE_LABEL,
+  TOUR_NOTICE,
+  TOUR_SIDEBAR_INTRO,
+  TOUR_SKIP_BUSY_LABEL,
+  TOUR_SKIP_LABEL,
+  TOUR_STEP_SUBTITLES,
+} from "./tourCopy";
 import { useLastValue } from "./useLastValue";
 import { useSetupRunner } from "./useSetupRunner";
 
@@ -102,7 +123,23 @@ type OnboardingScreenProps = {
   user: OnboardingUser;
   /** O perfil de quem configura ainda está por completar: o "Concluir" leva a ele (e o modal diz isso). */
   profilePending: boolean;
+} & (
+  | { mode?: "setup"; inactive?: undefined }
+  // O tour da demonstração: a mesma tela, com a configuração já concluída (ver `OnboardingScreen`).
+  | { mode: "tour"; inactive: InactiveCatalog }
+);
+
+// No tour nada é cobrado (a operação já está montada e a pessoa só passeia): as etapas não têm pendência.
+const NO_PENDINGS: Record<SetupStep, SetupPending[]> = {
+  setores: [],
+  turnos: [],
+  itens: [],
+  destinos: [],
+  revisao: [],
+  convites: [],
 };
+
+type LeaveKind = "complete" | "skip";
 
 const SEGMENT_TONE_CLASS: Record<SegmentTone, string> = {
   ink: "bg-foreground",
@@ -117,17 +154,22 @@ type Tabs = { shifts: string | null; items: string | null };
 // (`router.refresh()`). O que mora aqui é só o que é da tela: a etapa, até onde a pessoa já chegou, em quais
 // etapas ela tentou seguir com pendência, a aba de setor, os links dos convites criados e os modais abertos.
 // Os dois layouts (barra lateral no desktop, resumo e folha no celular) ficam no DOM e o CSS escolhe.
-export function OnboardingScreen({
-  snapshot,
-  initialStep,
-  user,
-  profilePending,
-}: OnboardingScreenProps) {
+//
+// O modo `tour` (só na demonstração) abre a mesma tela com a configuração JÁ concluída: as etapas mostram a operação
+// de exemplo, a navegação é livre (sem validação), criar e editar valem como sempre, "Excluir" vira "Desativar" (com o
+// "Reativar" dos desativados), os convites dão lugar a uma explicação e o fim é "Concluir" ou "Pular para o Início"
+// (as actions do tour, nunca `completeSetupAction`).
+export function OnboardingScreen(props: OnboardingScreenProps) {
+  const { snapshot, initialStep, user, profilePending } = props;
+  const tourCatalog = props.mode === "tour" ? props.inactive : null;
+  const tour = tourCatalog !== null;
   const router = useRouter();
   const { run, busy, failures } = useSetupRunner();
 
   const [step, setStep] = useState<SetupStep>(initialStep);
-  const [furthest, setFurthest] = useState<SetupStep>(initialStep);
+  const [furthest, setFurthest] = useState<SetupStep>(
+    tour ? "convites" : initialStep,
+  );
   // As etapas em que a pessoa tentou seguir com pendência e, ao chegar na Revisão, ela própria: é o que faz
   // as pendências aparecerem no stepper (antes disso a etapa ainda não foi cobrada).
   const [tried, setTried] = useState<ReadonlySet<SetupStep>>(
@@ -148,6 +190,10 @@ export function OnboardingScreen({
   const [cancelTarget, setCancelTarget] = useState<SetupInvite | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [completeOpen, setCompleteOpen] = useState(false);
+  // O tour: o que a pessoa escolheu para sair (a ação em andamento ou já feita: a tela não deixa clicar de novo) e a
+  // mensagem de quando a ação falhou.
+  const [leaving, setLeaving] = useState<LeaveKind | null>(null);
+  const [leaveError, setLeaveError] = useState<string | null>(null);
   // O "Continuar" clicado enquanto uma ação ainda gravava: espera os dados novos para validar o que vale.
   const [queued, setQueued] = useState(false);
   // Quantas ações já tinham falhado quando o "Continuar" entrou na fila: se o número cresceu, a ação que ele
@@ -165,7 +211,10 @@ export function OnboardingScreen({
   const deleteShown = useLastValue(deleteTarget);
   const cancelShown = useLastValue(cancelTarget);
 
-  const pendings = useMemo(() => pendingsByStep(snapshot), [snapshot]);
+  const pendings = useMemo(
+    () => (tour ? NO_PENDINGS : pendingsByStep(snapshot)),
+    [snapshot, tour],
+  );
   const counts = useMemo(
     () => ({
       sectors: snapshot.sectors.length,
@@ -175,6 +224,21 @@ export function OnboardingScreen({
       invites: snapshot.inviteCount,
     }),
     [snapshot],
+  );
+  const tourValue = useMemo(
+    () =>
+      tourCatalog
+        ? {
+            inactive: tourCatalog,
+            reactivate: async (target: ReactivateTarget) => {
+              const result = await run(() => activateAction(target), {
+                success: REACTIVATED_TOAST,
+              });
+              return result.ok;
+            },
+          }
+        : null,
+    [tourCatalog, run],
   );
   const items = buildStepper({
     current: step,
@@ -223,6 +287,16 @@ export function OnboardingScreen({
   }
 
   function advance() {
+    if (tour) {
+      // Sem validação: a pessoa passeia por onde quiser. No fim, "Concluir" sai do tour.
+      if (step === "convites") {
+        void leave("complete");
+        return;
+      }
+      const following = SETUP_STEPS[index + 1];
+      if (following) go(following);
+      return;
+    }
     if (step === "convites") {
       setCompleteOpen(true);
       return;
@@ -254,7 +328,7 @@ export function OnboardingScreen({
   }, [queued, busy]);
 
   function onContinue() {
-    if (queued) return;
+    if (queued || leaving) return;
     if (busy) {
       failuresWhenQueued.current = failures.current;
       setQueued(true);
@@ -303,13 +377,43 @@ export function OnboardingScreen({
     setCancelOpen(true);
   }
 
+  // Concluir e pular fazem a mesma coisa no servidor (o tour não volta nesta sessão) e levam ao destino que ele devolve.
+  // Falha (ou exceção de rede) fica no rodapé e destrava a tela; o sucesso mantém tudo travado até a navegação.
+  async function leave(kind: LeaveKind) {
+    if (leaving) return;
+    setLeaving(kind);
+    setLeaveError(null);
+    try {
+      const result = await (kind === "complete"
+        ? completeTourAction()
+        : skipTourAction());
+      if (result.ok) {
+        router.push(result.destination);
+        router.refresh();
+        return;
+      }
+      setLeaveError(result.message);
+    } catch (error) {
+      unstable_rethrow(error);
+      setLeaveError(INTERNAL_ERROR_MESSAGE);
+    }
+    setLeaving(null);
+  }
+
   async function confirmDelete(): Promise<string | null> {
     const target = deleteTarget;
     if (!target) return null;
-    const result = await run(() => deleteAction(target), {
-      showError: false,
-      success: target.kind === "sector" ? "Setor excluído." : "Excluído.",
-    });
+    const result = await run(
+      () => (tour ? deactivateAction(target) : deleteAction(target)),
+      {
+        showError: false,
+        success: tour
+          ? DEACTIVATED_TOAST
+          : target.kind === "sector"
+            ? "Setor excluído."
+            : "Excluído.",
+      },
+    );
     if (!result.ok) return result.message;
     removedRef.current = true;
     return null;
@@ -355,12 +459,15 @@ export function OnboardingScreen({
   }
 
   const footerMessage = (() => {
+    if (tour) return leaveError;
     if (footerStep !== step) return null;
     const validation = validateStep(step, snapshot);
     return validation.ok ? null : validation.message;
   })();
 
   const saveNote = step === "convites" ? SAVE_NOTE_INVITES : SAVE_NOTE;
+  const subtitle =
+    (tour ? TOUR_STEP_SUBTITLES[step] : undefined) ?? STEP_SUBTITLES[step];
   const stepper = (
     <OnboardingStepper items={items} onGo={(target) => go(target)} />
   );
@@ -373,16 +480,24 @@ export function OnboardingScreen({
   ).length;
   const uncopiedInvites = Math.max(0, snapshot.inviteCount - copiedInvites);
 
-  const primaryLabel =
-    step === "revisao"
+  const completing = leaving === "complete";
+  const primaryLabel = tour
+    ? step === "convites"
+      ? completing
+        ? TOUR_COMPLETE_BUSY_LABEL
+        : TOUR_COMPLETE_LABEL
+      : "Continuar"
+    : step === "revisao"
       ? queued
         ? REVIEW_CONFIRM_BUSY_LABEL
         : REVIEW_CONFIRM_LABEL
       : step === "convites"
         ? "Concluir"
         : "Continuar";
+  // O botão principal gira enquanto espera: o "Continuar" na fila (Configuração) ou o "Concluir" do tour a caminho.
+  const primaryBusy = queued || completing;
 
-  return (
+  const screen = (
     <div data-slot="onboarding" className="flex h-full min-h-0">
       <aside
         aria-label="Configuração inicial"
@@ -397,7 +512,7 @@ export function OnboardingScreen({
               Configuração inicial
             </p>
             <p className="text-[14.5px] leading-normal text-muted-foreground">
-              {SIDEBAR_INTRO}
+              {tour ? TOUR_SIDEBAR_INTRO : SIDEBAR_INTRO}
             </p>
           </div>
           <div className="rounded-[28px] bg-card py-[22px] pr-5 pl-[18px]">
@@ -416,10 +531,18 @@ export function OnboardingScreen({
           <span className="font-heading text-[26px] leading-none font-black tracking-[-0.03em] md:hidden">
             Closery
           </span>
-          <p className="flex items-center gap-2 text-[13.5px] leading-normal text-muted-foreground max-md:hidden">
-            <CloudCheck aria-hidden="true" strokeWidth={2} className="size-4" />
-            {saveNote}
-          </p>
+          {tour ? (
+            <span />
+          ) : (
+            <p className="flex items-center gap-2 text-[13.5px] leading-normal text-muted-foreground max-md:hidden">
+              <CloudCheck
+                aria-hidden="true"
+                strokeWidth={2}
+                className="size-4"
+              />
+              {saveNote}
+            </p>
+          )}
           <ThemeSwitch />
         </header>
 
@@ -430,6 +553,9 @@ export function OnboardingScreen({
           {/* `@container/setup`: os formulários de adicionar escolhem grade ou coluna pela largura da área útil (o
               contêiner), não pela da tela: de 860 a 1239 a tela tem a barra lateral e a área útil é estreita. */}
           <div className="mx-auto w-full max-w-[880px] @container/setup px-10 pb-12 max-md:px-4">
+            {tour && (
+              <TourBanner leaving={leaving} onSkip={() => void leave("skip")} />
+            )}
             <StepsSummary
               items={items}
               index={index}
@@ -450,7 +576,7 @@ export function OnboardingScreen({
                 {SETUP_STEP_LABELS[step]}
               </h1>
               <p className="max-w-[620px] text-[17px] leading-normal text-muted-foreground text-pretty">
-                {STEP_SUBTITLES[step]}
+                {subtitle}
               </p>
             </section>
 
@@ -521,7 +647,8 @@ export function OnboardingScreen({
                 onDelete={openDelete}
               />
             )}
-            {step === "convites" && (
+            {step === "convites" && tour && <TourInvites />}
+            {step === "convites" && !tour && (
               <StepInvites
                 sectors={snapshot.sectors}
                 invites={snapshot.invites}
@@ -575,11 +702,13 @@ export function OnboardingScreen({
               <Button
                 type="button"
                 size="pill-md"
-                aria-disabled={queued ? true : undefined}
+                aria-disabled={
+                  primaryBusy || leaving !== null ? true : undefined
+                }
                 onClick={onContinue}
                 className={cn("max-md:flex-1", index === 0 && "max-md:w-full")}
               >
-                {queued && (
+                {primaryBusy && (
                   <LoaderCircle
                     aria-hidden="true"
                     strokeWidth={2.4}
@@ -587,7 +716,7 @@ export function OnboardingScreen({
                   />
                 )}
                 {primaryLabel}
-                {!queued && index < 4 && (
+                {!primaryBusy && index < 4 && (
                   <ChevronRight aria-hidden="true" strokeWidth={2.4} />
                 )}
               </Button>
@@ -641,14 +770,16 @@ export function OnboardingScreen({
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pt-2 pb-5">
             {stepper}
-            <p className="flex items-start gap-2 text-[13.5px] leading-normal text-muted-foreground">
-              <CloudCheck
-                aria-hidden="true"
-                strokeWidth={2}
-                className="mt-px size-4 flex-none"
-              />
-              {saveNote}
-            </p>
+            {!tour && (
+              <p className="flex items-start gap-2 text-[13.5px] leading-normal text-muted-foreground">
+                <CloudCheck
+                  aria-hidden="true"
+                  strokeWidth={2}
+                  className="mt-px size-4 flex-none"
+                />
+                {saveNote}
+              </p>
+            )}
             {/* No celular a barra lateral some: sem este cartão, quem entrou com a conta errada ficaria sem o
                 "Sair". Do desktop em diante o da barra lateral é o único (esconder aqui evita lê-lo duas vezes). */}
             <div className="md:hidden">
@@ -680,8 +811,8 @@ export function OnboardingScreen({
           setDeleteOpen(open);
           if (!open) setDeleteTarget(null);
         }}
-        {...deleteCopy(deleteShown)}
-        tone="danger"
+        {...(tour ? deactivateCopy(deleteShown) : deleteCopy(deleteShown))}
+        tone={tour ? "primary" : "danger"}
         onConfirm={confirmDelete}
         finalFocus={finalFocusAfterRemoval}
       />
@@ -700,21 +831,60 @@ export function OnboardingScreen({
         finalFocus={finalFocusAfterRemoval}
       />
 
-      <SetupConfirmDialog
-        open={completeOpen}
-        onOpenChange={setCompleteOpen}
-        title="Concluir a configuração?"
-        description={completeDescription(
-          snapshot.inviteCount,
-          profilePending,
-          uncopiedInvites,
-        )}
-        confirmLabel="Concluir"
-        tone="primary"
-        onConfirm={confirmComplete}
-      />
+      {!tour && (
+        <SetupConfirmDialog
+          open={completeOpen}
+          onOpenChange={setCompleteOpen}
+          title="Concluir a configuração?"
+          description={completeDescription(
+            snapshot.inviteCount,
+            profilePending,
+            uncopiedInvites,
+          )}
+          confirmLabel="Concluir"
+          tone="primary"
+          onConfirm={confirmComplete}
+        />
+      )}
     </div>
   );
+
+  return tourValue ? (
+    <TourProvider value={tourValue}>{screen}</TourProvider>
+  ) : (
+    screen
+  );
+}
+
+// O que o "Excluir" vira no tour (a configuração está concluída e as actions de excluir recusam): desativar. As
+// actions são as do painel de Administração, as mesmas que o administrador usa depois de configurar.
+function deactivateAction(target: EntryTarget) {
+  switch (target.kind) {
+    case "sector":
+      return setSectorActiveAction({ id: target.sector.id, active: false });
+    case "shift":
+      return setShiftActiveAction({ id: target.shift.id, active: false });
+    case "item":
+      return setItemActiveAction({ id: target.item.id, active: false });
+    case "destination":
+      return setDestinationActiveAction({
+        id: target.destination.id,
+        active: false,
+      });
+  }
+}
+
+function activateAction(target: ReactivateTarget) {
+  switch (target.kind) {
+    case "sector":
+      return setSectorActiveAction({ id: target.id, active: true });
+    case "shift":
+      return setShiftActiveAction({ id: target.id, active: true });
+    case "item":
+      return setItemActiveAction({ id: target.id, active: true });
+    case "destination":
+      return setDestinationActiveAction({ id: target.id, active: true });
+  }
 }
 
 function deleteAction(target: EntryTarget) {
@@ -765,6 +935,50 @@ function deleteCopy(target: EntryTarget | null): {
         confirmLabel: "Excluir",
       };
   }
+}
+
+// O aviso do topo do tour: o que a tela é e que o que a pessoa mexer volta ao original, com o "Pular para o Início"
+// (em toda etapa: quem só quer ver o app não precisa passar por todas).
+function TourBanner({
+  leaving,
+  onSkip,
+}: {
+  leaving: LeaveKind | null;
+  onSkip: () => void;
+}) {
+  return (
+    <div
+      role="note"
+      data-slot="tour-banner"
+      className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-3xl bg-info p-4 text-info-foreground"
+    >
+      <p className="flex min-w-0 flex-1 basis-72 items-start gap-2.5 text-[14.5px] leading-normal">
+        <Info
+          aria-hidden="true"
+          strokeWidth={2.2}
+          className="mt-0.5 size-4 flex-none"
+        />
+        {TOUR_NOTICE}
+      </p>
+      <Button
+        type="button"
+        variant="accent"
+        size="pill-sm"
+        aria-disabled={leaving !== null ? true : undefined}
+        onClick={onSkip}
+        className="bg-foreground/10 text-info-foreground"
+      >
+        {leaving === "skip" && (
+          <LoaderCircle
+            aria-hidden="true"
+            strokeWidth={2.4}
+            className="animate-spin motion-reduce:animate-none"
+          />
+        )}
+        {leaving === "skip" ? TOUR_SKIP_BUSY_LABEL : TOUR_SKIP_LABEL}
+      </Button>
+    </div>
+  );
 }
 
 // O resumo do stepper no celular: um botão-card com "2/6", o nome da etapa e a seta, e a barra segmentada

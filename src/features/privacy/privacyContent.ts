@@ -6,6 +6,12 @@
 export const PRIVACY_DRAFT: boolean = true;
 export const PRIVACY_UPDATED_AT = "3 de dezembro de 2026";
 
+// O aviso do topo da página SÓ na demonstração pública (`CLOSERY_DEMO=1`, lido na requisição): na produção a página
+// não o mostra. Quem cria conta na demonstração vira administrador e a Equipe lista nome e e-mail de todas as contas,
+// então o aviso diz isso.
+export const PRIVACY_DEMO_NOTICE =
+  "Esta é uma demonstração pública do Closery, com dados inventados. Os dados da operação (passagens, solicitações e cadastros) voltam ao original todo dia. Use um e-mail qualquer: ele não precisa ser real. O nome e o e-mail de quem cria uma conta aparecem para as outras pessoas que usam a demonstração.";
+
 export type PrivacySection = {
   id: string;
   title: string;

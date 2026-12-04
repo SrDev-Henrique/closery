@@ -12,6 +12,10 @@ vi.mock("../e2e/db", () => ({
   E2E_APP_PORT: 3200,
   E2E_DB_PORT: 54329,
   E2E_DATABASE_URL: "postgres://postgres:postgres@127.0.0.1:54329/postgres",
+  E2E_DEMO_PORT: 3201,
+  E2E_DEMO_URL: "http://localhost:3201",
+  E2E_DEMO_VISITOR_PASSWORD: "senha-do-visitante-de-teste",
+  E2E_DEMO_CRON_SECRET: "segredo-do-cron-de-teste",
 }));
 
 async function traceWith(ci: string) {

@@ -68,6 +68,24 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/features/onboarding/actions", () => mocks.actions);
+// A tela também importa as actions do tour da demonstração e as de Desativar do painel (abrem o banco ao importar):
+// aqui o que importa é a Configuração de verdade, que nunca as chama (o tour tem o arquivo dele).
+vi.mock("@/app/(app)/admin/setores/actions", () => ({
+  setSectorActiveAction: vi.fn(),
+}));
+vi.mock("@/app/(app)/admin/turnos/actions", () => ({
+  setShiftActiveAction: vi.fn(),
+}));
+vi.mock("@/app/(app)/admin/itens/actions", () => ({
+  setItemActiveAction: vi.fn(),
+}));
+vi.mock("@/app/(app)/admin/destinos/actions", () => ({
+  setDestinationActiveAction: vi.fn(),
+}));
+vi.mock("@/features/demo/actions", () => ({
+  completeTourAction: vi.fn(),
+  skipTourAction: vi.fn(),
+}));
 vi.mock("sonner", () => ({
   toast: { success: mocks.toastSuccess, error: mocks.toastError },
 }));

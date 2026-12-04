@@ -38,6 +38,21 @@ describe("PasskeyOffer", () => {
     ).toBeInTheDocument();
   });
 
+  it("na demonstração a frase de redefinir a senha com o administrador sai, e a oferta segue a mesma", () => {
+    render(<PasskeyOffer demo />);
+    expect(screen.queryByText(/peça ao administrador/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/senha não pode ser redefinida/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Criar passkey" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Agora não" })).toHaveAttribute(
+      "href",
+      "/",
+    );
+  });
+
   it("'Agora não' é um link para o início", () => {
     render(<PasskeyOffer />);
     expect(screen.getByRole("link", { name: "Agora não" })).toHaveAttribute(

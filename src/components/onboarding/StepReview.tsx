@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, Pencil, Trash2 } from "lucide-react";
+import { MapPin, Pencil } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -28,7 +28,7 @@ import {
   overlapsOf,
   shiftsOf,
 } from "./setupRules";
-import { RowIconButton } from "./setupUi";
+import { RemoveRowButton, RowIconButton } from "./setupUi";
 import { REVIEW_PENDING_TITLE } from "./stepCopy";
 
 type StepReviewProps = {
@@ -138,10 +138,8 @@ export function StepReview({
                   appearance="on-pastel"
                   onClick={() => onEdit({ kind: "sector", sector })}
                 />
-                <RowIconButton
-                  label={`Excluir ${sector.name}`}
-                  icon={Trash2}
-                  tone="danger"
+                <RemoveRowButton
+                  name={sector.name}
                   appearance="on-pastel"
                   onClick={() => onDelete({ kind: "sector", sector })}
                 />
@@ -187,10 +185,8 @@ export function StepReview({
                               onEdit({ kind: "shift", shift, sector })
                             }
                           />
-                          <RowIconButton
-                            label={`Excluir ${shift.name}`}
-                            icon={Trash2}
-                            tone="danger"
+                          <RemoveRowButton
+                            name={shift.name}
                             appearance="ghost"
                             onClick={() =>
                               onDelete({ kind: "shift", shift, sector })
@@ -230,10 +226,8 @@ export function StepReview({
                           appearance="ghost"
                           onClick={() => onEdit({ kind: "item", item, sector })}
                         />
-                        <RowIconButton
-                          label={`Excluir ${item.name}`}
-                          icon={Trash2}
-                          tone="danger"
+                        <RemoveRowButton
+                          name={item.name}
                           appearance="ghost"
                           onClick={() =>
                             onDelete({ kind: "item", item, sector })
@@ -288,10 +282,8 @@ export function StepReview({
                   appearance="ghost"
                   onClick={() => onEdit({ kind: "destination", destination })}
                 />
-                <RowIconButton
-                  label={`Excluir ${destination.name}`}
-                  icon={Trash2}
-                  tone="danger"
+                <RemoveRowButton
+                  name={destination.name}
                   appearance="ghost"
                   onClick={() => onDelete({ kind: "destination", destination })}
                 />

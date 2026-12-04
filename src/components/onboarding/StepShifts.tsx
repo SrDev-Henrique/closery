@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
+import { Copy, Pencil, Plus } from "lucide-react";
 import { type FormEvent, type RefObject, useId, useRef, useState } from "react";
 
 import { DialogFieldError } from "@/components/admin/dialogField";
@@ -28,12 +28,19 @@ import {
   overlapsOf,
   shiftsOf,
 } from "./setupRules";
-import { RowIconButton, SectorTabs, SetupEmpty } from "./setupUi";
+import {
+  RemoveRowButton,
+  RowIconButton,
+  SectorTabs,
+  SetupEmpty,
+} from "./setupUi";
 import {
   copiedMessage,
   REQUIRED_MESSAGES,
   shiftNameTakenMessage,
 } from "./stepCopy";
+import { InactiveShifts } from "./TourInactive";
+import { useTour } from "./tourContext";
 import type { SetupRun } from "./useSetupRunner";
 
 type StepShiftsProps = {
@@ -111,7 +118,9 @@ function ShiftsPanel({
 }) {
   const nameRef = useRef<HTMLInputElement>(null);
   const [copying, setCopying] = useState(false);
-  const source = copySourceFor(sectors, sector.id, "shifts");
+  // No tour da demonstração a cópia entre setores não existe (como excluir, só vale antes de concluir).
+  const tour = useTour() !== null;
+  const source = tour ? null : copySourceFor(sectors, sector.id, "shifts");
 
   async function copy() {
     if (!source || copying) return;
@@ -189,10 +198,8 @@ function ShiftsPanel({
                     icon={Pencil}
                     onClick={() => onEdit(shift)}
                   />
-                  <RowIconButton
-                    label={`Excluir ${shift.name}`}
-                    icon={Trash2}
-                    tone="danger"
+                  <RemoveRowButton
+                    name={shift.name}
                     onClick={() => onDelete(shift)}
                   />
                 </div>
@@ -201,6 +208,7 @@ function ShiftsPanel({
           })}
         </ul>
       )}
+      <InactiveShifts sectorId={sector.id} />
     </Card>
   );
 }

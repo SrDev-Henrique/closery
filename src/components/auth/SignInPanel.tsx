@@ -1,8 +1,8 @@
 "use client";
 
-import { KeyRound } from "lucide-react";
+import { KeyRound, UserRound } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { AuthCard, AuthCardFooter, AuthNote } from "@/components/auth/AuthCard";
 import {
   AuthButton,
@@ -10,7 +10,17 @@ import {
   AuthField,
   PasswordField,
 } from "@/components/auth/AuthFields";
+import { DemoNote, DemoSwitchPrompt } from "@/components/auth/DemoNote";
 import { PrivacyLink } from "@/components/privacy/PrivacyLink";
+import type { AdminResult } from "@/features/admin/result";
+import {
+  DEMO_FORGOT_NOTE,
+  DEMO_SIGNIN_NOTE,
+  DEMO_SWITCH_TO_SIGNUP_LABEL,
+  DEMO_SWITCH_TO_SIGNUP_PROMPT,
+  DEMO_VISITOR_BUSY_LABEL,
+  DEMO_VISITOR_LABEL,
+} from "@/features/demo/copy";
 import { authClient } from "@/lib/auth/client";
 import type { SocialProvider } from "@/lib/auth/env";
 import {
@@ -21,20 +31,35 @@ import {
 import { passkeyErrorCode } from "./passkeyErrorCode";
 import { SocialButtons } from "./SocialButtons";
 
+// O que a demonstração pública acrescenta ao cartão (só `DemoAuthPanel` o passa, e só com `CLOSERY_DEMO=1`): o
+// "Entrar como visitante", a troca para "Criar conta" e o foco no e-mail de quem volta do cadastro. Sem ele o
+// cartão é o de sempre. O painel não importa a Server Action: `DemoAuthPanel` a injeta em `onVisitor`.
+export type DemoSignIn = {
+  onVisitor: () => Promise<AdminResult<{ destination: string }>>;
+  onCreateAccount: () => void;
+  /** Quem chegou aqui de "Já tem conta?" cai no campo de e-mail (a carga da página nunca move o foco). */
+  focusEmail?: boolean;
+};
+
 type SignInPanelProps = {
   providers: readonly SocialProvider[];
   initialErrorCode: string | null;
+  demo?: DemoSignIn;
 };
 
 // Qual jeito de entrar está em curso (um só por vez): o botão dele mostra o spinner e os outros ficam
 // apagados e ignoram o clique.
-type Method = "email" | "passkey" | SocialProvider;
+type Method = "email" | "passkey" | "visitor" | SocialProvider;
 
 // O id da mensagem de erro, fixo (a tela só tem um): o e-mail o aponta em `aria-describedby`, tanto no erro
 // do campo quanto no erro em bloco.
 const ERROR_ID = "signin-error";
 
-export function SignInPanel({ providers, initialErrorCode }: SignInPanelProps) {
+export function SignInPanel({
+  providers,
+  initialErrorCode,
+  demo,
+}: SignInPanelProps) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -42,6 +67,12 @@ export function SignInPanel({ providers, initialErrorCode }: SignInPanelProps) {
   const [error, setError] = useState<AuthFormError | null>(
     initialErrorCode ? authFormError(initialErrorCode) : null,
   );
+  const emailRef = useRef<HTMLInputElement>(null);
+  // Só quem voltou de "Criar conta" (a pessoa acabou de pedir a troca): a carga da página nunca move o foco.
+  const focusEmail = demo?.focusEmail === true;
+  useEffect(() => {
+    if (focusEmail) emailRef.current?.focus();
+  }, [focusEmail]);
 
   // Autofill condicional: o navegador oferece as passkeys no campo de e-mail.
   // Só roda onde existe WebAuthn com mediação condicional (nunca no SSR nem no
@@ -117,6 +148,25 @@ export function SignInPanel({ providers, initialErrorCode }: SignInPanelProps) {
     }
   }
 
+  async function handleVisitor() {
+    if (pending || !demo) return;
+    setPending("visitor");
+    setError(null);
+    try {
+      const result = await demo.onVisitor();
+      if (!result.ok) {
+        setError({ message: result.message, field: null });
+        setPending(null);
+        return;
+      }
+      router.push(result.destination);
+      router.refresh();
+    } catch {
+      setError(authFormError(null));
+      setPending(null);
+    }
+  }
+
   async function handleSocial(provider: SocialProvider) {
     if (pending) return;
     setPending(provider);
@@ -145,18 +195,23 @@ export function SignInPanel({ providers, initialErrorCode }: SignInPanelProps) {
   const blockError = error && !emailError ? error : null;
   const busy = pending !== null;
   const pendingProvider =
-    pending !== null && pending !== "email" && pending !== "passkey"
+    pending !== null &&
+    pending !== "email" &&
+    pending !== "passkey" &&
+    pending !== "visitor"
       ? pending
       : null;
 
   return (
     <AuthCard label="Entrar">
+      {demo ? <DemoNote>{DEMO_SIGNIN_NOTE}</DemoNote> : null}
       <form onSubmit={handleSubmit} className="flex flex-col gap-[18px]">
         <AuthField
           label="E-mail"
           name="email"
           type="email"
           autoComplete="username webauthn"
+          ref={emailRef}
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
@@ -193,6 +248,20 @@ export function SignInPanel({ providers, initialErrorCode }: SignInPanelProps) {
         disabled={busy}
         pendingProvider={pendingProvider}
       >
+        {demo ? (
+          <AuthButton
+            type="button"
+            tone="alt"
+            icon={<UserRound aria-hidden="true" />}
+            pending={pending === "visitor"}
+            blocked={busy && pending !== "visitor"}
+            onClick={handleVisitor}
+          >
+            {pending === "visitor"
+              ? DEMO_VISITOR_BUSY_LABEL
+              : DEMO_VISITOR_LABEL}
+          </AuthButton>
+        ) : null}
         <AuthButton
           type="button"
           tone="alt"
@@ -207,8 +276,19 @@ export function SignInPanel({ providers, initialErrorCode }: SignInPanelProps) {
 
       <AuthCardFooter>
         <AuthNote>
-          Esqueceu a senha? Peça ao administrador um link para criar outra.
+          {demo
+            ? DEMO_FORGOT_NOTE
+            : "Esqueceu a senha? Peça ao administrador um link para criar outra."}
         </AuthNote>
+        {demo ? (
+          <DemoSwitchPrompt
+            prompt={DEMO_SWITCH_TO_SIGNUP_PROMPT}
+            label={DEMO_SWITCH_TO_SIGNUP_LABEL}
+            onClick={() => {
+              if (!busy) demo.onCreateAccount();
+            }}
+          />
+        ) : null}
         <PrivacyLink className="inline-flex min-h-11 items-center text-[14.5px]" />
       </AuthCardFooter>
     </AuthCard>

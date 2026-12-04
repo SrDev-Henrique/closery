@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import { type FormEvent, useId, useRef, useState } from "react";
 
 import {
@@ -23,8 +23,9 @@ import { pluralize } from "@/lib/plural";
 import { cn } from "@/lib/utils";
 
 import { LabeledInput } from "./setupFields";
-import { RowIconButton, SetupEmpty } from "./setupUi";
+import { RemoveRowButton, RowIconButton, SetupEmpty } from "./setupUi";
 import { EMPTY_SECTORS, REQUIRED_MESSAGES } from "./stepCopy";
+import { InactiveSectors } from "./TourInactive";
 import type { SetupRun } from "./useSetupRunner";
 
 type StepSectorsProps = {
@@ -161,10 +162,8 @@ export function StepSectors({
                       icon={Pencil}
                       onClick={() => onEdit(sector)}
                     />
-                    <RowIconButton
-                      label={`Excluir ${sector.name}`}
-                      icon={Trash2}
-                      tone="danger"
+                    <RemoveRowButton
+                      name={sector.name}
                       onClick={() => onDelete(sector)}
                     />
                   </div>
@@ -174,6 +173,7 @@ export function StepSectors({
           ))}
         </ul>
       )}
+      <InactiveSectors />
     </div>
   );
 }
