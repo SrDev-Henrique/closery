@@ -69,6 +69,8 @@ describe("config.matcher", () => {
     "/api",
     "/api/auth/sign-in/email",
     "/api/health",
+    // O cron do reset da demonstração se autentica sozinho (Bearer); o proxy nunca o toca.
+    "/api/demo/reset",
     "/_next/static/chunks/main.js",
     "/_next/image",
     "/favicon.ico",

@@ -12,9 +12,17 @@ export const DEMO_EMAIL_DOMAIN = "closery-demo.example";
 export const DEMO_VISITOR_EMAIL = `visitante@${DEMO_EMAIL_DOMAIN}`;
 export const DEMO_VISITOR_NAME = "Visitante";
 
+// O cadastro aberto da demo recusa a conta nova quando já existem tantas contas FORA do domínio reservado
+// (os funcionários inventados e o visitante não contam). Teto brando: a checagem e a criação não são uma
+// transação só (`signup.ts`).
+export const DEMO_MAX_ACCOUNTS = 300;
+
 // O tour do Onboarding roda a cada login de administrador: o cookie guarda o id da SESSÃO em que a pessoa já
 // concluiu ou pulou o tour. Login novo = sessão nova = o tour volta.
 export const DEMO_TOUR_COOKIE = "closery-demo-tour";
+
+// Para onde a pessoa vai depois de entrar como visitante e depois de concluir ou pular o tour.
+export const DEMO_HOME_PATH = "/";
 
 // A rota que o cron da Vercel chama (GET, `Authorization: Bearer <CRON_SECRET>`). Fora do modo demo: 404.
 export const DEMO_RESET_PATH = "/api/demo/reset";

@@ -7,6 +7,10 @@ import { eq } from "drizzle-orm";
 import { user, verification } from "@/db/schema/auth";
 import type { Db } from "@/db/types";
 import type { Authz } from "@/features/authz/authz";
+import {
+  isProtectedAccount,
+  PROTECTED_RESET_MESSAGE,
+} from "@/features/demo/protectedAccounts";
 import { isHttpUrl } from "@/features/invites/inviteUrl";
 import { type Auth, RESET_PASSWORD_PREFIX } from "@/lib/auth/createAuth";
 import {
@@ -56,11 +60,19 @@ export async function createPasswordResetLink(
   }
 
   const [person] = await db
-    .select({ id: user.id, deactivatedAt: user.deactivatedAt })
+    .select({
+      id: user.id,
+      email: user.email,
+      deactivatedAt: user.deactivatedAt,
+    })
     .from(user)
     .where(eq(user.id, input.userId))
     .limit(1);
   if (!person) return fail("NOT_FOUND", notFoundMessage("pessoa"));
+  // Só na demonstração: conta do mundo inventado nunca tem a senha redefinida (antes de qualquer escrita).
+  if (isProtectedAccount(person.email)) {
+    return fail("FORBIDDEN", PROTECTED_RESET_MESSAGE);
+  }
   if (person.deactivatedAt) {
     return fail("PERSON_INACTIVE", PERSON_RESET_INACTIVE_MESSAGE);
   }

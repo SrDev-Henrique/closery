@@ -7,6 +7,8 @@ import { eq } from "drizzle-orm";
 
 import * as schema from "@/db/schema";
 import type { Db } from "@/db/types";
+import { isDemoMode } from "@/features/demo/demoMode";
+import { demoSignupData } from "@/features/demo/signup";
 import {
   consumeInvite,
   recordInviteUser,
@@ -167,6 +169,10 @@ export function createAuth(db: Db, env: AuthEnv) {
     // Sem o plugin `nextCookies()`: cadastro e login passam pelo `authClient`
     // (HTTP, onde o rate limit atua), então nenhum `auth.api.sign*` roda em
     // Server Action e não há cookie a repassar ao `cookies()` do Next (T7).
+    // Única exceção, só no modo demo: `signInAsVisitorAction` chama
+    // `auth.api.signInEmail` com `returnHeaders` e repassa os `set-cookie` ao
+    // `cookies()` à mão (`features/demo/sessionCookies.ts`), com rate limit
+    // próprio (`features/demo/visitorRateLimit.ts`); o plugin continua fora.
 
     databaseHooks: {
       user: {
@@ -176,6 +182,11 @@ export function createAuth(db: Db, env: AuthEnv) {
           before: async (newUser, ctx) => {
             // Fora de uma requisição não há cookie: recusa (fail-closed).
             if (!ctx) throw inviteOnlyError();
+            // Modo demo (`CLOSERY_DEMO=1`, lida a cada cadastro): o cadastro é aberto e sem convite. Sem a
+            // variável este ramo não existe e o portão do convite abaixo vale como sempre.
+            if (isDemoMode()) {
+              return { data: await demoSignupData(db, newUser) };
+            }
             const token = ctx.getCookie(INVITE_COOKIE);
             if (!token) throw inviteOnlyError();
             const consumed = await consumeInvite(db, token, new Date());
@@ -183,6 +194,8 @@ export function createAuth(db: Db, env: AuthEnv) {
             return { data: inviteSignupData(newUser, consumed) };
           },
           after: async (createdUser, ctx) => {
+            // Na demo nenhum convite foi consumido: um cookie de convite esquecido não pode ser ligado à conta.
+            if (isDemoMode()) return;
             const token = ctx?.getCookie(INVITE_COOKIE);
             if (!token) return;
             await recordInviteUser(db, token, createdUser.id);

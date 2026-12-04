@@ -7,6 +7,10 @@ export const AUTH_ERROR_MESSAGES: Readonly<Record<string, string>> =
   Object.freeze({
     SIGNUP_INVITE_ONLY:
       "O cadastro é só por convite. Abra de novo o link que você recebeu.",
+    // Os dois do cadastro aberto da demonstração (`features/demo/signup.ts`); sem o modo demo nunca saem.
+    SIGNUP_DEMO_EMAIL_RESERVED:
+      "Este e-mail é reservado à demonstração. Use outro e-mail.",
+    SIGNUP_DEMO_LIMIT: "O limite de contas da demonstração foi atingido.",
     signup_disabled: "Conta não encontrada. Peça um convite.",
     ACCOUNT_DEACTIVATED: "Esta conta foi desativada. Fale com o administrador.",
     USER_ALREADY_EXISTS: ALREADY_EXISTS,

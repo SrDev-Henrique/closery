@@ -24,6 +24,10 @@ export const PUBLIC_ROUTE_HANDLERS: readonly string[] = [
   "api/auth/[...all]/route.ts",
   // Health check do deploy: sem dado de ninguém, sem sessão.
   "api/health/route.ts",
+  // O reset diário da demonstração (cron da Vercel): sem sessão. Fora do modo demo é 404 de corpo vazio; na demo
+  // exige `Authorization: Bearer <CRON_SECRET>` em tempo constante (`src/app/api/demo/reset/route.test.ts`
+  // guarda a ordem das primeiras instruções).
+  "api/demo/reset/route.ts",
 ];
 
 export const MIN_GUARDED_ROUTE_HANDLERS = 1;
