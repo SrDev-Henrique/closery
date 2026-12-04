@@ -2,9 +2,11 @@ import "server-only";
 
 import type { Db } from "@/db/types";
 
-// STUB (o PR do modo demo): a fase DM-A troca este corpo pela restauração real. A assinatura é o contrato com
-// a rota de reset: devolve só os dados da OPERAÇÃO ao mundo inventado e mantém as contas (usuários, sessões,
-// contas de login, passkeys) como estão.
-export async function resetDemoWorld(_db: Db, _now: Date): Promise<void> {
-  throw new Error("resetDemoWorld: ainda não implementado");
+import { restoreDemoWorld } from "./restore";
+
+// A assinatura é o contrato com a rota de reset (o cron diário): devolve só os dados da OPERAÇÃO ao mundo inventado
+// (passagens, solicitações, cadastros, convites) e mantém as contas (usuários, sessões, contas de login, passkeys).
+// O trabalho mora em `restore.ts`, sem `server-only`, para o script `demo:seed` rodar a mesma restauração fora do Next.
+export async function resetDemoWorld(db: Db, now: Date): Promise<void> {
+  await restoreDemoWorld(db, now);
 }
