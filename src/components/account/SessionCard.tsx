@@ -3,8 +3,8 @@ import { PrivacyLink } from "@/components/privacy/PrivacyLink";
 import { Card } from "@/components/ui/card";
 
 // "Sessão" da Conta: com quem a pessoa entrou, o "Sair" e o link de privacidade. Sem o bloco do aparelho
-// atual nem as sessões ativas (fora desta versão). O espaçador flexível mantém o "Sair" embaixo quando o
-// cartão ao lado é mais alto. O link de privacidade é uma linha própria de 44px em qualquer largura
+// atual (fora desta versão, P144); as sessões ativas vivem no `ActiveSessions`, embaixo. O espaçador flexível
+// mantém o "Sair" embaixo quando o cartão ao lado é mais alto. O link de privacidade é uma linha própria de 44px em qualquer largura
 // (README: 14.5px, centrado). Servidor: o botão de sair é o único pedaço de cliente.
 export function SessionCard({ email }: { email: string }) {
   return (

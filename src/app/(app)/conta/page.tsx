@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { ActiveSessions } from "@/components/account/ActiveSessions";
 import { NoAvatarNotice } from "@/components/account/NoAvatarNotice";
 import { ProfileCard } from "@/components/account/ProfileCard";
 import { SessionCard } from "@/components/account/SessionCard";
@@ -9,13 +10,15 @@ import { PasskeyManager } from "@/components/auth/PasskeyManager";
 import { Skeleton } from "@/components/ui/skeleton";
 import { db } from "@/db";
 import { loadProfileFormData } from "@/features/profile/profileView";
-import { requireUser } from "@/lib/auth/session";
+import { loadActiveSessions } from "@/features/sessions/activeSessions";
+import { getSessionId, requireUser } from "@/lib/auth/session";
 import { avatarUrl } from "@/lib/avatarUrl";
 
 export const metadata: Metadata = { title: "Conta" };
 
 // Perfil e Sessão lado a lado a partir de 900 de área útil (`@container/main` do layout do app), uma
-// coluna abaixo; Passkeys embaixo, em largura inteira. O container (1240, padding 40/16) é o do layout.
+// coluna abaixo; Passkeys e Sessões ativas embaixo, em largura inteira. O container (1240, padding 40/16) é o
+// do layout.
 const TOP_GRID_CLASS =
   "grid grid-cols-1 gap-4 @min-[900px]/main:grid-cols-[minmax(0,1.7fr)_minmax(280px,1fr)]";
 
@@ -36,11 +39,18 @@ export default function Page() {
 // como semente e a versão da combinação (`?v=`), como na sidebar: ao salvar o avatar no diálogo a versão
 // muda e o navegador pede a imagem nova. A Conta só edita o avatar (o nome se escolhe no primeiro acesso): o
 // `ProfileCard` recebe o avatar gravado e as combinações de outras pessoas (as cores "EM USO") e abre o editor
-// num diálogo; sem avatar, o aviso do handoff aparece entre o perfil e as passkeys.
+// num diálogo; sem avatar, o aviso do handoff aparece entre o perfil e as passkeys. As sessões ativas vêm do
+// servidor, com o id da sessão atual (para marcar "Este aparelho" e nunca oferecer o "Encerrar" dela) e o
+// "agora" da requisição (o "ativa agora" e o "hoje às"); `new Date()` só depois do `requireUser()`, que já
+// tornou a renderização dinâmica (Cache Components).
 async function AccountContent() {
   const authz = await requireUser();
   const { userId, name, email, role } = authz;
-  const profile = await loadProfileFormData(db, authz);
+  const sessionId = await getSessionId();
+  const [profile, activeSessions] = await Promise.all([
+    loadProfileFormData(db, authz),
+    loadActiveSessions(db, authz, sessionId, new Date()),
+  ]);
   // A pessoa sumiu entre a sessão e a leitura: a sessão não vale mais.
   if (!profile) redirect("/entrar");
   return (
@@ -58,12 +68,13 @@ async function AccountContent() {
       </div>
       {profile.avatar === null ? <NoAvatarNotice /> : null}
       <PasskeyManager />
+      <ActiveSessions {...activeSessions} />
     </div>
   );
 }
 
-// A mesma grade da tela real: dois cartões de raio 34 em cima (252px o perfil, com o avatar de 188) e o de
-// Passkeys embaixo. O aviso de "sem avatar" não entra: só se sabe depois da sessão.
+// A mesma grade da tela real: dois cartões de raio 34 em cima (252px o perfil, com o avatar de 188) e os de
+// Passkeys e Sessões ativas (raio 30) embaixo. O aviso de "sem avatar" não entra: só se sabe depois da sessão.
 function AccountFallback() {
   return (
     <div aria-busy="true" className="flex flex-col gap-4">
@@ -72,6 +83,7 @@ function AccountFallback() {
         <Skeleton className="h-[252px] rounded-[34px]" />
       </div>
       <Skeleton className="h-[148px] rounded-[30px]" />
+      <Skeleton className="h-[326px] rounded-[30px]" />
     </div>
   );
 }
