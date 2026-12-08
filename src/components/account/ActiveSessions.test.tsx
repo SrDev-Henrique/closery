@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   revokeSessionAction: vi.fn(),
   revokeOtherSessionsAction: vi.fn(),
   toastSuccess: vi.fn(),
+  refresh: vi.fn(),
 }));
 
 vi.mock("@/app/(app)/conta/actions", () => ({
@@ -23,6 +24,9 @@ vi.mock("@/app/(app)/conta/actions", () => ({
   revokeOtherSessionsAction: mocks.revokeOtherSessionsAction,
 }));
 vi.mock("sonner", () => ({ toast: { success: mocks.toastSuccess } }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: mocks.refresh }),
+}));
 
 const CURRENT: ActiveSessionRow = {
   id: "s-atual",
@@ -55,8 +59,11 @@ function setup(sessions: ActiveSessionRow[], canRevoke = true) {
 
 const rowOf = (label: string) =>
   screen.getByText(label).closest("li") as HTMLElement;
+// O nome acessível leva o último acesso depois do aparelho (dois "Chrome no Windows" não podem ser iguais).
+const revokeButtonName = (label: string) =>
+  new RegExp(`^Encerrar sessão de ${label}`);
 const revokeButton = (label: string) =>
-  screen.getByRole("button", { name: `Encerrar sessão de ${label}` });
+  screen.getByRole("button", { name: revokeButtonName(label) });
 const othersButton = () =>
   screen.getByRole("button", { name: "Encerrar as outras sessões" });
 
@@ -110,9 +117,7 @@ describe("ActiveSessions", () => {
     ).not.toBeInTheDocument();
     expect(revokeButton(PHONE.label)).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", {
-        name: `Encerrar sessão de ${CURRENT.label}`,
-      }),
+      screen.queryByRole("button", { name: revokeButtonName(CURRENT.label) }),
     ).not.toBeInTheDocument();
   });
 
@@ -173,6 +178,25 @@ describe("ActiveSessions", () => {
       ).toBeInTheDocument();
       expect(screen.getByRole("dialog")).toBeInTheDocument();
       expect(mocks.toastSuccess).not.toHaveBeenCalled();
+      // A lista estava velha (a sessão já tinha saído): atualiza a tela para a linha sumir.
+      expect(mocks.refresh).toHaveBeenCalledOnce();
+    });
+
+    it("outra falha do servidor não atualiza a tela", async () => {
+      mocks.revokeSessionAction.mockResolvedValue(
+        fail("INTERNAL", INTERNAL_ERROR_MESSAGE),
+      );
+      setup([CURRENT, PHONE]);
+
+      await userEvent.click(revokeButton(PHONE.label));
+      await userEvent.click(
+        await screen.findByRole("button", { name: "Encerrar sessão" }),
+      );
+
+      expect(
+        await screen.findByText(INTERNAL_ERROR_MESSAGE),
+      ).toBeInTheDocument();
+      expect(mocks.refresh).not.toHaveBeenCalled();
     });
 
     it("a action que lança (rede) vira a mensagem padrão no diálogo, sem toast", async () => {

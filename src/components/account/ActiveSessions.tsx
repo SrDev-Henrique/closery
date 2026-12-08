@@ -1,6 +1,7 @@
 "use client";
 
 import { Laptop, LogOut, Smartphone } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import {
@@ -49,8 +50,8 @@ export function ActiveSessions({ sessions, canRevoke }: ActiveSessionsData) {
           </span>
         </div>
         <p className={NOTE_CLASS}>
-          Os aparelhos em que sua conta está aberta. Encerre o que você não
-          reconhece.
+          Os aparelhos em que sua conta está aberta.
+          {canRevoke ? " Encerre o que você não reconhece." : ""}
         </p>
 
         {sessions.length > 0 && (
@@ -88,6 +89,7 @@ function SessionItem({
   session: ActiveSessionRow;
   canRevoke: boolean;
 }) {
+  const router = useRouter();
   const { id, label, kind, ip, lastAccess, current } = session;
   const Icon = kind === "mobile" ? Smartphone : Laptop;
 
@@ -125,8 +127,8 @@ function SessionItem({
               type="button"
               variant="ghost"
               size="pill-sm"
-              aria-label={`Encerrar sessão de ${label}`}
-              className="h-10 flex-none px-3.5 text-muted-foreground hover:bg-danger hover:text-danger-foreground aria-expanded:bg-danger aria-expanded:text-danger-foreground max-md:h-11 dark:hover:bg-danger"
+              aria-label={`Encerrar sessão de ${label}, ${lastAccess}`}
+              className="h-10 flex-none px-3.5 text-muted-foreground hover:bg-danger hover:text-danger-foreground aria-expanded:bg-danger aria-expanded:text-danger-foreground max-[859px]:h-11 dark:hover:bg-danger"
             >
               Encerrar
             </Button>
@@ -138,6 +140,9 @@ function SessionItem({
           onConfirm={async () => {
             const result = await revokeSessionAction({ sessionId: id });
             if (result.ok) toast.success(SESSION_REVOKED_TOAST);
+            // A lista da tela ficou velha (outra aba já encerrou a sessão, ou ela venceu): a action só revalida
+            // em sucesso, então a linha sairia da tela só ao recarregar. Atualiza aqui; o diálogo some com ela.
+            else if (result.code === "NOT_FOUND") router.refresh();
             return result;
           }}
         />
