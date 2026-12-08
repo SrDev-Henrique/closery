@@ -457,6 +457,37 @@ describe("src/features/demo/actions.ts (o arquivo real)", () => {
   });
 });
 
+describe("src/app/(app)/conta/actions.ts (o arquivo real)", () => {
+  const source = readFileSync(
+    join(SRC, "app", "(app)", "conta", "actions.ts"),
+    "utf8",
+  );
+  const code = stripComments(source);
+
+  it("exporta só revokeSessionAction e revokeOtherSessionsAction, as duas começando com o portão completo de requireUser()", () => {
+    const exported = [
+      ...code.matchAll(/^export\s+async\s+function\s+([\w$]+)/gm),
+    ].map((match) => match[1]);
+    expect(exported).toEqual([
+      "revokeSessionAction",
+      "revokeOtherSessionsAction",
+    ]);
+    expect(code.match(/^export\s/gm)).toHaveLength(2);
+    expect(actionsMissingGuard(source, ["requireUser"])).toEqual([]);
+    expect(code).not.toMatch(/allowIncomplete|allowPendingTour/);
+  });
+
+  it("quem age e qual é a sessão atual vêm do servidor: a entrada nunca leva o id da pessoa nem o token", () => {
+    const schemas = readFileSync(
+      join(SRC, "features", "sessions", "schemas.ts"),
+      "utf8",
+    );
+    expect(code).toContain("getSessionId()");
+    expect(stripComments(schemas)).not.toMatch(/\buserId\b|\btoken\b/);
+    expect(code).not.toMatch(/\buserId\b|\btoken\b/);
+  });
+});
+
 describe("src/features/demo/visitorLogin.ts (o arquivo real, ação pública)", () => {
   const source = readFileSync(
     join(SRC, "features", "demo", "visitorLogin.ts"),

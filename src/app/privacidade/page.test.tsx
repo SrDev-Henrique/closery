@@ -39,7 +39,7 @@ const APPROVED_SECTIONS = [
       "O avatar que você monta (a combinação das partes que escolher, como cabelo, olhos, roupa e fundo), guardado junto do seu nome.",
       "Como você entra: a senha (guardada de forma que ninguém consegue ler) e as passkeys que você cadastrar.",
       "As passagens de turno, as solicitações e os comentários que você escreve, cada um com o seu nome e o horário.",
-      "O endereço de rede (IP) e o navegador de cada acesso, para manter a sessão segura e limitar tentativas em excesso.",
+      "O endereço de rede (IP) e o navegador de cada acesso, para manter a sessão segura, limitar tentativas em excesso e mostrar a você, na Conta, os aparelhos em que sua conta está aberta.",
       "Relatórios de erro do sistema, enviados ao Sentry sem e-mail, sem o conteúdo das consultas ao banco e sem links; o responsável pelo sistema os revê todo dia para conferir que nenhum traz dado de pessoa.",
     ],
   },
@@ -140,7 +140,7 @@ describe("/privacidade", () => {
     const stored = screen.getByRole("region", { name: "O que guardamos" });
     expect(
       within(stored).getByText(
-        "O endereço de rede (IP) e o navegador de cada acesso, para manter a sessão segura e limitar tentativas em excesso.",
+        "O endereço de rede (IP) e o navegador de cada acesso, para manter a sessão segura, limitar tentativas em excesso e mostrar a você, na Conta, os aparelhos em que sua conta está aberta.",
       ),
     ).toBeInTheDocument();
     expect(

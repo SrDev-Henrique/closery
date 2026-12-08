@@ -20,7 +20,7 @@
 
 **Severidade:** 🔴 Crítico · 🟠 Alto · 🟡 Médio · ⚪ Baixo (o emoji do título é só severidade).
 
-**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P178.**
+**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P180.**
 
 ```markdown
 #### P999 — Título que nomeia o defeito, não a área 🟠
@@ -214,6 +214,8 @@
 | P175 | Demo: a conta de visitante é compartilhada, então um visitante derruba as sessões dos outros | ⚪ | Aberto, não triado |
 | P176 | O cron do reset da demo também existe no projeto de produção (um `vercel.json` só) e lá só responde 404 | ⚪ | Aberto, não triado |
 | P177 | O guarda de "banco de dev" do `demo:seed` é um prefixo de host fixo no código, e a rota de reset não tem guarda de host | ⚪ | Aberto, não triado |
+| P178 | Nas Sessões ativas, o "último acesso" só anda uma vez por dia e a lista corta em 50 sem avisar | ⚪ | Aberto, não triado |
+| P179 | Demo: a recusa de encerrar sessões da conta protegida só tem teste de unidade, sem E2E no segundo servidor | ⚪ | Aberto, não triado |
 
 ---
 
@@ -966,6 +968,7 @@
 **Registrado em:** 2026-12-03
 **Atualização (2026-12-03):** o item (2), Configurar perfil e o editor de avatar por partes, foi entregue na branch `feat/perfil-avatar` (PR A, aguarda o merge do dono): a combinação única por pessoa (rosto + fundo, índice único), a migração `0006` com o backfill de quem já tinha conta (perfil concluído, sem avatar), a tela `/perfil/configurar` no grupo `(foco)` e a rota `/api/avatar/v2` (`architecture.md §10`, PA-D1 a PA-D7). Os demais itens seguem abertos (o Onboarding, que é o PR B, e o restante da lista).
 **Atualização (2026-12-03):** o item (1), o Onboarding, foi entregue na branch `feat/onboarding` (PR B, aguarda o merge do dono): a tela `/configuracao` (seis etapas, cada uma gravando direto, sem rascunho), a tabela `operation_settings` de linha única com a migração `0007` (que marca os bancos que já têm setor como concluídos, o backfill que o item pedia) e o redirecionamento do administrador antes do perfil (`architecture.md §10`, PB-D1 a PB-D8). Ficam abertos o restante da lista e as pontas soltas do Onboarding (P162 a P169).
+**Atualização (2026-12-08):** o item (3) do `/conta`, as sessões ativas e o IP na tela, foi entregue na branch `feat/conta-sessoes` (cartão `ActiveSessions`, com o IP e o navegador de cada sessão; detalhes na P144). Fica aberto o resto da lista.
 
 #### P144 — A Conta saiu sem o que o dono cortou (sessões ativas e editor de avatar) e com três desvios do handoff 🟡
 **Estado:** Aberto, não triado
@@ -975,6 +978,7 @@
 **Registrado em:** 2026-12-03
 **Atualização (2026-12-03):** o editor de avatar voltou à Conta no PR A (branch `feat/perfil-avatar`, aguarda o merge do dono), como o cartão "Editar perfil" entre o topo e as passkeys: o mesmo formulário da tela de primeiro acesso (`ProfileSetup` em `mode="edit"`, com o `AvatarEditor` e o nome), e o `ProfileCard` segue decorativo. O avatar do `ProfileCard` leva o `avatarVersion` no `?v=`, então a imagem troca na hora ao salvar. Seguem abertos: as sessões ativas, o bloco do aparelho atual do cartão Sessão, o tamanho 188/160 do `UserAvatar` e o `--shadow-avatar` (itens 1 e 2 do texto, menos o editor).
 **Atualização (2026-12-03):** o editor de avatar da Conta saiu do cartão "Editar perfil" e virou um diálogo aberto pelo `ProfileCard` (o avatar com o selo de lápis e o botão "Editar avatar" ou "Criar avatar"), como no handoff da Conta; o aviso "sem avatar" (`NoAvatarNotice`) também entrou. O tamanho 188/160 do avatar é feito por `className` sobre o `UserAvatar` de 84, e a sombra é o `--shadow-toast`. Seguem abertos: as sessões ativas, o bloco do aparelho atual do cartão Sessão e o `--shadow-avatar`.
+**Atualização (2026-12-08):** as sessões ativas voltaram à Conta (branch `feat/conta-sessoes`): o cartão `ActiveSessions` entra depois das passkeys, com a lista das sessões da própria pessoa (aparelho e navegador tirados do user agent por `describeUserAgent`, ícone de computador ou celular, IP, último acesso e a marca "Este aparelho"), o "Encerrar" de cada sessão e o "Encerrar as outras sessões", os dois com confirmação, toast e a contagem. A lista é lida direto da tabela `session` (o `listSessions` do Better Auth recusa sessão com mais de 1 dia); revogar usa `revokeSession` e `revokeOtherSessions`, e a sessão atual não se encerra pela lista (para ela há o "Sair"). As actions `revokeSessionAction` e `revokeOtherSessionsAction` recusam o id de outra pessoa (`NOT_FOUND`), o da sessão atual e, na demonstração, as contas protegidas; a tela esconde os botões nesse caso. A frase de IP e navegador da `/privacidade` ganhou o motivo "mostrar a você, na Conta, os aparelhos". Seguem abertos: o bloco do aparelho atual do cartão Sessão e o `--shadow-avatar`; a P178 e a P179 saem daqui.
 
 #### P145 — Pontas soltas da Privacidade, do Erro e da Conta: raios arbitrários, cabeçalho a 320px, import cruzado e ilha de cliente ⚪
 **Estado:** Aberto, não triado
@@ -1189,6 +1193,7 @@
 **Impacto:** só na demo. Quem entra como visitante pode chamar, pelos endpoints do Better Auth, `revoke-other-sessions`/`revoke-sessions` (derruba quem está usando a mesma conta) e `update-user` (troca nome e avatar do visitante: o reset diário devolve o perfil original, as sessões não voltam). O vazamento de IP e navegador pelo `list-sessions` foi fechado (o login do visitante já não grava os dois). Não há dado real na conta, e quem for derrubado clica "Entrar como visitante" de novo.
 **Correção:** — (opção: um `hooks.before` do Better Auth, ligado só na demo, que recusa `revoke-*`, `list-sessions`, `update-user` e `change-*` quando a sessão é a do visitante)
 **Registrado em:** 2026-12-03
+**Atualização (2026-12-08):** a tela de Sessões ativas da Conta e as duas Server Actions (`revokeSessionAction` e `revokeOtherSessionsAction`) já recusam as contas protegidas da demonstração (`FORBIDDEN`, e a tela esconde os botões e mostra uma nota), com teste. Segue aberto o caminho direto: quem monta a requisição à mão para `/api/auth/revoke-sessions`, `revoke-other-sessions`, `update-user` e `change-*` ainda passa, porque o `hooks.before` de `createAuth` não existe.
 
 #### P176 — O cron do reset da demo também existe no projeto de produção (um `vercel.json` só) e lá só responde 404 ⚪
 **Estado:** Aberto, não triado
@@ -1203,6 +1208,20 @@
 **Impacto:** só se alguém errar o ambiente. O script recusa o banco de dev pelo prefixo do host (`ep-long-math…`, a branch de dev do Neon desde 2026-11-28): se a branch for recriada com outro `ep-…`, a recusa deixa de valer sem aviso, e sobra a trava do `--confirmar-host` (o dono compara o host impresso). A rota de reset não confere host nenhum: um `.env.local` de dev que tenha `CLOSERY_DEMO=1` e `CRON_SECRET` apagaria a operação do banco de dev num `GET` com o segredo. São duas travas (a flag e o segredo) e o `.env.example` diz "nunca no dev", mas é mais fraco que o script.
 **Correção:** — (opção: o script e a rota recusam também quando o host resolvido é o mesmo das URLs de banco do `.env.local` que o `loadEnvConfig` carregou; e o prefixo de dev passa a vir de uma constante só, que o `neon-dev-host` do projeto atualiza)
 **Registrado em:** 2026-12-04
+
+#### P178 — Nas Sessões ativas, o "último acesso" só anda uma vez por dia e a lista corta em 50 sem avisar ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/features/sessions/activeSessions.ts` (`updatedAt`, `MAX_LISTED_SESSIONS`) · `src/features/sessions/lastAccess.ts` · `src/components/account/ActiveSessions.tsx`
+**Impacto:** sem perda de dado nem de regra. (1) O "Último acesso" é o `session.updatedAt`, que o Better Auth só move quando a sessão passa do `updateAge` (1 dia) e o `SessionKeepAlive` a renova: a tela pode dizer "hoje às 07:12" de um aparelho usado depois. Serve para reconhecer o aparelho, não para auditar quando ele foi usado. (2) A lista mostra no máximo 50 sessões (a conta compartilhada do visitante da demonstração abre uma por visita), a atual sempre dentro; o contador mostra no máximo 50 e a tela não avisa que cortou. (3) O `revokeOtherSessions` do Better Auth lê no máximo 100 sessões por chamada (o padrão do `findMany` do adaptador): com mais de 100 abertas, o toast pode dizer mais do que saiu; improvável fora da conta compartilhada da demonstração, que é protegida.
+**Correção:** — (opção: uma coluna própria de "visto por último" gravada a cada requisição seria custo de escrita sem ganho para a operação; basta dizer na tela "atualizado uma vez por dia"; para o corte, um aviso "e mais N sessões" com o `count` do SQL)
+**Registrado em:** 2026-12-08
+
+#### P179 — Demo: a recusa de encerrar sessões da conta protegida só tem teste de unidade, sem E2E no segundo servidor ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `e2e/demo/` · `e2e/conta-sessoes.spec.ts` (só a produção) · `src/app/(app)/conta/actions.test.ts` · `src/components/account/ActiveSessions.test.tsx`
+**Impacto:** a demonstração roda num segundo servidor do Playwright (`CLOSERY_DEMO=1`), e o E2E das Sessões ativas só cobre o servidor de produção. Que a conta do visitante não veja "Encerrar" nem "Encerrar as outras sessões" na tela de verdade, e que a action recuse, está provado por teste de unidade e de componente, não por um navegador contra a demo.
+**Correção:** — (opção: um cenário em `e2e/demo/`: entrar como visitante, abrir `/conta` e conferir a lista sem botões e a nota da demonstração)
+**Registrado em:** 2026-12-08
 
 ## 2. Triado, plano pronto
 
