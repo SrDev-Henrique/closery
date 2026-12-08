@@ -112,6 +112,9 @@ push na `main`; PR só entra com o CI verde (`library-docs.md §11`).
 
 ## Skills disponíveis
 
+- `/trilha-rapida` — **o padrão para implementar qualquer coisa**: tela, funcionalidade, ajuste ou conserto, da
+  decisão ao PR. Sessão Sonnet em worktree própria, plano curto, subagentes por área, revisão única e testes por
+  camada.
 - `/architect` — antes de qualquer feature complexa. Pense antes de construir.
 - `/grill-me` — para estressar um plano ou decisão antes de executar.
 - `/imprint` — depois de qualquer componente de UI novo. Capture os padrões.
@@ -119,5 +122,6 @@ push na `main`; PR só entra com o CI verde (`library-docs.md §11`).
 - `/recover` — quando algo quebra depois de uma correção que falhou.
 - `/remember save` — quando uma feature atravessa várias sessões.
 - `/remember restore` — ao voltar para uma feature de várias sessões.
-- `/handoff-visual` — para implementar um handoff do Claude Design (README, `.dc.html` e screenshots de uma tela), da
-  abertura da branch ao PR.
+- `/handoff-visual` — só quando o dono pedir fidelidade de pixel a um handoff do Claude Design (README, `.dc.html` e
+  screenshots de uma tela), da abertura da branch ao PR. Sem esse pedido, o handoff entra pela `/trilha-rapida`, como
+  guia de layout.
