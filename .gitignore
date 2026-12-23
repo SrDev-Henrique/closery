@@ -53,3 +53,6 @@ next-env.d.ts
 playwright-report/
 test-results/
 blob-report/
+
+# worktrees de trabalho (uma por implementação, dentro do projeto)
+/.worktrees/
