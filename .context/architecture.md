@@ -595,6 +595,7 @@ Rotas públicas: `/entrar`, `/convite/[token]`, `/redefinir-senha`, `/privacidad
 - **Decisão:** refazer `/solicitacoes/[id]`, o preview (a rota interceptada `@detalhe`) e o Dialog global pelos handoffs #4 §8 e #5, sem mudar regra de negócio nem schema (nenhuma migração). Fonte: spec `docs/superpowers/specs/2026-12-02-visual-solicitacao-detalhe-refeita-design.md` (§2 tem todas as decisões; a lista abaixo é o resumo) e o plano de mesma data.
 - **Decisões do dono (2026-12-02):**
   - **SF-D1:** o "Nova solicitação" ganha só a casca do Dialog global; o desenho não chegou (T19, opção b).
+    - **Nota (2026-12-23):** o desenho chegou depois (handoff do modal "Nova solicitação") e foi aplicado ao conteúdo do modal; a casca continua a do Dialog global.
   - **SF-D2:** o aviso "Setor inativo: só leitura." continua o da D nas duas telas; a página só limita a largura a 880.
   - **SF-D3:** a P54 é corrigida na F: `error.tsx` próprio em `@detalhe/(.)solicitacoes/[id]/` (não na raiz do slot), com o próprio `RequestSheet`.
   - **SF-D4:** o passe de pixel foi **pulado por decisão do dono**, depois do diagnóstico de ritmo (`.git/sdd/roadmap/diagnostico-ritmo-2026-12-02.json`). O fluxo de pixel parou na área do preview; ficam os cinco commits de pixel já feitos e os relatórios por área (`.git/sdd/visual-solicitacao-detalhe/pixel-*.md`), sem `pixel.md` consolidado. Legibilidade, revisão final, documentos e portão seguiram. A trilha enxuta da skill (entrada anterior) vale dali em diante. A diferença que o pixel não fechou é a P135.

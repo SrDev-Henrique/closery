@@ -77,6 +77,7 @@ describe("resolveScreenSector — admin", () => {
       kind: "sector",
       sectorId: camara.id,
       sectorName: "Câmara Teste",
+      sectorColor: "lilac",
       sectorParam: camara.id,
       sectors: [
         { id: camara.id, name: "Câmara Teste", color: "lilac" },
@@ -95,6 +96,7 @@ describe("resolveScreenSector — admin", () => {
       kind: "all",
       sectorId: null,
       sectorName: null,
+      sectorColor: null,
       sectorParam: "todos",
       sectors: [{ id: uld.id, name: "ULD Teste", color: "lilac" }],
       cookie: undefined,
@@ -113,6 +115,18 @@ describe("resolveScreenSector — admin", () => {
       kind: "sector",
       sectors: [{ id: uld.id, name: "ULD Teste", color: "sky" }],
     });
+  });
+
+  it("sectorColor é a cor do setor escolhido, não a do primeiro", async () => {
+    await insertSector(db, "Câmara Teste", { color: "peach" });
+    const uld = await insertSector(db, "ULD Teste", { color: "sky" });
+
+    const result = await resolveScreenSector(db, admin, {
+      url: uld.id,
+      allowAll: true,
+    });
+
+    expect(result).toMatchObject({ kind: "sector", sectorColor: "sky" });
   });
 
   it("?setor=todos sem allowAll cai no cookie e depois no primeiro", async () => {
@@ -203,11 +217,25 @@ describe("resolveScreenSector — operador", () => {
       kind: "sector",
       sectorId: uld.id,
       sectorName: "ULD Teste",
+      sectorColor: "lilac",
       sectorParam: null,
       sectors: [],
       cookie: undefined,
     });
     expect(mocks.reads.count).toBe(0);
+  });
+
+  it("sectorColor do operador vem do próprio setor, mesmo sem a lista", async () => {
+    await insertSector(db, "Câmara Teste", { color: "peach" });
+    const uld = await insertSector(db, "ULD Teste", { color: "green" });
+    const ana = authzOf({ role: "operator", sectorId: uld.id });
+
+    const result = await resolveScreenSector(db, ana, {
+      url: undefined,
+      allowAll: true,
+    });
+
+    expect(result).toMatchObject({ sectorColor: "green", sectors: [] });
   });
 
   it("?setor= de outro setor (ou todos) nunca vale: devolve o próprio", async () => {

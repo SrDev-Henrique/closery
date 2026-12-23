@@ -132,6 +132,9 @@
 - **Diálogos e Sheet da Fase 4 usam `showCloseButton={false}`** e um botão com texto ("Voltar" nos diálogos,
   "Fechar" no Sheet): o X só com ícone do primitivo não tem tooltip, e todo controle só com ícone precisa de um
   (P47 registrava o `EditDialog` da Fase 2: resolvida na Solicitação completa refeita, o X do primitivo agora leva tooltip "Fechar").
+  Desde 2026-12-23 o "Nova solicitação" é a exceção: usa o X do `DialogContent` e não tem "Voltar"; o `onOpenChange`
+  dele cancela o fechamento durante o envio (`details.cancel()`) e, com a lista de itens aberta, no `reason`
+  `escape-key`.
 - **Dialog global (F, SF-E15).** `ui/dialog.tsx` é uma casca só: painel `--card` de raio 32 com `shadow-dialog` e
   `ring-1 ring-foreground/10`, véu `bg-scrim` sem blur, 480 centrado de 860 em diante e preso embaixo (`max-height:
   calc(100dvh - 24px)`, rolagem interna) abaixo. O véu anima pelo `overlayMotion` e o painel pelo `dialogMotion`

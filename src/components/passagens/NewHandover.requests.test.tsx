@@ -280,6 +280,7 @@ describe("NewHandover: seção Solicitações abertas", () => {
 
     expect(lastDialogProps()).toMatchObject({
       sectors: null,
+      sector: { name: "ULD", color: "lilac" },
       initialSectorId: uld.id,
       triggerVariant: "ghost",
       triggerClassName: expect.stringContaining("bg-accent"),
@@ -343,6 +344,7 @@ describe("NewHandover: seção Solicitações abertas", () => {
     ).toHaveAttribute("href", `/solicitacoes?setor=${uld.id}`);
     expect(lastDialogProps()).toMatchObject({
       sectors: null,
+      sector: { name: "ULD", color: "lilac" },
       initialSectorId: uld.id,
     });
   });

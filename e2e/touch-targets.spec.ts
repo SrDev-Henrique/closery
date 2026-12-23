@@ -88,6 +88,17 @@ async function smallTargets(page: Page): Promise<string[]> {
         rect.height <= 1
       )
         continue;
+      // O input de formulário escondido do `Select` do Base UI (aria-hidden, fora do Tab, até 1x1, logo depois do
+      // gatilho `role=combobox`): o alvo é o gatilho, que é medido. Só aparece aqui dentro de um diálogo.
+      if (
+        el.tagName === "INPUT" &&
+        el.getAttribute("aria-hidden") === "true" &&
+        el.tabIndex === -1 &&
+        el.previousElementSibling?.getAttribute("role") === "combobox" &&
+        rect.width <= 1 &&
+        rect.height <= 1
+      )
+        continue;
       // Campo de data dentro de um rótulo (o cartão da folha): o toque cai no rótulo e foca o
       // campo, então o alvo é o rótulo. Só `type=date`: qualquer outro input continua sendo medido.
       if (el.tagName === "INPUT" && (el as HTMLInputElement).type === "date") {
@@ -275,6 +286,17 @@ test("operador: telas públicas e do operador, menu e diálogo têm alvos de toq
   await page.getByRole("button", { name: "Nova solicitação" }).first().click();
   await expect(page.getByRole("dialog")).toBeVisible();
   expect.soft(await smallTargets(page), "diálogo Nova solicitação").toEqual([]);
+  // A lista de escolha aberta e a linha de um item (contador e remover).
+  const requestDialog = page.getByRole("dialog");
+  await requestDialog.getByRole("button", { name: "Adicionar item" }).click();
+  const option = requestDialog.getByRole("button", { name: /^Stretch/ });
+  await expect(option).toBeVisible();
+  expect.soft(await smallTargets(page), "lista de itens").toEqual([]);
+  await option.click();
+  await expect(
+    requestDialog.getByRole("button", { name: "Remover Stretch" }),
+  ).toBeVisible();
+  expect.soft(await smallTargets(page), "linha de item").toEqual([]);
 });
 
 test("admin: o Início com seletor de setor, convite, cartões e tema têm alvos de toque de 44px", async ({

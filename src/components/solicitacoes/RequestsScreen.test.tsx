@@ -818,6 +818,23 @@ describe("RequestsScreen", () => {
     });
     expect(within(dialog).queryByLabelText("Setor")).toBeNull();
     expect(within(dialog).getByLabelText("Destino")).toBeInTheDocument();
+    expect(within(dialog).getByText("Setor Teste")).toBeInTheDocument();
+  });
+
+  it("Nova solicitação do admin com setor escolhido mostra a linha do setor, sem o campo", async () => {
+    const { other } = await seed();
+    admin();
+    await renderScreen({ visao: "quadro", setor: other.id });
+
+    await userEvent.click(
+      screen.getByRole("button", { name: "Nova solicitação" }),
+    );
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Nova solicitação",
+    });
+    expect(within(dialog).queryByLabelText("Setor")).toBeNull();
+    expect(within(dialog).getByText("Setor Outro")).toBeInTheDocument();
   });
 
   it("Nova solicitação do admin em Todos os setores tem o campo Setor", async () => {
@@ -833,6 +850,9 @@ describe("RequestsScreen", () => {
       name: "Nova solicitação",
     });
     expect(within(dialog).getByLabelText("Setor")).toBeInTheDocument();
+    // Cada setor aparece uma vez só, no chip: não há linha do setor no título.
+    expect(within(dialog).getAllByText("Setor Teste")).toHaveLength(1);
+    expect(within(dialog).getAllByText("Setor Outro")).toHaveLength(1);
   });
 });
 

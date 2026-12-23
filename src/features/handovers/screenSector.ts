@@ -3,6 +3,7 @@ import "server-only";
 import type { Db } from "@/db/types";
 import { listActiveSectors, type SectorChoice } from "@/features/admin/sectors";
 import { type Authz, isAdmin } from "@/features/authz/authz";
+import type { SectorColor } from "@/features/sectors/colors";
 
 import { ALL_SECTORS } from "./limits";
 import { loadSector } from "./loaders";
@@ -22,6 +23,7 @@ export type ScreenSector =
       kind: "sector";
       sectorId: string;
       sectorName: string;
+      sectorColor: SectorColor;
       sectorParam: string | null;
       sectors: readonly SectorChoice[];
       cookie: string | undefined;
@@ -30,6 +32,7 @@ export type ScreenSector =
       kind: "all";
       sectorId: null;
       sectorName: null;
+      sectorColor: null;
       sectorParam: typeof ALL_SECTORS;
       sectors: readonly SectorChoice[];
       cookie: string | undefined;
@@ -59,6 +62,7 @@ export async function resolveScreenSector(
         kind: "all",
         sectorId: null,
         sectorName: null,
+        sectorColor: null,
         sectorParam: ALL_SECTORS,
         sectors,
         cookie,
@@ -68,6 +72,7 @@ export async function resolveScreenSector(
       kind: "sector",
       sectorId: selection.sector.id,
       sectorName: selection.sector.name,
+      sectorColor: selection.sector.color,
       sectorParam: selection.sector.id,
       sectors,
       cookie,
@@ -83,6 +88,7 @@ export async function resolveScreenSector(
     kind: "sector",
     sectorId: own.id,
     sectorName: own.name,
+    sectorColor: own.color,
     sectorParam: null,
     sectors: [],
     cookie: undefined,

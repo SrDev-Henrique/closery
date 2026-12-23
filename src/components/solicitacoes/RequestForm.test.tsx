@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -14,6 +20,7 @@ import {
   ORIGIN_LOCKED_MESSAGE,
 } from "@/features/requests/messages";
 import type { RequestFormChoices } from "@/features/requests/types";
+import { pickOption } from "../../../test/pickOption";
 import { RequestForm } from "./RequestForm";
 
 const SECTOR_A = "11111111-1111-4111-8111-111111111111";
@@ -83,7 +90,7 @@ function setup(
   } = {},
 ) {
   const onCreated = vi.fn();
-  const onCancel = vi.fn();
+  const onPendingChange = vi.fn();
   render(
     <TooltipProvider>
       <RequestForm
@@ -92,11 +99,11 @@ function setup(
         choices={props.choices ?? CHOICES}
         originRef={props.originRef ?? null}
         onCreated={onCreated}
-        onCancel={onCancel}
+        onPendingChange={onPendingChange}
       />
     </TooltipProvider>,
   );
-  return { onCreated, onCancel };
+  return { onCreated, onPendingChange };
 }
 
 const destination = () => screen.getByRole("combobox", { name: "Destino" });
@@ -104,9 +111,37 @@ const description = () => screen.getByRole("textbox", { name: "Descrição" });
 const submit = () =>
   screen.getByRole("button", { name: /^Criar solicitação$|^Criando…$/ });
 const addItem = () => screen.getByRole("button", { name: "Adicionar item" });
-const itemSelects = () => screen.queryAllByRole("combobox", { name: "Item" });
-const optionNames = (select: HTMLElement) =>
-  Array.from(select.querySelectorAll("option")).map((o) => o.textContent);
+const quantities = () =>
+  screen.queryAllByRole("textbox", { name: /^Quantidade de / });
+const quantity = (name: string) =>
+  screen.getByRole("textbox", { name: `Quantidade de ${name}` });
+const sectorChip = (name: string) => screen.getByRole("radio", { name });
+
+// A lista de escolha é a região que o "Adicionar item" controla.
+const picker = () =>
+  document.getElementById(
+    addItem().getAttribute("aria-controls") ?? "",
+  ) as HTMLElement;
+const pickerOptions = () =>
+  within(picker())
+    .queryAllByRole("button")
+    .map((option) => option.textContent);
+
+async function choose(name: string) {
+  await userEvent.click(addItem());
+  await userEvent.click(
+    within(picker()).getByRole("button", { name: new RegExp(`^${name}`) }),
+  );
+}
+
+async function destinationNames() {
+  await userEvent.click(destination());
+  const names = (await screen.findAllByRole("option")).map(
+    (option) => option.textContent,
+  );
+  await userEvent.keyboard("{Escape}");
+  return names;
+}
 
 function hover(element: HTMLElement) {
   fireEvent.pointerEnter(element, { pointerType: "mouse" });
@@ -127,32 +162,32 @@ describe("RequestForm", () => {
   });
 
   describe("nunca começa em branco", () => {
-    it("o destino já vem escolhido: o padrão do setor; 'Outro' é a última opção", () => {
+    it("o destino já vem escolhido: o padrão do setor; 'Outro' é a última opção", async () => {
       setup();
 
-      expect(destination()).toHaveValue(DOCA);
-      expect(optionNames(destination())).toEqual(["Balcão", "Doca 3", "Outro"]);
+      expect(destination()).toHaveTextContent("Doca 3");
       expect(screen.queryByLabelText("Qual destino?")).not.toBeInTheDocument();
       expect(description()).toHaveValue("");
-      expect(itemSelects()).toHaveLength(0);
+      expect(quantities()).toHaveLength(0);
+      expect(await destinationNames()).toEqual(["Balcão", "Doca 3", "Outro"]);
       expect(submit()).toHaveTextContent("Criar solicitação");
     });
 
-    it("sem destinos ativos o padrão é 'Outro' e o campo 'Qual destino?' já aparece", () => {
+    it("sem destinos ativos o padrão é 'Outro' e o campo 'Qual destino?' já aparece", async () => {
       setup({ choices: NO_DESTINATIONS });
 
-      expect(destination()).toHaveValue("outro");
-      expect(optionNames(destination())).toEqual(["Outro"]);
+      expect(destination()).toHaveTextContent("Outro");
       expect(screen.getByLabelText("Qual destino?")).toHaveValue("");
+      expect(await destinationNames()).toEqual(["Outro"]);
     });
 
     it("escolher 'Outro' revela 'Qual destino?' e voltar para a lista o esconde", async () => {
       setup();
 
-      await userEvent.selectOptions(destination(), "outro");
+      await pickOption(destination(), "Outro");
       expect(screen.getByLabelText("Qual destino?")).toBeInTheDocument();
 
-      await userEvent.selectOptions(destination(), BALCAO);
+      await pickOption(destination(), "Balcão");
       expect(screen.queryByLabelText("Qual destino?")).not.toBeInTheDocument();
     });
 
@@ -160,85 +195,98 @@ describe("RequestForm", () => {
       setup({ sectors: null });
 
       expect(
-        screen.queryByRole("combobox", { name: "Setor" }),
+        screen.queryByRole("radiogroup", { name: "Setor" }),
       ).not.toBeInTheDocument();
     });
   });
 
   describe("itens", () => {
-    it("'Adicionar item' acrescenta o primeiro item ainda não escolhido com quantidade 1", async () => {
+    it("a lista mostra só os itens que ainda não entraram, e escolher acrescenta com quantidade 1", async () => {
       setup();
+      expect(addItem()).toHaveAttribute("aria-expanded", "false");
+      expect(pickerOptions()).toEqual([]);
 
       await userEvent.click(addItem());
-      expect(itemSelects()).toHaveLength(1);
-      expect(itemSelects()[0]).toHaveValue(LUVA);
-      expect(
-        screen.getByRole("textbox", { name: "Quantidade de Luva" }),
-      ).toHaveValue("1");
-      expect(screen.getByText("par")).toBeInTheDocument();
+      expect(addItem()).toHaveAttribute("aria-expanded", "true");
+      expect(pickerOptions()).toEqual(["Luvapar", "Fitarolo"]);
 
-      await userEvent.click(addItem());
-      expect(itemSelects()).toHaveLength(2);
-      expect(itemSelects()[1]).toHaveValue(FITA);
-    });
-
-    it("cada linha oferece só os itens que ninguém escolheu (e o próprio); o botão desativa quando acabam", async () => {
-      setup();
-
-      await userEvent.click(addItem());
-      await userEvent.click(addItem());
-
-      const [first, second] = itemSelects();
-      expect(optionNames(first as HTMLElement)).toEqual(["Luva"]);
-      expect(optionNames(second as HTMLElement)).toEqual(["Fita"]);
-      expect(addItem()).toBeDisabled();
-    });
-
-    it("trocar o item da linha mantém a quantidade", async () => {
-      setup();
-      await userEvent.click(addItem());
       await userEvent.click(
-        screen.getByRole("button", { name: "Aumentar Luva" }),
+        within(picker()).getByRole("button", { name: /^Fita/ }),
       );
-      expect(
-        screen.getByRole("textbox", { name: "Quantidade de Luva" }),
-      ).toHaveValue("2");
+      expect(addItem()).toHaveAttribute("aria-expanded", "false");
+      expect(pickerOptions()).toEqual([]);
+      expect(quantity("Fita")).toHaveValue("1");
+      expect(screen.getByText("rolo")).toBeInTheDocument();
 
-      await userEvent.selectOptions(itemSelects()[0] as HTMLElement, FITA);
-
-      expect(itemSelects()[0]).toHaveValue(FITA);
-      expect(
-        screen.getByRole("textbox", { name: "Quantidade de Fita" }),
-      ).toHaveValue("2");
+      await userEvent.click(addItem());
+      expect(pickerOptions()).toEqual(["Luvapar"]);
     });
 
-    it("trocar o item da linha mantém o foco no select e o valor digitado", async () => {
+    it("clicar de novo em 'Adicionar item' fecha a lista sem acrescentar", async () => {
       setup();
+
       await userEvent.click(addItem());
-      const quantity = screen.getByRole("textbox", {
-        name: "Quantidade de Luva",
-      });
-      await userEvent.clear(quantity);
-      await userEvent.type(quantity, "7");
-      await userEvent.tab();
-      expect(
-        screen.getByRole("textbox", { name: "Quantidade de Luva" }),
-      ).toHaveValue("7");
+      await userEvent.click(addItem());
 
-      const select = itemSelects()[0] as HTMLElement;
-      select.focus();
-      fireEvent.change(select, { target: { value: FITA } });
+      expect(addItem()).toHaveAttribute("aria-expanded", "false");
+      expect(pickerOptions()).toEqual([]);
+      expect(quantities()).toHaveLength(0);
+    });
 
-      expect(itemSelects()[0]).toHaveValue(FITA);
-      expect(itemSelects()[0]).toHaveFocus();
-      expect(
-        screen.getByRole("textbox", { name: "Quantidade de Fita" }),
-      ).toHaveValue("7");
+    it("depois de escolher o foco volta para 'Adicionar item'; no último item, vai para a quantidade dele", async () => {
+      setup();
+
+      await choose("Luva");
+      expect(addItem()).toHaveFocus();
+
+      await choose("Fita");
+      expect(addItem()).toBeDisabled();
+      expect(quantity("Fita")).toHaveFocus();
+    });
+
+    it("depois de remover o foco volta para 'Adicionar item'", async () => {
+      setup();
+      await choose("Luva");
+      await choose("Fita");
+
+      await userEvent.click(
+        screen.getByRole("button", { name: "Remover Luva" }),
+      );
+
+      expect(addItem()).toBeEnabled();
+      expect(addItem()).toHaveFocus();
+    });
+
+    it("abrir a lista e acrescentar rolam o painel do diálogo até o fim", async () => {
+      render(
+        <TooltipProvider>
+          <div data-slot="dialog-content" data-testid="painel">
+            <RequestForm
+              sectors={null}
+              initialSectorId={SECTOR_A}
+              choices={CHOICES}
+              originRef={null}
+              onCreated={vi.fn()}
+            />
+          </div>
+        </TooltipProvider>,
+      );
+      const panel = screen.getByTestId("painel");
+      Object.defineProperty(panel, "scrollHeight", { value: 900 });
+
+      await userEvent.click(addItem());
+      expect(panel.scrollTop).toBe(900);
+
+      panel.scrollTop = 0;
+      await userEvent.click(
+        within(picker()).getByRole("button", { name: /^Luva/ }),
+      );
+      expect(panel.scrollTop).toBe(900);
     });
 
     it("a quantidade tem mínimo 1: − desativado em 1", async () => {
       setup();
-      await userEvent.click(addItem());
+      await choose("Luva");
 
       expect(
         screen.getByRole("button", { name: "Diminuir Luva" }),
@@ -253,7 +301,7 @@ describe("RequestForm", () => {
 
     it("remover tem aria-label, tooltip e tira a linha (o item volta a ficar disponível)", async () => {
       setup();
-      await userEvent.click(addItem());
+      await choose("Luva");
       const remove = screen.getByRole("button", { name: "Remover Luva" });
 
       hover(remove);
@@ -262,10 +310,10 @@ describe("RequestForm", () => {
       );
       await userEvent.click(remove);
 
-      expect(itemSelects()).toHaveLength(0);
+      expect(quantities()).toHaveLength(0);
       expect(addItem()).toBeEnabled();
       await userEvent.click(addItem());
-      expect(itemSelects()[0]).toHaveValue(LUVA);
+      expect(pickerOptions()).toContain("Luvapar");
     });
 
     it("setor sem itens de estoque mostra o texto e não oferece 'Adicionar item'", () => {
@@ -286,36 +334,36 @@ describe("RequestForm", () => {
       { id: SECTOR_B, name: "Outro Setor", color: "peach" },
     ];
 
-    it("trocar o setor limpa os itens, troca a lista de itens e mantém o destino", async () => {
+    it("o Setor é uma escolha única de chips, já no setor inicial", () => {
       setup({ sectors: SECTORS });
-      expect(screen.getByRole("combobox", { name: "Setor" })).toHaveValue(
-        SECTOR_A,
-      );
-      await userEvent.selectOptions(destination(), BALCAO);
-      await userEvent.click(addItem());
-      expect(itemSelects()).toHaveLength(1);
 
-      await userEvent.selectOptions(
-        screen.getByRole("combobox", { name: "Setor" }),
-        SECTOR_B,
-      );
+      expect(
+        screen.getByRole("radiogroup", { name: "Setor" }),
+      ).toBeInTheDocument();
+      expect(sectorChip("Almoxarifado Teste")).toBeChecked();
+      expect(sectorChip("Outro Setor")).not.toBeChecked();
+    });
 
-      expect(itemSelects()).toHaveLength(0);
-      expect(destination()).toHaveValue(BALCAO);
+    it("trocar o setor limpa os itens, fecha a lista, troca os itens e mantém o destino", async () => {
+      setup({ sectors: SECTORS });
+      await pickOption(destination(), "Balcão");
+      await choose("Luva");
       await userEvent.click(addItem());
-      expect(itemSelects()[0]).toHaveValue(FITA);
+
+      await userEvent.click(sectorChip("Outro Setor"));
+
+      expect(quantities()).toHaveLength(0);
+      expect(addItem()).toHaveAttribute("aria-expanded", "false");
+      expect(destination()).toHaveTextContent("Balcão");
       await userEvent.click(addItem());
-      expect(itemSelects()[1]).toHaveValue(COLA);
+      expect(pickerOptions()).toEqual(["Fitarolo", "Colafrasco"]);
     });
 
     it("manda o setor escolhido", async () => {
       mocks.createRequestAction.mockResolvedValue(ok({ id: CREATED_ID }));
       setup({ sectors: SECTORS });
 
-      await userEvent.selectOptions(
-        screen.getByRole("combobox", { name: "Setor" }),
-        SECTOR_B,
-      );
+      await userEvent.click(sectorChip("Outro Setor"));
       await userEvent.type(description(), "Cola para a doca");
       await userEvent.click(submit());
 
@@ -327,6 +375,121 @@ describe("RequestForm", () => {
         // O destino padrão do setor A (Doca 3) fica ao trocar de setor.
         destinationId: DOCA,
       });
+    });
+  });
+
+  describe("foco e limpeza do erro", () => {
+    const SECTORS: SectorChoice[] = [
+      { id: SECTOR_A, name: "Almoxarifado Teste", color: "lilac" },
+      { id: SECTOR_B, name: "Outro Setor", color: "peach" },
+    ];
+
+    async function sendWithServerError(
+      fieldErrors: Record<string, string>,
+      props: Parameters<typeof setup>[0] = {},
+    ) {
+      mocks.createRequestAction.mockResolvedValue(
+        fail("INVALID_INPUT", "Recusado pelo servidor.", fieldErrors),
+      );
+      setup(props);
+      await userEvent.type(description(), "Pedido");
+      await userEvent.click(submit());
+      await waitFor(() =>
+        expect(mocks.createRequestAction).toHaveBeenCalledTimes(1),
+      );
+    }
+
+    it("validação: o foco vai para o primeiro campo com erro, na ordem da tela", async () => {
+      setup({ choices: NO_DESTINATIONS });
+
+      await userEvent.click(submit());
+
+      expect(screen.getByLabelText("Qual destino?")).toHaveFocus();
+
+      await userEvent.type(screen.getByLabelText("Qual destino?"), "Balcão");
+      await userEvent.click(submit());
+
+      expect(description()).toHaveFocus();
+    });
+
+    it("o erro some só no campo editado", async () => {
+      setup({ choices: NO_DESTINATIONS });
+      await userEvent.click(submit());
+
+      await userEvent.type(description(), "P");
+
+      expect(
+        screen.queryByText(DESCRIPTION_REQUIRED_MESSAGE),
+      ).not.toBeInTheDocument();
+      expect(description()).not.toHaveAttribute("aria-invalid");
+      expect(
+        screen.getByText(DESTINATION_OTHER_REQUIRED_MESSAGE),
+      ).toBeInTheDocument();
+
+      await userEvent.type(screen.getByLabelText("Qual destino?"), "B");
+
+      expect(
+        screen.queryByText(DESTINATION_OTHER_REQUIRED_MESSAGE),
+      ).not.toBeInTheDocument();
+    });
+
+    it("erro do servidor no Destino: foco nele, na frente da Descrição; escolher outro limpa", async () => {
+      await sendWithServerError({
+        description: "Erro na descrição.",
+        destinationId: DESTINATION_INACTIVE_MESSAGE,
+      });
+
+      await waitFor(() => expect(destination()).toHaveFocus());
+
+      await pickOption(destination(), "Balcão");
+
+      expect(
+        screen.queryByText(DESTINATION_INACTIVE_MESSAGE),
+      ).not.toBeInTheDocument();
+      expect(screen.getByText("Erro na descrição.")).toBeInTheDocument();
+    });
+
+    it("erro do servidor nos Itens: fica junto do botão, leva o foco a ele e some ao mexer nos itens", async () => {
+      await sendWithServerError({ items: "Um item saiu do estoque." });
+
+      await waitFor(() => expect(addItem()).toHaveFocus());
+      expect(addItem()).toHaveAccessibleDescription("Um item saiu do estoque.");
+
+      await choose("Luva");
+
+      expect(
+        screen.queryByText("Um item saiu do estoque."),
+      ).not.toBeInTheDocument();
+    });
+
+    it("erro do servidor no Setor: foco no chip marcado; escolher outro limpa", async () => {
+      await sendWithServerError(
+        { sectorId: "Este setor está inativo." },
+        { sectors: SECTORS },
+      );
+
+      await waitFor(() =>
+        expect(sectorChip("Almoxarifado Teste")).toHaveFocus(),
+      );
+      const group = screen.getByRole("radiogroup", { name: "Setor" });
+      expect(group).toBeInvalid();
+      expect(group).toHaveAccessibleDescription("Este setor está inativo.");
+
+      await userEvent.click(sectorChip("Outro Setor"));
+
+      expect(
+        screen.queryByText("Este setor está inativo."),
+      ).not.toBeInTheDocument();
+      expect(group).toBeValid();
+      expect(group).not.toHaveAttribute("aria-describedby");
+    });
+
+    it("erro de setor sem o campo Setor (operador) aparece no pé", async () => {
+      await sendWithServerError({ sectorId: "Este setor está inativo." });
+
+      expect(
+        await screen.findByText("Recusado pelo servidor."),
+      ).toBeInTheDocument();
     });
   });
 
@@ -402,7 +565,7 @@ describe("RequestForm", () => {
       const { onCreated } = setup();
 
       await userEvent.type(description(), "Luvas para a doca");
-      await userEvent.click(addItem());
+      await choose("Luva");
       await userEvent.click(
         screen.getByRole("button", { name: "Aumentar Luva" }),
       );
@@ -424,7 +587,7 @@ describe("RequestForm", () => {
       mocks.createRequestAction.mockResolvedValue(ok({ id: CREATED_ID }));
       setup();
 
-      await userEvent.selectOptions(destination(), "outro");
+      await pickOption(destination(), "Outro");
       await userEvent.type(
         screen.getByLabelText("Qual destino?"),
         "Cliente avulso",
@@ -465,7 +628,7 @@ describe("RequestForm", () => {
       const { onCreated } = setup();
 
       await userEvent.type(description(), "Luvas para a doca");
-      await userEvent.click(addItem());
+      await choose("Luva");
       await userEvent.click(submit());
 
       expect(
@@ -473,7 +636,7 @@ describe("RequestForm", () => {
       ).toBeInTheDocument();
       expect(destination()).toHaveAttribute("aria-invalid", "true");
       expect(description()).toHaveValue("Luvas para a doca");
-      expect(itemSelects()).toHaveLength(1);
+      expect(quantities()).toHaveLength(1);
       expect(onCreated).not.toHaveBeenCalled();
       expect(mocks.toastSuccess).not.toHaveBeenCalled();
       expect(mocks.toastError).not.toHaveBeenCalled();
@@ -515,7 +678,7 @@ describe("RequestForm", () => {
           resolve = done;
         }),
       );
-      setup();
+      const { onPendingChange } = setup();
 
       await userEvent.type(description(), "Pedido");
       await userEvent.click(submit());
@@ -526,19 +689,12 @@ describe("RequestForm", () => {
       expect(description()).toBeDisabled();
       fireEvent.submit(description().closest("form") as HTMLFormElement);
       expect(mocks.createRequestAction).toHaveBeenCalledTimes(1);
+      expect(onPendingChange.mock.calls).toEqual([[true]]);
 
       resolve(ok({ id: CREATED_ID }));
       await waitFor(() => expect(submit()).toBeEnabled());
+      expect(onPendingChange.mock.calls).toEqual([[true], [false]]);
     });
-  });
-
-  it("'Voltar' chama onCancel sem tocar na action", async () => {
-    const { onCancel } = setup();
-
-    await userEvent.click(screen.getByRole("button", { name: "Voltar" }));
-
-    expect(onCancel).toHaveBeenCalledTimes(1);
-    expect(mocks.createRequestAction).not.toHaveBeenCalled();
   });
 
   it("campos digitáveis com text-base e alvos de 44px no celular", () => {
@@ -546,6 +702,6 @@ describe("RequestForm", () => {
 
     expect(description()).toHaveClass("text-base");
     expect(screen.getByLabelText("Qual destino?")).toHaveClass("text-base");
-    expect(submit().className).toContain("max-md:h-11");
+    expect(submit().className).toContain("h-14");
   });
 });
