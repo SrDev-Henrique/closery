@@ -29,6 +29,8 @@ Leia nesta ordem antes de qualquer implementação:
 9. `.context/progress-tracker.md` — estado real da obra
 10. `.context/pendencias.md` — tudo que está devido e não feito
 11. `.context/runbook-producao.md` — o go-live e a semana de piloto (só quando for pôr em produção)
+12. `.context/armadilhas.md` — problemas já conhecidos de worktree, máquina, CI e ambiente visual, com o conserto (só
+    quando algo falhar sem motivo claro, ou ao criar e remover uma worktree)
 
 `memory.md` (raiz) é o handoff entre sessões: leia quando retomar um trabalho de várias sessões.
 
