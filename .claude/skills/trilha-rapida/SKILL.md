@@ -56,7 +56,8 @@ git worktree add .worktrees/<slug> -b <branch> origin/<branch-padrão>
 
 - **Onde fica:** sempre em `.worktrees/<slug>`, na raiz do projeto, uma por implementação.
 - **Antes da primeira:** confira que `.worktrees/` está no `.gitignore` e fora do linter e dos testes (no Biome,
-  `!!**/.worktrees` no `files.includes`). Se não estiver, esse ajuste vai num PR próprio, antes do trabalho.
+  `!!.worktrees` no `files.includes`, sem `**/`: com ele, o lint de dentro da worktree não lê nenhum arquivo). Se não
+  estiver, esse ajuste vai num PR próprio, antes do trabalho.
 - **Dependências:** reaproveite as do checkout principal com um link, em vez de instalar de novo:
 
   - no Windows, `cmd //c "mklink /J <worktree>\node_modules <principal>\node_modules"`;
