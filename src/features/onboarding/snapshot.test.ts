@@ -269,14 +269,20 @@ describe("loadSetupSnapshot", () => {
   });
 
   it("destinos em ordem de criação, com a contagem exata", async () => {
-    await insertDestination(db, { name: "Almoxarifado" });
-    await insertDestination(db, { name: "Manutenção" });
+    await insertDestination(db, {
+      name: "Manutenção",
+      createdAt: new Date(NOW.getTime() - 2 * DAY_MS),
+    });
+    await insertDestination(db, {
+      name: "Almoxarifado",
+      createdAt: new Date(NOW.getTime() - DAY_MS),
+    });
 
     const { destinations, destinationCount } = await loadSetupSnapshot(db, NOW);
 
     expect(destinations.map((row) => row.name)).toEqual([
-      "Almoxarifado",
       "Manutenção",
+      "Almoxarifado",
     ]);
     expect(destinationCount).toBe(2);
   });

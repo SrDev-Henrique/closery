@@ -28,10 +28,12 @@ import { generateInviteToken } from "@/features/invites/token";
 import type { SectorColor } from "@/features/sectors/colors";
 import type { Role } from "@/lib/roles";
 
+// `createdAt` opcional: o padrão é o `now()` do banco, e dois inserts seguidos podem empatar. Teste que
+// confere a ordem de criação passa a data (vale também para o destino).
 export async function insertSector(
   db: Db,
   name = `Setor ${randomUUID().slice(0, 8)}`,
-  options: { active?: boolean; color?: SectorColor } = {},
+  options: { active?: boolean; color?: SectorColor; createdAt?: Date } = {},
 ): Promise<{ id: string; name: string }> {
   const [created] = await db
     .insert(sector)
@@ -39,6 +41,7 @@ export async function insertSector(
       name,
       active: options.active ?? true,
       color: options.color ?? "lilac",
+      ...(options.createdAt ? { createdAt: options.createdAt } : {}),
     })
     .returning({ id: sector.id, name: sector.name });
   if (!created) throw new Error("fixture: setor não criado");
@@ -139,13 +142,14 @@ export async function insertItem(
 
 export async function insertDestination(
   db: Db,
-  input: { name?: string; active?: boolean } = {},
+  input: { name?: string; active?: boolean; createdAt?: Date } = {},
 ): Promise<{ id: string; name: string }> {
   const [created] = await db
     .insert(destination)
     .values({
       name: input.name ?? `Destino ${randomUUID().slice(0, 8)}`,
       active: input.active ?? true,
+      ...(input.createdAt ? { createdAt: input.createdAt } : {}),
     })
     .returning({ id: destination.id, name: destination.name });
   if (!created) throw new Error("fixture: destino não criado");
