@@ -1,181 +1,159 @@
 ---
 name: trilha-rapida
-description: Processo padrão do Closery para implementar qualquer coisa, da decisão ao PR. Cobre tela nova ou refeita (com ou sem handoff do Claude Design), funcionalidade, ajuste de UI, conserto achado em teste e mudança de dados. Use sempre que o dono pedir para implementar, refazer, ajustar ou consertar algo no app, mesmo sem dizer "trilha rápida". Ela troca o processo de pixel perfect por sessões Sonnet em worktree própria, plano curto, subagentes por área, revisão única e testes por camada, e entrega em horas, gastando cerca de um quarto dos tokens. O `/handoff-visual` só entra quando o dono pedir fidelidade de pixel.
+description: Jeito enxuto de implementar em qualquer projeto, da decisão ao PR. Use sempre que o usuário pedir para implementar, refazer, ajustar ou consertar algo num projeto de código: feature, tela, endpoint, migração, correção de bug achado em teste, mesmo sem dizer "trilha rápida". As decisões vêm antes, num lote só; o trabalho vai para uma sessão nova num modelo mais barato, numa worktree própria dentro da pasta do projeto; o plano é curto, os subagentes vão na medida da tarefa, há uma revisão única e os testes são por camada. Entrega em horas, gastando uma fração dos tokens de um processo pesado. Se o projeto tiver o próprio processo (uma skill dele, ou regras no AGENTS.md ou no CLAUDE.md), o do projeto manda.
 ---
 
-# Trilha rápida: o jeito padrão de implementar no Closery
+# Trilha rápida (geral)
 
-Esta trilha nasceu de uma medida. No processo de pixel perfect (`/handoff-visual`), cada tela levava de 8 a 10 horas,
-e só de 30 a 40% disso era implementação. O resto era custo fixo: spec e plano com o código inteiro escrito duas vezes,
-pares de pixel perseguindo diferenças de 1 a 4 px, três lentes de revisão e documentos pesados.
+Este é um método para entregar trabalho de código com qualidade gastando pouco. Ele nasceu de uma medida num projeto
+real: num processo pesado (spec e plano com o código inteiro, pixel perfect, várias lentes de revisão), a implementação
+era só de 30 a 40% do tempo. O resto era custo fixo por tarefa, e a cota acabava antes do projeto.
 
-Na trilha rápida, os PRs #24 a #37 entregaram as telas restantes, o perfil com avatar, o Onboarding, a demo e as sessões
-da Conta, com mais ou menos um quarto dos tokens por tela e as mesmas regras de produto do `AGENTS.md`. A qualidade se
-segura de três jeitos:
-- **comportamento:** os testes por camada provam;
-- **legibilidade:** a auditoria prova;
-- **segurança e dados:** o CI e a revisão única provam.
+O método corta esse custo fixo sem cortar o que protege o produto: os testes de comportamento, a permissão negada, os
+limites, a revisão e o CI.
 
-## Quando usar, e quando não
-
-- **Padrão:** tela nova ou refeita, funcionalidade, ajuste de UI, defeito que o dono achou testando, mudança de dados.
-- **`/handoff-visual`:** só quando o dono pedir fidelidade de pixel com um protótipo. Os dois não se misturam.
-- **Aqui ou numa sessão nova?** Faça na própria sessão, numa branch da `main`, com o teste que prova e um PR, quando as
-  três condições valerem juntas:
-  - até uns 3 arquivos de produção, numa camada só (só interface, ou só servidor);
-  - sem decisão de produto pendente;
-  - sem migração.
-
-  Fora disso (duas camadas, como servidor e interface, tela nova, dado novo), vale a sessão de trabalho: abrir uma
-  custa pouco perto do que uma conversa longa gasta a cada turno.
+**Regras do projeto primeiro.** Se o projeto tiver o próprio processo (uma skill dele, regras no `AGENTS.md` ou no
+`CLAUDE.md`), ele manda. Esta skill preenche o que o projeto não diz.
 
 ## Papéis
 
-- **Sessão principal (controlador).** Conversa com o dono, junta as decisões, abre as sessões de trabalho, repassa o
-  andamento em uma linha e confere o PR antes de entregar o link: a base, os arquivos e o CI. Ela não implementa
-  trabalho grande: a conversa dela é longa, cada turno relê tudo, e é aí que a cota some.
-- **Sessão de trabalho.** Nova (`fresh`), em **Sonnet 5.5**, numa worktree própria **fora** da pasta do projeto.
-  Implementa com subagentes Sonnet e entrega um PR.
-- **Dono.** Decide o produto, aprova o que é dele aprovar e faz o merge.
+- **Sessão principal (controlador).** Conversa com o usuário, junta as decisões, abre as sessões de trabalho, repassa
+  o andamento em uma linha e confere o PR antes de entregar o link. Ela não implementa trabalho grande: a conversa
+  dela tende a ficar longa, e cada turno relê tudo. É ali que os tokens somem.
+- **Sessão de trabalho.** Nova, sem o histórico da conversa, num modelo mais barato (por exemplo, Sonnet), numa
+  worktree própria. Implementa com subagentes e entrega um PR.
+- **Usuário.** Decide o produto, aprova o que é dele aprovar e faz o merge.
 
-## Passo 1: as decisões, antes de abrir a sessão (controlador)
+## Aqui ou numa sessão nova
 
-1. **Leia só o necessário:** o README do handoff, se houver, e o código que a tarefa toca. Leia direto quando forem
-   poucos arquivos conhecidos. Se a pergunta "como isso funciona hoje" atravessa várias áreas, mande um subagente
-   Explore em Sonnet e fique só com a conclusão dele. Separe a tarefa em três grupos:
-   - **só UI:** restyle do que já existe;
-   - **funcionalidade nova:** comportamento que o app não tem;
-   - **dados:** campo, tabela, migração ou seed.
-2. Faça **um lote só de perguntas** ao dono, cada uma com opções e uma recomendação, e só do que muda o escopo ou o
-   produto. Quando o pedido já é claro e não há decisão a tomar, não pergunte: diga em uma linha o que vai fazer e
-   siga. O que o handoff desenha e o app
-   não tem vira pergunta: entra agora ou vira pendência para depois do MVP. Texto legal (`/privacidade`) e coleta de
-   dado pessoal novo só entram com a aprovação explícita do dono.
-3. As respostas vão no brief da sessão, com as palavras do dono entre aspas.
+Faça na própria sessão, numa branch, com o teste que prova e um PR, quando as três condições valerem juntas:
 
-## Passo 2: abrir a sessão de trabalho (controlador)
+- até uns 3 arquivos de produção, numa camada só;
+- sem decisão de produto pendente;
+- sem migração de dados.
 
-**Nomes:**
-- branch `feat/<área>-<coisa>` para funcionalidade ou tela, e `fix/<área>-<coisa>` para conserto;
-- `<slug>` é o mesmo nome sem o prefixo, curto e em kebab-case (ex.: `feat/conta-sessoes` e `conta-sessoes`).
+Fora disso (duas camadas, tela ou feature nova, dado novo), abra uma sessão de trabalho.
 
-**Worktree fora do projeto.** Uma worktree dentro de `.claude/worktrees/` quebra o `bun run lint` do checkout
-principal, porque o Biome acha o `biome.json` aninhado. Os comandos abaixo criam a branch, então a sessão já começa
-nela. No Git Bash, na pasta do projeto:
+## Passo 1: as decisões, antes de abrir o trabalho
+
+1. **Leia só o necessário** para entender o pedido e o código que ele toca. Se a pergunta "como isso funciona hoje"
+   atravessa várias áreas, mande um subagente de exploração e fique só com a conclusão.
+2. **Um lote só de perguntas**, cada uma com opções e uma recomendação, e só do que muda o escopo ou o produto. Se o
+   pedido já está claro, não pergunte: diga em uma linha o que vai fazer e siga.
+3. Texto legal, coleta de dado pessoal novo e qualquer coisa voltada para fora só entram com a aprovação explícita do
+   usuário.
+4. As respostas vão no brief, com as palavras do usuário entre aspas: a sessão nova não viu a conversa.
+
+## Passo 2: abrir a sessão de trabalho
+
+**Worktree própria, dentro da pasta do projeto.** Nunca crie pasta fora do repositório: nem `../<repo>-<slug>`, nem
+em outro diretório. Crie a partir da branch padrão atualizada:
 
 ```bash
 git fetch origin
-git worktree add ../closery-<slug> -b <branch> origin/main
-cmd //c "mklink /J $(cygpath -w ../closery-<slug>)\\node_modules $(cygpath -w "$PWD")\\node_modules"
-mkdir -p ../closery-<slug>/src/fonts && cp -r src/fonts/satoshi ../closery-<slug>/src/fonts/
-test -f ../closery-<slug>/node_modules/next/package.json && echo "junção ok"
+git worktree add .worktrees/<slug> -b <branch> origin/<branch-padrão>
 ```
 
-**A sessão** abre com o `mcp__ccd_session__start_session` (carregue pelo ToolSearch se estiver adiada), com estes
-parâmetros:
-- `initiation: "user_asked"` quando o dono pediu o trabalho;
+- **Onde fica:** sempre em `.worktrees/<slug>`, na raiz do projeto, uma por implementação.
+- **Antes da primeira:** confira que `.worktrees/` está no `.gitignore` e fora do linter e dos testes (no Biome,
+  `!!.worktrees` no `files.includes`, sem `**/`: com ele, o lint de dentro da worktree não lê nenhum arquivo). Se não
+  estiver, esse ajuste vai num PR próprio, antes do trabalho.
+- **Dependências:** reaproveite as do checkout principal com um link, em vez de instalar de novo:
+
+  - no Windows, `cmd //c "mklink /J <worktree>\node_modules <principal>\node_modules"`;
+  - no Unix, `ln -s`.
+
+  Confira que o link funciona antes de seguir.
+
+- **Arquivos fora do git** que o build exige (`.env`, assets com licença): copie sem imprimir o conteúdo.
+
+**A sessão.** Abra pelo recurso de sessões da ferramenta (no app do Claude Code, o `mcp__ccd_session__start_session`),
+com estes parâmetros:
+
 - `context: "fresh"`;
-- `model: "claude-sonnet-5-5"`;
+- o modelo mais barato que dá conta da tarefa;
 - `cwd` com o caminho absoluto da worktree;
-- `use_worktree: false`;
-- o `prompt` e o `background` de `references/brief-sessao.md`.
+- sem criar outra worktree.
 
-O brief é tudo o que a sessão sabe, então leva as decisões, o escopo, o "pronto quando" e as regras desta trilha que
-importam para a tarefa. A worktree sai da `origin/main`, então a sessão só enxerga o que já foi mergeado. Por isso o
-brief repete o essencial em vez de só citar a skill.
+O brief segue `references/brief.md`. Ele é tudo o que a sessão sabe: as decisões, o escopo, o "pronto quando" e as
+regras que importam.
 
-**Acompanhamento.** O app avisa quando a sessão termina um turno. Repasse ao dono em uma linha, sem consultar o estado
-dela por conta própria. Se a sessão perguntar algo, responda o que for técnico e leve ao dono o que for decisão dele.
-Se ela travar no mesmo problema duas vezes, peça o `/recover` antes de mais uma tentativa.
+**Paralelo:** até duas sessões escrevendo código, só em áreas sem arquivo em comum.
 
-**Paralelo:** até duas sessões escrevendo código ao mesmo tempo, e só em áreas sem arquivo em comum. As duas dividem a
-máquina: o E2E e o ambiente visual usam portas fixas, então um de cada vez. Os ids de pendência
-(`.context/pendencias.md`) também se dividem: com duas sessões, reserve um bloco para cada uma. Dois PRs com o mesmo
-`P<N>` dão conflito no merge. Com uma sessão só, ela usa o próximo id livre da `main`.
+- **Etapas pesadas, uma de cada vez:** E2E, build e servidores costumam ter portas fixas e disputar memória.
+- **Ids sequenciais:** se o projeto numera algo assim (pendências, migrações, ADRs), reserve um bloco por sessão.
+
+**Acompanhamento:**
+
+- Repasse cada aviso de fim de turno em uma linha, sem consultar o estado da sessão por conta própria.
+- Responda o que for técnico e leve ao usuário o que for decisão dele.
+- Se a sessão travar no mesmo problema duas vezes, peça que ela pare e diagnostique a causa antes de tentar de novo.
 
 ## Passo 3: executar (sessão de trabalho)
 
-1. **Plano curto** no ledger `.git/sdd/<slug>/progress.md` (o caminho sai de `git rev-parse --git-common-dir`): a lista
-   de tarefas, o que cada uma toca e a ordem. Nada de spec longa nem de plano com o código dentro.
-2. **Subagentes Sonnet, na medida da tarefa.**
-   - **Tarefa média:** um subagente só.
-   - **Tarefa grande:** divida por área sem arquivo em comum, em paralelo. O corte típico é servidor e dados;
-     interface; seed, estados do Tweaks e documentos.
+1. **Plano curto:** a lista de tarefas, o que cada uma toca e a ordem, num ledger fora do git ou na descrição do PR.
+   Nada de spec longa nem de plano com o código dentro, porque isso faz escrever o código duas vezes.
+2. **Subagentes na medida da tarefa:**
 
-   Cada subagente escreve os testes da sua camada e termina com `check-types` e `lint` verdes nos arquivos dele.
-3. **Revisão única:** um subagente Sonnet, só leitura, sobre o diff inteiro contra a `main`. Critical e Important se
-   corrigem no PR. Minor vira pendência, `Aberto, não triado`.
+   - **média:** um só;
+   - **grande:** divida por área sem arquivo em comum (por exemplo servidor e dados; interface; seeds e documentos)
+     e rode em paralelo.
+
+   Cada subagente escreve os testes da sua camada e deixa os tipos e o lint verdes.
+
+3. **Revisão única:** um subagente só de leitura revisa o diff inteiro contra a branch padrão. O que for crítico ou
+   importante se corrige no PR. O resto vira pendência registrada.
 4. **Verificação:**
-   - `bun run check-types` e `bun run lint`;
-   - Vitest das pastas tocadas, e o amplo se a memória deixar;
-   - E2E local só dos specs afetados, mais o `e2e/hydration.spec.ts` se nasceu rota;
-   - `bun run visual:audit` de legibilidade nas telas tocadas;
-   - o E2E completo e o build ficam com o CI.
-5. **Documentos, o mínimo que o `AGENTS.md` pede:**
-   - `ui-registry.md` para componente novo ou mudado;
-   - uma linha no `progress-tracker.md`;
-   - pendência nova como `Aberto, não triado`, e a fechada ganha uma `Atualização` datada;
-   - decisão de arquitetura no `architecture.md §10`.
-6. **Commit e PR:**
-   - a mensagem é gravada com a ferramenta Write e entra por `git commit -F` (heredoc com acento quebra nesta máquina);
-   - o PR tem **base `main`**, com o CI normal;
-   - a sessão entrega o link ao dono; o merge é dele.
+   - tipos, lint e os testes das pastas tocadas;
+   - o E2E dos fluxos afetados, se houver;
+   - a suíte completa fica com o CI.
+5. **Documentos:** só o que o projeto exige.
+6. **Entrega:** commit e PR com base na branch padrão. A sessão entrega o link ao usuário, e o merge é dele.
 
-## Testes por camada (regra do dono)
+## Testes por camada
 
-| Camada | Testa | Não testa |
-|---|---|---|
-| Domínio e servidor (Vitest + PGlite) | regra de negócio, permissão negada, validação, limites (vazio, zero, máximo), SQL e agregação, rastro de correção, corrida provada em sequência | nada sai daqui: é a profundidade do `AGENTS.md` |
-| Componente (jsdom) | o que aparece em cada estado, interação, nome acessível, erro mostrado | texto fixo, classe, tamanho, espaçamento |
-| E2E | por tela, o fluxo principal, uma permissão negada e um ou dois erros críticos; foco, contraste e alvo de 44 px num spec parametrizado por rota | medida elemento a elemento |
-| Auditoria de legibilidade | contraste, alvo de toque, rolagem horizontal, borda de campo | — |
+| Camada             | Testa                                                                                                                                 | Deixa para outra camada                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Domínio e servidor | regra de negócio, permissão negada, validação, limites (vazio, zero, máximo), consultas e agregação, concorrência quando houver trava | nada: a profundidade fica aqui               |
+| Componente         | o que aparece em cada estado, interação, nome acessível, erro mostrado                                                                | texto fixo, classe CSS, tamanho, espaçamento |
+| E2E                | o fluxo principal, uma permissão negada e um ou dois erros críticos por tela                                                          | medida elemento a elemento                   |
 
-O teto é de 3 a 4 mil linhas de teste unitário por tela. A asserção de classe só vale onde a classe é o contrato: token
-proibido, ramo de movimento reduzido, `accent` no lugar de `muted` dentro de `card`, variante de primitivo.
+Teste que confere a string de uma classe não prova o estilo, porque não há CSS no ambiente de teste de componente. Ele
+só vale quando a classe é o contrato.
 
-## Referência visual, sem pixel
+## Interface sem pixel perfect
 
-- **O que manda:** as telas que já estão no visual novo e os componentes do `ui-registry.md`. O README e as
-  screenshots do handoff são guia de layout. Não há cópias do protótipo, referências renderizadas nem pares de pixel.
-- **Padrões que o dono já cobrou em teste.** Siga-os desde o começo:
-  - estado vazio é o `EmptyCard`: fundo `card` e ação como botão **primário** em pílula, nunca tracejado transparente;
-  - cartões lado a lado têm a mesma altura (grade esticada, cartão em altura cheia), vazios ou cheios;
-  - escolha é o `Select` do app (`src/components/ui/select.tsx`), nunca um `<select>` nativo;
-  - o seletor de setor usa `layout="fit"`, que rola na horizontal, para nunca cortar o nome;
-  - edição que abre um editor grande (como o avatar) vai num diálogo, o Dialog global, aberto pelo botão do cartão;
-  - ícone dentro de segmentado ou pílula não pode sair cortado em nenhuma largura.
-- **Estados no Tweaks:** tela nova, ou estado novo numa tela que já existe, ganha estados no painel (vazio e cheio, no
-  mínimo) para o dono testar no app visual. Uma mudança que não cria estado novo não precisa.
+- **O que manda:** as telas e os componentes que o projeto já tem. Um arquivo de design serve como guia de layout,
+  não como alvo de pixel.
+- **Padrões que costumam voltar como defeito:**
+  - estado vazio com ação clara;
+  - cartões lado a lado com a mesma altura;
+  - escolha com o componente de seleção do projeto, não o nativo;
+  - lista horizontal que rola em vez de cortar o texto;
+  - editor grande num diálogo.
 
 ## Dados
 
-- **Migração versionada:** `bun run db:generate`, revisar o SQL, conferir o host com `bun run db:hosts` e só então
-  `bun run db:migrate` no dev. Nunca `db:push`.
-- **Produção é com o dono:** ele aplica a migração antes do deploy, pelo `runbook-producao.md`, num Git Bash fora da
-  sessão.
-- **Better Auth:** o schema (`src/db/schema/auth.ts`) é escrito à mão e tem guarda.
-- **Modo demo (`CLOSERY_DEMO=1`).** Toda mudança de comportamento responde a três perguntas, e cada "sim" vira código
-  e teste:
-  - O visitante, que é uma conta compartilhada, consegue derrubar, travar ou apagar algo dos outros visitantes?
-  - O mundo inventado (`src/features/demo/world/`) tem os dados de que a tela nova precisa? Se não tiver, o seed da
-    demo ganha esses dados.
-  - Sem a variável, o app se comporta exatamente como antes? Isso também precisa de teste.
+- **Esquema:** mudança só por migração versionada, revisada antes de aplicar.
+- **Antes de escrever num banco compartilhado:** confira o host de destino. Nunca sincronize o esquema direto num
+  banco que não seja descartável.
+- **Produção:** a migração é com o usuário, antes do deploy.
 
-## Entrega, merge e limpeza
+## Entrega e limpeza
 
-- **A `main` é protegida:** só entra por PR com o CI verde. Nada de push direto nem `[skip ci]`.
-- **Nunca abra um PR com base na branch de outro PR.** Quando a base é apagada no merge, o GitHub fecha o PR sem
-  merge. Isso aconteceu com o #27.
-- **Antes de entregar,** o controlador confere com `gh pr diff <n> --name-only` que nenhum ajuste temporário entrou,
-  principalmente o `next.config.ts`.
-- **Conflito entre PRs abertos:** costuma ficar só nos documentos. Mantenha os dois lados, em ordem, e acerte o
-  "Próximo id livre" para o maior id mais um.
-- **Falha de CI que não é do PR:** rode de novo só o job que falhou, uma vez. Exemplos já vistos: o PGlite quebrando
-  no início do E2E e o teste de foco do `Select` sob carga. Se a mesma falha repetir, investigue num PR à parte.
-- **Depois do merge,** apague a worktree, sempre nesta ordem (`references/armadilhas.md`): primeiro a junção do
-  `node_modules`, com `cmd /c rmdir`, depois `git worktree remove`.
+- **Branch padrão protegida:** só entra por PR com o CI verde.
+- **Nunca abra um PR com base na branch de outro PR:** quando a base é apagada no merge, o PR fecha sozinho.
+- **Antes de entregar,** confira os arquivos do PR (`gh pr diff <n> --name-only`): nenhum ajuste temporário pode ter
+  entrado.
+- **Conflito entre PRs abertos** costuma ficar só nos documentos: mantenha os dois lados, em ordem.
+- **Falha de CI que não é do PR:** rode de novo só o job que falhou, uma vez. Se repetir, investigue à parte.
+- **Depois da implementação** (commit enviado e PR aberto), apague a worktree, sem esperar o merge. Se ela tem um link
+  para as dependências, apague o link antes (no Windows, `cmd /c rmdir <link>`), para a remoção não seguir o link e
+  apagar as dependências do checkout principal. Depois:
 
-## Onde olhar
+  ```bash
+  git worktree remove .worktrees/<slug>
+  git worktree prune
+  ```
 
-- `references/brief-sessao.md`: o modelo do brief e do contexto da sessão de trabalho.
-- `references/armadilhas.md`: as armadilhas desta máquina e do CI que já custaram tempo, com o conserto de cada uma.
+  O branch continua no GitHub. Para um ajuste no PR, crie a worktree de novo a partir dele e apague ao terminar.
