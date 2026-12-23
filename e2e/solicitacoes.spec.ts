@@ -216,9 +216,11 @@ async function createRequestInDialog(
   await expect(
     dialog.getByRole("heading", { name: "Nova solicitação" }),
   ).toBeVisible();
-  await dialog
-    .getByLabel("Destino", { exact: true })
-    .selectOption({ label: world.destination.name });
+  // O Destino é o `Select` do app: a lista abre em popover, fora do diálogo.
+  await dialog.getByRole("combobox", { name: "Destino" }).click();
+  await page
+    .getByRole("option", { name: world.destination.name, exact: true })
+    .click();
   await dialog.getByLabel("Descrição", { exact: true }).fill(description);
   return dialog;
 }
@@ -247,6 +249,7 @@ test("(a) operador cria pelo Quadro, o cartão nasce em Solicitada e anda até E
   await page.getByRole("button", { name: "Nova solicitação" }).click();
   const dialog = await createRequestInDialog(page, world, description);
   await dialog.getByRole("button", { name: "Adicionar item" }).click();
+  await dialog.getByRole("button", { name: /^Stretch/ }).click();
   const quantity = dialog.getByLabel("Quantidade de Stretch");
   await expect(quantity).toHaveValue("1");
   await quantity.fill("12");
@@ -2656,7 +2659,7 @@ test("(ac) a lateral acompanha a rolagem e rola por dentro quando a linha do tem
   expect(stuck.y + stuck.height).toBeLessThanOrEqual(DESKTOP.height);
 });
 
-test("(ad) o 'Nova solicitação' leva só a casca nova: no celular com o teclado aberto fica preso embaixo, rola por dentro e o fundo não rola; no desktop o Esc devolve o foco ao gatilho", async ({
+test("(ad) a casca do 'Nova solicitação': no celular com o teclado aberto fica preso embaixo, rola por dentro e o fundo não rola; no desktop o Esc devolve o foco ao gatilho", async ({
   page,
 }) => {
   test.slow();
@@ -3345,4 +3348,120 @@ test("(ai) estilo computado da página nos dois temas: alvos, cores e contraste 
   ]) {
     expect((await boxOf(target)).height).toBeGreaterThanOrEqual(43.5);
   }
+});
+
+// A caixa do rodapé fixo do modal: o pai do "Criar solicitação".
+function footerOf(dialog: Locator): Locator {
+  return dialog
+    .getByRole("button", { name: "Criar solicitação" })
+    .locator("xpath=..");
+}
+
+test("(aj) no celular com o teclado aberto o 'Criar solicitação' está à vista sem rolar, e o campo em foco e o erro dele não ficam atrás do rodapé", async ({
+  page,
+}) => {
+  const world = await seedSector();
+  await signUpOperator(page, world.sector.id, "Ana Teste");
+  await page.setViewportSize(PHONE_SHORT);
+  await page.goto("/solicitacoes?visao=lista");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Nova solicitação" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await settledBox(dialog);
+  const submit = dialog.getByRole("button", { name: "Criar solicitação" });
+
+  // Sem o teste rolar nada: há o que rolar e o botão já está inteiro na janela e no painel.
+  const scroll = await dialog.evaluate((element) => ({
+    height: element.scrollHeight,
+    client: element.clientHeight,
+  }));
+  expect(scroll.height).toBeGreaterThan(scroll.client);
+  await expect(submit).toBeInViewport({ ratio: 1 });
+  const panel = await boxOf(dialog);
+  const button = await boxOf(submit);
+  expect(button.y).toBeGreaterThanOrEqual(panel.y);
+  expect(button.y + button.height).toBeLessThanOrEqual(panel.y + panel.height);
+
+  // Os campos rolam por trás do rodapé, e o que recebe o foco sobe para cima dele.
+  const description = dialog.getByLabel("Descrição", { exact: true });
+  await dialog.getByRole("combobox", { name: "Destino" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(description).toBeFocused();
+  const field = await boxOf(description);
+  const footer = await boxOf(footerOf(dialog));
+  expect(
+    field.y + field.height,
+    "base do campo em foco x topo do rodapé",
+  ).toBeLessThanOrEqual(footer.y + 1);
+  await expect(submit).toBeInViewport({ ratio: 1 });
+  // O rodapé encosta embaixo do painel, sem faixa sobrando.
+  near(footer.y + footer.height, panel.y + panel.height, "rodapé embaixo");
+
+  // Recusado: o foco volta ao campo com erro, e a mensagem embaixo dele também fica à vista.
+  await submit.click();
+  await expect(description).toBeFocused();
+  const message = dialog.getByRole("alert");
+  await expect(message).toHaveText("Descreva a solicitação.");
+  const messageBox = await boxOf(message);
+  expect(
+    messageBox.y + messageBox.height,
+    "base da mensagem de erro x topo do rodapé",
+  ).toBeLessThanOrEqual((await boxOf(footerOf(dialog))).y + 1);
+});
+
+test("(ak) em 390px um item de nome longo não corta nada e não há rolagem horizontal", async ({
+  page,
+}) => {
+  const world = await seedSector();
+  const longName =
+    "Rede de contenção reforçada para paletes aeronáuticos de porão inferior";
+  await insertItem(db, {
+    sectorId: world.sector.id,
+    name: longName,
+    unit: "unidade",
+    kind: "stock",
+  });
+  await signUpOperator(page, world.sector.id, "Ana Teste");
+  await page.setViewportSize(PHONE);
+  await page.goto("/solicitacoes?visao=lista");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Nova solicitação" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await settledBox(dialog);
+
+  // Nem a página nem o painel rolam na horizontal, e nenhum texto ou controle sai do painel.
+  async function expectNothingCut(label: string) {
+    const overflow = await dialog.evaluate((element) => {
+      const panel = element.getBoundingClientRect();
+      const root = document.documentElement;
+      const cut: string[] = [];
+      for (const node of element.querySelectorAll<HTMLElement>(
+        "li span, li button, li input",
+      )) {
+        const rect = node.getBoundingClientRect();
+        if (rect.width === 0) continue;
+        const clipped =
+          node.tagName === "SPAN" && node.scrollWidth > node.clientWidth + 1;
+        if (clipped || rect.left < panel.left || rect.right > panel.right)
+          cut.push(
+            node.getAttribute("aria-label") ?? node.textContent ?? node.tagName,
+          );
+      }
+      return {
+        page: root.scrollWidth - root.clientWidth,
+        dialog: element.scrollWidth - element.clientWidth,
+        cut,
+      };
+    });
+    expect(overflow, label).toEqual({ page: 0, dialog: 0, cut: [] });
+  }
+
+  await dialog.getByRole("button", { name: "Adicionar item" }).click();
+  const option = dialog.getByRole("button", { name: longName });
+  await expect(option).toBeVisible();
+  await expectNothingCut("lista de escolha");
+  await option.click();
+  await expect(dialog.getByLabel(`Quantidade de ${longName}`)).toHaveValue("1");
+  await expect(dialog.locator("li span", { hasText: longName })).toBeVisible();
+  await expectNothingCut("linha do item");
 });

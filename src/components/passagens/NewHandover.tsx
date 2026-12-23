@@ -186,6 +186,7 @@ export async function NewHandover({ searchParams }: NewHandoverProps) {
         newRequest={
           <NewRequestDialog
             sectors={null}
+            sector={{ name: sector.name, color: sector.color }}
             initialSectorId={sector.id}
             choices={choices}
             originRef={ref}

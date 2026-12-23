@@ -37,6 +37,8 @@ export function QuantityCounter({
   onCommit,
   disabled = false,
   min = 0,
+  tone = "accent",
+  showUnit = true,
 }: {
   label: string;
   unit: string;
@@ -45,6 +47,10 @@ export function QuantityCounter({
   onCommit?: (value: number) => void;
   disabled?: boolean;
   min?: number;
+  // O fundo da pílula: `card` quando o contador está dentro de um bloco `accent`.
+  tone?: "accent" | "card";
+  // false: quem monta mostra a unidade em outro lugar (a linha de item da nova solicitação).
+  showUnit?: boolean;
 }) {
   // null = o campo mostra `value`; texto = a pessoa está digitando.
   const [draft, setDraft] = useState<string | null>(null);
@@ -81,7 +87,12 @@ export function QuantityCounter({
   return (
     <fieldset className="flex min-w-0 items-center gap-2.5">
       <legend className="sr-only">{label}</legend>
-      <div className="flex h-12 items-center gap-1 rounded-full bg-accent p-1">
+      <div
+        className={cn(
+          "flex h-12 items-center gap-1 rounded-full p-1",
+          tone === "card" ? "bg-card" : "bg-accent",
+        )}
+      >
         <Tooltip>
           <TooltipTrigger
             render={
@@ -111,6 +122,8 @@ export function QuantityCounter({
           className={cn(
             "w-14 max-md:h-11 border-0 bg-transparent dark:bg-transparent dark:disabled:bg-transparent text-center font-heading text-base md:text-[20px] leading-none font-black tabular-nums outline-none",
             value === 0 ? "text-muted-foreground" : "text-foreground",
+            // Sobre `card`, o fundo de desabilitado do Input vira uma caixa cinza dentro da pílula.
+            tone === "card" && "disabled:bg-transparent",
           )}
           aria-label={`Quantidade de ${label}`}
           value={draft ?? String(value)}
@@ -141,9 +154,11 @@ export function QuantityCounter({
           <TooltipContent>Aumentar</TooltipContent>
         </Tooltip>
       </div>
-      <span className="min-w-[52px] text-[14px] leading-[normal] text-muted-foreground">
-        {unit}
-      </span>
+      {showUnit && (
+        <span className="min-w-[52px] text-[14px] leading-[normal] text-muted-foreground">
+          {unit}
+        </span>
+      )}
     </fieldset>
   );
 }

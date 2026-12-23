@@ -20,7 +20,7 @@
 
 **Severidade:** 🔴 Crítico · 🟠 Alto · 🟡 Médio · ⚪ Baixo (o emoji do título é só severidade).
 
-**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P180.**
+**Ids:** `P<N>` em sequência, nunca renumerados. **Próximo id livre: P182.**
 
 ```markdown
 #### P999 — Título que nomeia o defeito, não a área 🟠
@@ -216,6 +216,8 @@
 | P177 | O guarda de "banco de dev" do `demo:seed` é um prefixo de host fixo no código, e a rota de reset não tem guarda de host | ⚪ | Aberto, não triado |
 | P178 | Nas Sessões ativas, o "último acesso" só anda uma vez por dia e a lista corta em 50 sem avisar | ⚪ | Aberto, não triado |
 | P179 | Demo: a recusa de encerrar sessões da conta protegida só tem teste de unidade, sem E2E no segundo servidor | ⚪ | Aberto, não triado |
+| P180 | O contador de quantidade corta números de 4 dígitos ou mais: "99999" aparece pela metade | 🟡 | Aberto, não triado |
+| P181 | No celular de verdade, o teclado pode cobrir o rodapé do modal preso embaixo: só a janela curta foi provada | ⚪ | Aberto, não triado |
 
 ---
 
@@ -1158,6 +1160,7 @@
 **Impacto:** o dono apontou, no Onboarding, que a Unidade e o Setor do convite abriam a lista azul do sistema e destoavam do resto do app. A Configuração passou ao `Select` do app (`SelectField picker="popup"`: gatilho de campo, popover arredondado com o check na opção marcada, a mesma lista dos filtros de Passagens), mas só ela: no painel (Equipe, Itens) e em Solicitações o mesmo campo segue o `<select>` nativo, então a mesma Unidade e o mesmo Setor têm duas caras conforme a tela. Não tira funcionalidade nem acessibilidade (o nativo abre o seletor do aparelho, que no celular é bom); é consistência visual.
 **Correção:** — (opção: trocar o padrão do `SelectField` para `"popup"` e passar `sectorPicker="popup"` no `InviteForm` e no `PersonForm`, e levar o `NativeSelect` do `RequestForm` ao `Select`; a lista de Solicitações tem opções longas e conta de itens, então ver no celular antes. Os testes do admin que usam `selectOptions` passam a usar `test/pickOption.ts`)
 **Registrado em:** 2026-12-03
+**Atualização (2026-12-23):** a parte de Solicitações está resolvida pelo modal "Nova solicitação" no desenho novo (`feat/solicitacoes-modal-nova`): o Destino do `RequestForm` usa o `SelectField picker="popup"`, o Setor virou chips (`ChipGroup`) e o `NativeSelect` por linha de item saiu (a lista de escolha do `RequestItemPicker`). Continuam abertos a "Unidade" de Itens (`ItemForm`) e o "Setor" da Equipe (`InviteForm` e `PersonForm`); a pendência segue aberta.
 
 #### P171 — Depois do primeiro acesso ninguém muda o nome de uma pessoa ⚪
 **Estado:** Aberto, não triado
@@ -1222,6 +1225,20 @@
 **Impacto:** a demonstração roda num segundo servidor do Playwright (`CLOSERY_DEMO=1`), e o E2E das Sessões ativas só cobre o servidor de produção. Que a conta do visitante não veja "Encerrar" nem "Encerrar as outras sessões" na tela de verdade, e que a action recuse, está provado por teste de unidade e de componente, não por um navegador contra a demo.
 **Correção:** — (opção: um cenário em `e2e/demo/`: entrar como visitante, abrir `/conta` e conferir a lista sem botões e a nota da demonstração)
 **Registrado em:** 2026-12-08
+
+#### P180 — O contador de quantidade corta números de 4 dígitos ou mais: "99999" aparece pela metade 🟡
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/passagens/QuantityCounter.tsx` (o `Input` de `w-14`) · `src/components/ui/input.tsx` (o `px-2.5` do `DEFAULT_INPUT`)
+**Impacto:** o campo tem 56px e herda 10px de padding de cada lado, então sobram 36px para o número: a 20px (desktop) cabem três dígitos, e o teto é 99.999. O valor salvo está certo; é só o que se vê, na Passagem de turno, na correção e nos itens da "Nova solicitação". Quem confere uma contagem de milhar lê o número cortado.
+**Correção:** — (opção: `px-0` no campo do contador e largura para cinco dígitos, conferindo a linha de item em 390px; achado na conferência visual do modal "Nova solicitação", que não podia mudar a Passagem)
+**Registrado em:** 2026-12-23
+
+#### P181 — No celular de verdade, o teclado pode cobrir o rodapé do modal preso embaixo: só a janela curta foi provada ⚪
+**Estado:** Aberto, não triado
+**Arquivos:** `src/components/ui/dialog.tsx` (a casca, presa embaixo com altura em `dvh`) · `src/app/layout.tsx` (sem `interactiveWidget` no `viewport`) · `e2e/solicitacoes.spec.ts` ((ad) e (aj), em 390 × 360)
+**Impacto:** os testes simulam o teclado aberto com uma janela de 390 × 360. Num aparelho, o padrão dos navegadores é o teclado cobrir a página sem encolher o `dvh`: o campo em foco é levado à vista, mas o rodapé fixo ("Criar solicitação") pode ficar atrás do teclado até a pessoa fechá-lo. Vale para todo diálogo do app, não só para este. Não foi conferido num aparelho.
+**Correção:** — (conferir num Android e num iPhone; opção para o Android: `interactiveWidget: "resizes-content"` no `viewport` do layout, que mexe em todas as telas)
+**Registrado em:** 2026-12-23
 
 ## 2. Triado, plano pronto
 

@@ -101,3 +101,75 @@ describe("ChipGroup", () => {
     ).toBeChecked();
   });
 });
+
+describe("ChipGroup: cor e disabled", () => {
+  const SECTORS = [
+    { value: "a", label: "Setor A", color: "sky" as const },
+    { value: "b", label: "Setor B" },
+  ];
+
+  it("a opção com cor ganha a bolinha do setor, fora do nome acessível", () => {
+    render(
+      <ChipGroup
+        label="Setor"
+        value="a"
+        options={SECTORS}
+        onChange={vi.fn()}
+      />,
+    );
+
+    const dot = screen
+      .getByRole("radio", { name: "Setor A" })
+      .querySelector("[aria-hidden]");
+    expect(dot).toHaveClass("bg-sector-sky");
+    expect(
+      screen
+        .getByRole("radio", { name: "Setor B" })
+        .querySelector('[data-slot="chip-dot"]'),
+    ).toBeNull();
+  });
+
+  it("sem erro o grupo não se diz inválido; com erro, diz e aponta a mensagem", () => {
+    const props = {
+      label: "Setor",
+      value: "a",
+      options: SECTORS,
+      onChange: vi.fn(),
+    };
+    const { rerender } = render(<ChipGroup {...props} />);
+    const group = screen.getByRole("radiogroup", { name: "Setor" });
+    expect(group).not.toHaveAttribute("aria-invalid");
+    expect(group).not.toHaveAttribute("aria-describedby");
+
+    rerender(
+      <>
+        <ChipGroup {...props} invalid describedBy="erro-setor" />
+        <p id="erro-setor">Este setor está inativo.</p>
+      </>,
+    );
+
+    const invalidGroup = screen.getByRole("radiogroup", { name: "Setor" });
+    expect(invalidGroup).toBeInvalid();
+    expect(invalidGroup).toHaveAccessibleDescription(
+      "Este setor está inativo.",
+    );
+  });
+
+  it("disabled não deixa trocar a escolha", async () => {
+    const onChange = vi.fn();
+    render(
+      <ChipGroup
+        label="Setor"
+        value="a"
+        options={SECTORS}
+        onChange={onChange}
+        disabled
+      />,
+    );
+
+    await userEvent.click(screen.getByRole("radio", { name: "Setor B" }));
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("radio", { name: "Setor A" })).toBeChecked();
+  });
+});

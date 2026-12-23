@@ -223,6 +223,11 @@ export async function RequestsScreen({ searchParams }: RequestsScreenProps) {
   const showSector = admin && sectorId === null;
 
   const formSectors = showSector ? sectors : null;
+  // A linha do setor no título do diálogo só quando ele não tem o campo Setor.
+  const formSector =
+    screen.kind === "sector"
+      ? { name: screen.sectorName, color: screen.sectorColor }
+      : null;
   const initialSectorId =
     sectorId ??
     (() => {
@@ -393,6 +398,7 @@ export async function RequestsScreen({ searchParams }: RequestsScreenProps) {
             <NewRequestDialog
               trigger="hero"
               sectors={formSectors}
+              sector={formSector}
               initialSectorId={initialSectorId}
               choices={choices}
               originRef={null}

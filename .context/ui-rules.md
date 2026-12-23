@@ -180,8 +180,9 @@ Valores em `ui-tokens.md`; a decisão e os desvios no `architecture.md §10` (20
   24, gap 18, `shadow-dialog` e o `ring-1 ring-foreground/10`; 480 centrado de 860 em diante e, abaixo, preso embaixo a 12px das
   bordas com `max-height: calc(100dvh - 24px)` e rolagem interna; véu `bg-scrim` sem blur; título Satoshi 900 26, descrição 15;
   rodapé sem faixa, com os botões à direita em `pill-dialog` (48). Tela que precisa de um diálogo usa o primitivo e muda só o
-  conteúdo; nunca uma segunda casca, nunca `className` de largura, raio ou posição por tela. O X existe só onde já existia e
-  leva tooltip "Fechar". O toast fica acima do véu e do painel.
+  conteúdo; nunca uma segunda casca, nunca `className` de largura, raio ou posição por tela. O X existe onde já existia e,
+  desde 2026-12-23, no "Nova solicitação" (que perdeu o "Voltar"); sempre com o tooltip "Fechar". O toast fica acima do véu
+  e do painel.
 - **A pele vem da prop `layout`, nunca do contêiner (SF-E1).** Peça compartilhada entre a página e o preview (`RequestDetail` e os
   filhos, `CancelReasonForm`) recebe `layout` (`"page" | "sheet"`; o formulário do motivo, `"dialog" | "inline"`) e escolhe as
   classes inteiras de cada pele num mapa (`SKIN`). Nada de CSS que muda a peça pelo contêiner onde ela está, nem `useIsSheet`: a

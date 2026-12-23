@@ -1,5 +1,7 @@
 "use client";
 
+import type { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+import { cn } from "cn";
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 
@@ -20,8 +22,9 @@ import {
 import type { SectorChoice } from "@/features/admin/sectors";
 import type { HandoverRef } from "@/features/handovers/types";
 import type { RequestFormChoices } from "@/features/requests/types";
+import { SECTOR_COLOR_BG, type SectorColor } from "@/features/sectors/colors";
 
-import { RequestForm } from "./RequestForm";
+import { RequestForm, type RequestFormHandle } from "./RequestForm";
 
 // O gatilho do cabeçalho de Solicitações (SE-E10, medidas.md §1): pílula de 48 (`size="pill"`: Satoshi 16/700,
 // ícone de 18) com padding 0 22 0 18 e gap 8; abaixo de 860, círculo de 48 só com o ícone de 20 (o texto vira
@@ -31,10 +34,12 @@ const HERO_TRIGGER_CLASS =
 
 // Gatilho "Nova solicitação" + diálogo com o RequestForm. O conteúdo desmonta
 // ao fechar, então cada abertura começa com o estado novo (destino padrão,
-// descrição vazia, sem itens). "Voltar" fecha; o X do primitivo fica desligado
-// porque um botão só com ícone precisaria de tooltip (padrão do ConfirmDialog).
+// descrição vazia, sem itens). Quem fecha é o X do Dialog global, o Esc ou o
+// clique fora, menos durante o envio; com a lista de itens aberta, o Esc fecha
+// só a lista.
 export function NewRequestDialog({
   sectors,
+  sector,
   initialSectorId,
   choices,
   originRef,
@@ -43,6 +48,8 @@ export function NewRequestDialog({
   triggerClassName,
 }: {
   sectors: readonly SectorChoice[] | null;
+  // A linha do setor no título; null quando o formulário tem o campo Setor.
+  sector: { name: string; color: SectorColor } | null;
   initialSectorId: string;
   choices: RequestFormChoices;
   originRef: HandoverRef | null;
@@ -55,10 +62,27 @@ export function NewRequestDialog({
   triggerClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [pending, setPending] = useState(false);
   const heroRef = useRef<HTMLButtonElement>(null);
+  const formRef = useRef<RequestFormHandle>(null);
+
+  function handleOpenChange(
+    next: boolean,
+    details: DialogPrimitive.Root.ChangeEventDetails,
+  ) {
+    if (
+      !next &&
+      (pending ||
+        (details.reason === "escape-key" && formRef.current?.dismissPicker()))
+    ) {
+      details.cancel();
+      return;
+    }
+    setOpen(next);
+  }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       {trigger === "hero" ? (
         // Sem `DialogTrigger`: o Tooltip e o diálogo não aninham gatilhos. O diálogo é controlado e o foco volta
         // ao botão pelo `finalFocus`.
@@ -102,24 +126,34 @@ export function NewRequestDialog({
           Nova solicitação
         </DialogTrigger>
       )}
-      <DialogContent
-        showCloseButton={false}
-        finalFocus={trigger === "hero" ? heroRef : undefined}
-      >
-        <DialogHeader>
+      <DialogContent finalFocus={trigger === "hero" ? heroRef : undefined}>
+        <DialogHeader className="gap-2">
           <DialogTitle>Nova solicitação</DialogTitle>
+          {sector && (
+            <p className="flex items-center gap-[7px] text-[14.5px] leading-[normal] font-medium">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-[9px] flex-none rounded-full",
+                  SECTOR_COLOR_BG[sector.color],
+                )}
+              />
+              <span className="min-w-0 break-words">{sector.name}</span>
+            </p>
+          )}
           <DialogDescription>
             Ela entra como Solicitada. A equipe do setor move o status até a
             entrega.
           </DialogDescription>
         </DialogHeader>
         <RequestForm
+          ref={formRef}
           sectors={sectors}
           initialSectorId={initialSectorId}
           choices={choices}
           originRef={originRef}
+          onPendingChange={setPending}
           onCreated={() => setOpen(false)}
-          onCancel={() => setOpen(false)}
         />
       </DialogContent>
     </Dialog>

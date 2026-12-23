@@ -43,6 +43,7 @@ function setup(
     <TooltipProvider>
       <NewRequestDialog
         sectors={null}
+        sector={null}
         initialSectorId={SECTOR}
         choices={CHOICES}
         originRef={null}
@@ -78,9 +79,12 @@ describe("NewRequestDialog", () => {
     expect(
       within(dialog()).getByRole("button", { name: "Criar solicitação" }),
     ).toBeInTheDocument();
-    // O X do primitivo fica desligado: "Voltar" é o jeito de fechar.
+    // O X do primitivo é o jeito de fechar; não há mais "Voltar".
     expect(
-      within(dialog()).queryByRole("button", { name: "Fechar" }),
+      within(dialog()).getByRole("button", { name: "Fechar" }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog()).queryByRole("button", { name: "Voltar" }),
     ).not.toBeInTheDocument();
   });
 
@@ -136,13 +140,13 @@ describe("NewRequestDialog", () => {
     expect(description()).toHaveValue("Luvas para a doca");
   });
 
-  it("'Voltar' fecha sem chamar a action e a próxima abertura começa do zero", async () => {
+  it("o X fecha sem chamar a action e a próxima abertura começa do zero", async () => {
     setup();
 
     await userEvent.click(trigger());
     await userEvent.type(description(), "Rascunho que será descartado");
     await userEvent.click(
-      within(dialog()).getByRole("button", { name: "Voltar" }),
+      within(dialog()).getByRole("button", { name: "Fechar" }),
     );
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
@@ -154,7 +158,7 @@ describe("NewRequestDialog", () => {
     expect(description()).toHaveValue("");
     expect(
       within(dialog()).getByRole("combobox", { name: "Destino" }),
-    ).toHaveValue(DOCA);
+    ).toHaveTextContent("Doca 3");
   });
 
   it("o gatilho aceita a variante outline (usada dentro da passagem)", () => {
@@ -213,6 +217,7 @@ function setupHero() {
       <NewRequestDialog
         trigger="hero"
         sectors={null}
+        sector={null}
         initialSectorId={SECTOR}
         choices={CHOICES}
         originRef={null}
@@ -252,7 +257,7 @@ describe('NewRequestDialog: gatilho "hero" (SE-E10)', () => {
     expect(trigger()).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("abre o diálogo, marca aria-expanded e devolve o foco ao botão ao fechar com 'Voltar'", async () => {
+  it("abre o diálogo, marca aria-expanded e devolve o foco ao botão ao fechar pelo X", async () => {
     setupHero();
 
     await userEvent.click(trigger());
@@ -262,7 +267,7 @@ describe('NewRequestDialog: gatilho "hero" (SE-E10)', () => {
     ).toHaveAttribute("aria-expanded", "true");
 
     await userEvent.click(
-      within(dialog()).getByRole("button", { name: "Voltar" }),
+      within(dialog()).getByRole("button", { name: "Fechar" }),
     );
     await waitFor(() =>
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
@@ -322,5 +327,172 @@ describe('NewRequestDialog: gatilho "hero" (SE-E10)', () => {
     const tip = document.querySelector('[data-slot="tooltip-content"]');
     expect(tip).toHaveTextContent("Nova solicitação");
     expect(tip).toHaveClass("md:hidden");
+  });
+});
+
+const LUVA = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+
+function setupItems(
+  sector: { name: string; color: "sky" } | null = {
+    name: "Setor Teste",
+    color: "sky",
+  },
+) {
+  render(
+    <TooltipProvider>
+      <NewRequestDialog
+        sectors={null}
+        sector={sector}
+        initialSectorId={SECTOR}
+        choices={{
+          destinations: [{ id: DOCA, name: "Doca 3" }],
+          bySector: {
+            [SECTOR]: {
+              stockItems: [{ id: LUVA, name: "Luva", unit: "par" }],
+              defaultDestinationId: DOCA,
+            },
+          },
+        }}
+        originRef={null}
+      />
+    </TooltipProvider>,
+  );
+}
+
+const addItem = () =>
+  within(dialog()).getByRole("button", { name: "Adicionar item" });
+const closeButton = () =>
+  within(dialog()).getByRole("button", { name: "Fechar" });
+const gone = () =>
+  waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+const outside = () =>
+  document.querySelector('[data-slot="dialog-overlay"]') as HTMLElement;
+
+describe("NewRequestDialog: setor, foco, teclado e envio", () => {
+  beforeEach(() => {
+    for (const mock of Object.values(mocks)) mock.mockReset();
+  });
+
+  it("mostra o nome do setor no título quando não há campo Setor", async () => {
+    setupItems();
+    await userEvent.click(trigger());
+
+    expect(within(dialog()).getByText("Setor Teste")).toBeInTheDocument();
+  });
+
+  it("sem setor (campo Setor visível) não há linha de setor", async () => {
+    setupItems(null);
+    await userEvent.click(trigger());
+
+    expect(within(dialog()).queryByText("Setor Teste")).not.toBeInTheDocument();
+  });
+
+  it("ao abrir, o foco entra no diálogo sem ir para a Descrição", async () => {
+    setupItems();
+    await userEvent.click(trigger());
+
+    await waitFor(() =>
+      expect(dialog()).toContainElement(document.activeElement as HTMLElement),
+    );
+    expect(description()).not.toHaveFocus();
+  });
+
+  it("Esc com a lista aberta fecha só a lista; o segundo Esc fecha o diálogo", async () => {
+    setupItems();
+    await userEvent.click(trigger());
+    await userEvent.click(addItem());
+    // Com o foco dentro da lista.
+    await userEvent.tab();
+    expect(
+      within(dialog()).getByRole("button", { name: /^Luva/ }),
+    ).toHaveFocus();
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(dialog()).toBeInTheDocument();
+    expect(addItem()).toHaveAttribute("aria-expanded", "false");
+    expect(addItem()).toHaveFocus();
+
+    await userEvent.keyboard("{Escape}");
+    await gone();
+  });
+
+  it("Esc com o foco fora da lista (na Descrição) também fecha só a lista", async () => {
+    setupItems();
+    await userEvent.click(trigger());
+    await userEvent.click(addItem());
+    await userEvent.click(description());
+
+    await userEvent.keyboard("{Escape}");
+
+    expect(dialog()).toBeInTheDocument();
+    expect(addItem()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("Esc com o Destino aberto fecha só o popup dele", async () => {
+    setupItems();
+    await userEvent.click(trigger());
+    await userEvent.click(
+      within(dialog()).getByRole("combobox", { name: "Destino" }),
+    );
+    await screen.findByRole("option", { name: "Outro" });
+
+    await userEvent.keyboard("{Escape}");
+
+    await waitFor(() =>
+      expect(screen.queryByRole("option")).not.toBeInTheDocument(),
+    );
+    expect(dialog()).toBeInTheDocument();
+  });
+
+  it("o clique fora fecha quando não há envio", async () => {
+    setupItems();
+    await userEvent.click(trigger());
+
+    await userEvent.click(outside());
+
+    await gone();
+  });
+
+  it("durante o envio, X, Esc e clique fora não fecham; depois do erro voltam a fechar", async () => {
+    let resolve: (value: unknown) => void = () => {};
+    mocks.createRequestAction.mockReturnValue(
+      new Promise((done) => {
+        resolve = done;
+      }),
+    );
+    setupItems();
+    await userEvent.click(trigger());
+    await userEvent.type(description(), "Pedido");
+    await userEvent.click(
+      within(dialog()).getByRole("button", { name: "Criar solicitação" }),
+    );
+    await within(dialog()).findByRole("button", { name: "Criando…" });
+
+    await userEvent.click(closeButton());
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(outside());
+
+    expect(dialog()).toBeInTheDocument();
+    expect(description()).toHaveValue("Pedido");
+
+    resolve(fail("INTERNAL", "Falhou."));
+    await within(dialog()).findByText("Falhou.");
+    await userEvent.click(closeButton());
+    await gone();
+  });
+
+  it("reabrir começa com a lista de escolha fechada", async () => {
+    setupItems();
+    await userEvent.click(trigger());
+    await userEvent.click(addItem());
+    await userEvent.click(closeButton());
+    await gone();
+
+    await userEvent.click(trigger());
+
+    expect(addItem()).toHaveAttribute("aria-expanded", "false");
+    await userEvent.keyboard("{Escape}");
+    await gone();
   });
 });
