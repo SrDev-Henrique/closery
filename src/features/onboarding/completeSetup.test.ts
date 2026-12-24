@@ -167,8 +167,12 @@ describe("completeSetup: cada pendência trava", () => {
   });
 
   it("vários setores com pendência: a mensagem os junta em português, em ordem de criação", async () => {
-    const uld = await insertSector(db, "ULD");
-    const carga = await insertSector(db, "Carga");
+    const uld = await insertSector(db, "ULD", {
+      createdAt: new Date("2026-12-01T12:00:00.000Z"),
+    });
+    const carga = await insertSector(db, "Carga", {
+      createdAt: new Date("2026-12-02T12:00:00.000Z"),
+    });
     const doca = await insertSector(db, "Doca");
     await insertShift(db, { sectorId: doca.id });
     await insertItem(db, { sectorId: uld.id });
